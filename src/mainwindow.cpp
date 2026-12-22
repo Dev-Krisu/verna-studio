@@ -3064,12 +3064,12 @@ void MainWindow::applyToolMessageStyling()
     switch (m_currentEditMode) {
     case TimelineMode::InsertEdit:
         // Use a red color from the palette for insert mode
-        m_trimLabel->setStyleSheet(QStringLiteral("QLabel { padding-left: 2; padding-right: 2; background-color :%1; }")
+        m_trimLabel->setStyleSheet(QStringLiteral("QLabel { padding: 2px 6px; border-radius: 4px; color: black; background-color: %1; }")
                                        .arg(scheme.foreground(KColorScheme::NegativeText).color().name()));
         break;
     case TimelineMode::OverwriteEdit:
         // Use a green color from the palette for overwrite mode
-        m_trimLabel->setStyleSheet(QStringLiteral("QLabel { padding-left: 2; padding-right: 2; background-color :%1; }")
+        m_trimLabel->setStyleSheet(QStringLiteral("QLabel { padding: 2px 6px; border-radius: 4px; color: black; background-color: %1; }")
                                        .arg(scheme.foreground(KColorScheme::PositiveText).color().name()));
         break;
     default:
@@ -3085,7 +3085,7 @@ void MainWindow::applyZoomLevelButtonStyling()
     }
 
     m_statusZoomLevelButton->setStyleSheet(
-        QStringLiteral("QPushButton { padding: 2px; background-color: rgba(255, 0, 0, 0.25); border: none; border-radius: 4px; } "
+        QStringLiteral("QPushButton { padding: 2px; background-color: palette(mid); border: none; border-radius: 4px; } "
                        "QPushButton:hover { border: 1px solid palette(highlight); } "
                        "QPushButton:disabled { color: palette(text); background-color: transparent; }"));
 }

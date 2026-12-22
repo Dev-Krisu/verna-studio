@@ -18,7 +18,7 @@ IntensityAmount=0.1
 IntensityEffect=2
 
 [ColorEffects:Inactive]
-ChangeSelectionColor=true
+ChangeSelectionColor=false
 Color=110,110,110
 ColorAmount=0.025
 ColorEffect=2

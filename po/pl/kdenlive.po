@@ -33494,13 +33494,16 @@ msgstr "Wybierz wycinek do odtworzenia"
 #: src/monitor/videowidget.cpp:1358
 #, kde-format
 msgid ""
-"Could not create the video preview window.\n"
-"There is something wrong with your Kdenlive install or your driver settings, "
-"please fix it."
+"Could not start the video preview.\n"
+"Check the graphics driver and the sound settings of your computer."
 msgstr ""
-"Nie można włączyć okna podglądu.\n"
-"Może to być spowodowane błędną instalacją Kdenlive lub nieprawidłowymi "
-"ustawieniami sterownika. Sprawdź ustawienia i/lub przeinstaluj Kdenlive."
+"Nie można uruchomić podglądu wideo.\n"
+"Sprawdź sterownik karty graficznej i ustawienia dźwięku w komputerze."
+
+#: src/monitor/videowidget.cpp:1312
+#, kde-format
+msgid "No sound output found, the preview is silent"
+msgstr "Nie znaleziono wyjścia dźwięku, podgląd działa bez dźwięku"
 
 #: src/monitor/view/AudioView.qml:341
 #, kde-format

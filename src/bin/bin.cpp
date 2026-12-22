@@ -4696,6 +4696,10 @@ void Bin::setupGeneratorMenu()
 
 void Bin::openClipInMonitor(std::shared_ptr<ProjectClip> clip, int in, int out, const QUuid &uuid, int seekFrame)
 {
+    if (clip && m_itemModel->getClipByBinID(clip->clipId()) != clip) {
+        // This is called from the event queue, and the clip was removed from the project in the meantime
+        clip.reset();
+    }
     if (pCore->getMonitor(Kdenlive::ClipMonitor)->slotOpenClip(clip, in, out, uuid) && clip) {
         Q_EMIT pCore->requestShowBinEffectStack(clip->clipName(), clip->m_effectStack, clip->getFrameSize(), false);
         if (clip->hasLimitedDuration()) {

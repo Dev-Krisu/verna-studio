@@ -97,12 +97,32 @@ def screenshot(name, display):
     subprocess.run(["import", "-display", display, "-window", "root", str(shots / f"{name}.png")], check=False)
 
 
+def monitor_options(size):
+    """Some versions of Xvfb announce a monitor of 1280x1024, whatever the size of the screen is."""
+    usage = subprocess.run(["Xvfb", "-help"], capture_output=True, text=True)
+    return ["-crtcs", f"1@{size}"] if "-crtcs" in usage.stdout + usage.stderr else []
+
+
+def check_window(size, environment):
+    """The window has to fill the screen on the first start."""
+    result = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "Verna Studio$", "getwindowgeometry", "--shell", "%@"],
+                            env=environment, capture_output=True, text=True)
+    sizes = list(zip(map(int, re.findall(r"WIDTH=(\d+)", result.stdout)), map(int, re.findall(r"HEIGHT=(\d+)", result.stdout))))
+    width, height = map(int, size.split("x"))
+    if any(width - 10 <= w <= width and height - 40 <= h <= height for w, h in sizes):
+        return None
+    monitors = subprocess.run(["xrandr"], env=environment, capture_output=True, text=True).stdout
+    usage = subprocess.run(["Xvfb", "-help"], capture_output=True, text=True)
+    option = [line for line in (usage.stdout + usage.stderr).splitlines() if "crtc" in line]
+    return f"the window does not fill the screen: {sizes} {result.stderr.strip()} {monitors.split()[:24]} {option}"
+
+
 def try_size(number, label, size, media):
     display = f":{number}"
     home = Path(f"/tmp/try-{label}")
     home.mkdir(exist_ok=True)
     environment = dict(os.environ, DISPLAY=display, HOME=str(home), QT_QPA_PLATFORM="xcb", LIBGL_ALWAYS_SOFTWARE="1", DEBUGINFOD_URLS="")
-    server = subprocess.Popen(["Xvfb", display, "-screen", "0", f"{size}x24"])
+    server = subprocess.Popen(["Xvfb", display, "-screen", "0", f"{size}x24", *monitor_options(size)])
     manager = None
     log = Path(f"start-{label}.log")
     problems = []
@@ -124,9 +144,16 @@ def try_size(number, label, size, media):
         if service is None:
             problems.append("the main window did not appear")
         else:
-            problem = fill_timeline(service, media)
-            if problem:
-                problems.append(problem)
+            for problem in (check_window(size, environment), fill_timeline(service, media)):
+                if problem:
+                    problems.append(problem)
+            # Play from the start, to see that the preview works
+            activate(service, "seek_start")
+            time.sleep(1)
+            activate(service, "monitor_play")
+            time.sleep(3)
+            activate(service, "monitor_play")
+            time.sleep(1)
             for workspace in WORKSPACES:
                 activate(service, f"workspace_{workspace}")
                 time.sleep(4)

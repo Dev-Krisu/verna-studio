@@ -1657,7 +1657,8 @@ Rectangle {
                Rectangle{
                     //proxy 
                     id: proxyRect
-                    color: '#fdbc4b'
+                    color: '#e8b765'
+                    radius: 4
                     width: labelRect.height
                     height: labelRect.height
                     anchors.top: labelRect.top
@@ -1682,7 +1683,8 @@ Rectangle {
                 Rectangle{
                     //remap
                     id:remapRect
-                    color: '#cc0033'
+                    color: '#b8485c'
+                    radius: 4
                     width: labelRect.height
                     height: labelRect.height
                     anchors.top: labelRect.top

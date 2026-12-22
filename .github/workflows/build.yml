@@ -39,7 +39,7 @@ jobs:
             kdbusaddons kfilemetadata kguiaddons ki18n kiconthemes kio kitemviews knewstuff knotifications \
             knotifyconfig ktextwidgets kwidgetsaddons kxmlgui purpose solid qqc2-desktop-style breeze-icons \
             qt6-base qt6-declarative qt6-multimedia qt6-networkauth qt6-svg qt6-imageformats qt6-shadertools \
-            xorg-server-xvfb openbox imagemagick gdb procps-ng xdotool \
+            xorg-server-xvfb openbox imagemagick gdb procps-ng xdotool xorg-xrandr \
             fftw libebur128 libsamplerate libxml2 libexif rubberband sox vid.stab ladspa rnnoise
 
       - uses: actions/checkout@v4
