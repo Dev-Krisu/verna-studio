@@ -1647,6 +1647,14 @@ const QByteArray ProjectClip::getFolderHash(const QDir &dir, QString fileName)
     return QCryptographicHash::hash(fileData, QCryptographicHash::Md5);
 }
 
+void ProjectClip::setPrecomputedFileHash(const QString &hash, qint64 fileSize)
+{
+    // Called from the loading task through the queued connection; consumed by
+    // the getFileHash() call of the following setProducer()
+    m_pendingFileHash = hash;
+    m_pendingFileSize = fileSize;
+}
+
 const QString ProjectClip::getFileHash()
 {
     QByteArray fileData;
@@ -1682,11 +1690,23 @@ const QString ProjectClip::getFileHash()
         fileData = getProducerProperty(QStringLiteral("resource")).toUtf8();
         fileHash = QCryptographicHash::hash(fileData, QCryptographicHash::Md5);
         break;
-    default:
+    default: {
+        // The hash may have been precomputed by the loading task in its worker
+        // thread (passed over through setPrecomputedFileHash before setProducer).
+        // It is consumed once, so any later query is still computed fresh,
+        // preserving the previous behavior.
+        if (!m_pendingFileHash.isEmpty()) {
+            const QString pending = m_pendingFileHash;
+            m_pendingFileHash.clear();
+            ClipController::setProducerProperty(QStringLiteral("kdenlive:file_hash"), pending);
+            ClipController::setProducerProperty(QStringLiteral("kdenlive:file_size"), QString::number(m_pendingFileSize));
+            return pending;
+        }
         QPair<QByteArray, qint64> hashData = calculateHash(clipUrl());
         fileHash = hashData.first;
         ClipController::setProducerProperty(QStringLiteral("kdenlive:file_size"), QString::number(hashData.second));
         break;
+    }
     }
     if (fileHash.isEmpty()) {
         if (m_service == QLatin1String("blipflash")) {

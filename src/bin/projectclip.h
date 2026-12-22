@@ -337,6 +337,9 @@ public:
 protected:
     friend class ClipModel;
     friend class FilterTask;
+    /** @brief File hash precomputed by the loading task worker, consumed by the next getFileHash() */
+    QString m_pendingFileHash;
+    qint64 m_pendingFileSize{-1};
     QMutex m_thumbMutex;
     /** @brief the following holds a producer for each audio clip in the timeline
      * keys are the id of the clips in the timeline, values are their values */
@@ -375,6 +378,9 @@ protected:
 public Q_SLOTS:
     /** @brief Set properties on this clip. TODO: should we store all in MLT or use extra m_properties ?. */
     virtual void setProperties(const QMap<QString, QString> &properties, bool refreshPanel = false);
+    /** @brief Store a file hash computed in a worker thread (see ClipLoadTask), to be
+        consumed once by the next getFileHash() call instead of reading the file again */
+    void setPrecomputedFileHash(const QString &hash, qint64 fileSize);
     /** @brief Store the audio thumbnails once computed. Note that the parameter is a value and not a reference, fill free to use it as a sink (use std::move to
      * avoid copy). */
     void updateAudioThumbnail(bool cachedThumb);

@@ -817,6 +817,23 @@ void ClipLoadTask::run()
             if (transcode) {
                 producer->set("_wait_for_transcode", 1);
             }
+            // Precompute the file hash here in the worker thread so that
+            // ProjectClip::setProducer (GUI thread) does not have to read head
+            // and tail of every file from disk while loading a project.
+            // The hash is handed over through setPrecomputedFileHash (queued
+            // before setProducer, so it is consumed by its getFileHash call);
+            // later hash queries are still computed fresh, preserving the
+            // previous behavior.
+            if (type == ClipType::AV || type == ClipType::Image) {
+                const QString resource = QString::fromUtf8(producer->get("resource"));
+                if (!resource.isEmpty() && QFile::exists(resource)) {
+                    const QPair<QByteArray, qint64> hashData = binClip->calculateHash(resource);
+                    if (!hashData.first.isEmpty()) {
+                        QMetaObject::invokeMethod(binClip.get(), "setPrecomputedFileHash", Qt::QueuedConnection,
+                                                  Q_ARG(QString, QString::fromUtf8(hashData.first.toHex())), Q_ARG(qint64, hashData.second));
+                    }
+                }
+            }
             // Queued, not blocking: the worker thread holds m_runMutex for the
             // whole duration of run(), and TaskManager::discardJobs() on the GUI
             // side waits for that mutex. Blocking here could deadlock if the GUI
