@@ -51,7 +51,14 @@ TimelineWaveform::TimelineWaveform(QQuickItem *parent)
 
 void TimelineWaveform::drawWaveformLines(QPainter *painter, const int ch, const int channels, const qreal yMiddle, const qreal channelHeight)
 {
+    // Stop at the visible width: the resampled levels can slightly overshoot
+    // the item width (fractional in-point offsets), and painting beyond the
+    // viewport is pure overdraw
+    const int maxLine = int(width()) + 8;
     for (int i = 0; i * channels + ch < m_audioLevels.size(); i++) {
+        if (i > maxLine) {
+            break;
+        }
         const auto level = m_audioLevels[i * channels + ch];
         if (level > 0) {
             const auto lineHeight = channelHeight * level * m_normalizeFactor / std::numeric_limits<int16_t>::max();
@@ -108,13 +115,15 @@ void TimelineWaveform::requestRecompute()
 
 void TimelineWaveform::compute()
 {
-    QVector<int16_t> levels;
     if (m_binId.isEmpty()) {
         return;
     }
+    int total = 0;
     if (m_stream >= 0) {
-        levels = pCore->projectItemModel()->getAudioLevelsByBinID(m_binId, m_stream);
-        if (levels.isEmpty()) {
+        // Fetch the total size first (without copying data) to compute the
+        // visible range; the actual data is copied below, limited to that range
+        total = pCore->projectItemModel()->getAudioLevelsRangeByBinID(m_binId, m_stream, 0, 0).second;
+        if (total == 0) {
             m_needRecompute = false;
             m_audioLevels.clear();
             return;
@@ -122,7 +131,7 @@ void TimelineWaveform::compute()
     }
 
     const auto inPoint = static_cast<int>(m_inPoint);
-    const auto clipLength = levels.size() / AUDIOLEVELS_POINTS_PER_FRAME / m_channels;
+    const auto clipLength = total / AUDIOLEVELS_POINTS_PER_FRAME / m_channels;
     const auto outPoint = qMin(clipLength, static_cast<int>(m_outPoint));
 
     if (inPoint < 0 || outPoint < 0 || outPoint <= inPoint || inPoint >= clipLength) {
@@ -134,7 +143,19 @@ void TimelineWaveform::compute()
     const int inputPoints = AUDIOLEVELS_POINTS_PER_FRAME * length;
     const bool reverse = m_speed < 0;
     m_pointsPerPixel = static_cast<double>(AUDIOLEVELS_POINTS_PER_FRAME) / timescale;
-    if (reverse) {
+
+    // Copy only the range of the levels cache that will be displayed. The
+    // levels vector covers the whole clip and can be several MB; previously it
+    // was fully copied (and reversed on reverse playback) by every chunk of
+    // every clip on every zoom change.
+    // On reverse playback, index j of the reversed vector maps to index
+    // (total - 1 - j) of the original one, so the displayed range can simply be
+    // read from the mirrored position and reversed locally.
+    const int channels = m_channels;
+    const int fetchStart = reverse ? total - (inPoint + length) * AUDIOLEVELS_POINTS_PER_FRAME * channels : inPoint * AUDIOLEVELS_POINTS_PER_FRAME * channels;
+    const int fetchCount = inputPoints * channels;
+    QVector<int16_t> levels = pCore->projectItemModel()->getAudioLevelsRangeByBinID(m_binId, m_stream, fetchStart, fetchCount).first;
+    if (reverse && !levels.isEmpty()) {
         std::reverse(levels.begin(), levels.end());
     }
 
@@ -142,10 +163,10 @@ void TimelineWaveform::compute()
         // Resample the levels and store them
         const int outputPoints = std::round(length * timescale);
         m_audioLevels.resize(outputPoints * m_channels);
-        computePeaks(&levels[inPoint * AUDIOLEVELS_POINTS_PER_FRAME * m_channels], m_audioLevels.data(), m_channels, inputPoints, outputPoints);
+        computePeaks(levels.constData(), m_audioLevels.data(), m_channels, size_t(levels.size()) / m_channels, size_t(outputPoints));
     } else {
-        // Just extract the part to be displayed
-        m_audioLevels = levels.mid(inPoint * AUDIOLEVELS_POINTS_PER_FRAME * m_channels, inputPoints * m_channels);
+        // Just extract the part to be displayed (already the exact range)
+        m_audioLevels = levels;
     }
 
     if (!m_separateChannels) {

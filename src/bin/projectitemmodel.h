@@ -70,6 +70,9 @@ public:
     const QVector<MaskInfo> getClipMasks(const QString &binId) const;
     /** @brief Returns audio levels for a clip from its id */
     const QVector<int16_t> getAudioLevelsByBinID(const QString &binId, int stream);
+    /** @brief Copy only a sub-range of the audio levels cache of a clip.
+        Returns {levels in [startPoint, startPoint + count), total cache size}. */
+    const QPair<QVector<int16_t>, int> getAudioLevelsRangeByBinID(const QString &binId, int stream, int startPoint, int count);
     int16_t getAudioMaxLevel(const QString &binId, int stream);
 
     /** @brief Returns a list of clips using the given url */

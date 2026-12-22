@@ -261,6 +261,11 @@ public:
     /** @brief Return audio cache for a stream
      */
     QVector<int16_t> audioFrameCache(int streamIdx) const;
+    /** @brief Copy only the [startPoint, startPoint + count) range of the audio levels cache.
+        Returns {range, total cache size}. Avoids copying the whole levels vector (which can be
+        several MB) when only a small visible part is needed, e.g. by the timeline waveform chunks.
+     */
+    QPair<QVector<int16_t>, int> audioFrameCacheRange(int streamIdx, int startPoint, int count) const;
     /** @brief Return FFmpeg's audio stream index for an MLT audio stream index
      */
     int getAudioStreamFfmpegIndex(int mltStream);

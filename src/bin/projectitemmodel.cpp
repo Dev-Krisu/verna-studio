@@ -589,6 +589,16 @@ const QVector<int16_t> ProjectItemModel::getAudioLevelsByBinID(const QString &bi
     return {};
 }
 
+const QPair<QVector<int16_t>, int> ProjectItemModel::getAudioLevelsRangeByBinID(const QString &binId, int stream, const int startPoint, const int count)
+{
+    READ_LOCK();
+    auto search = m_allClipItems.find(binId.toInt());
+    if (search != m_allClipItems.end()) {
+        return search->second->audioFrameCacheRange(stream, startPoint, count);
+    }
+    return {{}, 0};
+}
+
 int16_t ProjectItemModel::getAudioMaxLevel(const QString &binId, int stream)
 {
     READ_LOCK();

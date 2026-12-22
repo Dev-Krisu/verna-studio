@@ -2854,6 +2854,19 @@ QVector<int16_t> ProjectClip::audioFrameCache(const int streamIdx) const
     return {};
 }
 
+const QPair<QVector<int16_t>, int> ProjectClip::audioFrameCacheRange(const int streamIdx, const int startPoint, const int count) const
+{
+    const QString key = QStringLiteral("_kdenlive:audio%1").arg(streamIdx);
+    if (m_masterProducer->property_exists(key.toUtf8().constData())) {
+        const auto &audioData = *static_cast<QVector<int16_t> *>(m_masterProducer->get_data(key.toUtf8().constData()));
+        const int total = int(audioData.size());
+        const int start = qBound(0, startPoint, total);
+        return {audioData.mid(start, qBound(0, count, total - start)), total};
+    }
+    qCWarning(KDENLIVE_LOG) << "Audio levels not found for bin" << m_binId << ", STREAM: " << streamIdx << ", TYPE: " << m_clipType;
+    return {{}, 0};
+}
+
 void ProjectClip::setClipStatus(FileStatus::ClipStatus status)
 {
     if (status == FileStatus::StatusMissing && hasProxy()) {
