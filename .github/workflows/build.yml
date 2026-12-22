@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: none
+# SPDX-License-Identifier: CC0-1.0
+name: Build and test
+
+on:
+  push:
+    paths-ignore: ['**.md', 'po/**']
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    # Arch ships Qt, KDE Frameworks and MLT recent enough to build the project
+    container: archlinux:base-devel
+    env:
+      CCACHE_DIR: /ccache
+      CCACHE_MAXSIZE: 1500M
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git cmake ninja ccache python dbus ttf-dejavu \
+            extra-cmake-modules imath kdoctools ffmpeg frei0r-plugins mlt opentimelineio kddockwidgets \
+            karchive kbookmarks kcodecs kcolorscheme kcompletion kconfig kconfigwidgets kcoreaddons kcrash \
+            kdbusaddons kfilemetadata kguiaddons ki18n kiconthemes kio kitemviews knewstuff knotifications \
+            knotifyconfig ktextwidgets kwidgetsaddons kxmlgui purpose solid qqc2-desktop-style breeze-icons \
+            qt6-base qt6-declarative qt6-multimedia qt6-networkauth qt6-svg qt6-imageformats qt6-shadertools \
+            fftw libebur128 libsamplerate libxml2 libexif rubberband sox vid.stab ladspa
+
+      - uses: actions/checkout@v4
+
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /ccache
+          key: ccache-linux-${{ github.run_id }}
+          restore-keys: ccache-linux-
+
+      - name: Configure
+        run: |
+          set -o pipefail
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O1" -DCMAKE_C_FLAGS_DEBUG="-O1" \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DBUILD_TESTING=ON -DBUILD_RUN_QMLLINT=OFF 2>&1 | tee configure.log
+
+      - name: Build
+        run: |
+          set -o pipefail
+          # Keep going after an error, to report all of them in one run
+          cmake --build build -- -k 0 2>&1 | tee build.log
+
+      - name: Test
+        run: |
+          set -o pipefail
+          export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 600 2>&1 | tee test.log
+
+      - name: Summarize errors
+        if: failure()
+        run: python3 .github/summarize-errors.py configure.log build.log test.log
+
+      - name: Save compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /ccache
+          key: ccache-linux-${{ github.run_id }}
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: '*.log'
+          if-no-files-found: ignore
