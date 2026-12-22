@@ -12,6 +12,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "kdenlivesettings.h"
 #include "layouts/layoutmanagerdialog.h"
 #include "layouts/layoutswitcher.h"
+#include "layouts/topbar.h"
 #include "layouts/workspaceshell.h"
 #include "mainwindow.h"
 
@@ -29,12 +30,9 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
-#include <QMenuBar>
 #include <QVBoxLayout>
 
-#include <KColorScheme>
 #include <KConfigGroup>
-#include <KIconEffect>
 #include <KLocalizedString>
 #include <KSharedConfig>
 #include <KToolBar>
@@ -67,55 +65,21 @@ LayoutManagement::LayoutManagement(QObject *parent)
         m_layoutActions << m_layoutCategory->addAction("load_layout" + QString::number(i), load);
     }
 
-    // Create layout switcher for the menu bar
     MainWindow *main = pCore->window();
-    m_container = new QWidget(main);
-    m_layoutSwitcher = new LayoutSwitcher(m_container);
-
-    auto *l1 = new QHBoxLayout;
-    l1->addStretch();
-    // space between the corner widget and the menu bar
-    l1->setContentsMargins(6, 0, 0, 0);
-    // space between the autosave label and the layout switcher
-    l1->setSpacing(0);
-
-    // Create separate containers for autosave label and layout switcher so we can apply different background colors
-    m_autosaveContainer = new QWidget(m_container);
-    m_autosaveContainer->setAutoFillBackground(false);
-    m_switcherContainer = new QWidget(m_container);
-    m_switcherContainer->setAutoFillBackground(true);
-
-    auto *autosaveLayout = new QHBoxLayout(m_autosaveContainer);
-    autosaveLayout->setContentsMargins(4, 0, 4, 0);
-    autosaveLayout->setSpacing(0);
-
-    auto *switcherLayout = new QHBoxLayout(m_switcherContainer);
-    switcherLayout->setContentsMargins(0, 0, 0, 0);
-    switcherLayout->setSpacing(0);
+    TopBar *topBar = main->workspaceShell()->topBar();
+    m_layoutSwitcher = new LayoutSwitcher(topBar);
+    topBar->setCenter(m_layoutSwitcher);
 
     // TODO: This autosave label & timer is not about autosaving layouts but the current project. Need to find a better location for this.
-    m_autosaveLabel = new QLabel(QString(), m_autosaveContainer);
+    m_autosaveLabel = new QLabel(topBar);
     m_autosaveLabel->setToolTip(i18n("Auto Save"));
-    int iconSize = main->style()->pixelMetric(QStyle::PM_SmallIconSize);
+    const int iconSize = main->style()->pixelMetric(QStyle::PM_SmallIconSize);
     m_autosaveLabel->setFixedSize(iconSize, iconSize);
     m_autosaveLabel->setScaledContents(true);
     updateAutosaveIcon();
     m_autosaveLabel->hide(); // Initially hidden
-
-    // Set fixed width for autosave container to prevent switcher from moving when icon is shown/hidden (8px for content margins)
-    m_autosaveContainer->setFixedWidth(iconSize + 8);
-
-    autosaveLayout->addWidget(m_autosaveLabel);
-    switcherLayout->addWidget(m_layoutSwitcher);
-
-    l1->addWidget(m_autosaveContainer);
-    l1->addWidget(m_switcherContainer);
-    m_container->setLayout(l1);
-
-    slotUpdatePalette();
-    connect(pCore.get(), &Core::updatePalette, this, &LayoutManagement::slotUpdatePalette);
-    // TODO: Setting up right corner of the menu bar should also probably sit elsewhere. Wouldn't expect to find this in the layout management class.
-    main->menuBar()->setCornerWidget(m_container, Qt::TopRightCorner);
+    topBar->addRight(m_autosaveLabel);
+    connect(pCore.get(), &Core::updatePalette, this, &LayoutManagement::updateAutosaveIcon);
 
     m_autosaveDisplayTimer.setInterval(2000);
     m_autosaveDisplayTimer.setSingleShot(true);
@@ -182,7 +146,6 @@ void LayoutManagement::initializeLayouts()
         return;
     }
 
-    MainWindow *main = pCore->window();
 
     // Load layouts from config
     m_layoutCollection.loadLayouts();
@@ -220,9 +183,6 @@ void LayoutManagement::initializeLayouts()
             load->setEnabled(false);
         }
     }
-
-    // Required to trigger a refresh of the container buttons
-    main->menuBar()->resize(main->menuBar()->sizeHint());
 }
 
 void LayoutManagement::slotLoadLayoutFromAction(QAction *action)
@@ -361,25 +321,6 @@ void LayoutManagement::slotManageLayouts()
     dlg.exec();
     dlg.updateOrder();
     initializeLayouts();
-}
-
-void LayoutManagement::slotUpdatePalette()
-{
-    MainWindow *main = pCore->window();
-    QPalette pal = m_switcherContainer->palette();
-    KColorScheme scheme(main->palette().currentColorGroup(), KColorScheme::Button);
-    QColor bg = scheme.background(KColorScheme::AlternateBackground).color();
-    pal.setColor(QPalette::Active, QPalette::Button, bg);
-    m_switcherContainer->setPalette(pal);
-
-    pal = m_autosaveContainer->palette();
-    // Create similar but more muted version of the same color
-    QColor mutedBg = bg;
-    mutedBg.setHsv(mutedBg.hue(), qMax(0, mutedBg.saturation() - 30), qMin(255, mutedBg.value() + 20));
-    pal.setColor(QPalette::Active, QPalette::Button, mutedBg);
-    m_autosaveContainer->setPalette(pal);
-
-    updateAutosaveIcon();
 }
 
 void LayoutManagement::updateAutosaveIcon()

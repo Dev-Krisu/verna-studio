@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: none
 # SPDX-License-Identifier: CC0-1.0
-"""Start the installed program, open each workspace and take screenshots.
+"""Start the installed program, build a small project, open each workspace and take screenshots.
 
 Needs a session bus. The exit status is 1 if the program crashes or does not react.
 """
@@ -37,11 +37,65 @@ def main_window():
     return None
 
 
+def make_media():
+    """Write one file of each kind of clip, with the profile of new projects."""
+    folder = Path("/tmp/media")
+    folder.mkdir(exist_ok=True)
+    files = {
+        "Beach.mp4": ["-f", "lavfi", "-i", "testsrc2=s=1920x1080:r=25:d=8", "-f", "lavfi", "-i", "sine=f=330:d=8,tremolo=f=2:d=0.8",
+                      "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest"],
+        "Interview.mp4": ["-f", "lavfi", "-i", "mandelbrot=s=1920x1080:r=25", "-f", "lavfi", "-i", "anoisesrc=a=0.3:d=6,tremolo=f=1:d=0.9",
+                          "-t", "6", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac"],
+        "Logo.png": ["-f", "lavfi", "-i", "gradients=s=1920x1080:c0=orange:c1=teal", "-frames:v", "1"],
+        "Music.wav": ["-f", "lavfi", "-i", "sine=f=220:d=15,tremolo=f=3:d=0.7"],
+    }
+    for name, arguments in files.items():
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *arguments, str(folder / name)], check=True)
+    title = folder / "Title.kdenlivetitle"
+    title.write_text("""<kdenlivetitle duration="125" LC_NUMERIC="C" width="1920" height="1080" out="124">
+ <item type="QGraphicsTextItem" z-index="0">
+  <position x="560" y="440"><transform>1,0,0,0,1,0,0,0,1</transform></position>
+  <content font="DejaVu Sans" font-pixel-size="140" font-weight="700" font-color="255,255,255,255">My first film</content>
+ </item>
+ <startviewport rect="0,0,1920,1080"/><endviewport rect="0,0,1920,1080"/><background color="0,0,0,0"/>
+</kdenlivetitle>
+""")
+    return [str(folder / name) for name in ("Title.kdenlivetitle", "Music.wav", "Logo.png", "Interview.mp4", "Beach.mp4")]
+
+
+def fill_timeline(service, media):
+    """Each clip is inserted at the start of the timeline, before the previous ones."""
+    path = "/kdenlive/MainWindow_1"
+    description = subprocess.run(["gdbus", "introspect", "--session", "--dest", service, "--object-path", path], capture_output=True, text=True).stdout
+    interface = None
+    for line in description.splitlines():
+        match = re.match(r"\s*interface (\S+) \{", line)
+        if match:
+            interface = match[1]
+        elif "addTimelineClip(" in line:
+            break
+    else:
+        return "the methods to add clips are missing"
+    for file in media:
+        gdbus(service, path, f"{interface}.addProjectClip", file, "-1")
+    time.sleep(12)
+    for file in media:
+        gdbus(service, path, f"{interface}.addTimelineClip", file)
+        time.sleep(3)
+    activate(service, "zoom_fit")
+    time.sleep(4)
+    return None
+
+
+def activate(service, action):
+    gdbus(service, "/kdenlive/MainWindow_1", "org.kde.KMainWindow.activateAction", action)
+
+
 def screenshot(name, display):
     subprocess.run(["import", "-display", display, "-window", "root", str(shots / f"{name}.png")], check=False)
 
 
-def try_size(number, label, size):
+def try_size(number, label, size, media):
     display = f":{number}"
     home = Path(f"/tmp/try-{label}")
     home.mkdir(exist_ok=True)
@@ -68,8 +122,11 @@ def try_size(number, label, size):
         if service is None:
             problems.append("the main window did not appear")
         else:
+            problem = fill_timeline(service, media)
+            if problem:
+                problems.append(problem)
             for workspace in WORKSPACES:
-                gdbus(service, "/kdenlive/MainWindow_1", "org.kde.KMainWindow.activateAction", f"workspace_{workspace}")
+                activate(service, f"workspace_{workspace}")
                 time.sleep(4)
                 screenshot(f"{label}-{workspace}", display)
                 if program.poll() is not None or main_window() is None:
@@ -80,7 +137,19 @@ def try_size(number, label, size):
             if service is None:
                 subprocess.run(["pkill", "-TERM", "-x", "kdenlive"], check=False)
             else:
-                gdbus(service, "/kdenlive/MainWindow_1", "org.kde.KMainWindow.activateAction", "file_quit")
+                # Nothing left to save after this, so there should be no question
+                for _ in range(20):
+                    activate(service, "edit_undo")
+                time.sleep(2)
+                quitting = subprocess.Popen(["gdbus", "call", "--session", "--dest", service, "--object-path", "/kdenlive/MainWindow_1",
+                                             "--method", "org.kde.KMainWindow.activateAction", "file_quit"],
+                                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                try:
+                    program.wait(20)
+                except subprocess.TimeoutExpired:
+                    screenshot(f"{label}-question", display)
+                    subprocess.run(["xdotool", "key", "--clearmodifiers", "alt+n"], env=environment, check=False)
+                quitting.kill()
             try:
                 program.wait(60)
             except subprocess.TimeoutExpired:
@@ -104,5 +173,6 @@ def try_size(number, label, size):
     return not problems
 
 
-results = [try_size(90 + index, label, size) for index, (label, size) in enumerate(SIZES.items())]
+clips = make_media()
+results = [try_size(90 + index, label, size, clips) for index, (label, size) in enumerate(SIZES.items())]
 sys.exit(0 if all(results) else 1)

@@ -279,13 +279,15 @@ Item {
             wrapMode: TextField.WordWrap
             horizontalAlignment: displayText == text ? TextInput.AlignHCenter : TextInput.AlignLeft
             background: Rectangle {
-                color: subtitleRoot.timeline.subtitlesLocked ? "#ff6666" : enabled ? "#fff" : '#ccccff'
+                id: subtitleBackground
+                color: subtitleRoot.timeline.subtitlesLocked ? "#994040" : enabled ? "#fff" : Qt.darker(subtitleRoot.timeline.titleColor, subtitleRoot.selected ? 1 : 1.25)
+                radius: Math.min(6, width / 2, height / 2)
                 border {
-                    color: subtitleRoot.selected ? subtitleRoot.timeline.selectionColor : "#000"
+                    color: subtitleRoot.selected ? subtitleRoot.timeline.selectionColor : Qt.darker(subtitleBackground.color, 1.4)
                     width: subtitleRoot.isGrabbed ? 8 : 2
                 }
             }
-            color: 'black'
+            color: enabled ? 'black' : 'white'
             padding: 0
         }
     }

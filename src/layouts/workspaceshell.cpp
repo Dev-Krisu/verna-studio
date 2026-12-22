@@ -4,13 +4,17 @@
 */
 
 #include "layouts/workspaceshell.h"
+#include "layouts/topbar.h"
 #include "layouts/workspacerail.h"
+#include "style/vernastyle.h"
 
 #include <KLocalizedString>
 
 #include <QHBoxLayout>
+#include <QPainter>
 #include <QScopedValueRollback>
 #include <QToolButton>
+#include <QVBoxLayout>
 
 #include <kddockwidgets/LayoutSaver.h>
 #include <kddockwidgets/core/DockWidget.h>
@@ -34,10 +38,10 @@ PanelInfo panelInfo(const QString &id)
     const auto Right = WorkspaceShell::Right;
     static const QHash<QString, PanelInfo> infos = {
         {QStringLiteral("project_bin"), {i18nc("@action:button Short panel name", "Media"), QStringLiteral("folder-videos-symbolic"), Left}},
-        {QStringLiteral("effect_list"), {i18nc("@action:button Short panel name", "Effects"), QStringLiteral("draw-star"), Left}},
+        {QStringLiteral("effect_list"), {i18nc("@action:button Short panel name", "Effects"), QStringLiteral("tools-wizard"), Left}},
         {QStringLiteral("transition_list"), {i18nc("@action:button Short panel name", "Transitions"), QStringLiteral("view-split-left-right"), Left}},
         {QStringLiteral("subtitles"), {i18nc("@action:button Short panel name", "Subtitles"), QStringLiteral("add-subtitle"), Left}},
-        {QStringLiteral("library"), {i18nc("@action:button Short panel name", "Library"), QStringLiteral("folder-favorites-symbolic"), Left}},
+        {QStringLiteral("library"), {i18nc("@action:button Short panel name", "Library"), QStringLiteral("folder-library-symbolic"), Left}},
         {QStringLiteral("media_browser"), {i18nc("@action:button Short panel name", "Files"), QStringLiteral("document-open-folder"), Left}},
         {QStringLiteral("onlineresources"), {i18nc("@action:button Short panel name", "Online"), QStringLiteral("internet-services"), Left}},
         {QStringLiteral("textedit"), {i18nc("@action:button Short panel name", "Speech"), QStringLiteral("draw-text"), Left}},
@@ -77,6 +81,7 @@ QSize groupSize(QWidget *dock)
 WorkspaceShell::WorkspaceShell(KDDockWidgets::QtWidgets::MainWindow *docks, QWidget *parent)
     : QWidget(parent)
     , m_docks(docks)
+    , m_topBar(new TopBar(this))
     , m_rails{new WorkspaceRail(Qt::LeftEdge, this), new WorkspaceRail(Qt::RightEdge, this)}
 {
     m_workspaces = {
@@ -95,12 +100,17 @@ WorkspaceShell::WorkspaceShell(KDDockWidgets::QtWidgets::MainWindow *docks, QWid
         {QStringLiteral("export"), i18nc("@title:tab Workspace name", "Export"), {QStringLiteral("export_presets")}, {QStringLiteral("export")}},
     };
 
-    auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
+    auto *panels = new QHBoxLayout;
+    panels->setContentsMargins(0, 0, 0, 0);
+    panels->setSpacing(0);
+    panels->addWidget(m_rails[Left]);
+    panels->addWidget(m_docks, 1);
+    panels->addWidget(m_rails[Right]);
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, VernaStyle::CardGap);
     layout->setSpacing(0);
-    layout->addWidget(m_rails[Left]);
-    layout->addWidget(m_docks, 1);
-    layout->addWidget(m_rails[Right]);
+    layout->addWidget(m_topBar);
+    layout->addLayout(panels, 1);
 
     for (WorkspaceRail *rail : m_rails) {
         connect(rail, &WorkspaceRail::clicked, this, &WorkspaceShell::railClicked);
@@ -220,6 +230,18 @@ void WorkspaceShell::addPanel(Dock *dock)
     if (m_arranged) {
         updateRails();
     }
+}
+
+TopBar *WorkspaceShell::topBar() const
+{
+    return m_topBar;
+}
+
+void WorkspaceShell::paintEvent(QPaintEvent *)
+{
+    // Visible behind the rounded corners of the panels
+    QPainter p(this);
+    p.fillRect(rect(), VernaStyle::canvasColor(palette()));
 }
 
 const QList<WorkspaceShell::Workspace> &WorkspaceShell::workspaces() const

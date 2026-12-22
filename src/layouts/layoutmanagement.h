@@ -47,8 +47,6 @@ private Q_SLOTS:
     void hideAutoSave();
     /** @brief Show the autosave indicator for 2 seconds. */
     void startAutoSave();
-    /** @brief Update Layout Switcher container palette on palette/theme change. */
-    void slotUpdatePalette();
 
 private:
     /** @brief Build the workspace tabs and actions. */
@@ -57,9 +55,6 @@ private:
     void initializeLayouts();
     /** @brief Updates the autosave icon with highlight color. */
     void updateAutosaveIcon();
-    QWidget *m_container;
-    QWidget *m_autosaveContainer;
-    QWidget *m_switcherContainer;
     LayoutSwitcher *m_layoutSwitcher;
     QLabel *m_autosaveLabel;
     QTimer m_autosaveDisplayTimer;

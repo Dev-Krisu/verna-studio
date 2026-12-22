@@ -18,6 +18,7 @@
 #include <kddockwidgets/DockWidget.h>
 #include <kddockwidgets/MainWindow.h>
 
+class TopBar;
 class WorkspaceRail;
 
 /** @class WorkspaceShell
@@ -60,6 +61,8 @@ public:
     /** @brief Make a dock available in the rails. Its unique name is the panel id. */
     void addPanel(Dock *dock);
 
+    /** @brief The bar above the panels. */
+    TopBar *topBar() const;
     const QList<Workspace> &workspaces() const;
     QString currentWorkspace() const;
     /** @brief The panel displayed on a side, empty if that side is collapsed. */
@@ -99,6 +102,7 @@ Q_SIGNALS:
     void managedChanged(bool managed);
 
 protected:
+    void paintEvent(QPaintEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -136,6 +140,7 @@ private:
     void updateRails();
 
     KDDockWidgets::QtWidgets::MainWindow *m_docks;
+    TopBar *m_topBar;
     std::array<WorkspaceRail *, 2> m_rails;
     QList<Workspace> m_workspaces;
     int m_current{0};

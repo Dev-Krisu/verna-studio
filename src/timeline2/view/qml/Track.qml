@@ -40,6 +40,7 @@ Item {
     required property int mainItemId
     required property int trimmingOffset
     required property int selectedMix
+    required property color trackBackground
 
     signal blockAutoScroll(bool enabled)
     signal seek(int pos)
@@ -208,6 +209,7 @@ Item {
                     visible: fakeTid > -1 || (trackRoot.timelineScrollView.lastVisibleFrame > modelStart && trackRoot.timelineScrollView.firstVisibleFrame <= (modelStart + clipDuration))
 
                     parentTrack: trackRoot
+                    trackBackground: trackRoot.trackBackground
                     timeline: trackRoot.timeline
                     controller: trackRoot.controller
 

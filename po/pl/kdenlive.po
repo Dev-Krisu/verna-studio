@@ -49081,3 +49081,23 @@ msgstr "<h3>Witaj w Verna Studio</h3>"
 #~ msgstr ""
 #~ "Wymagane do pracy z plikami dv, jeżeli moduł avformat nie jest "
 #~ "zainstalowany"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Menu"
+msgstr "Menu"
+
+#, kde-format
+msgctxt "@action:button Export the project to a video file"
+msgid "Export"
+msgstr "Eksport"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Export the project to a video file"
+msgstr "Eksportuj projekt do pliku wideo"
+
+#, kde-format
+msgctxt "@action:button %1 is the progress in percent"
+msgid "Exporting %1%"
+msgstr "Eksport %1%"

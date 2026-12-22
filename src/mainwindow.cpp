@@ -35,6 +35,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "kdenlivesettings.h"
 #include "keysequencehandler.h"
 #include "layouts/layoutmanagement.h"
+#include "layouts/topbar.h"
 #include "layouts/workspaceshell.h"
 #include "library/librarywidget.h"
 #include "render/renderserver.h"
@@ -66,6 +67,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "project/dialogs/temporarydata.h"
 #include "project/projectmanager.h"
 #include "scopes/scopemanager.h"
+#include "style/vernastyle.h"
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinetabs.hpp"
 #include "timeline2/view/timelinewidget.h"
@@ -122,6 +124,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStyleFactory>
+#include <QToolButton>
 #include <QUndoGroup>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
@@ -162,14 +165,14 @@ MainWindow::MainWindow(QWidget *parent)
     KDDockWidgets::Config::self().setFlags(flags);
     KDDockWidgets::Core::FloatingWindow::s_windowFlagsOverride = Qt::Tool;
 
-    // Increase the separator size, just for demo
     KDDockWidgets::Config::self().setViewFactory(new CustomWidgetFactory());
-    KDDockWidgets::Config::self().setLayoutSpacing(0); // SeparatorThickness(3);
+    // Must be set before the first dock is created
+    KDDockWidgets::Config::self().setSeparatorThickness(VernaStyle::CardGap);
     if (KdenliveSettings::tabposition() == 1) {
         KDDockWidgets::Config::self().setTabsAtBottom(true);
     }
     mainDockWindow = new KDDockWidgets::QtWidgets::MainWindow(QStringLiteral("KdenliveKDDock"));
-    mainDockWindow->setCenterWidgetMargins(QMargins(1, 1, 1, 1));
+    mainDockWindow->setCenterWidgetMargins(QMargins());
 }
 
 void MainWindow::init()
@@ -692,6 +695,7 @@ void MainWindow::init()
     m_timelineTabs->populateActions(actionCollection());
     connect(qApp, &QApplication::focusChanged, this, &MainWindow::updateDeleteAction);
     updateDeleteAction();
+    setupTopBar();
     m_scopesManager->slotCheckActiveScopes();
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [&](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive && getCurrentTimeline()) {
@@ -744,11 +748,68 @@ void MainWindow::init()
     }
 }
 
+void MainWindow::setupTopBar()
+{
+    TopBar *topBar = m_workspaceShell->topBar();
+
+    auto *menuButton = new QToolButton(topBar);
+    menuButton->setObjectName(QStringLiteral("main_menu_button"));
+    menuButton->setIcon(QIcon::fromTheme(QStringLiteral("application-menu")));
+    menuButton->setToolTip(i18nc("@info:tooltip", "Menu"));
+    menuButton->setAccessibleName(menuButton->toolTip());
+    menuButton->setAutoRaise(true);
+    menuButton->setPopupMode(QToolButton::InstantPopup);
+    auto *menu = new QMenu(menuButton);
+    connect(menu, &QMenu::aboutToShow, this, [this, menu]() {
+        // The menus change when the toolbars or shortcuts are configured
+        menu->clear();
+        menu->addActions(menuBar()->actions());
+    });
+    menuButton->setMenu(menu);
+    topBar->addLeft(menuButton);
+
+    for (KStandardAction::StandardAction id : {KStandardAction::Undo, KStandardAction::Redo}) {
+        auto *button = new QToolButton(topBar);
+        button->setDefaultAction(actionCollection()->action(KStandardAction::name(id)));
+        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        button->setAutoRaise(true);
+        topBar->addLeft(button);
+    }
+
+    auto *exportButton = new QToolButton(topBar);
+    exportButton->setText(i18nc("@action:button Export the project to a video file", "Export"));
+    exportButton->setToolTip(i18nc("@info:tooltip", "Export the project to a video file"));
+    exportButton->setAutoRaise(true);
+    exportButton->setProperty("accent", true);
+    connect(exportButton, &QToolButton::clicked, actionCollection()->action(QStringLiteral("project_render")), &QAction::trigger);
+    connect(this, &MainWindow::setRenderProgress, exportButton, [exportButton](int progress) {
+        exportButton->setText(progress >= 0 && progress < 100 ? i18nc("@action:button %1 is the progress in percent", "Exporting %1%", progress)
+                                                              : i18nc("@action:button Export the project to a video file", "Export"));
+    });
+    topBar->addRight(exportButton);
+
+    connect(this, &QWidget::windowTitleChanged, topBar, &TopBar::setProject);
+    topBar->setProject(windowTitle());
+}
+
 void MainWindow::finishUiSetup()
 {
+    KConfigGroup windowConfig(KSharedConfig::openConfig(), QStringLiteral("MainWindow"));
+    const bool firstTopBarStart = !windowConfig.readEntry("SingleTopBar", false);
     pCore->restoreLayout();
     Q_EMIT pCore->closeSplash();
     setAutoSaveSettings();
+    if (firstTopBarStart) {
+        // The top bar replaces the menu bar and these toolbars, which can still be enabled in the settings menu
+        menuBar()->hide();
+        actionCollection()->action(KStandardAction::name(KStandardAction::ShowMenubar))->setChecked(false);
+        toolBar()->hide();
+        toolBar(QStringLiteral("extraToolBar"))->hide();
+        // There is no useful default size for the many panels of the window
+        setWindowState(windowState() | Qt::WindowMaximized);
+        windowConfig.writeEntry("SingleTopBar", true);
+        setSettingsDirty();
+    }
     QObject::disconnect(pCore.get(), &Core::GUISetupDone, this, nullptr);
     // This should connect only after splash is done
     connect(pCore.get(), &Core::loadingMessageNewStage, this, [&](const QString &message, int max = -1) {
@@ -3473,10 +3534,7 @@ void MainWindow::slotUpdateCompositeAction(bool enable)
 
 void MainWindow::showMenuBar(bool show)
 {
-    if (!show && toolBar()->isHidden()) {
-        KMessageBox::information(this, i18n("This will hide the menu bar completely. You can show it again by typing Ctrl+M."), i18n("Hide menu bar"),
-                                 QStringLiteral("show-menubar-warning"));
-    }
+    // The same menus are always available in the top bar
     menuBar()->setVisible(show);
 }
 

@@ -4,9 +4,11 @@
 */
 
 #include "layouts/workspacerail.h"
+#include "style/vernastyle.h"
 
 #include <KLocalizedString>
 
+#include <QFocusEvent>
 #include <QMenu>
 #include <QPainter>
 #include <QToolButton>
@@ -14,16 +16,15 @@
 
 namespace {
 constexpr int RailWidth = 68;
-constexpr int CompactRailWidth = 40;
+constexpr int CompactRailWidth = 46;
 constexpr int IconSize = 22;
 
-/** Flat button whose checked state is a tinted background and an accent line on the window edge. */
+/** Flat button whose checked state is a lighter background with an accent mark. */
 class RailButton : public QToolButton
 {
 public:
-    RailButton(Qt::Edge edge, QWidget *parent)
+    explicit RailButton(QWidget *parent)
         : QToolButton(parent)
-        , m_edge(edge)
     {
         setFocusPolicy(Qt::TabFocus);
         setIconSize(QSize(IconSize, IconSize));
@@ -44,7 +45,7 @@ public:
 
     QSize sizeHint() const override
     {
-        return m_compact ? QSize(CompactRailWidth, 40) : QSize(RailWidth, IconSize + fontMetrics().height() + 18);
+        return m_compact ? QSize(CompactRailWidth, 42) : QSize(RailWidth, IconSize + fontMetrics().height() + 18);
     }
     QSize minimumSizeHint() const override { return sizeHint(); }
 
@@ -53,20 +54,17 @@ protected:
     {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        const QColor accent = palette().color(QPalette::Highlight);
         const bool active = isChecked();
-        if (active || underMouse() || isDown() || hasFocus()) {
-            QColor background = active ? accent : palette().color(QPalette::WindowText);
-            background.setAlphaF(active ? 0.18 : 0.08);
+        if (active || underMouse() || isDown() || m_keyboardFocus) {
             p.setPen(Qt::NoPen);
-            p.setBrush(background);
-            p.drawRoundedRect(QRectF(rect()).adjusted(4, 2, -4, -2), 5, 5);
+            p.setBrush(isDown() ? VernaStyle::pressedColor(palette()) : active ? VernaStyle::hoverColor(palette()) : VernaStyle::fieldColor(palette()));
+            p.drawRoundedRect(QRectF(rect()).adjusted(4, 1, -4, -1), 8, 8);
         }
         if (active) {
-            const int x = m_edge == Qt::LeftEdge ? 0 : width() - 3;
+            const double length = qMin(20., height() * 0.4);
             p.setPen(Qt::NoPen);
-            p.setBrush(accent);
-            p.drawRoundedRect(QRectF(x, 8, 3, height() - 16), 1.5, 1.5);
+            p.setBrush(palette().color(QPalette::Highlight));
+            p.drawRoundedRect(QRectF(isRightToLeft() ? width() - 9 : 6, (height() - length) / 2, 3, length), 1.5, 1.5);
         }
         const int top = m_compact ? (height() - IconSize) / 2 : 7;
         icon().paint(&p, QRect((width() - IconSize) / 2, top, IconSize, IconSize), Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled);
@@ -79,9 +77,23 @@ protected:
         }
     }
 
+    void focusInEvent(QFocusEvent *event) override
+    {
+        QToolButton::focusInEvent(event);
+        m_keyboardFocus = event->reason() == Qt::TabFocusReason || event->reason() == Qt::BacktabFocusReason;
+        update();
+    }
+
+    void focusOutEvent(QFocusEvent *event) override
+    {
+        QToolButton::focusOutEvent(event);
+        m_keyboardFocus = false;
+        update();
+    }
+
 private:
-    Qt::Edge m_edge;
     bool m_compact{false};
+    bool m_keyboardFocus{false};
 };
 } // namespace
 
@@ -104,7 +116,7 @@ WorkspaceRail::WorkspaceRail(Qt::Edge edge, QWidget *parent)
 
 QToolButton *WorkspaceRail::createButton(const QString &label, const QString &toolTip, const QIcon &icon)
 {
-    auto *button = new RailButton(m_edge, this);
+    auto *button = new RailButton(this);
     button->setText(label);
     button->setToolTip(toolTip);
     button->setAccessibleName(toolTip);
@@ -168,9 +180,5 @@ void WorkspaceRail::setCompact(bool compact)
 void WorkspaceRail::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    p.fillRect(rect(), palette().color(QPalette::Window));
-    // Separate the rail from the panel next to it
-    QColor line = palette().color(QPalette::WindowText);
-    line.setAlphaF(0.12);
-    p.fillRect(QRect(m_edge == Qt::LeftEdge ? width() - 1 : 0, 0, 1, height()), line);
+    p.fillRect(rect(), VernaStyle::canvasColor(palette()));
 }

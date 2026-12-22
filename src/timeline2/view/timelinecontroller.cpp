@@ -5432,71 +5432,37 @@ bool TimelineController::hasKeyframeAt(int cid, int frame)
 
 QColor TimelineController::videoColor() const
 {
-    if (KdenliveSettings::videoColor().alpha() > 0) {
-        return KdenliveSettings::videoColor();
-    }
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    return scheme.foreground(KColorScheme::LinkText).color();
+    return getTimelineClipColor(ClipType::Video);
 }
 
 QColor TimelineController::targetColor() const
 {
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    QColor base = scheme.foreground(KColorScheme::PositiveText).color();
-    QColor high = QApplication::palette().highlightedText().color();
-    double factor = 0.3;
-    QColor res = QColor(qBound(0, base.red() + int(factor * (high.red() - 128)), 255), qBound(0, base.green() + int(factor * (high.green() - 128)), 255),
-                        qBound(0, base.blue() + int(factor * (high.blue() - 128)), 255), 255);
-    return res;
+    return QApplication::palette().highlight().color();
 }
 
 QColor TimelineController::targetTextColor() const
 {
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    return scheme.background(KColorScheme::PositiveBackground).color();
+    return qGray(targetColor().rgb()) > 128 ? QColor(20, 20, 20) : QColor(Qt::white);
 }
 
 QColor TimelineController::audioColor() const
 {
-    if (KdenliveSettings::audioColor().alpha() > 0) {
-        return KdenliveSettings::audioColor();
-    }
-    return KdenliveSettings::thumbColor1().darker(150);
+    return getTimelineClipColor(ClipType::Audio);
 }
 
 QColor TimelineController::titleColor() const
 {
-    if (KdenliveSettings::titleColor().alpha() > 0) {
-        return KdenliveSettings::titleColor();
-    }
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    QColor base = scheme.foreground(KColorScheme::LinkText).color();
-    QColor high = scheme.foreground(KColorScheme::NegativeText).color();
-    QColor title = QColor(qBound(0, base.red() + int(high.red() - 128), 255), qBound(0, base.green() + int(high.green() - 128), 255),
-                          qBound(0, base.blue() + int(high.blue() - 128), 255), 255);
-    return title;
+    return getTimelineClipColor(ClipType::Text);
 }
 
 QColor TimelineController::imageColor() const
 {
-    if (KdenliveSettings::imageColor().alpha() > 0) {
-        return KdenliveSettings::imageColor();
-    }
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    return scheme.foreground(KColorScheme::NeutralText).color();
+    return getTimelineClipColor(ClipType::Image);
 }
 
 QColor TimelineController::slideshowColor() const
 {
-    if (KdenliveSettings::slideshowColor().alpha() > 0) {
-        return KdenliveSettings::slideshowColor();
-    }
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    QColor base = scheme.foreground(KColorScheme::LinkText).color();
-    QColor high = scheme.foreground(KColorScheme::NeutralText).color();
-    QColor slide = QColor(qBound(0, base.red() + int(high.red() - 128), 255), qBound(0, base.green() + int(high.green() - 128), 255),
-                          qBound(0, base.blue() + int(high.blue() - 128), 255), 255);
-    return slide;
+    return getTimelineClipColor(ClipType::SlideShow);
 }
 
 QColor TimelineController::lockedColor() const
@@ -5513,34 +5479,19 @@ QColor TimelineController::groupColor() const
 
 QColor TimelineController::getDefaultClipColor(ClipType::ProducerType type) const
 {
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
+    // Fixed colors, each kind of clip has to be recognizable with every color scheme
     switch (type) {
-    case ClipType::Video:
-    case ClipType::AV:
-        return scheme.foreground(KColorScheme::LinkText).color();
     case ClipType::Audio:
-        return KdenliveSettings::thumbColor1().darker(150);
+        return QColor(0x2f, 0x8f, 0x6e);
     case ClipType::Text:
     case ClipType::TextTemplate:
-    {
-        QColor base = scheme.foreground(KColorScheme::LinkText).color();
-        QColor high = scheme.foreground(KColorScheme::NegativeText).color();
-        return QColor(qBound(0, base.red() + int(high.red() - 128), 255),
-                      qBound(0, base.green() + int(high.green() - 128), 255),
-                      qBound(0, base.blue() + int(high.blue() - 128), 255), 255);
-    }
+        return QColor(0x8a, 0x63, 0xd2);
     case ClipType::Image:
-        return scheme.foreground(KColorScheme::NeutralText).color();
+        return QColor(0xd0, 0x66, 0x48);
     case ClipType::SlideShow:
-    {
-        QColor base = scheme.foreground(KColorScheme::LinkText).color();
-        QColor high = scheme.foreground(KColorScheme::NeutralText).color();
-        return QColor(qBound(0, base.red() + int(high.red() - 128), 255),
-                      qBound(0, base.green() + int(high.green() - 128), 255),
-                      qBound(0, base.blue() + int(high.blue() - 128), 255), 255);
-    }
+        return QColor(0xbf, 0x5a, 0x8e);
     default:
-        return scheme.foreground(KColorScheme::LinkText).color();
+        return QColor(0x3f, 0x7f, 0xc8);
     }
 }
 

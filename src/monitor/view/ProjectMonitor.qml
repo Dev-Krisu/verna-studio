@@ -208,7 +208,8 @@ Item {
                 text: KI18n.i18n("In Point")
                 color: "white"
                 background: Rectangle {
-                    color: "#228b22"
+                    color: "#cc000000"
+                    radius: 4
                 }
                 padding: 5
                 horizontalAlignment: TextInput.AlignHCenter
@@ -224,7 +225,8 @@ Item {
                 text: KI18n.i18n("Out Point")
                 color: "white"
                 background: Rectangle {
-                    color: "#770000"
+                    color: "#cc000000"
+                    radius: 4
                 }
                 padding: 5
                 horizontalAlignment: TextInput.AlignHCenter

@@ -378,6 +378,11 @@ function getTrackColor(audio, header) {
 
 }
 
+    function getTrackBackground(trackId, audio) {
+        const color = getTrackColor(audio, false)
+        return trackId === root.timeline.activeTrack ? Qt.tint(color, root.selectedTrackColor) : color
+    }
+
     function centerViewOnCursor() {
         scrollView.contentX = Math.max(0, root.consumerPosition * root.timeScale - (scrollView.width / 2))
     }
@@ -524,7 +529,7 @@ function getTrackColor(audio, header) {
     readonly property int collapsedHeight: Math.max(28, K.UiUtils.baseSizeMedium * 1.8)
     readonly property int minHeaderWidth: 6 * collapsedHeight
     readonly property bool autoTrackHeight: root.timeline.autotrackHeight
-    readonly property color selectedTrackColor: Qt.rgba(activePalette.highlight.r, activePalette.highlight.g, activePalette.highlight.b, 0.2)
+    readonly property color selectedTrackColor: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.07)
     readonly property color frameColor: Qt.rgba(activePalette.shadow.r, activePalette.shadow.g, activePalette.shadow.b, 0.5)
     property int headerWidth: Math.max(minHeaderWidth, root.timeline.headerWidth())
     property bool blockAutoScroll: false
@@ -1973,7 +1978,7 @@ function getTrackColor(audio, header) {
                                 border.width: 1
                                 border.color: root.frameColor
                                 height: model.trackHeight
-                                color: (model.item === root.timeline.activeTrack) ? Qt.tint(root.getTrackColor(model.audio, false), root.selectedTrackColor) : root.getTrackColor(model.audio, false)
+                                color: root.getTrackBackground(model.item, model.audio)
                             }
                         }
                     }
@@ -2594,6 +2599,7 @@ function getTrackColor(audio, header) {
             isLocked: model.locked
             trackThumbsFormat: model.thumbsFormat
             trackInternalId: model.item
+            trackBackground: root.getTrackBackground(model.item, model.audio)
             effectZones: model.effectZones
             timeline: root.timeline
             controller: root.controller

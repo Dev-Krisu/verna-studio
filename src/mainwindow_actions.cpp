@@ -11,6 +11,7 @@
 #include "monitor/monitor.h"
 #include "monitor/monitormanager.h"
 #include "project/projectmanager.h"
+#include "style/vernastyle.h"
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinewidget.h"
 #include "transitions/transitionsrepository.hpp"
@@ -95,6 +96,10 @@ void MainWindow::setupActions()
                 child->setVisible(false);
             }
         }
+    }
+    if (auto *stylesMenu = qobject_cast<KActionMenu *>(stylesAction)) {
+        // The default of KStyleManager is Breeze, ours is another one
+        connect(stylesMenu->menu(), &QMenu::triggered, this, []() { VernaStyle::apply(); }, Qt::QueuedConnection);
     }
     addAction(QStringLiteral("styles_menu"), stylesAction);
 

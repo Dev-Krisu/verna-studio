@@ -39,7 +39,7 @@ jobs:
             kdbusaddons kfilemetadata kguiaddons ki18n kiconthemes kio kitemviews knewstuff knotifications \
             knotifyconfig ktextwidgets kwidgetsaddons kxmlgui purpose solid qqc2-desktop-style breeze-icons \
             qt6-base qt6-declarative qt6-multimedia qt6-networkauth qt6-svg qt6-imageformats qt6-shadertools \
-            xorg-server-xvfb openbox imagemagick gdb procps-ng \
+            xorg-server-xvfb openbox imagemagick gdb procps-ng xdotool \
             fftw libebur128 libsamplerate libxml2 libexif rubberband sox vid.stab ladspa rnnoise
 
       - uses: actions/checkout@v4
@@ -127,3 +127,26 @@ jobs:
           name: screenshots
           path: screenshots
           if-no-files-found: ignore
+
+  # The files of a run can only be downloaded in the browser. This also keeps the screenshots as loose git objects,
+  # without any commit or branch, so that they can be read with the GitHub API.
+  screenshots:
+    needs: linux
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          list=
+          for file in screenshots/*.png; do
+            sha=$(base64 -w0 "$file" | jq -Rs '{content: ., encoding: "base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+            list+="$(basename "$file") $sha%0A"
+          done
+          echo "::notice title=Screenshots::$list"

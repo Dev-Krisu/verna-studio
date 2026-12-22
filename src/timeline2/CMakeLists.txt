@@ -19,6 +19,7 @@ set(kdenlive_SRCS
   timeline2/view/dialogs/autotrackcreationdialog.cpp
   timeline2/view/dialogs/trackdialog.cpp
   timeline2/view/previewmanager.cpp
+  timeline2/view/qml/timelinecorners.cpp
   timeline2/view/qml/timelineplayhead.cpp
   timeline2/view/qml/timelinerecwaveform.cpp
   timeline2/view/qml/timelinetriangle.cpp

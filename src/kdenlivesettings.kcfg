@@ -75,7 +75,7 @@
     </entry>
     <entry name="tabposition" type="Int">
       <label>Select tab position in dockwidgets.</label>
-      <default>1</default>
+      <default>0</default>
     </entry>
     <entry name="checkfirstprojectclip" type="Bool">
       <label>Check if document profile is same as first imported clip.</label>
@@ -585,7 +585,7 @@
 
     <entry name="window_background" type="Color">
       <label>Background color for OpenGL monitor.</label>
-      <default>#535353</default>
+      <default>#121212</default>
     </entry>
 
     <entry name="showMonitorGrid" type="Bool">
@@ -1278,12 +1278,12 @@
 
     <entry name="thumbColor1" type="Color">
       <label>Color to draw even audio channels.</label>
-      <default>#2ac1a0</default>
+      <default>#8fe0c4</default>
     </entry>
 
     <entry name="thumbColor2" type="Color">
       <label>Color to draw odd audio channels.</label>
-      <default>#2ed172</default>
+      <default>#a6e6b8</default>
     </entry>
 
     <entry name="videoColor" type="Color">

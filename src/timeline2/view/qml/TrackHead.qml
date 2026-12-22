@@ -71,7 +71,7 @@ Rectangle {
             name: 'current'
             when: trackHeadRoot.current
             PropertyChanges {
-                trackHeadRoot.color: showAudioRecord ? Qt.tint(getTrackColor(isAudio, true), Qt.rgba(1, 0, 0, 0.16)) : selectedTrackColor
+                trackHeadRoot.color: showAudioRecord ? Qt.tint(getTrackColor(isAudio, true), Qt.rgba(1, 0, 0, 0.16)) : Qt.tint(getTrackColor(isAudio, true), selectedTrackColor)
             }
         },
         State {
@@ -82,6 +82,18 @@ Rectangle {
             }
         }
     ]
+
+    Rectangle {
+        // Marks the current track
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 3
+        height: Math.min(parent.height - 8, 2 * K.UiUtils.baseSizeMedium)
+        radius: 1.5
+        z: 1
+        color: activePalette.highlight
+        visible: trackHeadRoot.current
+    }
 
     MouseArea {
         id: headerMouseArea
@@ -272,6 +284,7 @@ Rectangle {
             color: activePalette.text
             background: Rectangle {
                 color: trackLed.bgColor
+                radius: 4
             }
             width: trackHeadRoot.trackTagWidth
             height: trackHeadRoot.collapsedHeight - 2
@@ -305,15 +318,15 @@ Rectangle {
                     name: 'active'
                     when: trackHeadRoot.isActive
                     PropertyChanges {
-                        trackLed.bgColor: timeline.targetColor
-                        trackLed.color: timeline.targetTextColor
+                        trackLed.bgColor: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.2)
                     }
                 },
                 State {
                     name: 'inactive'
                     when: !trackHeadRoot.isLocked && !trackHeadRoot.isActive
                     PropertyChanges {
-                        trackLed.bgColor: Qt.darker(trackHeadRoot.color, 0.55)
+                        trackLed.bgColor: 'transparent'
+                        trackLed.color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.5)
                     }
                 }
             ]

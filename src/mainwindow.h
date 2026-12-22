@@ -381,6 +381,8 @@ private:
 
     /** @brief Initialize startup options and defaults. */
     void initializeOptions();
+    /** @brief Fill the bar at the top of the window, once all actions exist. */
+    void setupTopBar();
     void saveOptions();
 
     QStringList m_pluginFileNames;

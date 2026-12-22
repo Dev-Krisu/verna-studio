@@ -16,6 +16,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // Required for MacOS definition of MLT_LC_NAME
 #include "lib/localeHandling.h"
 #include "render/renderrequest.h"
+#include "style/vernastyle.h"
 #include <config-kdenlive.h>
 #include <project/projectmanager.h>
 
@@ -61,6 +62,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QResource>
 
 #include <QUndoGroup>
+#include <QtPlugin>
 #include <QUrl> //new
 
 #ifdef Q_OS_WIN
@@ -189,6 +191,8 @@ static void resetConfig()
     }
 }
 
+Q_IMPORT_PLUGIN(VernaStylePlugin)
+
 class Application : public QApplication
 {
 public:
@@ -273,6 +277,7 @@ int main(int argc, char *argv[])
 
     // trigger initialisation of proper application style
     KStyleManager::initStyle();
+    VernaStyle::apply();
 
     // Try to detect package type
     KdenlivePackageType packageType = getPackageType();

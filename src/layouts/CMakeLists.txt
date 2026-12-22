@@ -7,6 +7,7 @@ set(kdenlive_SRCS
     layouts/layoutmanagerdialog.cpp
     layouts/layoutswitcher.cpp
     layouts/layoutcollection.cpp
+    layouts/topbar.cpp
     layouts/workspacerail.cpp
     layouts/workspaceshell.cpp
   PARENT_SCOPE)

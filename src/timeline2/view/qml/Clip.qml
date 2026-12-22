@@ -106,7 +106,10 @@ Rectangle {
     property int draggedX: x
     property double xIntegerOffset: 0
     readonly property bool isLocked: parentTrack && parentTrack.isLocked === true
-    property color borderColor: "#000000"
+    // What is behind the clip, shown at its rounded corners
+    required property color trackBackground
+    readonly property real cornerRadius: 6
+    property color borderColor: Qt.darker(clipRoot.color, 1.4)
     property bool isComposition: false
     property int beforeTrimDuration: clipDuration
     readonly property int slipOffset: boundValue(outPoint - maxDuration + 1, trimmingOffset, inPoint)
@@ -516,6 +519,7 @@ Rectangle {
             id: itemBorder
             property int handleWidth: Math.max(2, Math.ceil(K.UiUtils.baseSizeMedium / 4))
             anchors.fill: parent
+            radius: Math.min(clipRoot.cornerRadius, width / 2, height / 2)
             border.color: {
                 let placeholder = (clipRoot.clipStatus === K.FileStatus.StatusMissing
                                    || clipRoot.clipStatus === K.FileStatus.StatusWaiting
@@ -1457,9 +1461,9 @@ Rectangle {
             }
 
             K.TimelineTriangle {
-                // Green fade in triangle
+                // Darkens the clip while it fades in
                 id: fadeInTriangle
-                color: 'green'
+                color: 'black'
                 curveType: clipRoot.fadeInMethod
                 width: Math.min(clipRoot.fadeIn * clipRoot.timeScale, container.width)
                 height: parent.height
@@ -1470,9 +1474,9 @@ Rectangle {
             }
 
             K.TimelineTriangle {
-                // Red fade out triangle
+                // Darkens the clip while it fades out
                 id: fadeOutCanvas
-                color: 'red'
+                color: 'black'
                 curveType: clipRoot.fadeOutMethod
                 width: Math.min(clipRoot.fadeOut * clipRoot.timeScale, container.width)
                 height: parent.height
@@ -1526,7 +1530,8 @@ Rectangle {
                 Rectangle {
                     // Clip name background
                     id: labelRect
-                    color: clipRoot.selected ? (clipRoot.isMainItem ? '#FFCC0000' : '#FF800000') : '#66000000'
+                    color: clipRoot.selected && clipRoot.isMainItem ? clipRoot.timeline.selectionColor : (clipRoot.selected ? '#CC000000' : '#80000000')
+                    radius: 3
                     width: label.width + (2 * itemBorder.border.width)
                     height: label.height
                     visible: clipRoot.width > K.UiUtils.baseSizeMedium
@@ -1544,7 +1549,7 @@ Rectangle {
                             left: labelRect.left
                             leftMargin: itemBorder.border.width
                         }
-                        color: "#FFFFFF"
+                        color: clipRoot.selected && clipRoot.isMainItem ? "#141414" : "#FFFFFF"
                         //style: Text.Outline
                         //styleColor: 'black'
                     }
@@ -1820,7 +1825,7 @@ Rectangle {
                 name: 'normal'
                 when: clipRoot.selected === false
                 PropertyChanges {
-                    clipRoot.color: Qt.darker(getColor(), 1.5)
+                    clipRoot.color: Qt.darker(getColor(), 1.25)
                     clipRoot.z: 0
                 }
             },
@@ -1833,6 +1838,14 @@ Rectangle {
                 }
             }
         ]
+
+        K.TimelineCorners {
+            anchors.fill: parent
+            color: clipRoot.trackBackground
+            radius: clipRoot.cornerRadius
+            // The start of a mix is on top of the previous clip
+            roundLeft: clipRoot.mixDuration <= 0
+        }
 
         MouseArea {
             // Add start composition area
@@ -1868,9 +1881,9 @@ Rectangle {
                 height: width
                 radius: width / 2
                 visible: clipRoot.width > 4 * parent.width && mouseArea.containsMouse && !clipRoot.clipDragInProgress
-                color: Qt.darker('mediumpurple')
+                color: Qt.darker('#2f8f99')
                 border.width: 3
-                border.color: 'mediumpurple'
+                border.color: '#2f8f99'
                 Behavior on width { NumberAnimation { duration: 100 } }
             }
         }
@@ -1909,9 +1922,9 @@ Rectangle {
                 height: width
                 radius: width / 2
                 visible: clipRoot.width > 4 * parent.width && mouseArea.containsMouse && !clipRoot.clipDragInProgress
-                color: Qt.darker('mediumpurple')
+                color: Qt.darker('#2f8f99')
                 border.width: 3
-                border.color: 'mediumpurple'
+                border.color: '#2f8f99'
                 Behavior on width { NumberAnimation { duration: 100 } }
             }
         }
