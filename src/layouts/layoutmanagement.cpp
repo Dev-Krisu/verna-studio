@@ -129,7 +129,6 @@ void LayoutManagement::setupWorkspaces()
 
 void LayoutManagement::startAutoSave()
 {
-    m_autosaveContainer->setAutoFillBackground(true);
     m_autosaveLabel->show();
     m_autosaveDisplayTimer.start();
 }
@@ -137,7 +136,6 @@ void LayoutManagement::startAutoSave()
 void LayoutManagement::hideAutoSave()
 {
     m_autosaveLabel->hide();
-    m_autosaveContainer->setAutoFillBackground(false);
 }
 
 void LayoutManagement::initializeLayouts()
