@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  */
 
+#include "kdenlive_debug.h"
 #include "pluginssettings.h"
 #include "core.h"
 #include "kdenlivesettings.h"
@@ -373,7 +374,7 @@ void PluginsSettings::whisperMissing()
 
 void PluginsSettings::whisperFinished(const QString &scriptName, const QStringList &args)
 {
-    qDebug() << "=========================\n\nCONCURRENT JOB FINISHED: " << scriptName << " / " << args << "\n\n================";
+    qCDebug(KDENLIVE_LOG) << "CONCURRENT JOB FINISHED: " << scriptName << " / " << args << "";
     if (scriptName.contains("checkgpu")) {
         if (!KdenliveSettings::whisperDevice().isEmpty()) {
             int ix = combo_wr_device->findData(KdenliveSettings::whisperDevice());
@@ -404,7 +405,7 @@ void PluginsSettings::gotWhisperFeedback(const QString &scriptName, const QStrin
 
 void PluginsSettings::samFinished(const QString &scriptName, const QStringList &args)
 {
-    qDebug() << "=========================\n\nCONCURRENT JOB FINISHED: " << scriptName << " / " << args << "\n\n================";
+    qCDebug(KDENLIVE_LOG) << "CONCURRENT JOB FINISHED: " << scriptName << " / " << args << "";
     if (scriptName.contains("checkgpu")) {
         if (!KdenliveSettings::samDevice().isEmpty()) {
             int ix = combo_sam_device->findData(KdenliveSettings::samDevice());
@@ -546,10 +547,10 @@ void PluginsSettings::reloadWhisperModels()
         QString modelName = m;
         modelName[0] = m.at(0).toUpper();
         combo_wr_model->addItem(modelName, m);
-        qDebug() << ":::: LOADED MODEL: " << modelName << " = " << m;
+        qCDebug(KDENLIVE_LOG) << "LOADED MODEL: " << modelName << " = " << m;
     }
     int ix = combo_wr_model->findData(KdenliveSettings::whisperModel());
-    qDebug() << "LOOKING FOR MODEL: " << KdenliveSettings::whisperModel() << " / IX: " << ix;
+    qCDebug(KDENLIVE_LOG) << "LOOKING FOR MODEL: " << KdenliveSettings::whisperModel() << " / IX: " << ix;
 
     if (ix == -1) {
         ix = 0;
@@ -667,7 +668,7 @@ void PluginsSettings::reloadSamModels()
         combo_sam_model->addItem(modelName, m);
     }
     int ix = combo_sam_model->findData(KdenliveSettings::samModelFile());
-    qDebug() << "LOOKING FOR MODEL: " << KdenliveSettings::samModelFile() << " / IX: " << ix;
+    qCDebug(KDENLIVE_LOG) << "LOOKING FOR MODEL: " << KdenliveSettings::samModelFile() << " / IX: " << ix;
 
     if (ix == -1) {
         ix = 0;
@@ -865,7 +866,7 @@ void PluginsSettings::processArchive(const QString &archiveFile)
         doShowSpeechMessage(i18n("Extracting archive…"), KMessageWidget::Information);
         const KArchiveDirectory *archiveDir = archive->directory();
         if (!archiveDir->copyTo(dir.absolutePath())) {
-            qDebug() << "=== Error extracting archive!!";
+            qCDebug(KDENLIVE_LOG) << "Error extracting archive";
         } else {
             QFile::remove(archiveFile);
             Q_EMIT parseDictionaries();
@@ -876,7 +877,7 @@ void PluginsSettings::processArchive(const QString &archiveFile)
         QDir testDir(archiveFile);
         if (testDir.exists()) {
         }
-        qDebug() << "=== CANNOT OPEN ARCHIVE!!";
+        qCDebug(KDENLIVE_LOG) << "CANNOT OPEN ARCHIVE";
     }
 }
 
@@ -978,8 +979,10 @@ void PluginsSettings::checkCuda(bool isSam)
     if (!nvidiasmi.isEmpty()) {
         QProcess extractInfo;
         extractInfo.start(nvidiasmi, {QStringLiteral("--version")});
-        extractInfo.waitForFinished();
-        if (extractInfo.exitStatus() == QProcess::NormalExit) {
+        // Bound the wait: nvidia-smi can hang on driver issues, and this runs
+        // on the GUI thread when opening the plugins settings page
+        if (extractInfo.waitForStarted(3000) && extractInfo.waitForFinished(3000)
+            && extractInfo.exitStatus() == QProcess::NormalExit) {
             const QString output = extractInfo.readAllStandardOutput();
             const QStringList lines = output.split("\n");
             // Newer nvidia-smi reports version in "CUDA UMD" instead of "CUDA"
@@ -1004,17 +1007,17 @@ void PluginsSettings::checkCuda(bool isSam)
                 const QStringList cudaParts = cudaLine.split(":");
                 QString cudaVersionRaw = cudaParts.back();
                 QString cudaVersion = cudaVersionRaw.trimmed();
-                qDebug() << "The CUDA version read in nvidia-smi: " << cudaVersion;
+                qCDebug(KDENLIVE_LOG) << "The CUDA version read in nvidia-smi: " << cudaVersion;
                 if (acceptedCudaVersions.contains(cudaVersion)) {
                     cudaVersion.remove(".");
                     detectedCuda = QStringLiteral("cuda");
                     detectedCuda.append(cudaVersion);
-                    qDebug() << "The detected CUDA version: " << detectedCuda;
+                    qCDebug(KDENLIVE_LOG) << "The detected CUDA version: " << detectedCuda;
                 }
             }
         }
     } else {
-        qDebug() << "!! No nvidia-smi executable was found !!";
+        qCDebug(KDENLIVE_LOG) << "!! No nvidia-smi executable was found ";
     }
     QDialog d(this);
     QDialogButtonBox *buttonBox = new QDialogButtonBox(QDialogButtonBox::Apply | QDialogButtonBox::Cancel);
@@ -1063,7 +1066,7 @@ void PluginsSettings::checkCuda(bool isSam)
     auto checkedB = bg.checkedButton();
     detectedCuda = checkedB->objectName();
     const QString requirementsFile = QStringLiteral("requirements-%1.txt").arg(detectedCuda);
-    qDebug() << ":::: READY TO PROCESS REQ FILE: " << requirementsFile;
+    qCDebug(KDENLIVE_LOG) << "READY TO PROCESS REQ FILE: " << requirementsFile;
     if (isSam) {
         m_samInterface->installRequirements(requirementsFile);
     } else {

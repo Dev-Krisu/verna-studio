@@ -30,12 +30,17 @@ public:
     void runUpdateMimeDatabase();
     void adjustSettings();
     bool isOk() const;
-    bool checkHwEncoder(const QString &name, const QStringList &args, const QTemporaryFile &file);
     void testHwEncoders();
+    /** @brief Probe ffmpeg hardware encoders in a worker thread; emits
+        hwProbeFinished() once the result has been stored in KdenliveSettings */
+    static std::pair<QStringList, bool> probeHwEncoders();
     static const QString fixKdenliveRenderPath();
     static void slotCheckPrograms(QString &infos, QString &warnings, QString &errors);
     static QStringList codecs();
     static const QString getHWCodecFriendlyName();
+
+Q_SIGNALS:
+    void hwProbeFinished();
 
 private:
     QVBoxLayout *m_startLayout;
@@ -43,6 +48,7 @@ private:
     KMessageWidget *m_errorWidget;
     bool m_systemCheckIsOk;
     bool m_brokenModule;
+    bool m_hwProbing = false;
     QString m_errors;
     QString m_warnings;
     QString m_infos;

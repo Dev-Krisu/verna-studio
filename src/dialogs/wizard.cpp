@@ -24,13 +24,15 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QFile>
+#include <QFutureWatcher>
 #include <QLabel>
 #include <QListWidget>
 #include <QMimeDatabase>
 #include <QMimeType>
+#include <QPointer>
+#include <QtConcurrent>
 #include <QPushButton>
 #include <QStandardPaths>
-#include <QTemporaryFile>
 #include <QTimer>
 #include <QXmlStreamWriter>
 
@@ -81,7 +83,8 @@ Wizard::Wizard(bool autoClose, QWidget *parent)
     setButtonText(QWizard::FinishButton, i18n("OK"));
     slotCheckMlt();
     if (autoClose) {
-        // This is a first run instance, check HW encoders
+        // This is a first run instance, check HW encoders in the background
+        // (results land in KdenliveSettings when probing completes)
         testHwEncoders();
     } else {
         QPair<QStringList, QStringList> conversion = EffectsRepository::get()->fixDeprecatedEffects();
@@ -225,38 +228,46 @@ Wizard::Wizard(bool autoClose, QWidget *parent)
         });
         m_startLayout->addWidget(cb_decoding);
         QPushButton *pb = new QPushButton(i18n("Check hardware acceleration"), this);
-        connect(pb, &QPushButton::clicked, this, [&, cb_vaapi, cb_nvidia, cb_amf, cb_qsv, cb_videotoolbox, cb_decoding, pb]() {
-            testHwEncoders();
+        connect(pb, &QPushButton::clicked, this, [this, cb_vaapi, cb_nvidia, cb_amf, cb_qsv, cb_videotoolbox, cb_decoding, pb]() {
+            // Probing spawns several ffmpeg processes with multi-second
+            // timeouts and used to run synchronously here, freezing the dialog
+            // for up to a minute. It now runs in the background; the widgets
+            // are updated when the hwProbeFinished signal is emitted.
+            connect(this, &Wizard::hwProbeFinished, this,
+                    [this, cb_vaapi, cb_nvidia, cb_amf, cb_qsv, cb_videotoolbox, cb_decoding, pb]() {
+                        const QString detectedCodecs = KdenliveSettings::supportedHWCodecs().join(QLatin1Char(' '));
+                        cb_vaapi->setChecked(detectedCodecs.contains(QLatin1String("_vaapi")));
+                        cb_nvidia->setChecked(detectedCodecs.contains(QLatin1String("_nvenc")));
+                        cb_amf->setChecked(detectedCodecs.contains(QLatin1String("_amf")));
+                        cb_qsv->setChecked(detectedCodecs.contains(QLatin1String("_qsv")));
+                        cb_videotoolbox->setChecked(detectedCodecs.contains(QLatin1String("_videotoolbox")));
+                        if (cb_decoding->isChecked()) {
+                            const QString lastDecoder = KdenliveSettings::hwDecoding();
+                            if (cb_nvidia->isChecked()) {
+                                KdenliveSettings::setHwDecoding(QStringLiteral("nvdec"));
+                            } else if (cb_vaapi->isChecked()) {
+                                KdenliveSettings::setHwDecoding(QStringLiteral("vaapi"));
+                            } else if (cb_videotoolbox->isChecked()) {
+                                KdenliveSettings::setHwDecoding(QStringLiteral("videotoolbox"));
+                            } else if (cb_qsv->isChecked() || cb_amf->isChecked()) {
+                                KdenliveSettings::setHwDecoding(QStringLiteral("d3d11va"));
+                            }
+                            if (lastDecoder != KdenliveSettings::hwDecoding()) {
+                                Q_EMIT pCore->updateHwDecoding();
+                            }
+                            if (KdenliveSettings::hwDecoding().isEmpty()) {
+                                cb_decoding->setChecked(false);
+                                cb_decoding->setText(i18n("Enable hardware decoding"));
+                            } else {
+                                cb_decoding->setText(i18n("Enable hardware decoding: %1", KdenliveSettings::hwDecoding()));
+                            }
+                        }
+                        updateHwStatus();
+                        pb->setEnabled(true);
+                    },
+                    Qt::SingleShotConnection);
             pb->setEnabled(false);
-            const QString detectedCodecs = KdenliveSettings::supportedHWCodecs().join(QLatin1Char(' '));
-            cb_vaapi->setChecked(detectedCodecs.contains(QLatin1String("_vaapi")));
-            cb_nvidia->setChecked(detectedCodecs.contains(QLatin1String("_nvenc")));
-            cb_amf->setChecked(detectedCodecs.contains(QLatin1String("_amf")));
-            cb_qsv->setChecked(detectedCodecs.contains(QLatin1String("_qsv")));
-            cb_videotoolbox->setChecked(detectedCodecs.contains(QLatin1String("_videotoolbox")));
-            if (cb_decoding->isChecked()) {
-                const QString lastDecoder = KdenliveSettings::hwDecoding();
-                if (cb_nvidia->isChecked()) {
-                    KdenliveSettings::setHwDecoding(QStringLiteral("nvdec"));
-                } else if (cb_vaapi->isChecked()) {
-                    KdenliveSettings::setHwDecoding(QStringLiteral("vaapi"));
-                } else if (cb_videotoolbox->isChecked()) {
-                    KdenliveSettings::setHwDecoding(QStringLiteral("videotoolbox"));
-                } else if (cb_qsv->isChecked() || cb_amf->isChecked()) {
-                    KdenliveSettings::setHwDecoding(QStringLiteral("d3d11va"));
-                }
-                if (lastDecoder != KdenliveSettings::hwDecoding()) {
-                    Q_EMIT pCore->updateHwDecoding();
-                }
-                if (KdenliveSettings::hwDecoding().isEmpty()) {
-                    cb_decoding->setChecked(false);
-                    cb_decoding->setText(i18n("Enable hardware decoding"));
-                } else {
-                    cb_decoding->setText(i18n("Enable hardware decoding: %1", KdenliveSettings::hwDecoding()));
-                }
-            }
-            updateHwStatus();
-            pb->setEnabled(true);
+            testHwEncoders();
         });
         m_startLayout->addWidget(pb);
         setOption(QWizard::NoCancelButton, true);
@@ -299,7 +310,7 @@ void Wizard::checkMltComponents()
         }
         if (!hasFrei0r) {
             // Frei0r effects not found
-            qDebug() << "Missing Frei0r module";
+            qCDebug(KDENLIVE_LOG) << "Missing Frei0r module";
             m_warnings.append(
                 i18n("<li>Missing package: <b>Frei0r</b> effects (frei0r-plugins)<br/>provides many effects and transitions. Install recommended</li>"));
         }
@@ -315,7 +326,7 @@ void Wizard::checkMltComponents()
         }
         if (!hasAvfilter) {
             // AVFilter effects not found
-            qDebug() << "Missing AVFilter module";
+            qCDebug(KDENLIVE_LOG) << "Missing AVFilter module";
             m_warnings.append(i18n("<li>Missing package: <b>AVFilter</b><br/>provides many effects. Install recommended</li>"));
         } else {
             // Check that we have the avfilter.subtitles effects installed
@@ -329,7 +340,7 @@ void Wizard::checkMltComponents()
             }
             if (!hasSubtitle) {
                 // avfilter.subtitles effect not found
-                qDebug() << "Missing avfilter.subtitles module";
+                qCDebug(KDENLIVE_LOG) << "Missing avfilter.subtitles module";
                 m_warnings.append(i18n("<li>Missing filter: <b>avfilter.subtitles</b><br/>required for subtitle feature. Install recommended</li>"));
             }
         }
@@ -348,7 +359,7 @@ void Wizard::checkMltComponents()
         }
         if (!hasBreeze) {
             // Breeze icons not found
-            qDebug() << "Missing Breeze icons";
+            qCDebug(KDENLIVE_LOG) << "Missing Breeze icons";
             m_warnings.append(
                 i18n("<li>Missing package: <b>Breeze</b> icons (breeze-icon-theme)<br/>provides many icons used in Kdenlive. Install recommended</li>"));
         }
@@ -390,7 +401,7 @@ void Wizard::checkMltComponents()
             consumer = new Mlt::Consumer(p, "xml");
         }
         if (consumer == nullptr || !consumer->is_valid()) {
-            qDebug() << "Missing XML MLT module";
+            qCDebug(KDENLIVE_LOG) << "Missing XML MLT module";
             m_errors.append(i18n("<li>Missing MLT module: <b>xml</b> <br/>required for audio/video</li>"));
             m_systemCheckIsOk = true;
         } else {
@@ -402,7 +413,7 @@ void Wizard::checkMltComponents()
             consumer = new Mlt::Consumer(p, "avformat");
         }
         if (consumer == nullptr || !consumer->is_valid()) {
-            qDebug() << "Missing AVFORMAT MLT module";
+            qCDebug(KDENLIVE_LOG) << "Missing AVFORMAT MLT module";
             m_warnings.append(i18n("<li>Missing MLT module: <b>avformat</b> (FFmpeg)<br/>required for audio/video</li>"));
             m_brokenModule = true;
         } else {
@@ -411,20 +422,20 @@ void Wizard::checkMltComponents()
 
         // Image module
         if (!producersItemList.contains(QStringLiteral("qimage")) && !producersItemList.contains(QStringLiteral("pixbuf"))) {
-            qDebug() << "Missing image MLT module";
+            qCDebug(KDENLIVE_LOG) << "Missing image MLT module";
             m_warnings.append(i18n("<li>Missing MLT module: <b>qimage</b> or <b>pixbuf</b><br/>required for images and titles</li>"));
             m_brokenModule = true;
         }
 
         // Titler module
         if (!producersItemList.contains(QStringLiteral("kdenlivetitle"))) {
-            qDebug() << "Missing TITLER MLT module";
+            qCDebug(KDENLIVE_LOG) << "Missing TITLER MLT module";
             m_warnings.append(i18n("<li>Missing MLT module: <b>kdenlivetitle</b><br/>required to create titles</li>"));
             m_brokenModule = true;
         }
         // Animation module
         if (!producersItemList.contains(QStringLiteral("glaxnimate"))) {
-            qDebug() << "Missing Glaxnimate MLT module";
+            qCDebug(KDENLIVE_LOG) << "Missing Glaxnimate MLT module";
             m_warnings.append(i18n("<li>Missing MLT module: <b>glaxnimate</b><br/>required to load Lottie animations</li>"));
             m_brokenModule = true;
         }
@@ -481,7 +492,7 @@ void Wizard::slotCheckPrograms(QString &infos, QString &warnings, QString &error
         if (exepath.isEmpty()) {
             exepath = QStandardPaths::findExecutable(QStringLiteral("ffmpeg%1").arg(FFMPEG_SUFFIX));
         }
-        qDebug() << "Found FFMpeg binary: " << exepath;
+        qCDebug(KDENLIVE_LOG) << "Found FFMpeg binary: " << exepath;
         if (exepath.isEmpty()) {
             // Check for libav version
             exepath = QStandardPaths::findExecutable(QStringLiteral("avconv"));
@@ -722,31 +733,6 @@ void Wizard::slotOpenManual()
     // QStringLiteral("text/html"));
 }
 
-bool Wizard::checkHwEncoder(const QString &name, const QStringList &args, const QTemporaryFile &file)
-{
-    QProcess hwEncoders;
-    qDebug() << "Checking" << name << "with FFmpeg args: " << args;
-    hwEncoders.start(KdenliveSettings::ffmpegpath(), args);
-    if (hwEncoders.waitForFinished(5000)) {
-        if (hwEncoders.exitStatus() == QProcess::CrashExit) {
-            qDebug() << "->" << name << "NOT supported";
-            qDebug() << hwEncoders.readAll();
-        } else {
-            if (file.exists() && file.size() > 0) {
-                qDebug() << "->" << name << "SUPPORTED";
-                // success
-                return true;
-            } else {
-                qDebug() << "->" << name << "FAILED";
-                //  support not enabled
-                qDebug() << hwEncoders.errorString();
-                qDebug() << hwEncoders.readAll();
-            }
-        }
-    }
-    return false;
-}
-
 // static
 QStringList Wizard::codecs()
 {
@@ -778,10 +764,38 @@ QStringList Wizard::codecs()
 
 void Wizard::testHwEncoders()
 {
-    QProcess hwEncoders;
+    // Probing spawns one ffmpeg process per candidate codec, each with a
+    // multi-second timeout, and used to run on the GUI thread, freezing the
+    // wizard for up to a minute. It now runs in a worker thread; results are
+    // applied back on the GUI thread when done.
+    if (m_hwProbing) {
+        // A probe is already running, don't spawn another one
+        return;
+    }
+    m_hwProbing = true;
+    QPointer<Wizard> self(this);
+    auto *watcher = new QFutureWatcher<std::pair<QStringList, bool>>();
+    connect(watcher, &QFutureWatcher<std::pair<QStringList, bool>>::finished, watcher, [watcher, self]() {
+        const auto result = watcher->result();
+        // KdenliveSettings is a global singleton, so the result is stored even
+        // if the wizard that started the probe was closed in the meantime
+        KdenliveSettings::setSupportedHWCodecs(result.first);
+        KdenliveSettings::setNvScalingEnabled(result.second);
+        qCDebug(KDENLIVE_LOG) << "Found supported codecs:" << result.first;
+        if (self) {
+            self->m_hwProbing = false;
+            Q_EMIT self->hwProbeFinished();
+        }
+        watcher->deleteLater();
+    });
+    watcher->setFuture(QtConcurrent::run(&Wizard::probeHwEncoders));
+}
+
+// static; only called from a worker thread, no GUI access allowed here
+std::pair<QStringList, bool> Wizard::probeHwEncoders()
+{
     QStringList workingCodecs;
-    QStringList possibleCodecs = codecs();
-    for (auto &codec : possibleCodecs) {
+    for (const auto &codec : codecs()) {
         QStringList args;
         args << "-hide_banner"
              << "-f"
@@ -808,36 +822,25 @@ void Wizard::testHwEncoders()
         proc.setStandardOutputFile(QProcess::nullDevice());
         proc.setReadChannel(QProcess::StandardError);
         proc.start(KdenliveSettings::ffmpegpath(), args, QIODevice::ReadOnly);
-        bool started = proc.waitForStarted(2000);
-        bool finished = false;
-        QCoreApplication::processEvents();
-        if (started) {
-            finished = proc.waitForFinished(5000);
-            QCoreApplication::processEvents();
-        }
+        const bool started = proc.waitForStarted(2000);
+        const bool finished = started ? proc.waitForFinished(5000) : false;
         if (started && finished && proc.exitStatus() == QProcess::NormalExit && !proc.exitCode()) {
             workingCodecs << codec;
         }
     }
-    KdenliveSettings::setSupportedHWCodecs(workingCodecs);
-    qDebug() << "==========\nFOUND SUPPORTED CODECS: " << KdenliveSettings::supportedHWCodecs();
 
     // Testing NVIDIA SCALER
-    QStringList args3{"-hide_banner", "-filters"};
-    qDebug() << "// FFMPEG ARGS: " << args3;
+    QProcess hwEncoders;
+    const QStringList args3{QStringLiteral("-hide_banner"), QStringLiteral("-filters")};
     hwEncoders.start(KdenliveSettings::ffmpegpath(), args3);
     bool nvScalingSupported = false;
     if (hwEncoders.waitForFinished(5000)) {
-        QByteArray output = hwEncoders.readAll();
+        const QByteArray output = hwEncoders.readAll();
         hwEncoders.close();
-        if (output.contains(QByteArray("scale_npp"))) {
-            qDebug() << "/// ++ SCALE_NPP YES SUPPORTED ::::::";
-            nvScalingSupported = true;
-        } else {
-            qDebug() << "/// ++ SCALE_NPP NOT SUPPORTED";
-        }
+        nvScalingSupported = output.contains(QByteArray("scale_npp"));
+        qCDebug(KDENLIVE_LOG) << "NVIDIA scale_npp filter supported:" << nvScalingSupported;
     }
-    KdenliveSettings::setNvScalingEnabled(nvScalingSupported);
+    return {workingCodecs, nvScalingSupported};
 }
 
 const QString Wizard::getHWCodecFriendlyName()
