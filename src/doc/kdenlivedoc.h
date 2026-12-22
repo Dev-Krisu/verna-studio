@@ -402,7 +402,7 @@ public Q_SLOTS:
     /** @brief Saves the current project at the autosave location.
      *
      * The autosave files are in ~/.kde/data/stalefiles/kdenlive/ */
-    void slotAutoSave(const QString &scene);
+    void slotAutoSave(const QByteArray &scene);
     void switchProfile(ProfileParam *pf, const QString &clipName, bool force = false);
 
 private Q_SLOTS:

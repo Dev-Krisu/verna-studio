@@ -10,7 +10,9 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <KRecentFilesAction>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFutureWatcher>
 #include <QObject>
+#include <QPointer>
 #include <QTime>
 #include <QTimer>
 #include <QUrl>
@@ -292,6 +294,10 @@ private:
     std::shared_ptr<TimelineItemModel> m_activeTimelineModel;
     QElapsedTimer m_lastSave;
     QTimer m_autoSaveTimer;
+    /** @brief Converts the autosave scene to UTF-8 off the GUI thread; the result is written on completion */
+    QFutureWatcher<QByteArray> m_autoSaveWatcher;
+    /** @brief Document the pending autosave conversion belongs to (guards against doc close/switch) */
+    QPointer<KdenliveDoc> m_autoSaveDoc;
     /** @brief Per project lock file, used to warn when a project is already opened in another session */
     std::unique_ptr<QLockFile> m_projectLock;
     QString m_lockedProjectPath;

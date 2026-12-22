@@ -614,7 +614,7 @@ bool KdenliveDoc::autoGenerateImageProxy(int width) const
            (width < 0 || width > m_documentProperties.value(QStringLiteral("proxyimageminsize")).toInt());
 }
 
-void KdenliveDoc::slotAutoSave(const QString &scene)
+void KdenliveDoc::slotAutoSave(const QByteArray &scene)
 {
     if (m_autosave != nullptr) {
         if (!m_autosave->isOpen() && !m_autosave->open(QIODevice::ReadWrite)) {
@@ -629,7 +629,7 @@ void KdenliveDoc::slotAutoSave(const QString &scene)
             return;
         }
         m_autosave->resize(0);
-        if (m_autosave->write(scene.toUtf8()) < 0) {
+        if (m_autosave->write(scene) < 0) {
             pCore->displayMessage(i18n("Cannot create autosave file %1", m_autosave->fileName()), ErrorMessage);
         }
         m_autosave->flush();

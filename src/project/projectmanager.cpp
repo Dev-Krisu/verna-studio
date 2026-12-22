@@ -44,6 +44,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <KJob>
 #include <KJobWidgets>
 #include <KLocalizedString>
+#include <QtConcurrent>
 #include <KMessageBox>
 #include <KNotification>
 #include <KRecentDirs>
@@ -154,6 +155,18 @@ void ProjectManager::init(const QUrl &projectUrl, const QStringList &clipList)
     m_autoSaveTimer.setSingleShot(true);
     m_autoSaveTimer.setInterval(1000 * KdenliveSettings::autosave_time());
     connect(&m_autoSaveTimer, &QTimer::timeout, this, &ProjectManager::slotAutoSave);
+
+    connect(&m_autoSaveWatcher, &QFutureWatcher<QByteArray>::finished, this, [this]() {
+        // Write the ready autosave bytes. The expensive UTF-8 conversion of the
+        // whole scene (several MB on big projects) ran in a worker thread so
+        // that it doesn't freeze the GUI. The QPointer guards against the
+        // document being closed (or switched) while the conversion was running.
+        const QByteArray data = m_autoSaveWatcher.result();
+        if (m_autoSaveDoc.isNull() || m_project != m_autoSaveDoc || data.isEmpty()) {
+            return;
+        }
+        m_project->slotAutoSave(data);
+    });
 }
 
 void ProjectManager::buildNotesWidget(KDDockWidgets::QtWidgets::DockWidget *tabbedDock)
@@ -1414,7 +1427,18 @@ void ProjectManager::slotAutoSave()
         pCore->displayMessage(i18n("Project was corrupted, cannot backup. Please close and reopen your project file to recover last backup"), ErrorMessage);
         return;
     }
-    m_project->slotAutoSave(scene);
+    // Convert the scene to UTF-8 in a worker thread; the finished watcher
+    // writes the ready bytes. The scene string is captured by value (implicit
+    // sharing, cheap) so later edits don't affect the snapshot.
+    if (m_autoSaveWatcher.isRunning()) {
+        // A previous conversion is still in flight, skip this round; the next
+        // autosave will pick up the current state
+        m_autoSaveChangeCount = 0;
+        m_lastSave.start();
+        return;
+    }
+    m_autoSaveDoc = m_project;
+    m_autoSaveWatcher.setFuture(QtConcurrent::run([scene]() { return scene.toUtf8(); }));
     m_autoSaveChangeCount = 0;
     m_lastSave.start();
 }
