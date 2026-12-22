@@ -78,3 +78,24 @@ xml:
   script:
     - git config --global --add safe.directory $CI_PROJECT_DIR
     - python3 -u ./validate-xml-files.py --verbose --check-all
+
+# Manual, non-blocking clang-tidy report (complements the cppcheck job).
+# It reuses the same build environment as the linux-qt6 job so that the full
+# dependency set is available for the compilation database.
+# The legacy codebase still has clang-tidy findings, hence allow_failure; flip
+# `allow_failure: false` (and drop `when: manual`) once ./clang-tidy-check.sh
+# passes, to enforce it on every merge request.
+clang-tidy:
+  extends:
+    - .ci_linux_base
+    - .suse_tumbleweed_qt6stable
+  stage: build
+  interruptible: true
+  when: manual
+  allow_failure: true
+  script:
+    - git config --global --add safe.directory $CI_PROJECT_DIR
+    - python3 -u ci-utilities/run-ci-build.py --project $CI_PROJECT_NAME --branch $CI_COMMIT_REF_NAME --platform Linux/Qt6/Shared
+      --extra-cmake-args=-DCMAKE_EXPORT_COMPILE_COMMANDS=ON --extra-cmake-args=-DBUILD_TESTING=OFF
+    - (command -v clang-tidy || zypper -n install clang-tools) >/dev/null 2>&1
+    - ./clang-tidy-check.sh

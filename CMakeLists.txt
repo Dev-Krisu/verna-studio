@@ -36,6 +36,10 @@ option(USE_DBUS "Build components using DBus" ${USE_DBUS_DEFAULT})
 
 option(BUILD_DESIGNERPLUGIN "Build plugin for Qt Designer" OFF)
 
+# Export the compilation database for developer tools (clang-tidy, clangd, ...)
+# and the CI clang-tidy job
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # Minimum versions of main dependencies.
 set(MLT_MIN_MAJOR_VERSION 7)
 set(MLT_MIN_MINOR_VERSION 42)

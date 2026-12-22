@@ -106,6 +106,15 @@ ki18n_wrap_ui(kdenlive_UIS ${kdenlive_UIS})
 
 add_library(kdenliveLib STATIC ${kdenlive_SRCS} ${kdenlive_UIS} definitions.h lib/localeHandling.cpp lib/localeHandling.h)
 
+# Strict warnings on our own sources (ratchet: do not introduce new ones).
+# -Wshadow in particular catches lifetime/logic bugs that are easy to miss,
+# like shadowed fallback paths (see kdenlive_render.cpp history).
+# -Wextra enables -Wunused-parameter; unused parameters are idiomatic in Qt
+# slot signatures, so we silence that one to keep the signal/noise ratio high.
+target_compile_options(kdenliveLib PRIVATE
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wshadow -Wno-unused-parameter>
+)
+
 # Precompile some stdlib/Qt headers for faster build time
 target_precompile_headers(kdenliveLib PRIVATE
     "$<$<COMPILE_LANGUAGE:CXX>:<memory$<ANGLE-R>>"

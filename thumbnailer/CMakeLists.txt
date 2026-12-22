@@ -3,6 +3,11 @@
 
 kcoreaddons_add_plugin(mltpreview INSTALL_NAMESPACE "kf${QT_MAJOR_VERSION}/thumbcreator")
 
+# Strict warnings, consistent with kdenliveLib (see src/CMakeLists.txt)
+target_compile_options(mltpreview PRIVATE
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wshadow -Wno-unused-parameter>
+)
+
 target_sources(mltpreview PRIVATE mltpreview.cpp ../src/lib/localeHandling.cpp)
 
 target_link_libraries(mltpreview

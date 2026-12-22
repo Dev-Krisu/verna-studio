@@ -23,6 +23,11 @@ ecm_qt_declare_logging_category(kdenlive_render_SRCS
 add_executable(kdenlive_render ${kdenlive_render_SRCS})
 ecm_mark_nongui_executable(kdenlive_render)
 
+# Strict warnings, consistent with kdenliveLib (see src/CMakeLists.txt)
+target_compile_options(kdenlive_render PRIVATE
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wshadow -Wno-unused-parameter>
+)
+
 target_link_libraries(kdenlive_render
     Qt${QT_MAJOR_VERSION}::Core
     Qt${QT_MAJOR_VERSION}::Widgets
