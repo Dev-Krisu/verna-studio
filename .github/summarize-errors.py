@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-START = r"PROBLEM|^#\d+ |received signal|ASSERT|Error:|TypeError|KXMLGUI"
+START = r"PROBLEM|^#\d+ |received signal|ASSERT|Error:|TypeError|KXMLGUI|SDL|audio driver"
 
 PATTERNS = {
     "configure.log": r"CMake Error|Could NOT find|not found",

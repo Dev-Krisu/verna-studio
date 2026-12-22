@@ -105,16 +105,13 @@ def monitor_options(size):
 
 def check_window(size, environment):
     """The window has to fill the screen on the first start."""
-    result = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "Verna Studio$", "getwindowgeometry", "--shell", "%@"],
+    result = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "Verna Studio", "getwindowgeometry", "%@"],
                             env=environment, capture_output=True, text=True)
-    sizes = list(zip(map(int, re.findall(r"WIDTH=(\d+)", result.stdout)), map(int, re.findall(r"HEIGHT=(\d+)", result.stdout))))
+    sizes = [tuple(map(int, found)) for found in re.findall(r"Geometry: (\d+)x(\d+)", result.stdout)]
     width, height = map(int, size.split("x"))
     if any(width - 10 <= w <= width and height - 40 <= h <= height for w, h in sizes):
         return None
-    monitors = subprocess.run(["xrandr"], env=environment, capture_output=True, text=True).stdout
-    usage = subprocess.run(["Xvfb", "-help"], capture_output=True, text=True)
-    option = [line for line in (usage.stdout + usage.stderr).splitlines() if "crtc" in line]
-    return f"the window does not fill the screen: {sizes} {result.stderr.strip()} {monitors.split()[:24]} {option}"
+    return f"the window does not fill the screen: {sizes} {result.stderr.strip()}"
 
 
 def try_size(number, label, size, media):
