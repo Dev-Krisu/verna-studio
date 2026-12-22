@@ -122,6 +122,7 @@ Rectangle {
         color: trackHeadRoot.timeline.targetTextColor
         background: Rectangle {
             color: trackTarget.bgColor
+            radius: 4
         }
         width: 1.5 * K.UiUtils.baseSizeMedium
         height: trackHeadRoot.height

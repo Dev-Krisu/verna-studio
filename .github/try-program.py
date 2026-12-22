@@ -105,7 +105,7 @@ def monitor_options(size):
 
 def check_window(size, environment):
     """The window has to fill the screen on the first start."""
-    result = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "Verna Studio", "getwindowgeometry", "%@"],
+    result = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "kdenlive", "getwindowgeometry", "%@"],
                             env=environment, capture_output=True, text=True)
     sizes = [tuple(map(int, found)) for found in re.findall(r"Geometry: (\d+)x(\d+)", result.stdout)]
     width, height = map(int, size.split("x"))

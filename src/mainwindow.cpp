@@ -1456,7 +1456,8 @@ void MainWindow::addTimelineClip(const QString &url)
         QStringList ids = pCore->projectItemModel()->getClipByUrl(QFileInfo(url));
         if (!ids.isEmpty()) {
             pCore->selectBinClip(ids.constFirst());
-            slotInsertClipInsert();
+            // The clip monitor opens the clip from the event queue. Inserting now would use the previous clip
+            QMetaObject::invokeMethod(this, &MainWindow::slotInsertClipInsert, Qt::QueuedConnection);
         }
     }
 }
