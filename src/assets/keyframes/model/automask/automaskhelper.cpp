@@ -11,6 +11,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "core.h"
 #include "doc/kdenlivedoc.h"
 #include "jobs/masktask.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "monitor/monitor.h"
 #include "monitor/monitorproxy.h"
@@ -35,7 +36,7 @@ void AutomaskHelper::addMonitorControlPoint(int position, const QSize frameSize,
 {
     const QPoint p(xPos, yPos);
     m_lastPos = position;
-    qDebug() << "================\n\nADDING MONITOR POINT: " << m_lastPos << " = " << p << "\n\n==================";
+    qCDebug(KDENLIVE_LOG) << "Adding monitor point:" << m_lastPos << "=" << p;
     QList<QPoint> pointsList;
     if (exclude) {
         if (m_excludePoints.contains(m_lastPos)) {
@@ -237,7 +238,7 @@ void AutomaskHelper::launchSam(const QDir &previewFolder, int offset, const Obje
 
     connect(&m_samProcess, &QProcess::stateChanged, this, [this](QProcess::ProcessState state) {
         if (state == QProcess::NotRunning) {
-            qDebug() << "===== SAM SCRIPT TERMINATED ========";
+            qCDebug(KDENLIVE_LOG) << "SAM script terminated";
             pCore->getMonitor(Kdenlive::ClipMonitor)->abortPreviewMask();
             m_jobStatus = QProcess::NotRunning;
             if (m_killedOnRequest) {
@@ -259,7 +260,7 @@ void AutomaskHelper::launchSam(const QDir &previewFolder, int offset, const Obje
             m_jobStatus = QProcess::NotRunning;
             QUrl url = QUrl::fromLocalFile(m_previewFolder.absoluteFilePath(QStringLiteral("preview-%1.png").arg(frame, 5, 10, QLatin1Char('0'))));
             url.setQuery(QStringLiteral("pos=%1&ctrl=%2").arg(m_lastPos).arg(QDateTime::currentSecsSinceEpoch()));
-            qDebug() << "---- IMAGE GENERATION DONE; RESULTING URL: " << url;
+            qCDebug(KDENLIVE_LOG) << "IMAGE GENERATION DONE; RESULTING URL: " << url;
             pCore->getMonitor(Kdenlive::ClipMonitor)->getControllerProxy()->m_previewOverlay = url;
             Q_EMIT pCore->getMonitor(Kdenlive::ClipMonitor)->getControllerProxy()->previewOverlayChanged();
         } else if (command == QLatin1String("mask ok")) {
@@ -273,7 +274,7 @@ void AutomaskHelper::launchSam(const QDir &previewFolder, int offset, const Obje
             const QString msg = command.section(QLatin1Char(':'), 1);
             Q_EMIT showMessage(msg, KMessageWidget::Information);
         } else {
-            qDebug() << " OUTPUT READREADY : " << command;
+            qCDebug(KDENLIVE_LOG) << " OUTPUT READREADY : " << command;
         }
     });
     connect(&m_samProcess, &QProcess::readyReadStandardError, this, [this]() {
@@ -361,12 +362,12 @@ void AutomaskHelper::generateImage()
                 .arg(KdenliveSettings::maskColor().blue())
                 .arg(KdenliveSettings::maskColor().alpha());
     const QString samCommand = QStringLiteral("preview=%1\n").arg(args.join(QLatin1Char(' ')));
-    qDebug() << "::: SEMNDING SAM COMMAND: " << samCommand;
+    qCDebug(KDENLIVE_LOG) << "SEMNDING SAM COMMAND: " << samCommand;
     if (m_samProcess.state() == QProcess::Running) {
         m_jobStatus = QProcess::Running;
         m_samProcess.write(samCommand.toUtf8());
     } else {
-        qDebug() << ":::: CANNOT COMMUNICATE WITH SAM PROCESS";
+        qCDebug(KDENLIVE_LOG) << "CANNOT COMMUNICATE WITH SAM PROCESS";
     }
 }
 
@@ -390,12 +391,12 @@ void AutomaskHelper::updateMaskParams()
                 .arg(KdenliveSettings::maskColor().blue())
                 .arg(KdenliveSettings::maskColor().alpha());
     const QString samCommand = QStringLiteral("edit=%1\n").arg(args.join(QLatin1Char(' ')));
-    qDebug() << "::: SEMNDING SAM COMMAND: " << samCommand;
+    qCDebug(KDENLIVE_LOG) << "SEMNDING SAM COMMAND: " << samCommand;
     if (m_samProcess.state() == QProcess::Running) {
         m_jobStatus = QProcess::Running;
         m_samProcess.write(samCommand.toUtf8());
     } else {
-        qDebug() << ":::: CANNOT COMMUNICATE WITH SAM PROCESS";
+        qCDebug(KDENLIVE_LOG) << "CANNOT COMMUNICATE WITH SAM PROCESS";
     }
 }
 
@@ -519,7 +520,7 @@ void AutomaskHelper::monitorSeek(int pos)
 {
     Monitor *mon = pCore->getMonitor(Kdenlive::ClipMonitor);
     if (!mon->effectSceneDisplayed(SceneType::MonitorSceneAutoMask)) {
-        qDebug() << "::::: SEEKING WHILE MONITOR NOT READY!!!";
+        qCDebug(KDENLIVE_LOG) << "SEEKING WHILE MONITOR NOT READY";
         // Monitor mask scene is not yet loaded
         m_seekPos = pos;
         connect(mon, &Monitor::sceneChanged, this, &AutomaskHelper::sceneUpdated, static_cast<Qt::ConnectionType>(Qt::DirectConnection | Qt::UniqueConnection));

@@ -398,7 +398,7 @@ QImage Vectorscope::renderHUD(uint)
         QPainter davinci;
         bool ok = davinci.begin(&hud);
         if (!ok) {
-            qDebug() << "Could not initialise QPainter for Vectorscope HUD.";
+            qCDebug(KDENLIVE_LOG) << "Could not initialise QPainter for Vectorscope HUD.";
             return hud;
         }
         QPoint widgetCenterPoint = m_scopeRect.topLeft() + m_centerPoint;
@@ -476,7 +476,7 @@ QImage Vectorscope::renderBackground(uint)
     QPainter davinci;
     bool ok = davinci.begin(&bg);
     if (!ok) {
-        qDebug() << "Could not initialise QPainter for Vectorscope background.";
+        qCDebug(KDENLIVE_LOG) << "Could not initialise QPainter for Vectorscope background.";
         return bg;
     }
     davinci.setRenderHint(QPainter::Antialiasing, true);

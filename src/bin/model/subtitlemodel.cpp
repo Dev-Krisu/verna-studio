@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "subtitlemodel.hpp"
 #include "config-kdenlive.h"
 #include "core.h"
@@ -37,11 +38,11 @@ SubtitleModel::SubtitleModel(std::shared_ptr<TimelineItemModel> timeline, const 
     , m_lock(QReadWriteLock::Recursive)
     , m_subtitleFilter(new Mlt::Filter(pCore->getProjectProfile(), "avfilter.subtitles"))
 {
-    qDebug() << "Subtitle constructor";
+    qCDebug(KDENLIVE_LOG) << "Subtitle constructor";
     // Ensure the subtitle also covers transparent zones (useful for timeline sequences)
     m_subtitleFilter->set("av.alpha", 1);
     if (m_timeline->tractor() != nullptr) {
-        qDebug() << "Tractor!";
+        qCDebug(KDENLIVE_LOG) << "Tractor!";
         m_subtitleFilter->set("internal_added", 237);
     }
     setup();
@@ -76,9 +77,9 @@ SubtitleModel::SubtitleModel(std::shared_ptr<TimelineItemModel> timeline, const 
         QFile newSub(workPath);
         if (newSub.open(QIODevice::WriteOnly)) {
             newSub.close();
-            qDebug() << "MISSING SUBTITLE FILE, create tmp: " << workPath;
+            qCDebug(KDENLIVE_LOG) << "MISSING SUBTITLE FILE, create tmp: " << workPath;
         } else {
-            qWarning() << "Failed to create temporary subtitle file:" << workPath << newSub.errorString();
+            qCWarning(KDENLIVE_LOG) << "Failed to create temporary subtitle file:" << workPath << newSub.errorString();
         }
     }
 
@@ -136,12 +137,12 @@ QByteArray SubtitleModel::guessFileEncoding(const QString &file, bool *confidenc
 {
     QFile textFile{file};
     if (!textFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        qWarning() << "Could not open" << file;
+        qCWarning(KDENLIVE_LOG) << "Could not open" << file;
         return "";
     }
     const QByteArray contents = textFile.readAll();
     if (contents.isEmpty()) {
-        qWarning() << "Tried to guess the encoding of an empty file";
+        qCWarning(KDENLIVE_LOG) << "Tried to guess the encoding of an empty file";
         return "";
     }
 
@@ -158,17 +159,17 @@ QByteArray SubtitleModel::guessFileEncoding(const QString &file, bool *confidenc
     *confidence = false;
     switch (state) {
         case KEncodingProber::ProberState::FoundIt:
-            qDebug() << "Guessed subtitle file encoding to be " << prober.encoding() << ", confidence: " << prober.confidence();
+            qCDebug(KDENLIVE_LOG) << "Guessed subtitle file encoding to be " << prober.encoding() << ", confidence: " << prober.confidence();
             if (prober.confidence() < 0.6) {
                 return QByteArray("UTF-8");
             }
             *confidence = true;
             break;
         case KEncodingProber::ProberState::NotMe:
-            qWarning() << "Subtitle file encoding not recognized";
+            qCWarning(KDENLIVE_LOG) << "Subtitle file encoding not recognized";
             return QByteArray("UTF-8");
         case KEncodingProber::ProberState::Probing:
-            qWarning() << "Subtitle file encoding indeterminate, confidence is" << prober.confidence() << ", ENCODING: " << prober.encoding();
+            qCWarning(KDENLIVE_LOG) << "Subtitle file encoding indeterminate, confidence is" << prober.confidence() << ", ENCODING: " << prober.encoding();
             if (prober.confidence() < 0.5) {
                 // Encoding cannot be guessed, default to UTF-8
                 return QByteArray(QByteArray("UTF-8"));
@@ -234,11 +235,11 @@ void SubtitleModel::importSubtitle(const QString &filePath, int offset, bool ext
         endIndex = filePath.endsWith(".sbv") ? 1 : 2;
         QFile srtFile(filePath);
         if (!srtFile.exists() || !srtFile.open(QIODevice::ReadOnly)) {
-            qDebug() << " File not found " << filePath;
+            qCDebug(KDENLIVE_LOG) << " File not found " << filePath;
             return;
         }
 
-        qDebug() << "srt/vtt/sbv File";
+        qCDebug(KDENLIVE_LOG) << "srt/vtt/sbv File";
         //parsing srt file
         QTextStream stream(&srtFile);
         std::optional<QStringConverter::Encoding> inputEncoding = QStringConverter::encodingForName(encoding.data());
@@ -284,7 +285,7 @@ void SubtitleModel::importSubtitle(const QString &filePath, int offset, bool ext
                     addSubtitle({0, startPos + subtitleOffset}, SubtitleEvent(true, endPos + subtitleOffset, "Default", "", 0, 0, 0, "", comment), undo, redo,
                                 false);
                 } else {
-                    qDebug() << "===== INVALID SUBTITLE FOUND: " << start << "-" << end << ", " << comment;
+                    qCDebug(KDENLIVE_LOG) << "INVALID SUBTITLE FOUND: " << start << "-" << end << ", " << comment;
                 }
                 // reinitialize
                 comment.clear();
@@ -300,13 +301,13 @@ void SubtitleModel::importSubtitle(const QString &filePath, int offset, bool ext
         }
         srtFile.close();
     } else if (filePath.endsWith(QLatin1String(".ass"))) {
-        qDebug() << "ass File";
+        qCDebug(KDENLIVE_LOG) << "ass File";
         QString startTime, endTime;
         QString section;
         turn = 0;
         QFile assFile(filePath);
         if (!assFile.exists() || !assFile.open(QIODevice::ReadOnly)) {
-            qDebug() << " Failed attempt on opening " << filePath;
+            qCDebug(KDENLIVE_LOG) << " Failed attempt on opening " << filePath;
             return;
         }
         QTextStream stream(&assFile);
@@ -316,7 +317,7 @@ void SubtitleModel::importSubtitle(const QString &filePath, int offset, bool ext
         }
         // else: UTF8 is the default
         QString line;
-        qDebug() << " correct ass file  " << filePath;
+        qCDebug(KDENLIVE_LOG) << " correct ass file  " << filePath;
         while (stream.readLineInto(&line)) {
             line = line.simplified();
             if (!line.isEmpty()) {
@@ -396,7 +397,7 @@ void SubtitleModel::importSubtitle(const QString &filePath, int offset, bool ext
                             event.setEndTime(event.endTime() + subtitleOffset);
                             addSubtitle(start, event, undo, redo, false);
                         } else {
-                            qDebug() << "==== FOUND INVALID SUBTITLE ITEM: " << line;
+                            qCDebug(KDENLIVE_LOG) << "FOUND INVALID SUBTITLE ITEM: " << line;
                         }
                     }
                 }
@@ -433,7 +434,7 @@ void SubtitleModel::importSubtitle(const QString &filePath, int offset, bool ext
 
 void SubtitleModel::parseSubtitle(const QString &workPath)
 {
-    qDebug() << "Parsing started for: " << workPath;
+    qCDebug(KDENLIVE_LOG) << "Parsing started for: " << workPath;
     if (!workPath.isEmpty()) {
         m_subtitleFilter->set("av.filename", workPath.toUtf8().constData());
     }
@@ -475,26 +476,26 @@ bool SubtitleModel::addSubtitle(std::pair<int, GenTime> start, const SubtitleEve
 bool SubtitleModel::addSubtitle(int id, std::pair<int, GenTime> start, const SubtitleEvent &event, bool temporary, bool updateFilter)
 {
     if (start.second.frames(pCore->getCurrentFps()) < 0 || event.endTime().frames(pCore->getCurrentFps()) < 0 || isLocked()) {
-        qDebug() << "Time error: is negative";
+        qCDebug(KDENLIVE_LOG) << "Time error: is negative";
         return false;
     }
     if (start.second.frames(pCore->getCurrentFps()) > event.endTime().frames(pCore->getCurrentFps())) {
-        qDebug() << "Time error: start should be less than end";
+        qCDebug(KDENLIVE_LOG) << "Time error: start should be less than end";
         return false;
     }
     // Don't allow 2 subtitles at same start pos
     if (m_subtitleList.count(start) > 0) {
-        qDebug() << "already present in model"
+        qCDebug(KDENLIVE_LOG) << "already present in model"
                  << "string :" << m_subtitleList[start].text() << " start time " << start.second.frames(pCore->getCurrentFps())
                  << "end time : " << m_subtitleList[start].endTime().frames(pCore->getCurrentFps());
         return false;
     }
     if (start.first > m_maxLayer) {
-        qDebug() << "Layer not allowed";
+        qCDebug(KDENLIVE_LOG) << "Layer not allowed";
         return false;
     }
     if (start.first < 0) {
-        qDebug() << "negative layer";
+        qCDebug(KDENLIVE_LOG) << "negative layer";
         return false;
     }
     registerSubtitle(id, start, temporary);
@@ -797,7 +798,7 @@ void SubtitleModel::registerSnap(const std::weak_ptr<SnapInterface> &snapModel)
         // A snap model registered twice would count every subtitle point twice
         for (const auto &registered : m_regSnaps) {
             if (registered.lock() == ptr) {
-                qWarning() << "Snap model already registered for subtitles, ignoring";
+                qCWarning(KDENLIVE_LOG) << "Snap model already registered for subtitles, ignoring";
                 return;
             }
         }
@@ -809,7 +810,7 @@ void SubtitleModel::registerSnap(const std::weak_ptr<SnapInterface> &snapModel)
             ptr->addPoint(subtitle.second.endTime().frames(pCore->getCurrentFps()));
         }
     } else {
-        qDebug() << "Error: added snapmodel for subtitle is null";
+        qCDebug(KDENLIVE_LOG) << "Error: added snapmodel for subtitle is null";
         Q_ASSERT(false);
     }
 }
@@ -843,7 +844,7 @@ void SubtitleModel::removeSnapPoint(GenTime startpos)
 
 void SubtitleModel::editEndPos(int layer, GenTime startPos, GenTime newEndPos, bool refreshModel)
 {
-    qDebug() << "Changing the sub end timings in model";
+    qCDebug(KDENLIVE_LOG) << "Changing the sub end timings in model";
     if (m_subtitleList.count({layer, startPos}) <= 0) {
         // is not present in model only
         return;
@@ -856,7 +857,7 @@ void SubtitleModel::editEndPos(int layer, GenTime startPos, GenTime newEndPos, b
     if (refreshModel) {
         Q_EMIT modelChanged();
     }
-    qDebug() << startPos.frames(pCore->getCurrentFps()) << m_subtitleList[{layer, startPos}].endTime().frames(pCore->getCurrentFps());
+    qCDebug(KDENLIVE_LOG) << startPos.frames(pCore->getCurrentFps()) << m_subtitleList[{layer, startPos}].endTime().frames(pCore->getCurrentFps());
 }
 
 void SubtitleModel::switchGrab(int sid)
@@ -1014,16 +1015,16 @@ bool SubtitleModel::editSubtitle(int id, const QString &newSubtitleText)
         return false;
     }
     if (m_allSubtitles.find(id) == m_allSubtitles.end()) {
-        qDebug() << "No Subtitle at pos in model";
+        qCDebug(KDENLIVE_LOG) << "No Subtitle at pos in model";
         return false;
     }
     std::pair<int, GenTime> start = m_allSubtitles.at(id);
     if (m_subtitleList.count(start) <= 0) {
-        qDebug() << "No Subtitle at pos in model";
+        qCDebug(KDENLIVE_LOG) << "No Subtitle at pos in model";
         return false;
     }
 
-    qDebug() << "Editing existing subtitle in model";
+    qCDebug(KDENLIVE_LOG) << "Editing existing subtitle in model";
     m_subtitleList[start].setText(newSubtitleText);
     int row = getSubtitleIndex(id);
     // TODO
@@ -1035,17 +1036,17 @@ bool SubtitleModel::editSubtitle(int id, const QString &newSubtitleText)
 
 bool SubtitleModel::removeSubtitle(int id, bool temporary, bool updateFilter)
 {
-    qDebug() << "Deleting subtitle in model";
+    qCDebug(KDENLIVE_LOG) << "Deleting subtitle in model";
     if (isLocked()) {
         return false;
     }
     if (m_allSubtitles.find(id) == m_allSubtitles.end()) {
-        qDebug() << "No Subtitle at pos in model";
+        qCDebug(KDENLIVE_LOG) << "No Subtitle at pos in model";
         return false;
     }
     std::pair<int, GenTime> start = m_allSubtitles.at(id);
     if (m_subtitleList.count(start) <= 0) {
-        qDebug() << "No Subtitle at pos in model";
+        qCDebug(KDENLIVE_LOG) << "No Subtitle at pos in model";
         return false;
     }
     GenTime end = m_subtitleList.at(start).endTime();
@@ -1105,7 +1106,7 @@ bool SubtitleModel::moveSubtitle(int subId, int newLayer, GenTime newPos, bool u
     GenTime oldPos = getStartPosForId(subId);
     if (m_subtitleList.count({oldLayer, oldPos}) <= 0 || m_subtitleList.count({newLayer, newPos}) > 0) {
         // is not present in model, or already another one at new position
-        qDebug() << "==== MOVE FAILED";
+        qCDebug(KDENLIVE_LOG) << "MOVE FAILED";
         return false;
     }
     const SubtitleEvent event = m_subtitleList[{oldLayer, oldPos}];
@@ -1271,7 +1272,7 @@ void SubtitleModel::copySubtitle(const QString &path, int ix, bool checkOverwrit
             m_subtitleFilter->set("av.filename", path.toUtf8().constData());
         }
     } else {
-        qDebug() << "/// SUB FILE " << srcFile.fileName() << " NOT FOUND!!!";
+        qCDebug(KDENLIVE_LOG) << "SUB FILE " << srcFile.fileName() << " NOT FOUND";
     }
 }
 
@@ -1291,7 +1292,7 @@ void SubtitleModel::jsontoSubtitle(const QJsonArray &data)
         m_subtitleFilter->set("av.filename", outFile.toUtf8().constData());
     }
     int line = saveSubtitleData(data, outFile);
-    qDebug() << "Saving subtitle filter: " << outFile;
+    qCDebug(KDENLIVE_LOG) << "Saving subtitle filter: " << outFile;
     if (line > 0) {
         m_subtitleFilter->set("av.filename", outFile.toUtf8().constData());
         m_timeline->tractor()->attach(*m_subtitleFilter.get());
@@ -1304,13 +1305,13 @@ int SubtitleModel::saveSubtitleData(const QJsonArray &list, const QString &outFi
 {
     bool assFormat = outFile.endsWith(".ass");
     if (!assFormat) {
-        qDebug() << "srt/vtt/sbv file import"; // if imported file isn't .ass, it is .srt format
+        qCDebug(KDENLIVE_LOG) << "srt/vtt/sbv file import"; // if imported file isn't .ass, it is .srt format
     }
     QFile outF(outFile);
 
     QWriteLocker locker(&m_lock);
     if (list.isEmpty() && !m_subtitleList.empty()) {
-        qDebug() << "Error : Json file should be an array";
+        qCDebug(KDENLIVE_LOG) << "Error : Json file should be an array";
         return 0;
     }
     int line = 0;
@@ -1351,12 +1352,12 @@ int SubtitleModel::saveSubtitleData(const QJsonArray &list, const QString &outFi
     }
     for (const auto &entry : std::as_const(list)) {
         if (!entry.isObject()) {
-            qDebug() << "Warning : Skipping invalid subtitle data";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid subtitle data";
             continue;
         }
         auto entryObj = entry.toObject();
         if (!entryObj.contains(QLatin1String("startPos"))) {
-            qDebug() << "Warning : Skipping invalid subtitle data (does not contain position)";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid subtitle data (does not contain position)";
             continue;
         }
         GenTime startPos(entryObj[QLatin1String("startPos")].toDouble());
@@ -1374,7 +1375,7 @@ int SubtitleModel::saveSubtitleData(const QJsonArray &list, const QString &outFi
             QString startTimeStringSRT = SubtitleEvent::timeToString(startPos, 1);
             QString endTimeStringSRT = SubtitleEvent::timeToString(endPos, 1);
             out << line << "\n" << startTimeStringSRT << " --> " << endTimeStringSRT << "\n" << sub.text() << "\n" << '\n';
-            qDebug() << sub.text() << '\n';
+            qCDebug(KDENLIVE_LOG) << sub.text() << '\n';
         }
     }
     outF.close();
@@ -1525,7 +1526,7 @@ void SubtitleModel::loadProperties(const QMap<QString, QString> &subProperties)
     } else {
         Q_EMIT updateSubtitleStyle(QString());
     }
-    qDebug() << "::::: LOADED SUB PROPS " << subProperties;
+    qCDebug(KDENLIVE_LOG) << "LOADED SUB PROPS " << subProperties;
 }
 
 void SubtitleModel::allSnaps(std::vector<int> &snaps)
@@ -1625,7 +1626,7 @@ int SubtitleModel::getNextBlankStart(int layer, int pos) const
 
 void SubtitleModel::editSubtitle(int id, const QString &newText, const QString &oldText)
 {
-    qDebug() << "Editing existing subtitle :" << id;
+    qCDebug(KDENLIVE_LOG) << "Editing existing subtitle :" << id;
     if (oldText == newText) {
         return;
     }
@@ -1649,7 +1650,7 @@ void SubtitleModel::editSubtitle(int id, const QString &newText, const QString &
 
 void SubtitleModel::resizeSubtitle(int layer, int startFrame, int endFrame, int oldEndFrame, bool refreshModel)
 {
-    qDebug() << "Editing existing subtitle in controller at:" << startFrame;
+    qCDebug(KDENLIVE_LOG) << "Editing existing subtitle in controller at:" << startFrame;
     int max = qMax(endFrame, oldEndFrame);
     Fun local_redo = [this, layer, startFrame, endFrame, max, refreshModel]() {
         editEndPos(layer, GenTime(startFrame, pCore->getCurrentFps()), GenTime(endFrame, pCore->getCurrentFps()), refreshModel);
@@ -1801,7 +1802,7 @@ void SubtitleModel::updateModelName(int ix, const QString &name)
         m_subtitlesList.remove(oldSub);
         m_subtitlesList.insert({ix, name}, path);
     } else {
-        qDebug() << "COULD NOT FIND SUBTITLE TO EDIT, CNT:" << m_subtitlesList.size();
+        qCDebug(KDENLIVE_LOG) << "COULD NOT FIND SUBTITLE TO EDIT, CNT:" << m_subtitlesList.size();
     }
     Q_EMIT m_timeline->subtitlesListChanged();
 }
@@ -2071,7 +2072,7 @@ void SubtitleModel::activateSubtitle(int ix)
     if (!file.exists()) {
         // Create work file
         if (!file.open(QIODevice::WriteOnly)) {
-            qWarning() << "Failed to create subtitle work file:" << workPath << file.errorString();
+            qCWarning(KDENLIVE_LOG) << "Failed to create subtitle work file:" << workPath << file.errorString();
             return;
         }
         file.close();

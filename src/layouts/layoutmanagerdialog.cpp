@@ -5,6 +5,7 @@ SPDX-FileCopyrightText: 2020 Julius Künzel <julius.kuenzel@kde.org>
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "layouts/layoutmanagerdialog.h"
 #include "kdenlivesettings.h"
 #include "layouts/layoutcollection.h"
@@ -39,7 +40,7 @@ void LayoutManagerDialog::setupUi(const QString &currentLayoutId)
     mainLayout->addWidget(m_listWidget);
 
     int iconSize = style()->pixelMetric(QStyle::PM_SmallIconSize);
-    qDebug() << "::: PAINTING ITEMS WITH ICON SIZE: " << iconSize;
+    qCDebug(KDENLIVE_LOG) << "PAINTING ITEMS WITH ICON SIZE: " << iconSize;
     QIcon horizontalIcon = QIcon::fromTheme(QStringLiteral("video-television"));
     QIcon verticalIcon = QIcon::fromTheme(QStringLiteral("smartphone"));
     QPixmap pix(iconSize * 2, iconSize);
@@ -374,7 +375,7 @@ void LayoutManagerDialog::updateOrder()
         }
         newOrder.append(layoutId);
     }
-    qDebug() << "::: UPDATING LAYOUTS ORDER TO: " << newOrder;
+    qCDebug(KDENLIVE_LOG) << "UPDATING LAYOUTS ORDER TO: " << newOrder;
     KdenliveSettings::setLayoutsOrder(newOrder);
 }
 

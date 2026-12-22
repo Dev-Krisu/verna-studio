@@ -12,6 +12,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "core.h"
 #include "doc/kdenlivedoc.h"
 #include "jobs/cachetask.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "mainwindow.h"
 #include "monitor/monitormanager.h"
@@ -562,7 +563,7 @@ void GuidesList::activateMarker(const QModelIndex &ix)
         if (sourceModel) {
             const MarkerListModel *markerModel = static_cast<const MarkerListModel *>(sourceModel);
             if (markerModel) {
-                qDebug() << "//// MATCH FOR MODEL: " << markerModel->ownerId();
+                qCDebug(KDENLIVE_LOG) << "MATCH FOR MODEL: " << markerModel->ownerId();
                 QPoint zone;
                 if (KdenliveSettings::guidesSelectZone()) {
                     int out = m_proxy->data(ix, MarkerListModel::EndPosRole).toInt();

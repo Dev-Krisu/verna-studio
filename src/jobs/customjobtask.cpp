@@ -11,6 +11,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "bin/projectitemmodel.h"
 #include "core.h"
 #include "dialogs/clipjobmanager.h"
+#include "kdenlive_debug.h"
 #include "mainwindow.h"
 #include "monitor/monitor.h"
 #include "ui_customjobinterface_ui.h"
@@ -42,7 +43,7 @@ void CustomJobTask::start(QObject *object, const QString &jobId)
     std::vector<QString> binIds = pCore->activeBin()->selectedClipsIds(true);
     QMap<QString, QString> jobData = ClipJobManager::getJobParameters(jobId);
     if (jobData.size() < 4) {
-        qDebug() << ":::: INVALID JOB DATA FOR: " << jobId << "\n____________________";
+        qCDebug(KDENLIVE_LOG) << "INVALID JOB DATA FOR: " << jobId << "____________________";
         return;
     }
     const QString jobName = jobData.value("description");
@@ -128,7 +129,7 @@ void CustomJobTask::start(QObject *object, const QString &jobId)
             QStringList binData = id.split(QLatin1Char('/'));
             if (binData.size() < 3) {
                 // Invalid subclip data
-                qDebug() << "=== INVALID SUBCLIP DATA: " << id;
+                qCDebug(KDENLIVE_LOG) << "INVALID SUBCLIP DATA: " << id;
                 continue;
             }
             owner = ObjectId(KdenliveObjectType::BinClip, binData.first().toInt(), QUuid());
@@ -255,7 +256,7 @@ void CustomJobTask::run()
                     param1Value = m_tmpFrameFile.fileName();
                     m_tmpFrameFile.close();
                     // Extract frame to file
-                    qDebug() << "=====================\nEXTRACTING FRAME TO: " << param1Value << "\n\n==============================";
+                    qCDebug(KDENLIVE_LOG) << "EXTRACTING FRAME TO: " << param1Value << "";
                     pCore->getMonitor(Kdenlive::ClipMonitor)->extractFrame(param1Value);
                 }
             }
@@ -290,7 +291,7 @@ void CustomJobTask::run()
     // Make sure we keep the stream order
     // parameters << QStringLiteral("-sn") << QStringLiteral("-dn") << QStringLiteral("-map") << QStringLiteral("0");
 
-    qDebug() << "/// CUSTOM TASK PARAMS:\n" << parameters << "\n------";
+    qCDebug(KDENLIVE_LOG) << "CUSTOM TASK PARAMS:" << parameters << "";
     m_jobProcess = new QProcess;
     // m_jobProcess->setProcessChannelMode(QProcess::MergedChannels);
     QObject::connect(this, &CustomJobTask::jobCanceled, m_jobProcess, &QProcess::kill, Qt::DirectConnection);

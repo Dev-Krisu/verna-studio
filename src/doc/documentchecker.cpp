@@ -8,6 +8,7 @@
 #include "bin/projectclip.h"
 #include "dcresolvedialog.h"
 #include "effects/effectsrepository.hpp"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "titler/titlewidget.h"
 #include "transitions/transitionsrepository.hpp"
@@ -70,7 +71,7 @@ DocumentChecker::DocumentChecker(QUrl url, const QDomDocument &doc)
         if (!m_rootReplacement.first.endsWith(QLatin1Char('/'))) {
             m_rootReplacement.first.append(QLatin1Char('/'));
         }
-        qDebug() << "=============OPENING PROJECT WITH DETECTED ROOT: " << m_rootReplacement.first;
+        qCDebug(KDENLIVE_LOG) << "OPENING PROJECT WITH DETECTED ROOT: " << m_rootReplacement.first;
 #ifndef Q_OS_WIN
         // On Linux / Mac, check for Windows relative paths
         if (!m_root.isEmpty()) {
@@ -88,7 +89,7 @@ DocumentChecker::DocumentChecker(QUrl url, const QDomDocument &doc)
             m_root.append(QLatin1Char('/'));
         }
         m_rootReplacement.second = m_root;
-        qDebug() << "=============FIXED PROJECT ROOT: " << m_rootReplacement.second;
+        qCDebug(KDENLIVE_LOG) << "FIXED PROJECT ROOT: " << m_rootReplacement.second;
     }
     if (!m_root.isEmpty() && QDir(m_root).exists()) {
         m_root = QDir::cleanPath(m_root);
@@ -243,7 +244,7 @@ bool DocumentChecker::hasErrorInProject()
                 }
                 Xml::setXmlProperty(mainBinPlaylist, QStringLiteral("kdenlive:docproperties.storagetype"), QString::number(int(storageType)));
                 m_doc.documentElement().setAttribute(QStringLiteral("modified"), 1);
-                qDebug() << "========================\n\nDETECTED PROJECT STORAGE TYPE: " << storageType << "\n\n=================================";
+                qCDebug(KDENLIVE_LOG) << "DETECTED PROJECT STORAGE TYPE: " << storageType << "";
             }
 
             if (storageType == StoreWithProjectFile) {
@@ -254,7 +255,7 @@ bool DocumentChecker::hasErrorInProject()
                             KMessageBox::information(qApp->activeWindow(),
                                                      i18n("Project's temporary folder was missing and now recreated at:\n%1", storageFolder));
                         } else {
-                            qWarning() << "!!!!!\nProject's temporary folder was missing and now recreated at:" << storageFolder << "\n!!!!!";
+                            qCWarning(KDENLIVE_LOG) << "!!!!!\nProject's temporary folder was missing and now recreated at:" << storageFolder << "";
                         }
                     } else {
                         if (pCore->window()) {
@@ -264,7 +265,7 @@ bool DocumentChecker::hasErrorInProject()
                                      projectDir.absoluteFilePath(storageFolder),
                                      QDir::cleanPath(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))));
                         } else {
-                            qWarning() << "!!!!!\nCould not access folder:\n"
+                            qCWarning(KDENLIVE_LOG) << "!!!!!\nCould not access folder:"
                                        << projectDir.absoluteFilePath(storageFolder) << "\nDisabling storage of temporary files in project folder\n!!!!!";
                         }
                         Xml::removeXmlProperty(mainBinPlaylist, QStringLiteral("kdenlive:docproperties.storagefolder"));
@@ -284,7 +285,7 @@ bool DocumentChecker::hasErrorInProject()
                                 i18n("Could not access folder:\n%1\nDisabling storage of temporary files in custom folder, using default location:\n%2",
                                      finalStorageFolder, QDir::cleanPath(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))));
                         } else {
-                            qWarning() << "!!!!!\nCould not access folder:\n"
+                            qCWarning(KDENLIVE_LOG) << "!!!!!\nCould not access folder:"
                                        << projectDir.absoluteFilePath(storageFolder) << "\nDisabling custom storage of temporary files\n!!!!!";
                         }
                         Xml::removeXmlProperty(mainBinPlaylist, QStringLiteral("kdenlive:docproperties.storagefolder"));
@@ -746,7 +747,7 @@ const QString DocumentChecker::relocateResource(QString sourceResource)
     QString basePath = replacedRoot.join(QLatin1Char('/'));
     basePath.append(QLatin1Char('/'));
     basePath.append(cutResource.join(QLatin1Char('/')));
-    qDebug() << "/// RESULTING PATH: " << basePath;
+    qCDebug(KDENLIVE_LOG) << "RESULTING PATH: " << basePath;
     // Use QFileInfo to ensure we also handle directories (for slideshows)
     if (QFileInfo::exists(basePath)) {
         return basePath;
@@ -968,7 +969,7 @@ bool DocumentChecker::ensureControlIdForItem(QDomElement &e, bool isBinClip)
                             Xml::setXmlProperty(e, QStringLiteral("kdenlive:control_uuid"), m_recoveryMap.value(currentId).second.toString());
                             processed = true;
                         } else {
-                            qDebug() << "=== TESTING SEQUENCE....NOT FOUND";
+                            qCDebug(KDENLIVE_LOG) << "TESTING SEQUENCE....NOT FOUND";
                         }
                     }
                 }
@@ -1886,7 +1887,7 @@ void DocumentChecker::removeClip(const QDomNodeList &producers, const QDomNodeLi
 void DocumentChecker::fixMissingItem(const DocumentChecker::DocumentResource &resource, const QDomNodeList &producers, const QDomNodeList &chains,
                                      const QDomNodeList &trans, const QDomNodeList &filters)
 {
-    qDebug() << "==== FIXING PRODUCER WITH ID: " << resource.clipId;
+    qCDebug(KDENLIVE_LOG) << "FIXING PRODUCER WITH ID: " << resource.clipId;
 
     /*if (resource.type == MissingType::Sequence) {
         // Already processed

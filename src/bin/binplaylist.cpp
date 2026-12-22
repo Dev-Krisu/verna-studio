@@ -7,6 +7,7 @@
 #include "abstractprojectitem.h"
 #include "bin/model/markerlistmodel.hpp"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "projectclip.h"
 #include <mlt++/Mlt.h>
 
@@ -201,7 +202,7 @@ void BinPlaylist::manageBinFolderRename(const std::shared_ptr<AbstractProjectIte
 {
     QString id = binElem->clipId();
     if (binElem->itemType() != AbstractProjectItem::FolderItem) {
-        qDebug() << "// ITEM IS NOT A FOLDER; ABORT RENAME";
+        qCDebug(KDENLIVE_LOG) << "// ITEM IS NOT A FOLDER; ABORT RENAME";
     }
     // When a folder is inserted, we have to store its path into the properties
     if (binElem->parent()) {

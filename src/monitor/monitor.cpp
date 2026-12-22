@@ -1223,7 +1223,7 @@ void Monitor::createFullscreenMirror()
     const QScreen *screen = getScreenForFullscreen(&ok);
     if (!ok) {
         // Don't mirror screen when there is only one monitor
-        qWarning() << "Cannot enable screen mirroring with only 1 monitor";
+        qCWarning(KDENLIVE_LOG) << "Cannot enable screen mirroring with only 1 monitor";
         return;
     }
     // Create top-level window
@@ -1298,7 +1298,7 @@ void Monitor::createFullscreenMirror()
 
     // Now show it full screen
     m_fullscreenWindow->setParent(nullptr);
-    qDebug() << "Got screen" << screen;
+    qCDebug(KDENLIVE_LOG) << "Got screen" << screen;
     m_fullscreenWindow->move(screen->geometry().topLeft());
     m_fullscreenWindow->resize(screen->geometry().size());
     m_monitorMirror->switchRuler(false);
@@ -1630,7 +1630,7 @@ void Monitor::slotExtractCurrentFrame(QString frameName, bool addToProject, bool
                 }
                 QDomDocument doc;
                 if (xmlData.isEmpty() || !doc.setContent(xmlData)) {
-                    qDebug() << "Could not serialize timeline XML for frame extraction";
+                    qCDebug(KDENLIVE_LOG) << "Could not serialize timeline XML for frame extraction";
                     return;
                 }
                 KdenliveDoc::makeBackgroundTrackTransparent(doc);
@@ -1648,10 +1648,10 @@ void Monitor::slotExtractCurrentFrame(QString frameName, bool addToProject, bool
                         (void)QtConcurrent::run(&MonitorProxy::extractFrameToFile, m_glMonitor->getControllerProxy(), m_glMonitor->getCurrentPos(), pathInfo,
                                                 addToProject, false);
                     } else {
-                        qDebug() << "Could not write temporary file for frame extraction:" << tmpPath;
+                        qCDebug(KDENLIVE_LOG) << "Could not write temporary file for frame extraction:" << tmpPath;
                     }
                 } else {
-                    qDebug() << "Could not create temporary file";
+                    qCDebug(KDENLIVE_LOG) << "Could not create temporary file";
                 }
                 return;
             } else {
@@ -1667,7 +1667,7 @@ void Monitor::slotExtractCurrentFrame(QString frameName, bool addToProject, bool
                         src.setAutoRemove(false);
                         pathInfo = QStringList({tmpPath, selectedFile, folderInfo});
                     } else {
-                        qDebug() << "Could not create temporary file";
+                        qCDebug(KDENLIVE_LOG) << "Could not create temporary file";
                         return;
                     }
                 } else {
@@ -2339,7 +2339,7 @@ bool Monitor::slotOpenClip(const std::shared_ptr<ProjectClip> &controller, int i
             }
             Q_EMIT activeClipIdChanged();
         } else {
-            qDebug() << "*************** CONTROLLER NOT READY";
+            qCDebug(KDENLIVE_LOG) << "CONTROLLER NOT READY";
         }
         // hasEffects =  m_controller->hasEffects();
     }
@@ -2362,7 +2362,7 @@ void Monitor::reloadActiveStream()
         QSignalBlocker bk(m_audioChannels);
         QList<int> activeStreams = m_controller->activeStreams().keys();
         QMap<int, QString> streams = m_controller->audioStreams();
-        qDebug() << "==== REFRESHING MONITOR STREAMS: " << activeStreams;
+        qCDebug(KDENLIVE_LOG) << "REFRESHING MONITOR STREAMS: " << activeStreams;
         if (activeStreams.size() > 1) {
             m_glMonitor->getControllerProxy()->setAudioStream(i18np("%1 audio stream", "%1 audio streams", activeStreams.size()));
             // TODO: Mix audio channels
@@ -2753,7 +2753,7 @@ void Monitor::slotSwitchCompare(bool enable)
     if (enable) {
         if (m_qmlManager->sceneType() == SceneType::MonitorSceneSplit) {
             // Split scene is already active
-            qDebug() << " . . . .. ALREADY ACTIVE";
+            qCDebug(KDENLIVE_LOG) << " . . . .. ALREADY ACTIVE";
             return;
         }
         buildSplitEffect(m_controller->masterProducer());
@@ -2889,7 +2889,7 @@ void Monitor::loadQmlScene(SceneType::MonitorSceneType type, const QVariant &sce
         QObject::connect(root, SIGNAL(editCurrentMarker()), this, SLOT(slotEditInlineMarker()), Qt::UniqueConnection);
         m_qmlManager->setProperty(QStringLiteral("timecode"), m_timePos->displayText());
         if (m_id == Kdenlive::ClipMonitor) {
-            qDebug() << ":::: UPDATING MONITOR DISPLAY INFO!!!!!!!!!!!!!!\nXXXXXXXXXXXXXXXXXXX\n";
+            qCDebug(KDENLIVE_LOG) << "UPDATING MONITOR DISPLAY INFO!!!!!!!!!!!!!!";
             updateQmlDisplay(KdenliveSettings::displayClipMonitorInfo());
         } else if (m_id == Kdenlive::ProjectMonitor) {
             updateQmlDisplay(KdenliveSettings::displayProjectMonitorInfo());
@@ -2957,7 +2957,7 @@ void Monitor::slotSwitchTrimming(bool enable)
 
 void Monitor::doKeyPressEvent(QKeyEvent *ev)
 {
-    qDebug() << "/// PASSING KEY EVENT: " << ev->key();
+    qCDebug(KDENLIVE_LOG) << "PASSING KEY EVENT: " << ev->key();
     keyPressEvent(ev);
 }
 

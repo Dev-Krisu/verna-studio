@@ -8,6 +8,7 @@
 #include "bin/projectitemmodel.h"
 #include "core.h"
 #include "doc/kdenlivedoc.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "klocalizedstring.h"
 #include "monitor/monitor.h"
@@ -59,27 +60,27 @@ AssetParameterModel::AssetParameterModel(std::unique_ptr<Mlt::Properties> asset,
 #if false
     // Debut test  stuff. Warning, assets can also come from TransitionsRepository depending on owner type
     if (EffectsRepository::get()->exists(assetId)) {
-        qDebug() << "Asset " << assetId << " found in the repository. Description: " << EffectsRepository::get()->getDescription(assetId);
+        qCDebug(KDENLIVE_LOG) << "Asset " << assetId << " found in the repository. Description: " << EffectsRepository::get()->getDescription(assetId);
         QString str;
         QTextStream stream(&str);
         EffectsRepository::get()->getXml(assetId).save(stream, 4);
-        qDebug() << "Asset XML: " << str;
+        qCDebug(KDENLIVE_LOG) << "Asset XML: " << str;
     } else {
-        qDebug() << "Asset not found in repo: " << assetId;
+        qCDebug(KDENLIVE_LOG) << "Asset not found in repo: " << assetId;
     }
 #endif
 
-    qDebug() << "XML parsing of " << assetId << ". found" << parameterNodes.count() << "parameters";
+    qCDebug(KDENLIVE_LOG) << "XML parsing of " << assetId << ". found" << parameterNodes.count() << "parameters";
 
     if (DEBUG_LOCALE) {
         QString str;
         QTextStream stream(&str);
         assetXml.save(stream, 1);
-        qDebug() << "XML to parse: " << str;
+        qCDebug(KDENLIVE_LOG) << "XML to parse: " << str;
     }
     bool fixDecimalPoint = !originalDecimalPoint.isEmpty();
     if (fixDecimalPoint) {
-        qDebug() << "Original decimal point was different:" << originalDecimalPoint << "Values will be converted if required.";
+        qCDebug(KDENLIVE_LOG) << "Original decimal point was different:" << originalDecimalPoint << "Values will be converted if required.";
     }
     for (int i = 0; i < parameterNodes.count(); ++i) {
         QDomElement currentParameter = parameterNodes.item(i).toElement();
@@ -110,7 +111,7 @@ AssetParameterModel::AssetParameterModel(std::unique_ptr<Mlt::Properties> asset,
         if (value.isEmpty()) {
             QVariant defaultValue = parseAttribute(QStringLiteral("default"), currentParameter);
             value = defaultValue.toString();
-            qDebug() << "QLocale: Default value is" << defaultValue << "parsed:" << value;
+            qCDebug(KDENLIVE_LOG) << "QLocale: Default value is" << defaultValue << "parsed:" << value;
         }
         bool isFixed = (type == QLatin1String("fixed"));
         if (isFixed) {
@@ -195,17 +196,17 @@ AssetParameterModel::AssetParameterModel(std::unique_ptr<Mlt::Properties> asset,
                 converted = false;
                 break;
             case ParamType::Unknown:
-                qWarning() << "//// WARNING UNKNOWN PARAM TYPE REQUESTED IN: " << m_assetId;
+                qCWarning(KDENLIVE_LOG) << "WARNING UNKNOWN PARAM TYPE REQUESTED IN: " << m_assetId;
                 break;
             }
             if (converted) {
                 if (value != originalValue) {
-                    qDebug() << "Decimal point conversion: " << name << "converted from" << originalValue << "to" << value;
+                    qCDebug(KDENLIVE_LOG) << "Decimal point conversion: " << name << "converted from" << originalValue << "to" << value;
                 } else {
-                    qDebug() << "Decimal point conversion: " << name << " is already ok: " << value;
+                    qCDebug(KDENLIVE_LOG) << "Decimal point conversion: " << name << " is already ok: " << value;
                 }
             } else {
-                qDebug() << "No fixing needed for" << name << "=" << value;
+                qCDebug(KDENLIVE_LOG) << "No fixing needed for" << name << "=" << value;
             }
         }
 
@@ -254,7 +255,7 @@ AssetParameterModel::AssetParameterModel(std::unique_ptr<Mlt::Properties> asset,
         m_asset->set("effect", effectParam.join(QLatin1Char(' ')).toUtf8().constData());
     }
 
-    qDebug() << "END parsing of " << assetId << ". Number of found parameters" << m_rows.size();
+    qCDebug(KDENLIVE_LOG) << "END parsing of " << assetId << ". Number of found parameters" << m_rows.size();
 }
 
 void AssetParameterModel::prepareKeyframes(int in, int out)
@@ -324,7 +325,7 @@ void AssetParameterModel::setParameter(const QString &name, int value, bool upda
     }
     if (m_assetId.startsWith(QStringLiteral("sox_"))) {
         // Warning, SOX effect, need unplug/replug
-        qDebug() << "// Warning, SOX effect, need unplug/replug";
+        qCDebug(KDENLIVE_LOG) << "// Warning, SOX effect, need unplug/replug";
         QStringList effectParam = {m_assetId.section(QLatin1Char('_'), 1)};
         for (const QString &pName : m_paramOrder) {
             effectParam << m_asset->get(pName.toUtf8().constData());
@@ -405,7 +406,7 @@ void AssetParameterModel::internalSetParameter(const QString name, const QString
             constexpr int maxStops = 32;
             QString storedValue = paramValue;
             if (stops.size() > maxStops) {
-                qWarning() << "GradientEditor param" << name << "has" << stops.size() << "stops, truncating to" << maxStops;
+                qCWarning(KDENLIVE_LOG) << "GradientEditor param" << name << "has" << stops.size() << "stops, truncating to" << maxStops;
                 stops = stops.mid(0, maxStops);
                 storedValue = stops.join(QLatin1Char('|'));
             }
@@ -429,7 +430,7 @@ void AssetParameterModel::internalSetParameter(const QString name, const QString
                 for (int i = 0; i < names.count(); i++) {
                     const QString currentVal(m_asset->get(names.at(i).toLatin1().constData()));
                     QString updatedValue = values.at(i);
-                    qDebug() << "==== Vurrent VAL: " << currentVal << ", UPDATED: " << updatedValue;
+                    qCDebug(KDENLIVE_LOG) << "Current value:" << currentVal << ", updated:" << updatedValue;
                     if (currentVal.contains(QLatin1Char('='))) {
                         const QChar currentMod = getKeyframeType(currentVal);
                         const QChar updatedMod = getKeyframeType(updatedValue);
@@ -477,7 +478,7 @@ void AssetParameterModel::internalSetParameter(const QString name, const QString
             m_fixedParams[name] = doubleValue;
         }
     } else {
-        qDebug() << "::::::::::SETTING EFFECT PARAM: " << name << " = " << paramValue;
+        qCDebug(KDENLIVE_LOG) << "SETTING EFFECT PARAM: " << name << " = " << paramValue;
         m_asset->set(name.toLatin1().constData(), paramValue.toUtf8().constData());
 
         if (m_fixedParams.count(name) > 0) {
@@ -609,11 +610,11 @@ void AssetParameterModel::processFakeRect(const QString &name, const QModelIndex
                 hAnim << QStringLiteral("%1%2=%3").arg(frame).arg(separator).arg(val);
                 break;
             default:
-                qWarning() << "::: UNEXPECTED FAKE RECT INDEX: " << paramInfo.positionForTarget();
+                qCWarning(KDENLIVE_LOG) << "UNEXPECTED FAKE RECT INDEX: " << paramInfo.positionForTarget();
             }
         }
     }
-    qDebug() << "::::::::\n\nUPDATED PARAMS:\nX = " << xAnim << "\nY = " << yAnim << "\nW = " << wAnim << "\nH= " << hAnim << "\n\n:::::::::::::::::::";
+    qCDebug(KDENLIVE_LOG) << "UPDATED PARAMS:\nX = " << xAnim << "Y = " << yAnim << "W = " << wAnim << "H= " << hAnim << "";
     for (auto i = mappedParams.cbegin(), end = mappedParams.cend(); i != end; ++i) {
         const AssetRectInfo paramInfo = i.value().value<AssetRectInfo>();
         switch (paramInfo.positionForTarget()) {
@@ -630,7 +631,7 @@ void AssetParameterModel::processFakeRect(const QString &name, const QModelIndex
             m_asset->set(paramInfo.destName.toUtf8().constData(), hAnim.join(QLatin1Char(';')).toUtf8().constData());
             break;
         default:
-            qWarning() << "::: UNEXPECTED FAKE RECT INDEX: " << paramInfo.positionForTarget();
+            qCWarning(KDENLIVE_LOG) << "UNEXPECTED FAKE RECT INDEX: " << paramInfo.positionForTarget();
         }
     }
 }
@@ -701,7 +702,7 @@ void AssetParameterModel::setParameter(const QString &name, const QString &param
         Q_EMIT replugEffect(shared_from_this());
         updateChildRequired = false;
     } else if (update) {
-        qDebug() << "// SENDING DATA CHANGE....";
+        qCDebug(KDENLIVE_LOG) << "// SENDING DATA CHANGE....";
         if (paramIndex.isValid()) {
             Q_EMIT dataChanged(paramIndex, paramIndex);
         }
@@ -818,12 +819,12 @@ QVariant AssetParameterModel::data(const QModelIndex &index, int role) const
         case RequiresInOut:
             return m_requiresInOut;
         default:
-            qDebug() << "WARNING; UNHANDLED DATA: " << role;
+            qCDebug(KDENLIVE_LOG) << "WARNING; UNHANDLED DATA: " << role;
             return QVariant();
         }
     }
     if (index.row() < 0 || index.row() >= m_rows.size() || !index.isValid()) {
-        qDebug() << ":::: QUERYING INVALID INDEX: " << index.row();
+        qCDebug(KDENLIVE_LOG) << "QUERYING INVALID INDEX: " << index.row();
         return QVariant();
     }
     QString paramName = m_rows[index.row()];
@@ -1115,7 +1116,7 @@ ParamType AssetParameterModel::paramTypeFromStr(const QString &type)
     } else if (type == QLatin1String("gradient_editor")) {
         return ParamType::GradientEditor;
     }
-    qDebug() << "WARNING: Unknown type :" << type;
+    qCDebug(KDENLIVE_LOG) << "WARNING: Unknown type :" << type;
     return ParamType::Double;
 }
 
@@ -1285,7 +1286,7 @@ QVariant AssetParameterModel::parseAttribute(const QString &attribute, const QDo
             if (evaluation.isNumber()) {
                 return evaluation.toNumber();
             } else {
-                qWarning() << "!! Could not evaluate math expression for asset: " << m_assetId << " = " << content;
+                qCWarning(KDENLIVE_LOG) << "!! Could not evaluate math expression for asset: " << m_assetId << " = " << content;
                 return 0;
             }
         }
@@ -1299,7 +1300,7 @@ QVariant AssetParameterModel::parseAttribute(const QString &attribute, const QDo
         bool ok;
         double converted = content.toDouble(&ok);
         if (!ok) {
-            qDebug() << "QLocale: Could not load double parameter" << content;
+            qCDebug(KDENLIVE_LOG) << "QLocale: Could not load double parameter" << content;
         }
         return converted;
     }
@@ -1746,11 +1747,11 @@ void AssetParameterModel::deletePreset(const QString &presetFile, const QString 
                 }
             } else if (loadDoc.isObject()) {
                 QJsonObject obj = loadDoc.object();
-                qDebug() << " * * ** JSON IS AN OBJECT, DELETING: " << presetName;
+                qCDebug(KDENLIVE_LOG) << " * * ** JSON IS AN OBJECT, DELETING: " << presetName;
                 if (obj.keys().contains(presetName)) {
                     obj.remove(presetName);
                 } else {
-                    qDebug() << " * * ** JSON DOES NOT CONTAIN: " << obj.keys();
+                    qCDebug(KDENLIVE_LOG) << " * * ** JSON DOES NOT CONTAIN: " << obj.keys();
                 }
                 array.append(obj);
             }
@@ -1823,13 +1824,13 @@ const QStringList AssetParameterModel::getPresetList(const QString &presetFile) 
     QByteArray saveData = loadFile.readAll();
     QJsonDocument loadDoc(QJsonDocument::fromJson(saveData));
     if (loadDoc.isObject()) {
-        qDebug() << "// PRESET LIST IS AN OBJECT!!!";
+        qCDebug(KDENLIVE_LOG) << "// PRESET LIST IS AN OBJECT";
         return loadDoc.object().keys();
     }
 
     QStringList result;
     if (loadDoc.isArray()) {
-        qDebug() << "// PRESET LIST IS AN ARRAY!!!";
+        qCDebug(KDENLIVE_LOG) << "// PRESET LIST IS AN ARRAY";
 
         QJsonArray array = loadDoc.array();
         for (auto &&i : array) {
@@ -1889,7 +1890,7 @@ const QVector<QPair<QString, QVariant>> AssetParameterModel::loadPreset(const QS
                             }
                         }
                     }
-                    qDebug() << "// LOADED PRESET: " << presetName << "\n" << params;
+                    qCDebug(KDENLIVE_LOG) << "// LOADED PRESET: " << presetName << "" << params;
                     break;
                 }
             }
@@ -2069,11 +2070,11 @@ bool AssetParameterModel::isDefault() const
             }
         }
         if (currentRow.value != value) {
-            qDebug() << "======= ERROR COMPARING PARAM VALUES:\n" << currentRow.value << " = " << value;
+            qCDebug(KDENLIVE_LOG) << "Error comparing param values:" << currentRow.value << "=" << value;
             return false;
         }
     }
-    qDebug() << "YYYYYYYYYYYYY DISABLING EFFECT:\n";
+    qCDebug(KDENLIVE_LOG) << "DISABLING EFFECT:";
     return true;
 }
 

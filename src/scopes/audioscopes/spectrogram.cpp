@@ -183,7 +183,7 @@ QImage Spectrogram::renderHUD(uint)
         QPainter davinci;
         bool ok = davinci.begin(&hud);
         if (!ok) {
-            qDebug() << "Warning: Could not initialise QPainter for Spectrogram HUD.";
+            qCDebug(KDENLIVE_LOG) << "Warning: Could not initialise QPainter for Spectrogram HUD.";
             return hud;
         }
 
@@ -357,7 +357,7 @@ QImage Spectrogram::renderAudioScope(uint, const audioShortVector &audioFrame, c
         QPainter davinci;
         bool ok = davinci.begin(&spectrum);
         if (!ok) {
-            qDebug() << "Warning: Could not initialise QPainter for rendering spectrogram.";
+            qCDebug(KDENLIVE_LOG) << "Warning: Could not initialise QPainter for rendering spectrogram.";
             return spectrum;
         }
 

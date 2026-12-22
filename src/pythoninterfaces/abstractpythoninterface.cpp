@@ -6,6 +6,7 @@
 
 #include "abstractpythoninterface.h"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "mainwindow.h"
 
 #include <KLocalizedString>
@@ -167,7 +168,7 @@ AbstractPythonInterface::AbstractPythonInterface(QObject *parent)
 
 AbstractPythonInterface::~AbstractPythonInterface()
 {
-    qDebug() << ":::: DELETING ABSTRACT PYTHON INTERFACE.....";
+    qCDebug(KDENLIVE_LOG) << "DELETING ABSTRACT PYTHON INTERFACE.....";
     m_watcher.waitForFinished();
 
     if (m_depsWatcher.isRunning()) {
@@ -218,7 +219,7 @@ void AbstractPythonInterface::rebuildVenv()
                 Q_EMIT setupMessage(i18n("Successfully rebuilt environment"), KMessageWidget::Positive);
             }
         } else {
-            qDebug() << ":::: CANNOT ENTER PLUGIN DIR: " << pluginDir.absoluteFilePath(getVenvPath());
+            qCDebug(KDENLIVE_LOG) << "CANNOT ENTER PLUGIN DIR: " << pluginDir.absoluteFilePath(getVenvPath());
         }
     }
 }
@@ -243,7 +244,7 @@ AbstractPythonInterface::PythonExec AbstractPythonInterface::venvPythonExecs(boo
     const QString binaryPath = getVenvBinPath();
 
     if (!pluginDir.cd(binaryPath)) {
-        qDebug() << "Python venv binary folder" << binaryPath << "does not exist in" << pluginDir.absolutePath();
+        qCDebug(KDENLIVE_LOG) << "Python venv binary folder" << binaryPath << "does not exist in" << pluginDir.absolutePath();
         return {};
     }
 
@@ -343,7 +344,7 @@ bool AbstractPythonInterface::checkVenv(bool calculateSize, bool forceInstall)
         return true;
     }
     if (installInProgress) {
-        qDebug() << "...... ANOTHER INSTALL IN PROGRESS..";
+        qCDebug(KDENLIVE_LOG) << "ANOTHER INSTALL IN PROGRESS..";
         return false;
     }
 
@@ -352,7 +353,7 @@ bool AbstractPythonInterface::checkVenv(bool calculateSize, bool forceInstall)
     QDir pluginDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
     QString binPath = getVenvBinPath();
 
-    qDebug() << "++++++ \n\nCHECKING PYTHON PATH FROM: " << pluginDir.absolutePath() << ", FOLDER: " << binPath << ", FORCING INSTALL: " << forceInstall;
+    qCDebug(KDENLIVE_LOG) << "CHECKING PYTHON PATH FROM: " << pluginDir.absolutePath() << ", FOLDER: " << binPath << ", FORCING INSTALL: " << forceInstall;
 
     if (pluginDir.exists(binPath)) {
         PythonExec execs = venvPythonExecs(true);
@@ -394,7 +395,7 @@ bool AbstractPythonInterface::checkVenv(bool calculateSize, bool forceInstall)
     if (!forceInstall) {
         return false;
     }
-    qDebug() << "================\n\nSTARTING INSTALL\n\n=========================";
+    qCDebug(KDENLIVE_LOG) << "STARTING INSTALL";
     // Setup venv
     if (!setupVenv()) {
         // setup failed
@@ -425,9 +426,9 @@ void AbstractPythonInterface::calculateVenvSize()
 bool AbstractPythonInterface::checkSetup(bool requestInstall, bool *newInstall)
 {
     PythonExec exes = venvPythonExecs(true);
-    qDebug() << "::::: FOUND PYTHON EXECS: " << exes.python << exes.pip;
+    qCDebug(KDENLIVE_LOG) << "FOUND PYTHON EXECS: " << exes.python << exes.pip;
     if (!exes.python.isEmpty() && !exes.pip.isEmpty() && std::find(m_scripts.cbegin(), m_scripts.cend(), QString()) == m_scripts.cend()) {
-        qDebug() << "//// SCRIPT VALUES: " << m_scripts.values();
+        qCDebug(KDENLIVE_LOG) << "SCRIPT VALUES: " << m_scripts.values();
         if (m_installStatus == Unknown) {
             setStatus(Installed);
         }
@@ -636,12 +637,12 @@ void AbstractPythonInterface::updateDependencies()
 void AbstractPythonInterface::runConcurrentScript(const QString &script, QStringList args, bool feedback)
 {
     if (m_dependencies.keys().isEmpty()) {
-        qWarning() << "No dependencies specified";
+        qCWarning(KDENLIVE_LOG) << "No dependencies specified";
         Q_EMIT setupError(i18n("Installation Issue: Cannot find dependency list for %1", featureName()));
         return;
     }
     if (!checkSetup()) {
-        qWarning() << "setup error for script: " << script;
+        qCWarning(KDENLIVE_LOG) << "setup error for script: " << script;
         return;
     }
     m_watcher.addFuture(QtConcurrent::run(&AbstractPythonInterface::runScript, this, script, args, QString(), true, feedback));
@@ -702,7 +703,7 @@ void AbstractPythonInterface::checkVersions(bool signalOnResult)
     }
     if (m_versions.isEmpty()) {
         Q_EMIT setupMessage(i18nc("@label:textbox", "No version information available."), KMessageWidget::Warning);
-        qDebug() << "::: CHECKING DEPENDENCIES... NO VERSION INFO AVAILABLE";
+        qCDebug(KDENLIVE_LOG) << "CHECKING DEPENDENCIES... NO VERSION INFO AVAILABLE";
         return;
     }
     if (signalOnResult) {
@@ -758,17 +759,17 @@ QStringList AbstractPythonInterface::parseDependencies(const QStringList deps, b
 QString AbstractPythonInterface::runPackageScript(QString mode, bool concurrent, bool displayFeedback, bool forceInstall)
 {
     if (m_dependencies.keys().isEmpty()) {
-        qWarning() << "No dependencies specified";
+        qCWarning(KDENLIVE_LOG) << "No dependencies specified";
         Q_EMIT setupError(i18n("Installation Issue: Cannot find dependency list for %1", featureName()));
         return {};
     }
-    qDebug() << "=== CHECKING SETUP...";
+    qCDebug(KDENLIVE_LOG) << "CHECKING SETUP...";
     bool newInstall = false;
     if (!checkSetup(forceInstall, &newInstall)) {
-        qDebug() << "=== CHECKING SETUP...NO!!!";
+        qCDebug(KDENLIVE_LOG) << "CHECKING SETUP...NO";
         return {};
     }
-    qDebug() << "=== CHECKING SETUP...OK";
+    qCDebug(KDENLIVE_LOG) << "CHECKING SETUP...OK";
     bool installAction = mode.contains(QLatin1String("install")) || mode == QLatin1String("--upgrade");
     QStringList deps = parseDependencies(m_dependencies.keys(), !installAction);
 
@@ -789,10 +790,10 @@ bool AbstractPythonInterface::installRequirements(QString reqFile)
 
     bool newInstall = false;
     if (!checkSetup(false, &newInstall)) {
-        qDebug() << "=== CHECKING SETUP...NO!!!";
+        qCDebug(KDENLIVE_LOG) << "CHECKING SETUP...NO";
         return {};
     }
-    qDebug() << "=== CHECKING SETUP...OK";
+    qCDebug(KDENLIVE_LOG) << "CHECKING SETUP...OK";
 
     const QStringList deps = {reqFile};
     (void)QtConcurrent::run(&AbstractPythonInterface::runScript, this, QStringLiteral("checkpackages.py"), deps, QStringLiteral("--force-install"), true, true);
@@ -856,7 +857,7 @@ QString AbstractPythonInterface::runScript(const QString &script, QStringList ar
 
     scriptJob.start(pythonExe, args);
     // Don't timeout
-    qDebug() << "::: RUNNING SCRIPT: " << pythonExe << " = " << args;
+    qCDebug(KDENLIVE_LOG) << "RUNNING SCRIPT: " << pythonExe << " = " << args;
     scriptJob.waitForFinished(-1);
 
     if (scriptJob.exitStatus() != QProcess::NormalExit || scriptJob.exitCode() != 0) {
@@ -875,7 +876,7 @@ QString AbstractPythonInterface::runScript(const QString &script, QStringList ar
         const QString processData = QString::fromUtf8(scriptJob.readAllStandardOutput());
         Q_EMIT scriptFeedback(script, args, processData.split(QLatin1Char('\n'), Qt::SkipEmptyParts));
     }
-    qDebug() << "// RAN CONCURRENT SCRIPT: " << concurrent << ", SCRIPT: " << script << ", firstARG: " << firstarg;
+    qCDebug(KDENLIVE_LOG) << "// RAN CONCURRENT SCRIPT: " << concurrent << ", SCRIPT: " << script << ", firstARG: " << firstarg;
     if (installAction) {
         setStatus(Installed);
     }

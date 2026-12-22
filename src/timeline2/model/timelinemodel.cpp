@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "timelinemodel.hpp"
 #include "assets/model/assetparametermodel.hpp"
 #include "bin/model/markerlistmodel.hpp"
@@ -187,7 +188,6 @@ TimelineModel::~TimelineModel()
 {
     m_closing = true;
     if (!m_softDelete) {
-        qDebug() << "::::::==\n\nCLOSING TIMELINE MODEL\n\n::::::::";
         QScopedPointer<Mlt::Service> service(m_tractor->field());
         QScopedPointer<Mlt::Field> field(m_tractor->field());
         field->block();
@@ -757,7 +757,7 @@ int TimelineModel::getMirrorAudioTrackId(int trackId) const
     auto it = m_iteratorTable.at(trackId);
     if ((*it)->isAudioTrack()) {
         // we expected a video track...
-        qWarning() << "requesting mirror audio track for audio track";
+        qCWarning(KDENLIVE_LOG) << "requesting mirror audio track for audio track";
         return -1;
     }
     int count = 0;
@@ -842,7 +842,7 @@ TimelineModel::MoveResult TimelineModel::requestClipMove(int clipId, int trackId
 {
     Q_UNUSED(moveMirrorTracks)
     if (trackId == -1) {
-        qWarning() << "clip is not on a track";
+        qCWarning(KDENLIVE_LOG) << "clip is not on a track";
         return MoveErrorOther;
     }
     Q_ASSERT(isClip(clipId));
@@ -853,20 +853,20 @@ TimelineModel::MoveResult TimelineModel::requestClipMove(int clipId, int trackId
             sourceTrack = moving_clips.value(clipId, -1);
         }
         if (sourceTrack > -1 && isTrack(sourceTrack) && getTrackById_const(sourceTrack)->trackType() != getTrackById_const(trackId)->trackType()) {
-            qWarning() << "clip type mismatch for disabled clip";
+            qCWarning(KDENLIVE_LOG) << "clip type mismatch for disabled clip";
             return MoveErrorType;
         }
         if (getTrackById_const(trackId)->trackType() == PlaylistState::AudioOnly && !m_allClips[clipId]->canBeAudio()) {
-            qWarning() << "clip type mismatch 1";
+            qCWarning(KDENLIVE_LOG) << "clip type mismatch 1";
             return MoveErrorAudio;
         }
         if (getTrackById_const(trackId)->trackType() == PlaylistState::VideoOnly && !m_allClips[clipId]->canBeVideo()) {
-            qWarning() << "clip type mismatch 2";
+            qCWarning(KDENLIVE_LOG) << "clip type mismatch 2";
             return MoveErrorVideo;
         }
     } else if (getTrackById_const(trackId)->trackType() != m_allClips[clipId]->clipState()) {
         // Move not allowed (audio / video mismatch)
-        qWarning() << "clip type mismatch 3";
+        qCWarning(KDENLIVE_LOG) << "clip type mismatch 3";
         return MoveErrorType;
     }
     std::function<bool(void)> local_undo = []() { return true; };
@@ -911,14 +911,14 @@ TimelineModel::MoveResult TimelineModel::requestClipMove(int clipId, int trackId
             // Mix at clip start, don't allow moving left
             if (position < (mixData.first.firstClipInOut.second - mixData.first.mixOffset) &&
                 (position + m_allClips[clipId]->getPlaytime() >= mixData.first.firstClipInOut.first)) {
-                qDebug() << "==== ABORTING GROUP MOVE ON START MIX";
+                qCDebug(KDENLIVE_LOG) << "Aborting group move on start mix";
                 return MoveErrorOther;
             }
         }
         if (mixData.second.firstClipId > -1 && !moving_clips.contains(mixData.second.secondClipId)) {
             // Mix at clip end, don't allow moving right
             if (position + getClipPlaytime(clipId) > mixData.second.secondClipInOut.first && position < mixData.second.secondClipInOut.second) {
-                qDebug() << "==== ABORTING GROUP MOVE ON END MIX: " << position;
+                qCDebug(KDENLIVE_LOG) << "Aborting group move on end mix: " << position;
                 return MoveErrorOther;
             }
         }
@@ -1020,7 +1020,7 @@ TimelineModel::MoveResult TimelineModel::requestClipMove(int clipId, int trackId
         }
         ok = getTrackById_const(trackId)->isAvailableWithExceptions(position, getClipPlaytime(clipId), exceptions);
         if (!ok) {
-            qWarning() << "No free space for clip move";
+            qCWarning(KDENLIVE_LOG) << "No free space for clip move";
         }
     }
     if (!ok) {
@@ -1042,7 +1042,7 @@ TimelineModel::MoveResult TimelineModel::requestClipMove(int clipId, int trackId
         if (!ok) {
             bool undone = local_undo();
             Q_ASSERT(undone);
-            qWarning() << "clip deletion failed";
+            qCWarning(KDENLIVE_LOG) << "clip deletion failed";
             return MoveErrorOther;
         }
     }
@@ -1067,7 +1067,7 @@ TimelineModel::MoveResult TimelineModel::requestClipMove(int clipId, int trackId
             m_groups->addToGroup(clipId, currentGroup, local_undo, local_redo);
         }
     } else {
-        qWarning() << "clip insertion failed";
+        qCWarning(KDENLIVE_LOG) << "clip insertion failed";
         bool undone = local_undo();
         Q_ASSERT(undone);
         return MoveErrorOther;
@@ -1389,7 +1389,7 @@ bool TimelineModel::requestClipMix(const QString &mixId, std::pair<int, int> cli
     }
     ok = getTrackById(trackId)->requestClipMix(mixId, clipIds, mixDurations, updateView, finalMove, local_undo, local_redo, groupMove);
     if (!ok) {
-        qWarning() << "mix failed, reverting";
+        qCWarning(KDENLIVE_LOG) << "mix failed, reverting";
         bool undone = local_undo();
         Q_ASSERT(undone);
         return false;
@@ -1754,7 +1754,7 @@ QVariantList TimelineModel::suggestClipMove(int clipId, int trackId, int positio
             trackId = sourceTrackId;
             possible = requestClipMove(clipId, trackId, position, moveMirrorTracks, true, false, false);
             if (!possible) {
-                qWarning() << "can't move clip" << clipId << "on track" << trackId << "at" << position;
+                qCWarning(KDENLIVE_LOG) << "can't move clip" << clipId << "on track" << trackId << "at" << position;
             } else {
                 TRACE_RES(position);
                 return {position, trackId};
@@ -1930,17 +1930,17 @@ bool TimelineModel::requestClipCreation(const QString &binClipId, int &id, Playl
         bid = binClipId.section(QLatin1Char('/'), 0, 0);
     }
     if (!pCore->projectItemModel()->hasClip(bid)) {
-        qWarning() << "master clip not found";
+        qCWarning(KDENLIVE_LOG) << "master clip not found";
         return false;
     }
     std::shared_ptr<ProjectClip> master = pCore->projectItemModel()->getClipByBinID(bid);
 
     if (!master->statusReady()) {
-        qWarning() << "clip not ready...";
+        qCWarning(KDENLIVE_LOG) << "clip not ready...";
         return false;
     }
     if (!master->isCompatible(state)) {
-        qWarning() << "clip not compatible" << state;
+        qCWarning(KDENLIVE_LOG) << "clip not compatible" << state;
         return false;
     }
     int clipId = TimelineModel::getNextId();
@@ -2101,7 +2101,7 @@ bool TimelineModel::requestClipInsertion(const QString &binClipId, int trackId, 
     }
 
     if (!pCore->projectItemModel()->hasClip(bid)) {
-        qWarning() << "no clip found in bin for" << bid;
+        qCWarning(KDENLIVE_LOG) << "no clip found in bin for" << bid;
         return false;
     }
     bool audioDrop = false;
@@ -2118,7 +2118,7 @@ bool TimelineModel::requestClipInsertion(const QString &binClipId, int trackId, 
 
     std::shared_ptr<ProjectClip> master = pCore->projectItemModel()->getClipByBinID(bid);
     if (!master) {
-        qDebug() << "Bin clip unavailable for operation";
+        qCDebug(KDENLIVE_LOG) << "Bin clip unavailable for operation";
         return false;
     }
     type = master->clipType();
@@ -3156,7 +3156,6 @@ bool TimelineModel::requestGroupMove(int itemId, int groupId, int delta_track, i
     }
     bool ok = true;
     auto all_items = m_groups->getLeaves(groupId);
-    qDebug() << "=============\n\nSTARTING REAL GROUP MOVE....\n====================";
     Q_ASSERT(all_items.size() > 1);
     Fun local_undo = []() { return true; };
     Fun local_redo = []() { return true; };
@@ -3550,7 +3549,7 @@ bool TimelineModel::requestGroupMove(int itemId, int groupId, int delta_track, i
                                  mixDataArray.contains(item.first) ? mixDataArray.value(item.first) : std::pair<MixInfo, MixInfo>()) ==
                  TimelineModel::MoveSuccess;
             if (!ok) {
-                qWarning() << "failed moving clip on track " << current_track_id;
+                qCWarning(KDENLIVE_LOG) << "failed moving clip on track " << current_track_id;
                 break;
             }
         }
@@ -3622,7 +3621,7 @@ bool TimelineModel::requestGroupMove(int itemId, int groupId, int delta_track, i
                 ok = ok && requestCompositionMove(item.first, target_track, old_forced_track[item.first], target_position, updateThisView, finalMove,
                                                   local_undo, local_redo);
             } else {
-                qWarning() << "aborting move tried on track" << target_track_position;
+                qCWarning(KDENLIVE_LOG) << "aborting move tried on track" << target_track_position;
                 ok = false;
             }
             if (!ok) {
@@ -4175,7 +4174,7 @@ int TimelineModel::requestItemResize(int itemId, int size, bool right, bool logU
     }
     result = result && resizedCount != 0;
     if (!result) {
-        qDebug() << "resize aborted";
+        qCDebug(KDENLIVE_LOG) << "resize aborted";
         bool undone = local_undo();
         Q_ASSERT(undone);
         return -1;
@@ -4266,7 +4265,7 @@ int TimelineModel::requestItemRippleResize(const std::shared_ptr<TimelineItemMod
     int offset = getItemPlaytime(itemId);
     int tid = getItemTrackId(itemId);
     int out = offset;
-    qDebug() << "======= REQUESTING NEW CLIP SIZE (RIPPLE): " << size;
+        qCDebug(KDENLIVE_LOG) << "Requesting new clip size (ripple): " << size;
     if (tid != -1 || !isClip(itemId)) {
         in = qMax(0, getItemPosition(itemId));
         out += in;
@@ -4296,7 +4295,7 @@ int TimelineModel::requestItemRippleResize(const std::shared_ptr<TimelineItemMod
             size = proposed_size;
         }
     }
-    qDebug() << "======= ADJUSTED NEW CLIP SIZE (RIPPLE): " << size;
+        qCDebug(KDENLIVE_LOG) << "Adjusted new clip size (ripple): " << size;
     offset -= size;
     Fun undo = []() { return true; };
     Fun redo = []() { return true; };
@@ -4529,7 +4528,7 @@ int TimelineModel::requestItemRippleResize(const std::shared_ptr<TimelineItemMod
         result = syncRippledGroups(rippleGroups, undo, redo);
     }
     if (!result) {
-        qDebug() << "resize aborted" << result;
+        qCDebug(KDENLIVE_LOG) << "resize aborted" << result;
         bool undone = undo();
         Q_ASSERT(undone);
     } else if (logUndo) {
@@ -4651,7 +4650,7 @@ bool TimelineModel::syncRippledGroups(const std::vector<RippleGroupState> &group
     });
     for (const auto &[clipId, target] : moves) {
         if (requestClipMove(clipId, getItemTrackId(clipId), target, false, true, true, true, undo, redo) != MoveSuccess) {
-            qDebug() << "Could not move grouped clip" << clipId << "to" << target << "after ripple";
+            qCDebug(KDENLIVE_LOG) << "Could not move grouped clip" << clipId << "to" << target << "after ripple";
             return false;
         }
     }
@@ -4707,7 +4706,7 @@ bool TimelineModel::requestItemRippleResize(const std::shared_ptr<TimelineItemMo
         bool affectAllTracks = false;
         size = m_allClips[itemId]->getMaxDuration() > 0 ? qBound(1, size, m_allClips[itemId]->getMaxDuration()) : qMax(1, size);
         int delta = size - m_allClips[itemId]->getPlaytime();
-        qDebug() << "requestItemRippleResize logUndo: " << logUndo << " size: " << size << " playtime: " << m_allClips[itemId]->getPlaytime()
+        qCDebug(KDENLIVE_LOG) << "requestItemRippleResize logUndo: " << logUndo << " size: " << size << " playtime: " << m_allClips[itemId]->getPlaytime()
                  << " delta: " << delta;
         auto spacerOperation = [this, itemId, affectAllTracks, &local_undo, &local_redo, delta, right, timeline](int position) {
             int trackId = getItemTrackId(itemId);
@@ -6379,7 +6378,7 @@ bool TimelineModel::requestCompositionMove(int compoId, int trackId, int composi
     }
     if (compositionTrack == -1) {
         // it doesn't make sense to insert a composition on the last track
-        qDebug() << "Move failed because of last track";
+        qCDebug(KDENLIVE_LOG) << "Move failed because of last track";
         return false;
     }
 
@@ -6415,7 +6414,7 @@ bool TimelineModel::requestCompositionMove(int compoId, int trackId, int composi
             };
         }
         ok = delete_operation();
-        if (!ok) qDebug() << "Move failed because of first delete operation";
+        if (!ok) qCDebug(KDENLIVE_LOG) << "Move failed because of first delete operation";
 
         if (ok) {
             if (notifyViewOnly) {
@@ -6425,14 +6424,14 @@ bool TimelineModel::requestCompositionMove(int compoId, int trackId, int composi
             ok = getTrackById(old_trackId)->requestCompositionDeletion(compoId, updateView, finalMove, local_undo, local_redo, false);
         }
         if (!ok) {
-            qDebug() << "Move failed because of first deletion request";
+            qCDebug(KDENLIVE_LOG) << "Move failed because of first deletion request";
             bool undone = local_undo();
             Q_ASSERT(undone);
             return false;
         }
     }
     ok = getTrackById(trackId)->requestCompositionInsertion(compoId, position, updateView, finalMove, local_undo, local_redo);
-    if (!ok) qDebug() << "Move failed because of second insertion request";
+    if (!ok) qCDebug(KDENLIVE_LOG) << "Move failed because of second insertion request";
     if (ok) {
         Fun insert_operation = []() { return true; };
         Fun insert_reverse = []() { return true; };
@@ -6448,7 +6447,7 @@ bool TimelineModel::requestCompositionMove(int compoId, int trackId, int composi
             };
         }
         ok = insert_operation();
-        if (!ok) qDebug() << "Move failed because of second insert operation";
+        if (!ok) qCDebug(KDENLIVE_LOG) << "Move failed because of second insert operation";
         if (ok) {
             if (notifyViewOnly) {
                 PUSH_LAMBDA(update_model, local_redo);
@@ -6636,16 +6635,16 @@ bool TimelineModel::checkConsistency(const std::vector<int> &guideSnaps)
         // Check parent/children link for tracks
         if (auto ptr = track->m_parent.lock()) {
             if (ptr.get() != this) {
-                qWarning() << "Wrong parent for track" << tck.first;
+                qCWarning(KDENLIVE_LOG) << "Wrong parent for track" << tck.first;
                 return false;
             }
         } else {
-            qWarning() << "NULL parent for track" << tck.first;
+            qCWarning(KDENLIVE_LOG) << "NULL parent for track" << tck.first;
             return false;
         }
         // check consistency of track
         if (!track->checkConsistency()) {
-            qWarning() << "Consistency check failed for track" << tck.first;
+            qCWarning(KDENLIVE_LOG) << "Consistency check failed for track" << tck.first;
             return false;
         }
     }
@@ -6655,11 +6654,11 @@ bool TimelineModel::checkConsistency(const std::vector<int> &guideSnaps)
         // Check parent/children link for tracks
         if (auto ptr = clip->m_parent.lock()) {
             if (ptr.get() != this) {
-                qWarning() << "Wrong parent for clip" << cp.first;
+                qCWarning(KDENLIVE_LOG) << "Wrong parent for clip" << cp.first;
                 return false;
             }
         } else {
-            qWarning() << "NULL parent for clip" << cp.first;
+            qCWarning(KDENLIVE_LOG) << "NULL parent for clip" << cp.first;
             return false;
         }
         if (getClipTrackId(cp.first) != -1) {
@@ -6670,7 +6669,7 @@ bool TimelineModel::checkConsistency(const std::vector<int> &guideSnaps)
             }
         }
         if (!clip->checkConsistency()) {
-            qWarning() << "Consistency check failed for clip" << cp.first;
+            qCWarning(KDENLIVE_LOG) << "Consistency check failed for clip" << cp.first;
             return false;
         }
     }
@@ -6679,11 +6678,11 @@ bool TimelineModel::checkConsistency(const std::vector<int> &guideSnaps)
         // Check parent/children link for tracks
         if (auto ptr = clip->m_parent.lock()) {
             if (ptr.get() != this) {
-                qWarning() << "Wrong parent for compo" << cp.first;
+                qCWarning(KDENLIVE_LOG) << "Wrong parent for compo" << cp.first;
                 return false;
             }
         } else {
-            qWarning() << "NULL parent for compo" << cp.first;
+            qCWarning(KDENLIVE_LOG) << "NULL parent for compo" << cp.first;
             return false;
         }
         if (getCompositionTrackId(cp.first) != -1) {
@@ -6698,12 +6697,12 @@ bool TimelineModel::checkConsistency(const std::vector<int> &guideSnaps)
     // Check snaps
     auto stored_snaps = m_snaps->_snaps();
     if (snaps.size() != stored_snaps.size()) {
-        qWarning() << "Wrong number of snaps" << snaps.size() << stored_snaps.size();
+        qCWarning(KDENLIVE_LOG) << "Wrong number of snaps" << snaps.size() << stored_snaps.size();
         return false;
     }
     for (auto i = snaps.begin(), j = stored_snaps.begin(); i != snaps.end(); ++i, ++j) {
         if (*i != *j) {
-            qWarning() << "Wrong snap info at point" << (*i).first;
+            qCWarning(KDENLIVE_LOG) << "Wrong snap info at point" << (*i).first;
             return false;
         }
     }
@@ -6716,10 +6715,10 @@ bool TimelineModel::checkConsistency(const std::vector<int> &guideSnaps)
         const QList<int> referenced = projClip->m_registeredClipsByUuid.value(uuid());
         for (const int &cid : referenced) {
             if (!isClip(cid)) {
-                qWarning() << "Bin model registers a bad clip ID" << cid;
-                qDebug() << ":::: GOT REF CLIPS FOR UUID: " << referenced;
+                qCWarning(KDENLIVE_LOG) << "Bin model registers a bad clip ID" << cid;
+                qCDebug(KDENLIVE_LOG) << "GOT REF CLIPS FOR UUID: " << referenced;
                 for (const auto &clip : m_allClips) {
-                    qWarning() << "Existing cids:" << clip.first;
+                    qCWarning(KDENLIVE_LOG) << "Existing cids:" << clip.first;
                 }
                 return false;
             }
@@ -6731,7 +6730,7 @@ bool TimelineModel::checkConsistency(const std::vector<int> &guideSnaps)
         auto binId = clip.second->m_binClipId;
         auto projClip = pCore->projectItemModel()->getClipByBinID(binId);
         if (!projClip->m_registeredClipsByUuid.contains(uuid()) || !projClip->m_registeredClipsByUuid.value(uuid()).contains(clip.first)) {
-            qWarning() << "Clip " << clip.first << "not registered in bin";
+            qCWarning(KDENLIVE_LOG) << "Clip " << clip.first << "not registered in bin";
             return false;
         }
     }
@@ -6783,7 +6782,7 @@ bool TimelineModel::checkConsistency(const std::vector<int> &guideSnaps)
                 }
             }
             if (foundId == -1) {
-                qWarning() << "No matching composition IN: " << currentIn << ", OUT: " << currentOut << ", TRACK: " << currentTrack << " / " << currentATrack
+                qCWarning(KDENLIVE_LOG) << "No matching composition IN: " << currentIn << ", OUT: " << currentOut << ", TRACK: " << currentTrack << " / " << currentATrack
                            << ", SERVICE: " << mlt_properties_get(MLT_TRANSITION_PROPERTIES(tr), "mlt_service")
                            << "\nID: " << mlt_properties_get(MLT_TRANSITION_PROPERTIES(tr), "id");
                 field->unblock();
@@ -6800,23 +6799,23 @@ bool TimelineModel::checkConsistency(const std::vector<int> &guideSnaps)
     field->unblock();
 
     if (!remaining_compo.empty()) {
-        qWarning() << "Compositions have not been found:";
+        qCWarning(KDENLIVE_LOG) << "Compositions have not been found:";
         for (int compoId : remaining_compo) {
-            qWarning() << compoId;
+            qCWarning(KDENLIVE_LOG) << compoId;
         }
         return false;
     }
 
     // We check consistency of groups
     if (!m_groups->checkConsistency(true, true)) {
-        qWarning() << "error in group consistency";
+        qCWarning(KDENLIVE_LOG) << "error in group consistency";
         return false;
     }
 
     // Check that the selection is in a valid state:
     if (m_currentSelection.size() == 1 && !isClip(*m_currentSelection.begin()) && !isComposition(*m_currentSelection.begin()) &&
         !isSubTitle(*m_currentSelection.begin()) && !isGroup(*m_currentSelection.begin())) {
-        qWarning() << "Selection is in inconsistent state";
+        qCWarning(KDENLIVE_LOG) << "Selection is in inconsistent state";
         return false;
     }
     return true;
@@ -7097,7 +7096,7 @@ bool TimelineModel::limitClipMaxDuration(int clipId, int maxDuration, Fun &undo,
     const bool result = bypassLock(fit)();
     Fun guarded_undo = bypassLock(local_undo);
     if (!result) {
-        qWarning() << "Cannot fit clip" << clipId << "to its shorter footage";
+        qCWarning(KDENLIVE_LOG) << "Cannot fit clip" << clipId << "to its shorter footage";
         bool undone = guarded_undo();
         Q_ASSERT(undone);
         return false;
@@ -7208,10 +7207,10 @@ bool TimelineModel::requestClipTimeRemap(int clipId, bool enable, Fun &undo, Fun
     bool success = true;
     int trackId = getClipTrackId(clipId);
     int previousDuration = 0;
-    qDebug() << "=== REQUEST REMAP: " << enable << "\n\nWWWWWWWWWWWWWWWWWWWWWWWWWWWW";
+    qCDebug(KDENLIVE_LOG) << "Requesting remap:" << enable;
     if (!enable && m_allClips[clipId]->hasTimeRemap()) {
         previousDuration = m_allClips[clipId]->getRemapInputDuration();
-        qDebug() << "==== CALCULATED INPIUT DURATION: " << previousDuration << "\n\nHHHHHHHHHHHHHH";
+        qCDebug(KDENLIVE_LOG) << "Calculated input duration:" << previousDuration;
     }
     if (trackId != -1) {
         success = success && getTrackById(trackId)->requestClipDeletion(clipId, true, true, local_undo, local_redo, false, false);
@@ -7841,7 +7840,7 @@ bool TimelineModel::plantMix(int tid, Mlt::Transition *t)
         getTrackById_const(tid)->getTrackService()->plant_transition(*t, a_track, b_track);
         return getTrackById_const(tid)->loadMix(t);
     } else {
-        qDebug() << "=== INVALID MIX FOUND AT: " << t->get_in() << " - " << t->get("mlt_service");
+        qCDebug(KDENLIVE_LOG) << "Invalid mix found at:" << t->get_in() << " - " << t->get("mlt_service");
         return false;
     }
 }
@@ -8306,7 +8305,7 @@ void TimelineModel::updateVisibleSequenceName(const QString displayName)
 
 void TimelineModel::registerTimeline()
 {
-    qDebug() << "::: CLIPS IN THIS MODEL: " << m_allClips.size();
+    qCDebug(KDENLIVE_LOG) << "CLIPS IN THIS MODEL: " << m_allClips.size();
     for (auto clip : m_allClips) {
         clip.second->registerClipToBin(clip.second->getProducer(), false);
     }

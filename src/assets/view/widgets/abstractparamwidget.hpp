@@ -9,6 +9,7 @@
 #include <QPersistentModelIndex>
 #include <QWidget>
 #include <memory>
+#include "kdenlive_debug.h"
 
 class AssetParameterModel;
 class QFormLayout;
@@ -63,7 +64,7 @@ public:
 public Q_SLOTS:
     /** @brief Toggle the comments on or off
      */
-    virtual void slotShowComment(bool /*show*/) { qDebug() << "DEBUG: show_comment not correctly overridden"; }
+    virtual void slotShowComment(bool /*show*/) { qCDebug(KDENLIVE_LOG) << "DEBUG: show_comment not correctly overridden"; }
 
     /** @brief refresh the properties to reflect changes in the model
      */

@@ -1411,9 +1411,9 @@ void MyTreeView::mousePressEvent(QMouseEvent *event)
                     m_clickedIndexes << s;
                 }
             }
-            /*qDebug() << "****************************************\n***   MOUSE CLICKED   ***\n\n******************************";
-            qDebug() << ":::::: CLICKED ON ROW: " << clickedIndex.row() << " / " << clickedIndex;
-            qDebug() << ":::::: FINAL SELECTION: " << m_clickedIndexes << "// INTERNAL ID: " << m_clickedIndexes.first().internalId()
+            /*qCDebug(KDENLIVE_LOG) << "MOUSE CLICKED   ***";
+            qCDebug(KDENLIVE_LOG) << "CLICKED ON ROW: " << clickedIndex.row() << " / " << clickedIndex;
+            qCDebug(KDENLIVE_LOG) << "FINAL SELECTION: " << m_clickedIndexes << "// INTERNAL ID: " << m_clickedIndexes.first().internalId()
                      << "\n\n***************************************";*/
             QAbstractItemDelegate *del = itemDelegateForIndex(clickedIndex);
             m_dragType = static_cast<BinItemDelegate *>(del)->dragType;
@@ -2324,7 +2324,7 @@ bool Bin::eventFilter(QObject *obj, QEvent *event)
                 slotItemDoubleClicked(idx, mouseEvent->pos(), mouseEvent->modifiers());
             }
         } else {
-            qCDebug(KDENLIVE_LOG) << " +++++++ NO VIEW-------!!";
+            qCDebug(KDENLIVE_LOG) << " +++++++ NO VIEW-------";
         }
         return true;
     }
@@ -2449,7 +2449,7 @@ void Bin::slotDeleteClip()
         }
         std::shared_ptr<AbstractProjectItem> item = m_itemModel->getBinItemByIndex(m_proxyModel->mapToSource(ix));
         if (!item) {
-            qDebug() << "Suspicious: item not found when trying to delete";
+            qCDebug(KDENLIVE_LOG) << "Suspicious: item not found when trying to delete";
             continue;
         }
         included = included || item->accumulate(false, checkInclusion);
@@ -2621,7 +2621,7 @@ void Bin::slotDeleteClip()
 
 void Bin::slotReloadClip()
 {
-    qDebug() << "---------\nRELOADING CLIP\n----------------";
+    qCDebug(KDENLIVE_LOG) << "RELOADING CLIP";
     const QModelIndexList indexes = m_proxyModel->selectionModel()->selectedIndexes();
     for (const QModelIndex &ix : indexes) {
         if (!ix.isValid() || ix.column() != BinColumns::Name) {
@@ -2784,7 +2784,7 @@ void Bin::slotReplaceClipInTimeline()
     } else if (secondaryHasAV.second && hasAV.second) {
         replacementAV.second = true;
     }
-    qDebug() << "ANALYSIS RESULT:\nMASTER: " << hasAV << "\nSECONDARY: " << secondaryHasAV << "\nRESULT: " << replacementAV;
+    qCDebug(KDENLIVE_LOG) << "Analysis result, master:" << hasAV << "secondary:" << secondaryHasAV << "result:" << replacementAV;
     if (replacementAV.first == false && replacementAV.second == false) {
         KMessageBox::information(this,
                                  i18n("The selected clips %1 and %2 don't match, cannot replace audio nor video", selected->clipName(), secondary->clipName()));
@@ -2855,9 +2855,9 @@ void Bin::slotReplaceClip()
         if (item->itemType() == AbstractProjectItem::ClipItem) {
             currentItem = std::static_pointer_cast<ProjectClip>(item);
             if (ix == activeSelection) {
-                qDebug() << "==== FOUND ACTIVE CLIP: " << currentItem->clipUrl();
+                qCDebug(KDENLIVE_LOG) << "FOUND ACTIVE CLIP: " << currentItem->clipUrl();
             } else {
-                qDebug() << "==== FOUND SELECTED CLIP: " << currentItem->clipUrl();
+                qCDebug(KDENLIVE_LOG) << "FOUND SELECTED CLIP: " << currentItem->clipUrl();
             }
         } else if (item->itemType() == AbstractProjectItem::SubClipItem || item->itemType() == AbstractProjectItem::SubSequenceItem) {
             currentItem = std::static_pointer_cast<ProjectSubClip>(item)->getMasterClip();
@@ -2948,7 +2948,7 @@ void Bin::slotReplaceClip()
                                 Fun redo = []() { return true; };
                                 std::function<void(const QString &)> callBack = [replaceAudio = replaceAV.first,
                                                                                  sourceId = currentItem->clipId()](const QString &binId) {
-                                    qDebug() << "::: READY TO REPLACE: " << sourceId << ", WITH: " << binId;
+                                    qCDebug(KDENLIVE_LOG) << "READY TO REPLACE: " << sourceId << ", WITH: " << binId;
                                     if (!binId.isEmpty()) {
                                         pCore->projectManager()->replaceTimelineInstances(sourceId, binId, replaceAudio, !replaceAudio);
                                     }
@@ -3264,7 +3264,7 @@ const QString Bin::setDocument(KdenliveDoc *project, const QString &id)
 
     // connect(m_itemModel, SIGNAL(dataChanged(QModelIndex,QModelIndex)), m_itemView
     // connect(m_itemModel, SIGNAL(updateCurrentItem()), this, SLOT(autoSelect()));
-    qDebug() << "++++++++++ ININT VIEW WITH TYPE: " << m_listType;
+    qCDebug(KDENLIVE_LOG) << "ININT VIEW WITH TYPE: " << m_listType;
     slotInitView(nullptr);
     bool binEffectsDisabled = getDocumentProperty(QStringLiteral("disablebineffects")).toInt() == 1;
     const QString sorting = getDocumentProperty(QStringLiteral("binsort"));
@@ -3493,7 +3493,7 @@ void Bin::createClip(const QDomElement &xml)
 void Bin::slotAddFolder()
 {
     auto parentFolder = m_itemModel->getFolderByBinId(getCurrentFolder());
-    qDebug() << "parent folder id" << parentFolder->clipId();
+    qCDebug(KDENLIVE_LOG) << "parent folder id" << parentFolder->clipId();
     QString newId;
     Fun undo = []() { return true; };
     Fun redo = []() { return true; };
@@ -3514,9 +3514,9 @@ void Bin::slotAddFolder()
 
     // Scroll to ensure folder is visible
     m_itemView->scrollTo(m_proxyModel->mapFromSource(ix), QAbstractItemView::EnsureVisible);
-    qDebug() << "selecting" << ix;
+    qCDebug(KDENLIVE_LOG) << "selecting" << ix;
     if (ix.isValid()) {
-        qDebug() << "ix valid";
+        qCDebug(KDENLIVE_LOG) << "ix valid";
         m_proxyModel->selectionModel()->clearSelection();
         int row = ix.row();
         const QModelIndex id = m_itemModel->index(row, BinColumns::Name, ix.parent());
@@ -3630,7 +3630,7 @@ void Bin::selectProxyModel(const QModelIndex &id)
         std::shared_ptr<AbstractProjectItem> currentItem = m_itemModel->getBinItemByIndex(m_proxyModel->mapToSource(id));
         if (currentItem) {
             if (pCore->getMonitor(Kdenlive::ClipMonitor)->activeClipId(true) == currentItem->clipId(true)) {
-                qDebug() << "//// COMPARING BIN CLIP ID - - - - - ALREADY OPENED";
+                qCDebug(KDENLIVE_LOG) << "COMPARING BIN CLIP ID - - - - - ALREADY OPENED";
                 return;
             }
             QString clipService;
@@ -3714,9 +3714,9 @@ void Bin::selectProxyModel(const QModelIndex &id)
                 m_clipsActionsMenu->setEnabled(!isFolder);
                 // Enable actions depending on clip type
                 for (auto &a : m_clipsActionsMenu->actions()) {
-                    qDebug() << "ACTION: " << a->text() << " = " << a->data().toString();
+                    qCDebug(KDENLIVE_LOG) << "ACTION: " << a->text() << " = " << a->data().toString();
                     QString actionType = a->data().toString().section(QLatin1Char(';'), 1);
-                    qDebug() << ":::: COMPARING ACTIONTYPE: " << actionType << " = " << type;
+                    qCDebug(KDENLIVE_LOG) << "COMPARING ACTIONTYPE: " << actionType << " = " << type;
                     if (actionType.isEmpty()) {
                         a->setEnabled(true);
                     } else if (actionType.contains(QLatin1Char('v')) && (type == ClipType::AV || type == ClipType::Video)) {
@@ -4469,7 +4469,7 @@ void Bin::updateTargets(QString id)
     if (id == QLatin1String("-1")) {
         id = pCore->getMonitor(Kdenlive::ClipMonitor)->activeClipId();
     } else if (pCore->getMonitor(Kdenlive::ClipMonitor)->activeClipId() != id) {
-        qDebug() << "ABOIRT A";
+        qCDebug(KDENLIVE_LOG) << "ABOIRT A";
         return;
     }
     std::shared_ptr<ProjectClip> clip = m_itemModel->getClipByBinID(id);
@@ -5240,7 +5240,7 @@ void Bin::slotTagDropped(const QString &tag, const QModelIndex &parent)
         std::shared_ptr<AbstractProjectItem> parentItem = m_itemModel->getBinItemByIndex(parent);
         if (parentItem->itemType() == AbstractProjectItem::ClipItem || parentItem->itemType() == AbstractProjectItem::SubClipItem) {
             if (parentItem->itemType() == AbstractProjectItem::SubClipItem) {
-                qDebug() << "TAG DROPPED ON CLIPZOINE\n\n!!!!!!!!!!!!!!!";
+                qCDebug(KDENLIVE_LOG) << "TAG DROPPED ON CLIPZOINE";
             }
             // effect only supported on clip/subclip items
             QString currentTag = parentItem->tags();
@@ -5517,7 +5517,7 @@ void Bin::doMoveClips(QMap<QString, std::pair<QString, QString>> ids, bool redo,
         pCore->window()->blockBins(true);
     }
     QMapIterator<QString, std::pair<QString, QString>> i(ids);
-    qDebug() << ":::: MOVING CLIPS: " << ids.count();
+    qCDebug(KDENLIVE_LOG) << "MOVING CLIPS: " << ids.count();
     while (i.hasNext()) {
         i.next();
         std::shared_ptr<ProjectClip> currentItem = m_itemModel->getClipByBinID(i.key());
@@ -6616,7 +6616,7 @@ void Bin::invalidateClipAudio(const QString &binId)
     std::shared_ptr<ProjectClip> clip = getBinClip(binId);
     if (!clip) {
         // Clip was deleted, abort
-        qDebug() << "::::: CLIP NOT FOUND: " << binId;
+        qCDebug(KDENLIVE_LOG) << "CLIP NOT FOUND: " << binId;
         return;
     }
     if (clip->clipType() == ClipType::Timeline) {
@@ -6665,12 +6665,12 @@ void Bin::slotBack()
     }
     std::shared_ptr<AbstractProjectItem> item = m_itemModel->getBinItemByIndex(m_proxyModel->mapToSource(currentRootIx));
     if (!item) {
-        qDebug() << "=== ERROR CANNOT FIND ROOT FOR CURRENT VIEW";
+        qCDebug(KDENLIVE_LOG) << "ERROR CANNOT FIND ROOT FOR CURRENT VIEW";
         return;
     }
     std::shared_ptr<AbstractProjectItem> parentItem = item->parent();
     if (!parentItem) {
-        qDebug() << "=== ERROR CANNOT FIND PARENT FOR CURRENT VIEW";
+        qCDebug(KDENLIVE_LOG) << "ERROR CANNOT FIND PARENT FOR CURRENT VIEW";
         return;
     }
     if (parentItem != m_itemModel->getRootFolder()) {

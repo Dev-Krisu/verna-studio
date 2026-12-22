@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "kdenlive_debug.h"
 #include "ui_textbasededit_ui.h"
 
 #include <QProcess>
@@ -119,7 +120,7 @@ protected:
     }
     void wheelEvent(QWheelEvent *e) override
     {
-        qDebug()<<"==== WHEEL OVER LINEAREA";
+        qCDebug(KDENLIVE_LOG)<< "WHEEL OVER LINEAREA";
         e->ignore();
         //QWidget::wheelEvent(e);
     }

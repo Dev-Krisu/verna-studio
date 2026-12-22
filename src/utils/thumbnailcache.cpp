@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "thumbnailcache.hpp"
 #include "bin/projectclip.h"
 #include "bin/projectitemmodel.h"
@@ -241,7 +242,7 @@ void ThumbnailCache::storeThumbnail(const QString &binId, int pos, const QImage 
             }
             locker.unlock();
             if (!img.save(thumbFolder.absoluteFilePath(key))) {
-                qDebug() << ".............\n!!!!!!!! ERROR SAVING THUMB in: " << thumbFolder.absoluteFilePath(key);
+                qCDebug(KDENLIVE_LOG) << "!!!!!!!! ERROR SAVING THUMB in: " << thumbFolder.absoluteFilePath(key);
             }
         }
     }
@@ -272,7 +273,7 @@ void ThumbnailCache::saveCachedThumbs(const std::unordered_map<QString, std::vec
                 if (!thumbFolder.exists(thumbKey) && m_volatileCache->contains(thumbKey)) {
                     QImage img = m_volatileCache->get(thumbKey);
                     if (!img.save(thumbFolder.absoluteFilePath(thumbKey))) {
-                        qDebug() << "// Error writing thumbnails to " << thumbFolder.absolutePath();
+                        qCDebug(KDENLIVE_LOG) << "// Error writing thumbnails to " << thumbFolder.absolutePath();
                         break;
                     } else {
                         m_storedOnDisk[key.first].push_back(pos);
@@ -385,7 +386,7 @@ QStringList ThumbnailCache::getAudioKey(const QString &binId, bool *ok)
     auto binClip = pCore->projectItemModel()->getClipByBinID(binId);
     if (binClip == nullptr) {
         *ok = false;
-        qWarning() << "[BUG] Could not find binClip for binId" << binId;
+        qCWarning(KDENLIVE_LOG) << "[BUG] Could not find binClip for binId" << binId;
         return {};
     } else {
         *ok = true;

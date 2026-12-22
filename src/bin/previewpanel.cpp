@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "previewpanel.h"
 #include "kdenlivesettings.h"
 
@@ -249,7 +250,7 @@ void PreviewPanel::refreshPixmapView()
     if (m_previewJob) {
         m_previewJob->kill();
     }
-    qDebug() << "::: LAUNCHING PREVIEW FOR: " << m_item.url();
+    qCDebug(KDENLIVE_LOG) << "LAUNCHING PREVIEW FOR: " << m_item.url();
 
     // try to get a preview pixmap from the item...
 
@@ -331,7 +332,7 @@ void PreviewPanel::buildPlayer()
         }
     });
     connect(m_player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
-        qDebug() << ":::: MEDIA STATUS CHANGED: " << status;
+        qCDebug(KDENLIVE_LOG) << "MEDIA STATUS CHANGED: " << status;
         if (status == QMediaPlayer::LoadedMedia || status == QMediaPlayer::BufferedMedia || status == QMediaPlayer::BufferingMedia) {
             m_playButton->setEnabled(true);
             if (m_player->hasVideo()) {
@@ -359,8 +360,8 @@ void PreviewPanel::buildPlayer()
     });
 
     connect(m_player, &QMediaPlayer::errorOccurred, this, [this](QMediaPlayer::Error error, const QString &errorString) {
-        qDebug() << "---- RECEIVED MEDIA PLAYER ERROR: " << errorString;
-        qDebug() << "HW BACKENDS: " << qgetenv("QT_FFMPEG_ENCODING_HW_DEVICE_TYPES");
+        qCDebug(KDENLIVE_LOG) << "RECEIVED MEDIA PLAYER ERROR: " << errorString;
+        qCDebug(KDENLIVE_LOG) << "HW BACKENDS: " << qgetenv("QT_FFMPEG_ENCODING_HW_DEVICE_TYPES");
         if (error == QMediaPlayer::FormatError) {
         }
     });

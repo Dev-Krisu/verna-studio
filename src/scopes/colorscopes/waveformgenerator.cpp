@@ -5,6 +5,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "waveformgenerator.h"
 
 #include <cmath>
@@ -48,7 +49,7 @@ QImage WaveformGenerator::calculateWaveform(const QSize &waveformSize, qreal sca
     QPainter davinci;
     bool ok = davinci.begin(&wave);
     if (!ok) {
-        qDebug() << "Could not initialise QPainter for Waveform.";
+        qCDebug(KDENLIVE_LOG) << "Could not initialise QPainter for Waveform.";
         return wave;
     }
 

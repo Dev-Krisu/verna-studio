@@ -1,3 +1,4 @@
+#include "kdenlive_debug.h"
 /*
     SPDX-FileCopyrightText: 2017 Nicolas Carion
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
@@ -51,7 +52,7 @@ reading a Read-protected property. In that case, we try to write lock it first (
     if (auto ptr = m_undoStack.lock()) {                                                                                                                       \
         ptr->push(new FunctionalUndoCommand(undo, redo, text));                                                                                                \
     } else {                                                                                                                                                   \
-        qDebug() << "ERROR : unable to access undo stack";                                                                                                     \
+        qCDebug(KDENLIVE_LOG) << "ERROR : unable to access undo stack";                                                                                                     \
         Q_ASSERT(false);                                                                                                                                       \
     }
 

@@ -4,6 +4,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "timeremap.h"
 
 #include "assets/keyframes/model/keyframemodel.hpp"
@@ -104,7 +105,7 @@ void RemapView::updateOutPos(int pos)
     if (m_currentKeyframe.first > -1) {
         if (m_keyframes.contains(pos)) {
             // Cannot move kfr over an existing one
-            qDebug() << "==== KEYFRAME ALREADY EXISTS AT: " << pos;
+            qCDebug(KDENLIVE_LOG) << "KEYFRAME ALREADY EXISTS AT: " << pos;
             return;
         }
         m_keyframesOrigin = m_keyframes;
@@ -461,7 +462,7 @@ void RemapView::mouseMoveEvent(QMouseEvent *event)
                         int updatedPos = i.key() + delta;
                         if (!m_selectedKeyframes.contains(updatedPos) && m_keyframes.contains(updatedPos)) {
                             // Don't allow moving over another keyframe
-                            qDebug() << "== MOVE ABORTED; OVERLAPPING EXISTING";
+                            qCDebug(KDENLIVE_LOG) << "== MOVE ABORTED; OVERLAPPING EXISTING";
                             return;
                         }
                     }
@@ -511,7 +512,7 @@ void RemapView::mouseMoveEvent(QMouseEvent *event)
                     update();
                     return;
                 } else {
-                    qDebug() << "=== KEYFRAME :" << pos << " ALREADY EXISTS";
+                    qCDebug(KDENLIVE_LOG) << "KEYFRAME :" << pos << " ALREADY EXISTS";
                 }
             } else if (m_moveKeyframeMode == TopMove) {
                 // Moving top keyframe
@@ -1305,7 +1306,7 @@ const QString RemapView::getKeyframesData(QMap<int, int> keyframes, QMap<int, in
 void RemapView::reloadProducer()
 {
     if (!m_clip || !m_clip->clipUrl().endsWith(QLatin1String(".mlt"))) {
-        qDebug() << "==== this is not a playlist clip, aborting";
+        qCDebug(KDENLIVE_LOG) << "this is not a playlist clip, aborting";
         return;
     }
     QReadLocker lock(&pCore->xmlMutex);
@@ -1314,12 +1315,12 @@ void RemapView::reloadProducer()
     if (serv == nullptr) {
         return;
     }
-    qDebug() << "==== GOR PLAYLIST SERVICE: " << serv->type() << " / " << serv->consumer()->type() << ", SAVING TO " << m_clip->clipUrl();
+    qCDebug(KDENLIVE_LOG) << "GOR PLAYLIST SERVICE: " << serv->type() << " / " << serv->consumer()->type() << ", SAVING TO " << m_clip->clipUrl();
     Mlt::Multitrack s2(*serv.data());
-    qDebug() << "==== MULTITRACK: " << s2.count();
+    qCDebug(KDENLIVE_LOG) << "MULTITRACK: " << s2.count();
     Mlt::Tractor s(pCore->getProjectProfile());
     s.set_track(*s2.track(0), 0);
-    qDebug() << "==== GOT TRACKS: " << s.count();
+    qCDebug(KDENLIVE_LOG) << "GOT TRACKS: " << s.count();
     int ignore = s.get_int("ignore_points");
     if (ignore) {
         s.set("ignore_points", 0);
@@ -1408,7 +1409,7 @@ void RemapView::addKeyframe()
             } else if (previous.first > -1) {
                 std::pair<int, int> current = {i.key(), i.value()};
                 double ratio = (double)(m_bottomPosition + m_inFrame - previous.first) / (current.first - previous.first);
-                qDebug() << "=== RATIO: " << ratio;
+                qCDebug(KDENLIVE_LOG) << "RATIO: " << ratio;
                 // The source position can decrease between keyframes when playing backwards
                 newKeyframe.second = previous.second + (current.second - previous.second) * ratio;
                 break;
@@ -1907,7 +1908,7 @@ void TimeRemap::selectedClip(int cid, const QUuid uuid)
                 m_view->m_remapProps.inherit(*m_remapLink.get());
                 // This is a fake query to force the animation to be parsed
                 (void)m_view->m_remapProps.anim_get_double("time_map", 0, m_lastLength + prod->get_in());
-                qDebug() << ":::: LOADING KF CASE B...";
+                qCDebug(KDENLIVE_LOG) << "LOADING KF CASE B...";
                 m_view->loadKeyframes(mapData);
                 if (mapData.isEmpty()) {
                     // We are just adding the remap effect, set default params
@@ -2000,12 +2001,12 @@ void TimeRemap::setClip(std::shared_ptr<ProjectClip> clip, int in, int out)
     m_view->setBinClipDuration(clip, max - min);
     if (clip->clipType() == ClipType::Playlist) {
         std::unique_ptr<Mlt::Service> service(clip->originalProducer()->producer());
-        qDebug() << "==== producer type: " << service->type();
+        qCDebug(KDENLIVE_LOG) << "producer type: " << service->type();
         if (service->type() == mlt_service_multitrack_type) {
             Mlt::Multitrack multi(*service.get());
             for (int i = 0; i < multi.count(); i++) {
                 std::unique_ptr<Mlt::Producer> track(multi.track(i));
-                qDebug() << "==== GOT TRACK TYPE: " << track->type();
+                qCDebug(KDENLIVE_LOG) << "GOT TRACK TYPE: " << track->type();
                 switch (track->type()) {
                 case mlt_service_chain_type: {
                     Mlt::Chain fromChain(*track.get());
@@ -2035,11 +2036,11 @@ void TimeRemap::setClip(std::shared_ptr<ProjectClip> clip, int in, int out)
                     // that is a single track
                     Mlt::Playlist local_playlist(*track);
                     int count = local_playlist.count();
-                    qDebug() << "==== PLAYLIST COUNT: " << count;
+                    qCDebug(KDENLIVE_LOG) << "PLAYLIST COUNT: " << count;
                     if (count == 1) {
                         std::unique_ptr<Mlt::Producer> playlistEntry(local_playlist.get_clip(0));
                         Mlt::Producer prod = playlistEntry->parent();
-                        qDebug() << "==== GOT PROD TYPE: " << prod.type() << " = " << prod.get("mlt_service") << " = " << prod.get("resource");
+                        qCDebug(KDENLIVE_LOG) << "GOT PROD TYPE: " << prod.type() << " = " << prod.get("mlt_service") << " = " << prod.get("resource");
                         if (prod.type() == mlt_service_chain_type) {
                             Mlt::Chain fromChain(prod);
                             int linkCount = fromChain.link_count();
@@ -2066,7 +2067,7 @@ void TimeRemap::setClip(std::shared_ptr<ProjectClip> clip, int in, int out)
                     break;
                 }
                 default:
-                    qDebug() << "=== UNHANDLED TRACK TYPE";
+                    qCDebug(KDENLIVE_LOG) << "UNHANDLED TRACK TYPE";
                     break;
                 }
             }

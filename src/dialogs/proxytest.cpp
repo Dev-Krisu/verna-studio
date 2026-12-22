@@ -4,6 +4,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "proxytest.h"
 
 #include "core.h"
@@ -68,11 +69,11 @@ void ProxyTest::addAnalysis(const QStringList &data)
         // m_failedProfiles->addChild(item);
     } else {
         MyTreeWidgetItem *item = new MyTreeWidgetItem(resultList, itemData);
-        qDebug() << "=== ADDING ANALYSIS: " << itemData;
+        qCDebug(KDENLIVE_LOG) << "ADDING ANALYSIS: " << itemData;
         item->setData(0, Qt::UserRole, params);
         item->setData(1, Qt::UserRole, itemData.at(1).toInt());
         QTime t = QTime(0, 0).addMSecs(itemData.at(1).toInt());
-        qDebug() << "TIME: " << itemData.at(1).toInt() << " = " << t.toString(QStringLiteral("mm:ss:z"));
+        qCDebug(KDENLIVE_LOG) << "TIME: " << itemData.at(1).toInt() << " = " << t.toString(QStringLiteral("mm:ss:z"));
         item->setText(1, t.toString(QStringLiteral("mm:ss:z")));
         item->setText(2, KIO::convertSize(itemData.at(2).toInt()));
         item->setData(2, Qt::UserRole, itemData.at(2).toInt());
@@ -180,7 +181,7 @@ void ProxyTest::startTest()
                 }
             }
             parameters << tmp.fileName();
-            qDebug() << "==== STARTING TEST PROFILE : " << k.key() << " = " << parameters;
+            qCDebug(KDENLIVE_LOG) << "STARTING TEST PROFILE : " << k.key() << " = " << parameters;
             m_process->start(KdenliveSettings::ffmpegpath(), parameters);
             m_process->waitForStarted();
             timer.start();
@@ -201,7 +202,7 @@ void ProxyTest::startTest()
                 if (m_closing) {
                     return;
                 }
-                qDebug() << "==== PROFILE FAILED: " << k.key() << " !!!!!!!!!!!!";
+                qCDebug(KDENLIVE_LOG) << "PROFILE FAILED: " << k.key() << " ";
                 results << QStringList({k.key()});
             }
             QMetaObject::invokeMethod(this, "addAnalysis", Qt::QueuedConnection, Q_ARG(QStringList, results));

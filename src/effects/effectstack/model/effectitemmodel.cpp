@@ -9,6 +9,7 @@
 #include "core.h"
 #include "effects/effectsrepository.hpp"
 #include "effectstackmodel.hpp"
+#include "kdenlive_debug.h"
 #include <utility>
 
 EffectItemModel::EffectItemModel(const QList<QVariant> &effectData, std::unique_ptr<Mlt::Properties> effect, const QDomElement &xml, const QString &effectId,
@@ -106,7 +107,7 @@ std::shared_ptr<EffectItemModel> EffectItemModel::construct(std::unique_ptr<Mlt:
         if (paramValue.isEmpty() && paramType == QLatin1String("animatedfakerect")) {
             // Check if we have existing values for the fake rect individual components
             QDomNodeList children = currentParameter.elementsByTagName(QLatin1String("parammap"));
-            qDebug() << ":::: FOUND FAKE RECT PARAM WITH EMPTY VALUES: " << paramName;
+            qCDebug(KDENLIVE_LOG) << "FOUND FAKE RECT PARAM WITH EMPTY VALUES: " << paramName;
             QMap<int, QRectF> rectValues;
             QMap<int, mlt_keyframe_type> keyframeMap;
             // Sort parameters
@@ -143,7 +144,7 @@ std::shared_ptr<EffectItemModel> EffectItemModel::construct(std::unique_ptr<Mlt:
                     // Force animation parsing
                     (void)effect->anim_get_double(paramMltName.toUtf8().constData(), 0);
                     Mlt::Animation anim = effect->get_animation(paramMltName.toUtf8().constData());
-                    qDebug() << "Found" << anim.key_count() << " Keyframes in " << paramMltName;
+                    qCDebug(KDENLIVE_LOG) << "Found" << anim.key_count() << " Keyframes in " << paramMltName;
                     int frame;
                     if (!animationParsed) {
                         // First param, parse keyframes
@@ -177,7 +178,7 @@ std::shared_ptr<EffectItemModel> EffectItemModel::construct(std::unique_ptr<Mlt:
                         } else if (pName == QStringLiteral("height")) {
                             rect.setHeight(value);
                         } else {
-                            qWarning() << "Unhandled fakerect parameter: " << pName;
+                            qCWarning(KDENLIVE_LOG) << "Unhandled fakerect parameter: " << pName;
                             break;
                         }
                         rectValues.insert(k, rect);
@@ -208,7 +209,7 @@ void EffectItemModel::plant(const std::weak_ptr<Mlt::Service> &service)
         int ret = ptr->attach(filter());
         Q_ASSERT(ret == 0);
     } else {
-        qDebug() << "Error : Cannot plant effect because parent service is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Error : Cannot plant effect because parent service is not available anymore";
         Q_ASSERT(false);
     }
 }
@@ -244,7 +245,7 @@ void EffectItemModel::loadClone(const std::weak_ptr<Mlt::Service> &service)
         }
         return;
     }
-    qDebug() << "Error : Cannot plant effect because parent service is not available anymore";
+    qCDebug(KDENLIVE_LOG) << "Error : Cannot plant effect because parent service is not available anymore";
     Q_ASSERT(false);
 }
 
@@ -292,7 +293,7 @@ void EffectItemModel::plantClone(const std::weak_ptr<Mlt::Service> &service, int
             return;
         }
     }
-    qDebug() << "Error : Cannot plant effect because parent service is not available anymore";
+    qCDebug(KDENLIVE_LOG) << "Error : Cannot plant effect because parent service is not available anymore";
     Q_ASSERT(false);
 }
 
@@ -302,7 +303,7 @@ void EffectItemModel::unplant(const std::weak_ptr<Mlt::Service> &service)
         int ret = ptr->detach(filter());
         Q_ASSERT(ret == 0);
     } else {
-        qDebug() << "Error : Cannot plant effect because parent service is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Error : Cannot plant effect because parent service is not available anymore";
         Q_ASSERT(false);
     }
 }
@@ -324,10 +325,10 @@ void EffectItemModel::unplantClone(const std::weak_ptr<Mlt::Service> &service)
             ptr->detach(effect->filter());
             effect.reset();
         } else {
-            qDebug() << "TRYING TO REMOVE INVALID EFFECT!!!!!!!";
+            qCDebug(KDENLIVE_LOG) << "TRYING TO REMOVE INVALID EFFECT";
         }
     } else {
-        qDebug() << "Error : Cannot plant effect because parent service is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Error : Cannot plant effect because parent service is not available anymore";
         Q_ASSERT(false);
     }
 }

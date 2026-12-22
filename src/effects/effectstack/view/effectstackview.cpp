@@ -13,6 +13,7 @@
 #include "effects/effectstack/model/effectitemmodel.hpp"
 #include "effects/effectstack/model/effectstackfilter.hpp"
 #include "effects/effectstack/model/effectstackmodel.hpp"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "monitor/monitor.h"
 #include "timeline2/model/timelinemodel.hpp"
@@ -477,7 +478,7 @@ void EffectStackView::loadEffects()
         }
     }
     Q_EMIT effectsCountChanged();
-    qDebug() << "MUTEX UNLOCK!!!!!!!!!!!! loadEffects";
+    qCDebug(KDENLIVE_LOG) << "MUTEX UNLOCK!!!!!!!!!!!! loadEffects";
 }
 
 void EffectStackView::slotDeleteEffect(const std::shared_ptr<EffectItemModel> &effect)
@@ -497,7 +498,7 @@ void EffectStackView::updateTreeHeight()
     if (!m_model) {
         return;
     }
-    qDebug() << ":::: UPDATING TREE HEIGHT....";
+    qCDebug(KDENLIVE_LOG) << "UPDATING TREE HEIGHT....";
     int totalHeight = 0;
     for (int j = 0; j < m_model->rowCount(); j++) {
         std::shared_ptr<AbstractEffectItem> item2 = m_model->getEffectStackRow(j);
@@ -508,7 +509,7 @@ void EffectStackView::updateTreeHeight()
             totalHeight += w->minimumHeight();
         }
     }
-    qDebug() << ":::: UPDATING TREE HEIGHT, TOTAL: " << totalHeight << ", CURRENTR: " << m_effectsTree->height();
+    qCDebug(KDENLIVE_LOG) << "UPDATING TREE HEIGHT, TOTAL: " << totalHeight << ", CURRENTR: " << m_effectsTree->height();
     if (totalHeight != m_effectsTree->height()) {
         m_effectsTree->setFixedHeight(totalHeight);
         m_scrollTimer.start();
@@ -585,7 +586,7 @@ void EffectStackView::slotCollapseAllEffects(bool collapse)
         if (w) {
             w->collapseEffect(collapse);
         } else {
-            qDebug() << " / / / EFFECT ROW: " << i << " NOT FOUND!!";
+            qCDebug(KDENLIVE_LOG) << " / / / EFFECT ROW: " << i << " NOT FOUND";
         }
     }
 }

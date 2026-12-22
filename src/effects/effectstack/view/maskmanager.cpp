@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "maskmanager.hpp"
 #include "assets/assetpanel.hpp"
 #include "assets/keyframes/model/automask/automaskhelper.hpp"
@@ -334,12 +335,12 @@ void MaskManager::exportFrames(bool autoAdd, bool editMode)
 void MaskManager::addControlPoint(int position, QSize frameSize, int xPos, int yPos, bool extend, bool exclude)
 {
     if (position < m_zone.x()) {
-        qDebug() << "/// POSITION OUTSIDE ZONE!!!";
+        qCDebug(KDENLIVE_LOG) << "POSITION OUTSIDE ZONE";
     }
     position -= m_zone.x();
     if (!QFile::exists(m_maskFolder.absoluteFilePath(QStringLiteral("source-frames/%1.jpg").arg(position, 5, 10, QLatin1Char('0'))))) {
         // Frame has not been extracted
-        qDebug() << "/// FILE FOR FRAME: " << position
+        qCDebug(KDENLIVE_LOG) << "FILE FOR FRAME: " << position
                  << " DOES NOT EXIST:" << m_maskFolder.absoluteFilePath(QStringLiteral("source-frames/%1.jpg").arg(position, 5, 10, QLatin1Char('0')));
         Q_EMIT m_maskHelper->showMessage(i18n("Missing source frames"));
         return;
@@ -350,12 +351,12 @@ void MaskManager::addControlPoint(int position, QSize frameSize, int xPos, int y
 void MaskManager::moveControlPoint(int ix, int position, QSize frameSize, int xPos, int yPos)
 {
     if (position < m_zone.x()) {
-        qDebug() << "/// POSITION OUTSIDE ZONE!!!";
+        qCDebug(KDENLIVE_LOG) << "POSITION OUTSIDE ZONE";
     }
     position -= m_zone.x();
     if (!QFile::exists(m_maskFolder.absoluteFilePath(QStringLiteral("source-frames/%1.jpg").arg(position, 5, 10, QLatin1Char('0'))))) {
         // Frame has not been extracted
-        qDebug() << "/// FILE FOR FRAME: " << position
+        qCDebug(KDENLIVE_LOG) << "FILE FOR FRAME: " << position
                  << " DOES NOT EXIST:" << m_maskFolder.absoluteFilePath(QStringLiteral("%1.jpg").arg(position, 5, 10, QLatin1Char('0')));
         return;
     }
@@ -365,12 +366,12 @@ void MaskManager::moveControlPoint(int ix, int position, QSize frameSize, int xP
 void MaskManager::addControlRect(int position, QSize frameSize, const QRect rect, bool extend)
 {
     if (position < m_zone.x()) {
-        qDebug() << "/// POSITION OUTSIDE ZONE!!!";
+        qCDebug(KDENLIVE_LOG) << "POSITION OUTSIDE ZONE";
     }
     position -= m_zone.x();
     if (!QFile::exists(m_maskFolder.absoluteFilePath(QStringLiteral("source-frames/%1.jpg").arg(position, 5, 10, QLatin1Char('0'))))) {
         // Frame has not been extracted
-        qDebug() << "/// FILE FOR FRAME: " << position
+        qCDebug(KDENLIVE_LOG) << "FILE FOR FRAME: " << position
                  << " DOES NOT EXIST:" << m_maskFolder.absoluteFilePath(QStringLiteral("%1.jpg").arg(position, 5, 10, QLatin1Char('0')));
         return;
     }
@@ -576,7 +577,7 @@ void MaskManager::applyMask()
     int out = item->data(0, MASKOUT).toInt();
     m_filterOwner = m_owner;
 
-    qDebug() << "//// APPLYING MASK FILE TO: " << maskFile << " / ID: " << m_filterOwner.itemId;
+    qCDebug(KDENLIVE_LOG) << "APPLYING MASK FILE TO: " << maskFile << " / ID: " << m_filterOwner.itemId;
     // Focus asset monitor
     if (m_filterOwner == m_owner) {
         Monitor *clipMon = pCore->getMonitor(m_filterOwner.type == KdenliveObjectType::BinClip ? Kdenlive::ClipMonitor : Kdenlive::ProjectMonitor);
@@ -594,7 +595,7 @@ void MaskManager::applyMask()
         stack->appendEffect(QStringLiteral("shape"), true, params);
     } else {
         // Warning, something is not normal..
-        qDebug() << "//// ERROR NO EFFECT STACK\n";
+        qCDebug(KDENLIVE_LOG) << "ERROR NO EFFECT STACK";
     }
     if (buttonPreview->isChecked() || buttonEdit->isChecked()) {
         // Disable preview
@@ -648,7 +649,7 @@ void MaskManager::importMask()
             pCore->pushUndo(undo, redo, i18nc("@action", "Add clip"));
         }
     }
-    qDebug() << "/////////// final xml" << xml.toString();
+    qCDebug(KDENLIVE_LOG) << "final xml" << xml.toString();
 }
 
 void MaskManager::abortPreviewByMonitor()

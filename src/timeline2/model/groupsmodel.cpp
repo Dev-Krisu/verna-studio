@@ -4,6 +4,7 @@
 */
 
 #include "groupsmodel.hpp"
+#include "kdenlive_debug.h"
 #include "macros.hpp"
 #include "timelineitemmodel.hpp"
 #include "trackmodel.hpp"
@@ -32,7 +33,7 @@ void GroupsModel::promoteToGroup(int gid, GroupType type)
     if (ptr) {
         ptr->registerGroup(gid);
     } else {
-        qDebug() << "Impossible to create group because the timeline is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Impossible to create group because the timeline is not available anymore";
         Q_ASSERT(false);
     }
 }
@@ -45,7 +46,7 @@ void GroupsModel::downgradeToLeaf(int gid)
         ptr->deregisterGroup(gid);
         m_groupIds.erase(gid);
     } else {
-        qDebug() << "Impossible to ungroup item because the timeline is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Impossible to ungroup item because the timeline is not available anymore";
         Q_ASSERT(false);
     }
 }
@@ -91,7 +92,7 @@ int GroupsModel::groupItems(const std::unordered_set<int> &ids, Fun &undo, Fun &
         return *(roots.begin());
     }
     if (type == GroupType::AVSplit && !isValidAVSplit(roots)) {
-        qWarning() << "Invalid AVSplit group request, creating a normal group instead";
+        qCWarning(KDENLIVE_LOG) << "Invalid AVSplit group request, creating a normal group instead";
         type = GroupType::Normal;
     }
 
@@ -243,7 +244,7 @@ int GroupsModel::getSplitPartner(int id) const
     std::unordered_set<int> leaves = getDirectChildren(groupId);
     if (leaves.size() != 2) {
         // clip does not have an AV split partner
-        qDebug() << "WRONG SPLIT GROUP SIZE: " << leaves.size();
+        qCDebug(KDENLIVE_LOG) << "WRONG SPLIT GROUP SIZE: " << leaves.size();
         return -1;
     }
     for (const int &child : leaves) {
@@ -467,7 +468,7 @@ bool GroupsModel::mergeSingleGroups(int id, Fun &undo, Fun &redo)
     auto parent_changer = [this](const std::unordered_map<int, int> &parents) {
         auto ptr = m_parent.lock();
         if (!ptr) {
-            qDebug() << "Impossible to create group because the timeline is not available anymore";
+            qCDebug(KDENLIVE_LOG) << "Impossible to create group because the timeline is not available anymore";
             return false;
         }
         for (const auto &group : parents) {
@@ -711,9 +712,9 @@ bool GroupsModel::createGroupAtSameLevel(int id, std::unordered_set<int> to_add,
 
 bool GroupsModel::processCopy(int gid, std::unordered_map<int, int> &mapping, Fun &undo, Fun &redo)
 {
-    qDebug() << "processCopy" << gid;
+    qCDebug(KDENLIVE_LOG) << "processCopy" << gid;
     if (isLeaf(gid)) {
-        qDebug() << "it is a leaf";
+        qCDebug(KDENLIVE_LOG) << "it is a leaf";
         return true;
     }
     bool ok = true;
@@ -725,10 +726,10 @@ bool GroupsModel::processCopy(int gid, std::unordered_map<int, int> &mapping, Fu
         }
         targetGroup.insert(mapping.at(child));
     }
-    qDebug() << "processCopy" << gid << "success of child" << ok;
+    qCDebug(KDENLIVE_LOG) << "processCopy" << gid << "success of child" << ok;
     if (ok && m_groupIds[gid] != GroupType::Selection) {
         int id = groupItems(targetGroup, undo, redo);
-        qDebug() << "processCopy" << gid << "created id" << id;
+        qCDebug(KDENLIVE_LOG) << "processCopy" << gid << "created id" << id;
         if (id != -1) {
             mapping[gid] = id;
             return true;
@@ -748,9 +749,9 @@ bool GroupsModel::copyGroups(std::unordered_map<int, int> &mapping, Fun &undo, F
     std::unordered_set<int> roots;
     std::transform(mapping.begin(), mapping.end(), std::inserter(roots, roots.begin()), [&](const auto &corresp) { return getRootId(corresp.first); });
     bool res = true;
-    qDebug() << "found" << roots.size() << "roots";
+    qCDebug(KDENLIVE_LOG) << "found" << roots.size() << "roots";
     for (int r : roots) {
-        qDebug() << "processing copy for root " << r;
+        qCDebug(KDENLIVE_LOG) << "processing copy for root " << r;
         res = res && processCopy(r, mapping, local_undo, local_redo);
         if (!res) {
             bool undone = local_undo();
@@ -793,7 +794,7 @@ QJsonObject GroupsModel::toJson(int gid) const
             int subLayer = ptr->isSubTitle(gid) ? ptr->getSubtitleLayer(gid) : -1;
             currentGroup.insert(QLatin1String("data"), QJsonValue(QStringLiteral("%1:%2:%3").arg(track).arg(pos).arg(subLayer)));
         } else {
-            qDebug() << "Impossible to create group because the timeline is not available anymore";
+            qCDebug(KDENLIVE_LOG) << "Impossible to create group because the timeline is not available anymore";
             Q_ASSERT(false);
         }
     }
@@ -832,14 +833,14 @@ const QString GroupsModel::toJson(const std::unordered_set<int> &roots) const
 int GroupsModel::fromJson(const QJsonObject &o, Fun &undo, Fun &redo)
 {
     if (!o.contains(QLatin1String("type"))) {
-        qDebug() << "CANNOT PARSE GROUP DATA";
+        qCDebug(KDENLIVE_LOG) << "CANNOT PARSE GROUP DATA";
         return -1;
     }
     auto type = groupTypeFromStr(o.value(QLatin1String("type")).toString());
     if (type == GroupType::Leaf) {
         if (auto ptr = m_parent.lock()) {
             if (!o.contains(QLatin1String("data")) || !o.contains(QLatin1String("leaf"))) {
-                qDebug() << "Error: missing info in the group structure while parsing json";
+                qCDebug(KDENLIVE_LOG) << "Error: missing info in the group structure while parsing json";
                 return -1;
             }
             QString data = o.value(QLatin1String("data")).toString();
@@ -856,28 +857,28 @@ int GroupsModel::fromJson(const QJsonObject &o, Fun &undo, Fun &redo)
             } else if (leaf == QLatin1String("subtitle")) {
                 id = ptr->getSubtitleByStartPosition(subLayer, pos);
             } else {
-                qDebug() << " * * *UNKNOWN ITEM: " << leaf;
+                qCDebug(KDENLIVE_LOG) << " * * *UNKNOWN ITEM: " << leaf;
             }
             return id;
         } else {
-            qDebug() << "Impossible to create group because the timeline is not available anymore";
+            qCDebug(KDENLIVE_LOG) << "Impossible to create group because the timeline is not available anymore";
             Q_ASSERT(false);
         }
     } else {
         if (!o.contains(QLatin1String("children"))) {
-            qDebug() << "Error: missing info in the group structure while parsing json";
+            qCDebug(KDENLIVE_LOG) << "Error: missing info in the group structure while parsing json";
             return -1;
         }
         auto value = o.value(QLatin1String("children"));
         if (!value.isArray()) {
-            qDebug() << "Error : Expected json array of children while parsing groups";
+            qCDebug(KDENLIVE_LOG) << "Error : Expected json array of children while parsing groups";
             return -1;
         }
         const auto children = value.toArray();
         std::unordered_set<int> ids;
         for (const auto &c : children) {
             if (!c.isObject()) {
-                qDebug() << "Error : Expected json object while parsing groups";
+                qCDebug(KDENLIVE_LOG) << "Error : Expected json object while parsing groups";
                 return -1;
             }
             ids.insert(fromJson(c.toObject(), undo, redo));
@@ -899,14 +900,14 @@ bool GroupsModel::fromJson(const QString &data)
     Fun redo = []() { return true; };
     auto json = QJsonDocument::fromJson(data.toUtf8());
     if (!json.isArray()) {
-        qDebug() << "Error : Json file should be an array";
+        qCDebug(KDENLIVE_LOG) << "Error : Json file should be an array";
         return false;
     }
     const auto list = json.array();
     bool ok = true;
     for (const auto &elem : list) {
         if (!elem.isObject()) {
-            qDebug() << "Error : Expected json object while parsing groups";
+            qCDebug(KDENLIVE_LOG) << "Error : Expected json object while parsing groups";
             undo();
             return false;
         }
@@ -953,7 +954,7 @@ bool GroupsModel::fromJsonWithOffset(const QString &data, const QMap<int, int> &
     Fun local_redo = []() { return true; };
     auto json = QJsonDocument::fromJson(data.toUtf8());
     if (!json.isArray()) {
-        qDebug() << "Error : Json file should be an array";
+        qCDebug(KDENLIVE_LOG) << "Error : Json file should be an array";
         return false;
     }
     auto list = json.array();
@@ -961,7 +962,7 @@ bool GroupsModel::fromJsonWithOffset(const QString &data, const QMap<int, int> &
     bool ok = true;
     for (const auto &elem : std::as_const(list)) {
         if (!elem.isObject()) {
-            qDebug() << "Error : Expected json object while parsing groups";
+            qCDebug(KDENLIVE_LOG) << "Error : Expected json object while parsing groups";
             local_undo();
             return false;
         }
@@ -970,7 +971,7 @@ bool GroupsModel::fromJsonWithOffset(const QString &data, const QMap<int, int> &
         auto type = groupTypeFromStr(obj.value(QLatin1String("type")).toString());
         auto value = obj.value(QLatin1String("children"));
         if (!value.isArray()) {
-            qDebug() << "Error : Expected json array of children while parsing groups";
+            qCDebug(KDENLIVE_LOG) << "Error : Expected json array of children while parsing groups";
             continue;
         }
         // Adjust offset
@@ -984,7 +985,7 @@ bool GroupsModel::fromJsonWithOffset(const QString &data, const QMap<int, int> &
     // Group
     for (const auto &elem : newGroups) {
         if (!elem.isObject()) {
-            qDebug() << "Error : Expected json object while parsing groups";
+            qCDebug(KDENLIVE_LOG) << "Error : Expected json object while parsing groups";
             break;
         }
         ok = ok && fromJson(elem.toObject(), local_undo, local_redo);
@@ -1017,14 +1018,14 @@ bool GroupsModel::checkConsistency(bool failOnSingleGroups, bool checkTimelineCo
     // check that all element with up link have a down link
     for (const auto &elem : m_upLink) {
         if (m_downLink.count(elem.first) == 0) {
-            qDebug() << "ERROR: Group model has missing up/down links";
+            qCDebug(KDENLIVE_LOG) << "ERROR: Group model has missing up/down links";
             return false;
         }
     }
     // check that all element with down link have a up link
     for (const auto &elem : m_downLink) {
         if (m_upLink.count(elem.first) == 0) {
-            qDebug() << "ERROR: Group model has missing up/down links";
+            qCDebug(KDENLIVE_LOG) << "ERROR: Group model has missing up/down links";
             return false;
         }
     }
@@ -1034,40 +1035,40 @@ bool GroupsModel::checkConsistency(bool failOnSingleGroups, bool checkTimelineCo
         // iterate through children to check links
         for (const auto &child : m_downLink[elem.first]) {
             if (m_upLink[child] != elem.first) {
-                qDebug() << "ERROR: Group model has inconsistent up/down links";
+                qCDebug(KDENLIVE_LOG) << "ERROR: Group model has inconsistent up/down links";
                 return false;
             }
         }
         bool isLeaf = m_downLink[elem.first].empty();
         if (isLeaf) {
             if (m_groupIds.count(elem.first) > 0) {
-                qDebug() << "ERROR: Group model has wrong tracking of non-leaf groups";
+                qCDebug(KDENLIVE_LOG) << "ERROR: Group model has wrong tracking of non-leaf groups";
                 return false;
             }
         } else {
             if (m_groupIds.count(elem.first) == 0) {
-                qDebug() << "ERROR: Group model has wrong tracking of non-leaf groups";
+                qCDebug(KDENLIVE_LOG) << "ERROR: Group model has wrong tracking of non-leaf groups";
                 return false;
             }
             if (m_downLink[elem.first].size() == 1 && failOnSingleGroups) {
-                qDebug() << "ERROR: Group model contains groups with single element";
+                qCDebug(KDENLIVE_LOG) << "ERROR: Group model contains groups with single element";
                 return false;
             }
             if (getType(elem.first) == GroupType::Selection) {
                 selectionCount++;
             }
             if (elem.second != -1 && getType(elem.first) == GroupType::Selection) {
-                qDebug() << "ERROR: Group model contains inner groups of selection type";
+                qCDebug(KDENLIVE_LOG) << "ERROR: Group model contains inner groups of selection type";
                 return false;
             }
             if (getType(elem.first) == GroupType::Leaf) {
-                qDebug() << "ERROR: Group model contains groups of Leaf type";
+                qCDebug(KDENLIVE_LOG) << "ERROR: Group model contains groups of Leaf type";
                 return false;
             }
         }
     }
     if (selectionCount > 1) {
-        qDebug() << "ERROR: Found too many selections: " << selectionCount;
+        qCDebug(KDENLIVE_LOG) << "ERROR: Found too many selections: " << selectionCount;
         return false;
     }
 
@@ -1082,7 +1083,7 @@ bool GroupsModel::checkConsistency(bool failOnSingleGroups, bool checkTimelineCo
                 int cur = stack.top();
                 stack.pop();
                 if (visited.count(cur) > 0) {
-                    qDebug() << "ERROR: Group model contains a cycle";
+                    qCDebug(KDENLIVE_LOG) << "ERROR: Group model contains a cycle";
                     return false;
                 }
                 visited.insert(cur);
@@ -1096,7 +1097,7 @@ bool GroupsModel::checkConsistency(bool failOnSingleGroups, bool checkTimelineCo
     // Do a last pass to check everybody was visited
     for (const auto &elem : m_upLink) {
         if (visited.count(elem.first) == 0) {
-            qDebug() << "ERROR: Group model contains unreachable elements";
+            qCDebug(KDENLIVE_LOG) << "ERROR: Group model contains unreachable elements";
             return false;
         }
     }
@@ -1106,25 +1107,25 @@ bool GroupsModel::checkConsistency(bool failOnSingleGroups, bool checkTimelineCo
             auto isTimelineObject = [&](int cid) { return ptr->isClip(cid) || ptr->isComposition(cid) || ptr->isSubTitle(cid); };
             for (int g : ptr->m_allGroups) {
                 if (m_upLink.count(g) == 0 || getType(g) == GroupType::Leaf) {
-                    qDebug() << "ERROR: Timeline contains inconsistent group data";
+                    qCDebug(KDENLIVE_LOG) << "ERROR: Timeline contains inconsistent group data";
                     return false;
                 }
             }
             for (const auto &elem : m_upLink) {
                 if (getType(elem.first) == GroupType::Leaf) {
                     if (!isTimelineObject(elem.first)) {
-                        qDebug() << "ERROR: Group model contains leaf element that is not a clip, a composition nor a subtitle";
+                        qCDebug(KDENLIVE_LOG) << "ERROR: Group model contains leaf element that is not a clip, a composition nor a subtitle";
                         return false;
                     }
                 } else {
                     if (ptr->m_allGroups.count(elem.first) == 0) {
-                        qDebug() << "ERROR: Group model contains group element that is not  registered on timeline";
+                        qCDebug(KDENLIVE_LOG) << "ERROR: Group model contains group element that is not  registered on timeline";
                         Q_ASSERT(false);
                         return false;
                     }
                     if (getType(elem.first) == GroupType::AVSplit) {
                         if (m_downLink[elem.first].size() != 2) {
-                            qDebug() << "ERROR: Group model contains a AVSplit group with a children count != 2";
+                            qCDebug(KDENLIVE_LOG) << "ERROR: Group model contains a AVSplit group with a children count != 2";
                             return false;
                         }
                         auto it = m_downLink[elem.first].begin();
@@ -1132,7 +1133,7 @@ bool GroupsModel::checkConsistency(bool failOnSingleGroups, bool checkTimelineCo
                         ++it;
                         int cid2 = (*it);
                         if (!isTimelineObject(cid1) || !isTimelineObject(cid2)) {
-                            qDebug() << "ERROR: Group model contains an AVSplit group with invalid members";
+                            qCDebug(KDENLIVE_LOG) << "ERROR: Group model contains an AVSplit group with invalid members";
                             return false;
                         }
                         int tid1 = ptr->getClipTrackId(cid1);
@@ -1140,7 +1141,7 @@ bool GroupsModel::checkConsistency(bool failOnSingleGroups, bool checkTimelineCo
                         int tid2 = ptr->getClipTrackId(cid2);
                         bool isAudio2 = ptr->getTrackById(tid2)->isAudioTrack();
                         if (isAudio1 == isAudio2) {
-                            qDebug() << "ERROR: Group model contains an AVSplit formed with members that are both on an audio track or on a video track";
+                            qCDebug(KDENLIVE_LOG) << "ERROR: Group model contains an AVSplit formed with members that are both on an audio track or on a video track";
                             return false;
                         }
                     }

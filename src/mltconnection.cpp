@@ -4,6 +4,7 @@ SPDX-FileCopyrightText: 2014 Till Theato <root@ttill.de>
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "mltconnection.h"
 #include "core.h"
 #include "kdenlivesettings.h"
@@ -49,7 +50,7 @@ static void mlt_log_handler(void *service, int mlt_level, const char *format, va
         message.replace('\n', "");
         Q_EMIT pCore->mltWarning(message);
     }
-    qDebug() << "MLT:" << message;
+    qCDebug(KDENLIVE_LOG) << "MLT:" << message;
 }
 
 #ifdef Q_OS_WIN
@@ -119,7 +120,7 @@ MltConnection::MltConnection(const QString &mltPath)
 void MltConnection::construct(const QString &mltPath)
 {
     if (MltConnection::m_self) {
-        qWarning() << "Trying to open a 2nd mlt connection";
+        qCWarning(KDENLIVE_LOG) << "Trying to open a 2nd mlt connection";
         return;
     }
     MltConnection::m_self.reset(new MltConnection(mltPath));
@@ -133,7 +134,7 @@ std::unique_ptr<MltConnection> &MltConnection::self()
 QString MltConnection::locateMltProfilePath(const QString &libName, const QString &pathHint)
 {
     if (QFile::exists(pathHint)) {
-        qDebug() << "Found MLT profile path via the given path hint" << pathHint;
+        qCDebug(KDENLIVE_LOG) << "Found MLT profile path via the given path hint" << pathHint;
         return pathHint;
     }
 
@@ -141,41 +142,41 @@ QString MltConnection::locateMltProfilePath(const QString &libName, const QStrin
     // environment variables should override other settings
     if (qEnvironmentVariableIsSet("MLT_PROFILES_PATH")) {
         profilePath = qgetenv("MLT_PROFILES_PATH");
-        qDebug() << "Checking $MLT_PROFILES_PATH for mlt profile path:" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Checking $MLT_PROFILES_PATH for mlt profile path:" << profilePath;
     }
 
     if (QFile::exists(profilePath)) {
-        qDebug() << "Found MLT profile path" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Found MLT profile path" << profilePath;
         return profilePath;
     }
 
     if (qEnvironmentVariableIsSet("MLT_DATA")) {
         profilePath = qgetenv("MLT_DATA") + QStringLiteral("/profiles");
-        qDebug() << "Checking path constructed from $MLT_DATA/profiles:" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Checking path constructed from $MLT_DATA/profiles:" << profilePath;
     }
 
     if (QFile::exists(profilePath)) {
-        qDebug() << "Found MLT profile path" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Found MLT profile path" << profilePath;
         return profilePath;
     }
 
     if (qEnvironmentVariableIsSet("MLT_PREFIX")) {
         profilePath = qgetenv("MLT_PREFIX") + QStringLiteral("/share/%1/profiles").arg(libName);
-        qDebug() << "Checking path constructed from $MLT_PREFIX/share/%LIBNAME%/profiles" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Checking path constructed from $MLT_PREFIX/share/%LIBNAME%/profiles" << profilePath;
     }
 
     if (QFile::exists(profilePath)) {
-        qDebug() << "Found MLT profile path" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Found MLT profile path" << profilePath;
         return profilePath;
     }
 #ifdef Q_OS_MAC
     if (qEnvironmentVariableIsSet("MLT_PREFIX")) {
         profilePath = qgetenv("MLT_PREFIX") + QStringLiteral("/Resources/%1/profiles").arg(libName);
-        qDebug() << "Checking path constructed from $MLT_PREFIX/Resources/%LIBNAME%/profiles" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Checking path constructed from $MLT_PREFIX/Resources/%LIBNAME%/profiles" << profilePath;
     }
 
     if (QFile::exists(profilePath)) {
-        qDebug() << "Found MLT profile path" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Found MLT profile path" << profilePath;
         return profilePath;
     }
 #endif
@@ -183,38 +184,38 @@ QString MltConnection::locateMltProfilePath(const QString &libName, const QStrin
 #if (!(defined(Q_OS_WIN) || defined(Q_OS_MAC)))
     // stored setting should not be considered on windows as MLT is distributed with each new Kdenlive version
     profilePath = KdenliveSettings::mltpath();
-    qDebug() << "Checking path restored from KdenliveSettings::mltpath():" << profilePath;
+    qCDebug(KDENLIVE_LOG) << "Checking path restored from KdenliveSettings::mltpath():" << profilePath;
 
     if (QFile::exists(profilePath)) {
-        qDebug() << "Found MLT profile path" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Found MLT profile path" << profilePath;
         return profilePath;
     }
 #endif
 
     // try to automatically guess MLT path if installed with the same prefix as kdenlive with default data path
     profilePath = QDir::cleanPath(qApp->applicationDirPath() + QStringLiteral("/../share/%1/profiles").arg(libName));
-    qDebug() << "Checking path relative to kdenlive executable (" << qApp->applicationDirPath() << ") ./../share/%LIBNAME%/profiles:" << profilePath;
+    qCDebug(KDENLIVE_LOG) << "Checking path relative to kdenlive executable (" << qApp->applicationDirPath() << ") ./../share/%LIBNAME%/profiles:" << profilePath;
 
     if (QFile::exists(profilePath)) {
-        qDebug() << "Found MLT profile path" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Found MLT profile path" << profilePath;
         return profilePath;
     }
 
 #ifdef Q_OS_MAC
     // try to automatically guess MLT path if installed with the same prefix as kdenlive with default data path
     profilePath = QDir::cleanPath(qApp->applicationDirPath() + QStringLiteral("/../Resources/%1/profiles").arg(libName));
-    qDebug() << "Checking path relative to kdenlive executable (" << qApp->applicationDirPath() << ") ./../Resources/%LIBNAME%/profiles:" << profilePath;
+    qCDebug(KDENLIVE_LOG) << "Checking path relative to kdenlive executable (" << qApp->applicationDirPath() << ") ./../Resources/%LIBNAME%/profiles:" << profilePath;
 
     if (QFile::exists(profilePath)) {
-        qDebug() << "Found MLT profile path" << profilePath;
+        qCDebug(KDENLIVE_LOG) << "Found MLT profile path" << profilePath;
         return profilePath;
     }
 #endif
-    qWarning() << "MLT profile path has not been found yet";
+    qCWarning(KDENLIVE_LOG) << "MLT profile path has not been found yet";
     // fallback to build-time definition
     if (!QStringLiteral(MLT_DATADIR).isEmpty()) {
         profilePath = QStringLiteral(MLT_DATADIR) + QStringLiteral("/profiles");
-        qWarning() << "Falling back to build-time MLT_DATADIR/profiles:" << profilePath;
+        qCWarning(KDENLIVE_LOG) << "Falling back to build-time MLT_DATADIR/profiles:" << profilePath;
     }
     return profilePath;
 }
@@ -237,26 +238,26 @@ QString MltConnection::locateMeltExe(const QString &profilePath)
     QString meltPath;
     if (qEnvironmentVariableIsSet("MLT_PREFIX")) {
         meltPath = qgetenv("MLT_PREFIX") + QStringLiteral("/bin/%1").arg(appName) + exeSuffix;
-        qDebug() << "Checking path constructed from $MLT_PREFIX/bin/:" << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Checking path constructed from $MLT_PREFIX/bin/:" << meltPath;
     } else {
-        qDebug() << "MLT_PREFIX envvar is not set, continue";
+        qCDebug(KDENLIVE_LOG) << "MLT_PREFIX envvar is not set, continue";
     }
 
     if (QFile::exists(meltPath)) {
-        qDebug() << "Found melt executable" << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Found melt executable" << meltPath;
         return meltPath;
     }
 
 #ifdef Q_OS_MAC
     if (qEnvironmentVariableIsSet("MLT_PREFIX")) {
         meltPath = qgetenv("MLT_PREFIX") + QStringLiteral("/MacOS/%1").arg(appName);
-        qDebug() << "Checking path constructed from $MLT_PREFIX/MacOS/:" << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Checking path constructed from $MLT_PREFIX/MacOS/:" << meltPath;
     } else {
-        qDebug() << "MLT_PREFIX envvar is not set, continue";
+        qCDebug(KDENLIVE_LOG) << "MLT_PREFIX envvar is not set, continue";
     }
 
     if (QFile::exists(meltPath)) {
-        qDebug() << "Found melt executable" << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Found melt executable" << meltPath;
         return meltPath;
     }
 #endif
@@ -264,56 +265,56 @@ QString MltConnection::locateMeltExe(const QString &profilePath)
 #if (!(defined(Q_OS_WIN) || defined(Q_OS_MAC)))
     // stored setting should not be considered on windows as MLT is distributed with each new Kdenlive version
     meltPath = KdenliveSettings::meltpath();
-    qDebug() << "Checking path restored from KdenliveSettings::meltpath():" << meltPath;
+    qCDebug(KDENLIVE_LOG) << "Checking path restored from KdenliveSettings::meltpath():" << meltPath;
 
     if (QFile::exists(meltPath)) {
-        qDebug() << "Found melt executable" << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Found melt executable" << meltPath;
         return meltPath;
     }
 #endif
 
     if (!profilePath.isEmpty()) {
         meltPath = QDir::cleanPath(profilePath + QStringLiteral("/../../../bin/%1").arg(appName)) + exeSuffix;
-        qDebug() << "Checking path relative to profile location (" << profilePath << ") ./../../../bin/: " << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Checking path relative to profile location (" << profilePath << ") ./../../../bin/: " << meltPath;
     }
 
     if (QFile::exists(meltPath)) {
-        qDebug() << "Found melt executable" << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Found melt executable" << meltPath;
         return meltPath;
     }
 
 #ifdef Q_OS_MAC
     if (!profilePath.isEmpty()) {
         meltPath = QDir::cleanPath(profilePath + QStringLiteral("/../../../MacOS/%1").arg(appName));
-        qDebug() << "Checking path relative to profile location (" << profilePath << ") ./../../../MacOS/: " << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Checking path relative to profile location (" << profilePath << ") ./../../../MacOS/: " << meltPath;
     }
 #endif
 
     if (QFile::exists(meltPath)) {
-        qDebug() << "Found melt executable" << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Found melt executable" << meltPath;
         return meltPath;
     }
 
     meltPath = QStandardPaths::findExecutable(appName);
-    qDebug() << "Checking path from QStandardPaths::findExecutable" << appName << ": " << meltPath;
+    qCDebug(KDENLIVE_LOG) << "Checking path from QStandardPaths::findExecutable" << appName << ": " << meltPath;
 
     if (QFile::exists(meltPath)) {
-        qDebug() << "Found melt executable" << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Found melt executable" << meltPath;
         return meltPath;
     }
 
     meltPath = QStandardPaths::findExecutable("mlt-melt");
-    qDebug() << "Checking path from QStandardPaths::findExecutable \"mlt-melt\": " << meltPath;
+    qCDebug(KDENLIVE_LOG) << "Checking path from QStandardPaths::findExecutable \"mlt-melt\": " << meltPath;
 
     if (QFile::exists(meltPath)) {
-        qDebug() << "Found melt executable" << meltPath;
+        qCDebug(KDENLIVE_LOG) << "Found melt executable" << meltPath;
         return meltPath;
     }
 
-    qWarning() << appName << "executable was not found!";
+    qCWarning(KDENLIVE_LOG) << appName << "executable was not found!";
 
     if (qEnvironmentVariableIsSet("MLT_TESTS")) {
-        qWarning() << "Stop here, not asking user for melt path, because we are in a test environment";
+        qCWarning(KDENLIVE_LOG) << "Stop here, not asking user for melt path, because we are in a test environment";
         return meltPath;
     }
 
@@ -350,7 +351,7 @@ void MltConnection::locateMeltAndProfilesPath(const QString &mltPath)
 
     if (!meltPath.isEmpty() && (profilePath.isEmpty() || !QFile::exists(profilePath))) {
         profilePath = QDir::cleanPath(meltPath + QStringLiteral("/../../share/%1/profiles").arg(libName));
-        qWarning() << "Construct MLT profile path relative to melt executable path: %MELTPATH%/../../share/%LIBNAME%/profiles:" << profilePath;
+        qCWarning(KDENLIVE_LOG) << "Construct MLT profile path relative to melt executable path: %MELTPATH%/../../share/%LIBNAME%/profiles:" << profilePath;
         KdenliveSettings::setMltpath(profilePath);
     }
     QStringList profilesFilter;
@@ -362,10 +363,10 @@ void MltConnection::locateMeltAndProfilesPath(const QString &mltPath)
         return;
     }
 
-    qWarning() << "MLT profile location" << profilePath << "does not contain files!";
+    qCWarning(KDENLIVE_LOG) << "MLT profile location" << profilePath << "does not contain files!";
 
     profilePath = QStringLiteral("/usr/local/share/%1/profiles").arg(libName);
-    qDebug() << "Falling back to absolute linux system path for MLT profile location:" << profilePath;
+    qCDebug(KDENLIVE_LOG) << "Falling back to absolute linux system path for MLT profile location:" << profilePath;
     KdenliveSettings::setMltpath(profilePath);
     profilesList = QDir(profilePath).entryList(profilesFilter, QDir::Files);
 
@@ -374,7 +375,7 @@ void MltConnection::locateMeltAndProfilesPath(const QString &mltPath)
         return;
     }
 
-    qWarning() << "MLT profile location" << profilePath << "does not contain files!";
+    qCWarning(KDENLIVE_LOG) << "MLT profile location" << profilePath << "does not contain files!";
 
     if (!qEnvironmentVariableIsSet("MLT_TESTS")) {
         // Cannot find the MLT profiles, ask user for location
@@ -393,13 +394,13 @@ void MltConnection::locateMeltAndProfilesPath(const QString &mltPath)
             }
         }
     } else {
-        qWarning() << "Not asking user for MLT profil path, because we are in a test environment";
+        qCWarning(KDENLIVE_LOG) << "Not asking user for MLT profil path, because we are in a test environment";
         return;
     }
 
     // Parse again MLT profiles to build a list of available video formats
     if (profilesList.isEmpty()) {
-        qDebug() << "Parse again MLT profiles to build a list of available video formats";
+        qCDebug(KDENLIVE_LOG) << "Parse again MLT profiles to build a list of available video formats";
         locateMeltAndProfilesPath();
     }
 }

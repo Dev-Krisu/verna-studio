@@ -4,6 +4,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "scenesplittask.h"
 #include "bin/bin.h"
 #include "bin/projectclip.h"
@@ -35,7 +36,7 @@ SceneSplitTask::SceneSplitTask(const ObjectId &owner, double threshold, int mark
     , m_minInterval(minDuration)
 {
     m_description = i18n("Detecting scene change");
-    qDebug() << "Threshold is" << threshold << QString::number(threshold);
+    qCDebug(KDENLIVE_LOG) << "Threshold is" << threshold << QString::number(threshold);
 }
 
 void SceneSplitTask::start(QObject *object, bool force)
@@ -74,7 +75,7 @@ void SceneSplitTask::start(QObject *object, bool force)
             QStringList binData = id.split(QLatin1Char('/'));
             if (binData.size() < 3) {
                 // Invalid subclip data
-                qDebug() << "=== INVALID SUBCLIP DATA: " << id;
+                qCDebug(KDENLIVE_LOG) << "INVALID SUBCLIP DATA: " << id;
                 continue;
             }
             owner = ObjectId(KdenliveObjectType::BinClip, binData.first().toInt(), QUuid());
@@ -116,7 +117,7 @@ void SceneSplitTask::run()
         // This job can only process video files
         QMetaObject::invokeMethod(pCore.get(), "displayBinMessage", Qt::QueuedConnection, Q_ARG(QString, i18n("Cannot analyse this clip type.")),
                                   Q_ARG(int, int(KMessageWidget::Warning)));
-        qDebug() << "=== ABORT 1";
+        qCDebug(KDENLIVE_LOG) << "ABORT 1";
         return;
     }
     if (KdenliveSettings::ffmpegpath().isEmpty()) {
@@ -124,7 +125,7 @@ void SceneSplitTask::run()
         QMetaObject::invokeMethod(pCore.get(), "displayBinMessage", Qt::QueuedConnection,
                                   Q_ARG(QString, i18n("FFmpeg not found, please set path in Kdenlive's settings Environment.")),
                                   Q_ARG(int, int(KMessageWidget::Warning)));
-        qDebug() << "=== ABORT 2";
+        qCDebug(KDENLIVE_LOG) << "ABORT 2";
         return;
     }
     m_jobDuration = int(binClip->duration().seconds());
@@ -147,7 +148,7 @@ void SceneSplitTask::run()
     m_jobProcess = new QProcess();
     // m_jobProcess->setStandardErrorFile("/tmp/test_settings.txt");
     m_jobProcess->setProcessChannelMode(QProcess::MergedChannels);
-    qDebug() << "=== READY TO START JOB:" << parameters;
+    qCDebug(KDENLIVE_LOG) << "READY TO START JOB:" << parameters;
     QObject::connect(this, &SceneSplitTask::jobCanceled, m_jobProcess, &QProcess::kill, Qt::DirectConnection);
     QObject::connect(m_jobProcess, &QProcess::readyReadStandardOutput, this, &SceneSplitTask::processLogInfo);
     QObject::connect(m_jobProcess, &QProcess::readyReadStandardError, this, &SceneSplitTask::processLogErr);
@@ -157,7 +158,7 @@ void SceneSplitTask::run()
     // QString data;
     /*while(m_jobProcess->waitForReadyRead()) {
         //data.append(m_jobProcess->readAll());
-        qDebug()<<"???? READ: \n"<<m_jobProcess->readAll();
+        qCDebug(KDENLIVE_LOG)<<"???? READ: "<<m_jobProcess->readAll();
     }*/
     m_jobProcess->waitForFinished(-1);
     result = m_jobProcess->exitStatus() == QProcess::NormalExit;
@@ -167,7 +168,7 @@ void SceneSplitTask::run()
     m_progress = 100;
     QMetaObject::invokeMethod(m_object, "updateJobProgress");
     if (result && !m_isCanceled) {
-        qDebug() << "========================\n\nGOR RESULTS: " << m_results << "\n\n=========";
+        qCDebug(KDENLIVE_LOG) << "GOR RESULTS: " << m_results << "";
         auto binClip = pCore->projectItemModel()->getClipByBinID(QString::number(m_owner.itemId));
         if (m_markersType >= 0) {
             // Build json data for markers
@@ -247,7 +248,7 @@ void SceneSplitTask::run()
 void SceneSplitTask::processLogErr()
 {
     const QString buffer = QString::fromUtf8(m_jobProcess->readAllStandardError());
-    qDebug() << "ERROR: ----\n" << buffer;
+    qCDebug(KDENLIVE_LOG) << "ERROR: ----" << buffer;
 }
 
 void SceneSplitTask::processLogInfo()
@@ -256,7 +257,7 @@ void SceneSplitTask::processLogInfo()
     m_logDetails.append(buffer);
     int progress = 0;
     // Parse FFmpeg output
-    qDebug() << "-------------\n" << buffer;
+    qCDebug(KDENLIVE_LOG) << buffer;
     if (buffer.contains(QLatin1String("[Parsed_showinfo"))) {
         QString timeMarker("pts_time:");
         bool ok;
@@ -272,11 +273,11 @@ void SceneSplitTask::processLogInfo()
         }
     }
     if (m_jobDuration == 0) {
-        qDebug() << "=== NO DURATION!!!";
+        qCDebug(KDENLIVE_LOG) << "NO DURATION";
         if (buffer.contains(QLatin1String("Duration:"))) {
             QString data = buffer.section(QStringLiteral("Duration:"), 1, 1).section(QLatin1Char(','), 0, 0).simplified();
             if (!data.isEmpty()) {
-                qDebug() << "==== GOT DURATION:" << data;
+                qCDebug(KDENLIVE_LOG) << "GOT DURATION:" << data;
                 QStringList numbers = data.split(QLatin1Char(':'));
                 if (numbers.size() < 3) {
                     return;
@@ -286,7 +287,7 @@ void SceneSplitTask::processLogInfo()
         }
     } else if (buffer.contains(QLatin1String("time="))) {
         QString time = buffer.section(QStringLiteral("time="), 1, 1).simplified().section(QLatin1Char(' '), 0, 0);
-        qDebug() << "=== GOT PROGRESS TIME: " << time;
+        qCDebug(KDENLIVE_LOG) << "GOT PROGRESS TIME: " << time;
         if (!time.isEmpty()) {
             QStringList numbers = time.split(QLatin1Char(':'));
             if (numbers.size() < 3) {

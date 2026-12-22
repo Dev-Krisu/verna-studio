@@ -9,6 +9,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "abstractprojectitem.h"
 #include "bin.h"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "macros.hpp"
 #include "projectitemmodel.h"
 
@@ -349,7 +350,7 @@ void AbstractProjectItem::setRating(uint rating)
 Fun AbstractProjectItem::getAudio_lambda()
 {
     return []() {
-        qDebug() << "============\n\nABSTRACT AUDIO CHECK\n\n===========";
+        qCDebug(KDENLIVE_LOG) << "ABSTRACT AUDIO CHECK";
         return true;
     };
 }

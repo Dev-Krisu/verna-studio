@@ -13,6 +13,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "core.h"
 #include "dialogs/profilesdialog.h"
 #include "doc/kdenlivedoc.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "profiles/profilerepository.hpp"
 #include "project/projectmanager.h"
@@ -1187,7 +1188,7 @@ void ClipPropertiesController::slotReloadProperties()
                 m_originalProperties.insert(QStringLiteral("audio_index"), QString::number(audio_ix));
             }
             QList<int> enabledStreams = m_controller->activeStreams().keys();
-            qDebug() << "=== GOT ACTIVE STREAMS: " << enabledStreams;
+            qCDebug(KDENLIVE_LOG) << "GOT ACTIVE STREAMS: " << enabledStreams;
             QSignalBlocker bk(m_audioStreamsView);
             for (int ix = 0; ix < m_audioStreamsView->count(); ix++) {
                 QListWidgetItem *item = m_audioStreamsView->item(ix);

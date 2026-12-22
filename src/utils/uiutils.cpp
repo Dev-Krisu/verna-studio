@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "uiutils.h"
 #include "kdenlivesettings.h"
 
@@ -115,7 +116,7 @@ bool UiUtils::isTrustedProxyProfile(const QString &originalProxyData, const QStr
     }
     // Check if extension contains non letter characters
     if (containsNonLetter(extension)) {
-        qDebug() << ":::: Found unexpected proxy extension: " << extension;
+        qCDebug(KDENLIVE_LOG) << "Found unexpected proxy extension: " << extension;
         if (profileMessage) {
             *profileMessage = QStringLiteral("<span style=\"background-color:darkred;color:white\">%1</span>").arg(extension);
             ;
@@ -201,7 +202,7 @@ bool UiUtils::isTrustedProxyProfile(const QString &originalProxyData, const QStr
         (void)param.toInt(&ok);
         if (!ok) {
             unknownParams << param;
-            qDebug() << ":::: Found unexpected proxy param: " << param;
+            qCDebug(KDENLIVE_LOG) << "Found unexpected proxy param: " << param;
         }
     }
     if (unknownParams.isEmpty()) {

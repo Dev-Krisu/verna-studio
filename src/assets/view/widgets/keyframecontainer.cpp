@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "keyframecontainer.hpp"
 #include "assets/keyframes/model/corners/cornershelper.hpp"
 #include "assets/keyframes/model/keyframemodel.hpp"
@@ -346,7 +347,7 @@ KeyframeContainer::KeyframeContainer(std::shared_ptr<AssetParameterModel> model,
             }
         }
         if (paramList.count() == 0) {
-            qDebug() << "=== No parameter to copy, aborting";
+            qCDebug(KDENLIVE_LOG) << "No parameter to copy, aborting";
             return;
         }
         if (paramList.count() == 1) {
@@ -529,7 +530,7 @@ void KeyframeContainer::slotRefreshParams()
             if (m_geom) {
                 m_geom->setValue(rect, opacity, pos);
             } else {
-                qDebug() << "=== QUERY REFRESH FAILED!!!: " << val;
+                qCDebug(KDENLIVE_LOG) << "QUERY REFRESH FAILED!!!: " << val;
             }
         } else if (type == ParamType::ColorWheel) {
             (static_cast<LumaLiftGainParam *>(w.second)->slotRefresh(pos));
@@ -608,7 +609,7 @@ void KeyframeContainer::slotRefresh()
     } else {
         int pos = m_time->getValue();
         bool isInRange = pos >= in && pos < out;
-        qDebug() << "::: MONITOR SEEK FROM KFRW2: " << (isInRange && m_model->isActive());
+        qCDebug(KDENLIVE_LOG) << "MONITOR SEEK FROM KFRW2: " << (isInRange && m_model->isActive());
         connectMonitor(isInRange && m_model->isActive());
         m_addDeleteAction->setEnabled(isInRange && pos > in);
         int framePos = qBound(in, pos, out) - in;
@@ -701,7 +702,7 @@ void KeyframeContainer::addParameter(const QPersistentModelIndex &index)
     QString suffix = m_model->data(index, AssetParameterModel::SuffixRole).toString();
     auto type = m_model->data(index, AssetParameterModel::TypeRole).value<ParamType>();
 
-    qDebug() << "::::::PARAM ADDED:" << name << static_cast<int>(type) << comment << suffix;
+    qCDebug(KDENLIVE_LOG) << "PARAM ADDED:" << name << static_cast<int>(type) << comment << suffix;
     // create KeyframeCurveEditor(s) which controls the current parameter
     if (type == ParamType::AnimatedRect || type == ParamType::AnimatedFakeRect) {
         QVector<QString> tabname = QVector<QString>() << i18n("X position") << i18n("Y position") << i18n("Width") << i18n("Height");
@@ -986,13 +987,13 @@ void KeyframeContainer::slotUpdateKeyframesFromMonitor(const QPersistentModelInd
         }
         m_keyframes->updateKeyframe(pos, result, -1, index);
     } else {
-        qDebug() << "==== NO KFR AT: " << framePos;
+        qCDebug(KDENLIVE_LOG) << "NO KFR AT: " << framePos;
     }
 }
 
 SceneType::MonitorSceneType KeyframeContainer::requiredScene() const
 {
-    qDebug() << "// // // RESULTING REQUIRED SCENE: " << m_neededScene;
+    qCDebug(KDENLIVE_LOG) << "// // // RESULTING REQUIRED SCENE: " << m_neededScene;
     return m_neededScene;
 }
 
@@ -1039,12 +1040,12 @@ void KeyframeContainer::slotPasteKeyframeFromClipBoard()
     QMap<QString, QMap<std::pair<int, QChar>, QVariant>> storedValues;
     for (const auto &entry : std::as_const(list)) {
         if (!entry.isObject()) {
-            qDebug() << "Warning : Skipping invalid marker data";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid marker data";
             continue;
         }
         auto entryObj = entry.toObject();
         if (!entryObj.contains(QLatin1String("name"))) {
-            qDebug() << "Warning : Skipping invalid marker data (does not contain name)";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid marker data (does not contain name)";
             continue;
         }
 
@@ -1063,7 +1064,7 @@ void KeyframeContainer::slotPasteKeyframeFromClipBoard()
                     auto list = value.toArray();
                     for (const auto &entry : std::as_const(list)) {
                         if (!entry.isObject()) {
-                            qDebug() << "Warning : Skipping invalid category data";
+                            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid category data";
                             continue;
                         }
                         QJsonObject obj = entry.toObject();
@@ -1074,14 +1075,14 @@ void KeyframeContainer::slotPasteKeyframeFromClipBoard()
                     }
                 } else {
                     pCore->displayMessage(i18n("No valid keyframe data in clipboard"), InformationMessage);
-                    qDebug() << "::: Invalid ROTO VALUE, ABORTING PASTE\n" << value;
+                    qCDebug(KDENLIVE_LOG) << "Invalid ROTO VALUE, ABORTING PASTE" << value;
                     return;
                 }
             } else {
                 const QString value = entryObj.value(QLatin1String("value")).toString();
                 if (value.isEmpty()) {
                     pCore->displayMessage(i18n("No valid keyframe data in clipboard"), InformationMessage);
-                    qDebug() << "::: Invalid KFR VALUE, ABORTING PASTE\n" << value;
+                    qCDebug(KDENLIVE_LOG) << "Invalid KFR VALUE, ABORTING PASTE" << value;
                     return;
                 }
                 const QStringList stringVals = value.split(QLatin1Char(';'), Qt::SkipEmptyParts);
@@ -1121,7 +1122,7 @@ void KeyframeContainer::slotPasteKeyframeFromClipBoard()
                                 undo, redo);
             }
         } else {
-            qDebug() << "::: NOT FOUND PARAM: " << paramName << " in list: " << storedValues.keys();
+            qCDebug(KDENLIVE_LOG) << "NOT FOUND PARAM: " << paramName << " in list: " << storedValues.keys();
         }
     }
     pCore->pushUndo(undo, redo, i18n("Paste keyframe"));
@@ -1377,7 +1378,7 @@ void KeyframeContainer::slotToggleView()
         break;
     case -1:
     default:
-        qDebug() << ":::: VIEW WIDGET NOT INITIALIZED CORRECTLY";
+        qCDebug(KDENLIVE_LOG) << "VIEW WIDGET NOT INITIALIZED CORRECTLY";
         break;
     }
     m_editorviewcontainer->setFixedHeight(height);
@@ -1395,7 +1396,7 @@ void KeyframeContainer::sendStandardCommand(int command)
         m_pasteAction->trigger();
         break;
     default:
-        qDebug() << ":::: UNKNOWN COMMAND: " << command;
+        qCDebug(KDENLIVE_LOG) << "UNKNOWN COMMAND: " << command;
         break;
     }
 }

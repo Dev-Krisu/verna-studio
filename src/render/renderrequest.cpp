@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "renderrequest.h"
 #include "bin/projectitemmodel.h"
 #include "core.h"
@@ -247,7 +248,7 @@ std::vector<RenderRequest::RenderJob> RenderRequest::process()
 
         // set parameters
         setDocGeneralParams(sectionDoc, section.in, section.out);
-        qDebug() << "::: CREATED JOB WITH OUTPUT: " << outputPath;
+        qCDebug(KDENLIVE_LOG) << "CREATED JOB WITH OUTPUT: " << outputPath;
         createRenderJobs(jobs, sectionDoc, newPlaylistPath, outputPath, subtitleFile, currentUuid);
     }
 
@@ -292,7 +293,7 @@ void RenderRequest::createRenderJobs(std::vector<RenderJob> &jobs, const QDomDoc
         RenderJob job;
         job.playlistPath = playlistPath;
         job.outputPath = outputPath;
-        qDebug() << "::: BUILDING OUTPUT PLAYLIST WITH OUTPUT: " << outputPath;
+        qCDebug(KDENLIVE_LOG) << "BUILDING OUTPUT PLAYLIST WITH OUTPUT: " << outputPath;
         // outputFile will stay unmodified in case of 2 pass rendering
         job.outputFile = outputPath;
         job.subtitlePath = subtitlePath;
@@ -331,7 +332,7 @@ QString RenderRequest::createEmptyTempFile(const QString &extension)
     QTemporaryFile tmp(QDir::temp().absoluteFilePath(QStringLiteral("kdenlive-XXXXXX.%1").arg(extension)));
     if (!tmp.open()) {
         // Something went wrong
-        qDebug() << "Could not create temporary file";
+        qCDebug(KDENLIVE_LOG) << "Could not create temporary file";
         // TODO: some kind of warning to the UI?
         return {};
     }

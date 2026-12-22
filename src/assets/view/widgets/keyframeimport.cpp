@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "klocalizedstring.h"
 #include <QCheckBox>
 #include <QComboBox>
@@ -55,7 +56,7 @@ KeyframeImport::KeyframeImport(const QString &animData, std::shared_ptr<AssetPar
     // Set  up data
     auto json = QJsonDocument::fromJson(animData.toUtf8());
     if (!json.isArray()) {
-        qDebug() << "Error : Json file should be an array";
+        qCDebug(KDENLIVE_LOG) << "Error : Json file should be an array";
         // Try to build data from a single value
         QJsonArray list;
         QJsonObject currentParam;
@@ -99,7 +100,7 @@ KeyframeImport::KeyframeImport(const QString &animData, std::shared_ptr<AssetPar
         }
     }
     if (!json.isArray()) {
-        qDebug() << "Error : Json file should be an array";
+        qCDebug(KDENLIVE_LOG) << "Error : Json file should be an array";
         close();
         return;
     }
@@ -107,12 +108,12 @@ KeyframeImport::KeyframeImport(const QString &animData, std::shared_ptr<AssetPar
     int ix = 0;
     for (const auto &entry : std::as_const(list)) {
         if (!entry.isObject()) {
-            qDebug() << "Warning : Skipping invalid marker data";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid marker data";
             continue;
         }
         auto entryObj = entry.toObject();
         if (!entryObj.contains(QLatin1String("name"))) {
-            qDebug() << "Warning : Skipping invalid marker data (does not contain name)";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid marker data (does not contain name)";
             continue;
         }
         QString name = entryObj[QLatin1String("name")].toString();
@@ -911,7 +912,7 @@ void KeyframeImport::importSelectedData()
     for (const auto &ix : std::as_const(m_indexes)) {
         // update keyframes in other indexes
         KeyframeModel *km = kfrModel->getKeyModel(ix);
-        qDebug() << "== " << ix << " = " << m_targetCombo->currentData().toModelIndex();
+        qCDebug(KDENLIVE_LOG) << "== " << ix << " = " << m_targetCombo->currentData().toModelIndex();
         if (ix == m_targetCombo->currentData().toModelIndex() || fakeRect) {
             // Import our keyframes
             KeyframeImport::ImportRoles convertMode = static_cast<KeyframeImport::ImportRoles>(m_sourceCombo->currentData().toInt());
@@ -1178,7 +1179,7 @@ void KeyframeImport::updateView()
     locale.setNumberOptions(QLocale::OmitGroupSeparator);
     // update keyframes in other indexes
     if (!m_originalParams.contains(ix)) {
-        qDebug() << "=== Original parameter not found";
+        qCDebug(KDENLIVE_LOG) << "Original parameter not found";
         return;
     }
     animData->set("original", m_originalParams.value(ix).toUtf8().constData());

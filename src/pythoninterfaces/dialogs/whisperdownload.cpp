@@ -5,6 +5,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "whisperdownload.h"
 #include "kdenlivesettings.h"
 
@@ -112,7 +113,7 @@ void WhisperDownload::waitForHashChecks()
 
 void WhisperDownload::installFeedback(const QString &feedback)
 {
-    qDebug() << "__________\nSCRIPT FB: " << feedback << "\n______________";
+    qCDebug(KDENLIVE_LOG) << "Script feedback:" << feedback;
     if (feedback.contains(QLatin1Char('%'))) {
         bool ok;
         int progress = feedback.section(QLatin1Char('%'), 0, 0).simplified().toInt(&ok);
@@ -214,7 +215,7 @@ void WhisperDownload::parseScriptFeedback(const QString &scriptName, const QStri
 {
     // Check Whisper's model names
     if (scriptName.contains("whisperquery")) {
-        qDebug() << "::: GOT WHISPER RESULT B: " << jobData << ", ARGS: " << args;
+        qCDebug(KDENLIVE_LOG) << "GOT WHISPER RESULT B: " << jobData << ", ARGS: " << args;
         if (args.contains(QStringLiteral("task=size"))) {
             // we just queried the download size for the selected model
             for (auto &s : jobData) {
@@ -222,10 +223,10 @@ void WhisperDownload::parseScriptFeedback(const QString &scriptName, const QStri
                     const QString modelName = s.section(QLatin1Char(':'), 0, 0).simplified();
                     qulonglong size = s.section(QLatin1Char(':'), 1).simplified().toULongLong();
                     qulonglong totalSize = 0;
-                    qDebug() << "////// GOT MODEL NAME AND SIZE: " << modelName << " = " << size;
+                    qCDebug(KDENLIVE_LOG) << "GOT MODEL NAME AND SIZE: " << modelName << " = " << size;
                     for (int i = 0; i < m_lw->count(); i++) {
                         QListWidgetItem *item = m_lw->item(i);
-                        qDebug() << "==== TRYING TO MATCH: " << modelName << " = " << item->data(WPModelNameRole).toString();
+                        qCDebug(KDENLIVE_LOG) << "TRYING TO MATCH: " << modelName << " = " << item->data(WPModelNameRole).toString();
                         if (size > 0 && item->data(WPModelNameRole).toString() == modelName) {
                             // Match
                             item->setData(WPSizeRole, size);
@@ -273,7 +274,7 @@ void WhisperDownload::parseScriptFeedback(const QString &scriptName, const QStri
 
             if (name == QLatin1String("root_folder")) {
                 KdenliveSettings::setWhisperModelFolder(s.section(QLatin1Char(':'), 1).simplified());
-                qDebug() << "+++\nSET WHISPER FOLDER: " << KdenliveSettings::whisperModelFolder() << "\n\n+++++";
+                qCDebug(KDENLIVE_LOG) << "SET WHISPER FOLDER: " << KdenliveSettings::whisperModelFolder() << "";
                 continue;
             }
             QString displayName = name;

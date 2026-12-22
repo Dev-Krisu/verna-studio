@@ -412,7 +412,7 @@ void MainWindow::init()
             m_clipMonitor->requestSeek(pos);
             break;
         default:
-            qDebug() << "ERROR unhandled object type";
+            qCDebug(KDENLIVE_LOG) << "ERROR unhandled object type";
             break;
         }
     });
@@ -1183,7 +1183,7 @@ void MainWindow::slotEditProjectSettings(int ix)
                 }
             }
         } else {
-            qDebug() << "5555555555555555555555555555555555555\n\nDETECTING PROJECT STORAGE_: " << storageType << "\n\n5555555555555555555555";
+            qCDebug(KDENLIVE_LOG) << "DETECTING PROJECT STORAGE_: " << storageType << "5555555555555555555555";
             if (project->url().isEmpty() && storageType == StoreWithProjectFile) {
                 // New project, first save then move
                 answer = KMessageBox::warningContinueCancel(this, i18n("Project has not been saved.<br/>This will first save the project, then move "
@@ -1214,7 +1214,7 @@ void MainWindow::slotEditProjectSettings(int ix)
                     // answer = KMessageBox::Cancel;
                 }
             } else {
-                qDebug() << "5555555555555555555555555555555555555\n\nDETECTING ALREADY SAVED PROJECT : " << storageType << "\n\n5555555555555555555555";
+                qCDebug(KDENLIVE_LOG) << "DETECTING ALREADY SAVED PROJECT : " << storageType << "5555555555555555555555";
                 answer = KMessageBox::Continue;
                 if (storageType == StoreWithProjectFile) {
                     pathToMove = QFileInfo(project->url().toLocalFile()).absolutePath() + QStringLiteral("/cachefiles");
@@ -1559,7 +1559,7 @@ void MainWindow::slotEditKeys()
                         }
                         QFile f(file);
                         if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) {
-                            qDebug() << "/// COULD NOT open shortcut file : " << file;
+                            qCDebug(KDENLIVE_LOG) << "COULD NOT open shortcut file : " << file;
                             continue;
                         }
                         QTextStream stream(&f);
@@ -1673,7 +1673,7 @@ void MainWindow::cleanRestart(bool clean, bool forceQuit)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    qDebug() << ":::: CLOSE EVENT REQUESTED....";
+    qCDebug(KDENLIVE_LOG) << "CLOSE EVENT REQUESTED....";
     KXmlGuiWindow::closeEvent(event);
     if (event->isAccepted()) {
         QApplication::exit(m_exitCode);
@@ -2904,7 +2904,7 @@ void MainWindow::slotFriendlyTranscode(const QString &binId, bool checkProfile)
     QString desc;
     std::shared_ptr<ProjectClip> clip = pCore->projectItemModel()->getClipByBinID(binId);
     if (clip == nullptr) {
-        qDebug() << "// NO CLIP FOUND FOR BIN ID: " << binId;
+        qCDebug(KDENLIVE_LOG) << "// NO CLIP FOUND FOR BIN ID: " << binId;
         return;
     }
     QStringList urls = {clip->url()};
@@ -3184,7 +3184,7 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
                                                           KDDockWidgets::QtWidgets::DockWidget *otherDockWidget, const QSize preferredSize)
 {
     auto dock = new KDDockWidgets::QtWidgets::DockWidget(objectName);
-    qDebug() << "Building dock: " << objectName;
+    qCDebug(KDENLIVE_LOG) << "Building dock: " << objectName;
     Q_ASSERT(widget != nullptr);
     widget->setProperty("_breeze_force_frame", false);
     dock->setTitle(title);
@@ -3193,7 +3193,7 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
     dock->toggleAction()->setData(QStringLiteral("%1#%2").arg(title, objectName));
     if (area == KDDockWidgets::Location_None) {
         // Add widget as tab
-        qDebug() << "Creating dock: " << objectName;
+        qCDebug(KDENLIVE_LOG) << "Creating dock: " << objectName;
         Q_ASSERT(otherDockWidget != nullptr);
         otherDockWidget->addDockWidgetAsTab(dock, preferredSize);
     } else {
@@ -4181,9 +4181,9 @@ void MainWindow::connectTimelineApplication(TimelineWidget *timeline)
 
 void MainWindow::connectTimeline()
 {
-    qDebug() << "::::::::::: connecting timeline: " << getCurrentTimeline()->getUuid() << ", DUR: " << getCurrentTimeline()->controller()->duration();
+    qCDebug(KDENLIVE_LOG) << "connecting timeline: " << getCurrentTimeline()->getUuid() << ", DUR: " << getCurrentTimeline()->controller()->duration();
     if (!getCurrentTimeline()->model()) {
-        qDebug() << "::::::::::: TIMELINE HAS NO MODEL";
+        qCDebug(KDENLIVE_LOG) << "TIMELINE HAS NO MODEL";
     }
     // We just switched timeline, ensure a monitor effects view does not remain from previous
     m_projectMonitor->resetScene();
@@ -4284,7 +4284,7 @@ void MainWindow::disconnectTimeline(TimelineWidget *timeline, bool onClose)
 QProcessEnvironment MainWindow::getCleanEnvironement()
 {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    qDebug() << "::: GOT ENV: " << env.value("LD_LIBRARY_PATH") << ", PATH: " << env.value("PATH") << "\n\nXDG:\n" << env.value("XDG_DATA_DIRS");
+    qCDebug(KDENLIVE_LOG) << "GOT ENV: " << env.value("LD_LIBRARY_PATH") << ", PATH: " << env.value("PATH") << "XDG:" << env.value("XDG_DATA_DIRS");
     QStringList libPath = env.value(QStringLiteral("LD_LIBRARY_PATH")).split(QLatin1Char(':'), Qt::SkipEmptyParts);
     QStringList updatedLDPath;
     for (auto &s : libPath) {
@@ -4334,12 +4334,12 @@ void MainWindow::appHelpActivated()
     const QString helpUrl = QStringLiteral("https://docs.kdenlive.org?utm_campaign=kdenlive_inapp&utm_term=help_action&utm_content=%1")
                                 .arg(KAboutData::applicationData().version());
     if (pCore->packageType() == KdenlivePackageType::AppImage) {
-        qDebug() << "::::: LAUNCHING APPIMAGE BROWSER.........";
+        qCDebug(KDENLIVE_LOG) << "LAUNCHING APPIMAGE BROWSER.........";
         QProcessEnvironment env = getCleanEnvironement();
         QProcess process;
         process.setProcessEnvironment(env);
         QString openPath = QStandardPaths::findExecutable(QStringLiteral("xdg-open"));
-        qDebug() << "------------\nFOUND OPEN PATH: " << openPath;
+        qCDebug(KDENLIVE_LOG) << "FOUND OPEN PATH: " << openPath;
         process.setProgram(openPath.isEmpty() ? QStringLiteral("xdg-open") : openPath);
         process.setArguments({helpUrl});
         process.startDetached();

@@ -11,6 +11,7 @@
 #include "core.h"
 #include "dialogs/settings/kdenlivesettingsdialog.h"
 #include "doc/kthumb.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "mainwindow.h"
 #include "timeline2/view/timelinewidget.h"
@@ -95,11 +96,11 @@ void GlaxnimateLauncher::openClip(int clipId)
     childProcess.setProcessEnvironment(env);*/
     QString error;
     if (!m_server->listen(name)) {
-        qDebug() << "failed to start the IPC server:" << m_server->errorString();
+        qCDebug(KDENLIVE_LOG) << "failed to start the IPC server:" << m_server->errorString();
         m_server.reset();
         args.clear();
         args << filename;
-        qDebug() << "Run without --ipc";
+        qCDebug(KDENLIVE_LOG) << "Run without --ipc";
         error = pCore->openExternalApp(KdenliveSettings::glaxnimatePath(), args, ClipType::Animation);
         if (error.isEmpty()) {
             m_sharedMemory.reset(new QSharedMemory(name));
@@ -112,11 +113,11 @@ void GlaxnimateLauncher::openClip(int clipId)
         } else {
             // This glaxnimate executable may not support --ipc
             // XXX startDetached is not failing in this case, need something better
-            qDebug() << "Failed to start glaxnimate with the --ipc, trying without now";
+            qCDebug(KDENLIVE_LOG) << "Failed to start glaxnimate with the --ipc, trying without now";
             m_server.reset();
             args.clear();
             args << filename;
-            qDebug() << "Run without --ipc";
+            qCDebug(KDENLIVE_LOG) << "Run without --ipc";
             error = pCore->openExternalApp(KdenliveSettings::glaxnimatePath(), args, ClipType::Animation);
         }
     }
@@ -145,7 +146,7 @@ void GlaxnimateLauncher::onReadyRead()
     if (!m_isProtocolValid) {
         QString message;
         *m_stream >> message;
-        qDebug() << message;
+        qCDebug(KDENLIVE_LOG) << message;
         if (message.startsWith("version ") && message != "version 1") {
             *m_stream << QStringLiteral("bye");
             m_socket->flush();
@@ -164,7 +165,7 @@ void GlaxnimateLauncher::onReadyRead()
         int frameNum = pCore->window()->getCurrentTimeline()->model()->getClipPosition(m_parent->m_clipId) + time -
                        pCore->window()->getCurrentTimeline()->model()->getClipIn(m_parent->m_clipId);
         if (frameNum != m_parent->m_frameNum) {
-            qDebug() << "glaxnimate time =" << time << "=> Kdenlive frameNum =" << frameNum;
+            qCDebug(KDENLIVE_LOG) << "glaxnimate time =" << time << "=> Kdenlive frameNum =" << frameNum;
 
             // Get the image from MLT
             pCore->window()->getCurrentTimeline()->model()->producer().get()->seek(frameNum);
@@ -185,19 +186,19 @@ void GlaxnimateLauncher::onSocketError(QLocalSocket::LocalSocketError socketErro
 {
     switch (socketError) {
     case QLocalSocket::PeerClosedError:
-        qDebug() << "Glaxnimate closed the connection";
+        qCDebug(KDENLIVE_LOG) << "Glaxnimate closed the connection";
         m_parent->m_clipId = -1;
         m_stream.reset();
         m_sharedMemory.reset();
         break;
     default:
-        qDebug() << "Glaxnimate IPC error:" << m_socket->errorString();
+        qCDebug(KDENLIVE_LOG) << "Glaxnimate IPC error:" << m_socket->errorString();
     }
 }
 
 void GlaxnimateLauncher::onDisconnect()
 {
-    qDebug() << "Glaxnimate disconnected";
+    qCDebug(KDENLIVE_LOG) << "Glaxnimate disconnected";
     m_parent->m_clipId = -1;
     m_stream.reset();
     m_sharedMemory.reset();
@@ -217,7 +218,7 @@ bool GlaxnimateLauncher::copyToShared(const QImage &image)
         }
         // over-allocate to avoid recreating
         if (!m_sharedMemory->create(sizeInBytes)) {
-            qDebug() << m_sharedMemory->errorString();
+            qCDebug(KDENLIVE_LOG) << m_sharedMemory->errorString();
             return false;
         }
     }

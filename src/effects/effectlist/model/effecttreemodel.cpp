@@ -6,6 +6,7 @@
 #include "effecttreemodel.hpp"
 #include "abstractmodel/treeitem.hpp"
 #include "effects/effectsrepository.hpp"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 
 #include <QApplication>
@@ -240,7 +241,7 @@ void EffectTreeModel::setFavorite(const QModelIndex &index, bool favorite, bool 
     item->setData(AssetTreeModel::FavCol, favorite);
     auto id = item->dataColumn(AssetTreeModel::IdCol).toString();
     if (!EffectsRepository::get()->exists(id)) {
-        qDebug() << "Trying to reparent unknown asset: " << id;
+        qCDebug(KDENLIVE_LOG) << "Trying to reparent unknown asset: " << id;
         return;
     }
     QStringList favs = KdenliveSettings::favorite_effects();
@@ -343,7 +344,7 @@ QMimeData *EffectTreeModel::mimeData(const QModelIndexList &indexes) const
         const QString assetId = item->dataColumn(AssetTreeModel::IdCol).toString();
         mimeData->setData(QStringLiteral("kdenlive/effect"), assetId.toUtf8());
         if (EffectsRepository::get()->isAudioEffect(assetId)) {
-            qDebug() << "::::: ASSET IS AUDIO!!!";
+            qCDebug(KDENLIVE_LOG) << "ASSET IS AUDIO";
             mimeData->setData(QStringLiteral("type"), QByteArray("audio"));
         }
     }

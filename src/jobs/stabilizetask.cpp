@@ -4,6 +4,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "stabilizetask.h"
 #include "bin/bin.h"
 #include "bin/projectclip.h"
@@ -40,7 +41,7 @@ void StabilizeTask::start(QObject *, bool force)
         std::unordered_map<QString, QVariant> filterParams = d->filterParams();
         std::unordered_map<QString, QString> destinations; // keys are binIds, values are path to target files
         for (const auto &binId : binIds) {
-            qDebug() << "==== ANALYSING BINID: " << binId;
+            qCDebug(KDENLIVE_LOG) << "ANALYSING BINID: " << binId;
             auto binClip = pCore->projectItemModel()->getClipByBinID(binId.section(QLatin1Char('/'), 0, 0));
             QString mltfile = binClip->url() + QStringLiteral(".mlt");
             destinations[binId] = mltfile;
@@ -54,7 +55,7 @@ void StabilizeTask::start(QObject *, bool force)
                 QStringList binData = id.split(QLatin1Char('/'));
                 if (binData.size() < 3) {
                     // Invalid subclip data
-                    qDebug() << "=== INVALID SUBCLIP DATA: " << id;
+                    qCDebug(KDENLIVE_LOG) << "INVALID SUBCLIP DATA: " << id;
                     continue;
                 }
                 owner = ObjectId(KdenliveObjectType::BinClip, binData.first().toInt(), QUuid());
@@ -89,7 +90,7 @@ void StabilizeTask::run()
     QMutexLocker lock(&m_runMutex);
     m_progress = 0;
     m_running = true;
-    qDebug() << " + + + + + + + + STARTING STAB TASK";
+    qCDebug(KDENLIVE_LOG) << " + + + + + + + + STARTING STAB TASK";
 
     QString url;
     auto binClip = pCore->projectItemModel()->getClipByBinID(m_binId);
@@ -136,9 +137,9 @@ void StabilizeTask::run()
     producerArgs << QStringLiteral("-attach") << QStringLiteral("vidstab");
 
     // Process filter params
-    qDebug() << " = = = = = CONFIGURING FILTER PARAMS = = = = =  ";
+    qCDebug(KDENLIVE_LOG) << "CONFIGURING FILTER PARAMS = = = = =  ";
     for (const auto &it : m_filterParams) {
-        qDebug() << ". . ." << it.first << " = " << it.second;
+        qCDebug(KDENLIVE_LOG) << ". . ." << it.first << " = " << it.second;
         if (it.second.typeId() == QMetaType::Double) {
             producerArgs << QStringLiteral("%1=%2").arg(it.first, QString::number(it.second.toDouble()));
         } else {
@@ -162,10 +163,10 @@ void StabilizeTask::run()
     QMetaObject::invokeMethod(m_object, "updateJobProgress");
     QObject::connect(this, &AbstractTask::jobCanceled, m_jobProcess, &QProcess::kill, Qt::DirectConnection);
     QObject::connect(m_jobProcess, &QProcess::readyReadStandardError, this, &StabilizeTask::processLogInfo);
-    qDebug() << "=== STARTING PROCESS: " << producerArgs;
+    qCDebug(KDENLIVE_LOG) << "STARTING PROCESS: " << producerArgs;
     m_jobProcess->start(KdenliveSettings::meltpath(), producerArgs);
     m_jobProcess->waitForFinished(-1);
-    qDebug() << " + + + + + + + + SOURCE FILE PROCESSED: " << m_jobProcess->exitStatus();
+    qCDebug(KDENLIVE_LOG) << " + + + + + + + + SOURCE FILE PROCESSED: " << m_jobProcess->exitStatus();
     bool result = m_jobProcess->exitStatus() == QProcess::NormalExit;
     m_jobProcess->deleteLater();
     m_progress = 100;

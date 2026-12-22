@@ -264,7 +264,7 @@ void AbstractScopeWidget::paintEvent(QPaintEvent *)
     bool ok = davinci.begin(this);
     if (!ok) {
         if (!m_scopeWarningPrinted) {
-            qDebug() << "Warning: Could not initialise painter for drawing scope.";
+            qCDebug(KDENLIVE_LOG) << "Warning: Could not initialise painter for drawing scope.";
             m_scopeWarningPrinted = true;
         }
         return;

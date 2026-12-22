@@ -5,6 +5,7 @@ SPDX-FileCopyrightText: 2020 Julius Künzel <julius.kuenzel@kde.org>
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "layouts/layoutmanagement.h"
 #include "core.h"
 #include "doc/kdenlivedoc.h"
@@ -329,7 +330,7 @@ void LayoutManagement::slotSaveLayout()
     bool ok;
     if (doc.isObject()) {
         QJsonObject updatedObject = doc.object();
-        qDebug() << ":::: JSON INSERTED INFO: " << info.toVariantList();
+        qCDebug(KDENLIVE_LOG) << "JSON INSERTED INFO: " << info.toVariantList();
         updatedObject.insert(QStringLiteral("kdenliveInfo"), info);
         QJsonDocument updatedDoc(updatedObject);
         QFile jsonFile(fileName);
@@ -340,7 +341,7 @@ void LayoutManagement::slotSaveLayout()
         }
     } else {
         ok = false;
-        qDebug() << ":::: JSON IS NOT AN OBJECT. IS ARRAY: " << doc.isArray();
+        qCDebug(KDENLIVE_LOG) << "JSON IS NOT AN OBJECT. IS ARRAY: " << doc.isArray();
     }
     if (!ok) {
         KMessageBox::error(QApplication::activeWindow(), i18n("Could not save layout to file: %1", fileName));

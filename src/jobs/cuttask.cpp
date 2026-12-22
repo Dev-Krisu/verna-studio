@@ -10,6 +10,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "bin/projectfolder.h"
 #include "bin/projectitemmodel.h"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "mainwindow.h"
 #include "ui_cutjobdialog_ui.h"
@@ -192,7 +193,7 @@ void CutTask::run()
     QMutexLocker lock(&m_runMutex);
     m_progress = 0;
     m_running = true;
-    qDebug() << " + + + + + + + + STARTING STAB TASK";
+    qCDebug(KDENLIVE_LOG) << " + + + + + + + + STARTING STAB TASK";
 
     QString url;
     auto binClip = pCore->projectItemModel()->getClipByBinID(QString::number(m_owner.itemId));
@@ -237,7 +238,7 @@ void CutTask::run()
         m_jobProcess = new QProcess;
         connect(m_jobProcess, &QProcess::readyReadStandardError, this, &CutTask::processLogInfo);
         connect(this, &CutTask::jobCanceled, m_jobProcess, &QProcess::kill, Qt::DirectConnection);
-        qDebug() << "=== STARTING CUT JOB: " << params;
+        qCDebug(KDENLIVE_LOG) << "STARTING CUT JOB: " << params;
         m_jobProcess->start(KdenliveSettings::ffmpegpath(), params, QIODevice::ReadOnly);
         m_jobProcess->waitForFinished(-1);
         bool result = m_jobProcess->exitStatus() == QProcess::NormalExit;

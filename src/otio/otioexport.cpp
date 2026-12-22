@@ -5,6 +5,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "otioexport.h"
 
 #include "bin/model/markerlistmodel.hpp"
@@ -109,7 +110,7 @@ void OtioExport::exportTimeline(const std::shared_ptr<TimelineItemModel> &timeli
         if (pCore->window()) {
             KMessageBox::error(qApp->activeWindow(), QString::fromStdString(otioError.details), i18n("Error exporting OpenTimelineIO file"));
         } else {
-            qWarning() << "Error exporting OpenTimelineIO file:" << QString::fromStdString(otioError.details);
+            qCWarning(KDENLIVE_LOG) << "Error exporting OpenTimelineIO file:" << QString::fromStdString(otioError.details);
         }
         return;
     }

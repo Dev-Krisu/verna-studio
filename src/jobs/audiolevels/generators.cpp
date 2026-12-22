@@ -8,6 +8,7 @@
 
 #include "core.h"
 #include "definitions.h"
+#include "kdenlive_debug.h"
 #include <KLocalizedString>
 #include <KMessageWidget>
 #include <QDebug>
@@ -74,14 +75,14 @@ QVector<int16_t> generateMLT(const size_t streamIdx, const QString &service, con
                              const std::function<void(int progress, const QVector<int16_t> &levels)> &progressCallback, const QAtomicInt &isCanceled,
                              int duration)
 {
-    qDebug() << "Generating audio levels for stream" << streamIdx << "of" << resource << "using MLT";
+    qCDebug(KDENLIVE_LOG) << "Generating audio levels for stream" << streamIdx << "of" << resource << "using MLT";
     QElapsedTimer timer;
     timer.start();
 
     // Create a new, separate producer for this clip. It will have the same fps as the current project profile
     Mlt::Producer aProd(pCore->getProjectProfile(), service.toUtf8().constData(), resource.toUtf8().constData());
     if (!aProd.is_valid()) {
-        qWarning() << "Could not create producer for" << service << ":" << resource;
+        qCWarning(KDENLIVE_LOG) << "Could not create producer for" << service << ":" << resource;
         return {};
     }
     aProd.set("video_index", -1); // disable video
@@ -114,10 +115,10 @@ QVector<int16_t> generateMLT(const size_t streamIdx, const QString &service, con
             if (buf != nullptr) {
                 computePeaks(buf, &levels[f * AUDIOLEVELS_POINTS_PER_FRAME * channels], channels, samples, AUDIOLEVELS_POINTS_PER_FRAME);
             } else {
-                qWarning() << "null audio buffer at frame" << f << "in" << resource << ", skipping";
+                qCWarning(KDENLIVE_LOG) << "null audio buffer at frame" << f << "in" << resource << ", skipping";
             }
         } else {
-            qWarning() << "invalid frame" << f;
+            qCWarning(KDENLIVE_LOG) << "invalid frame" << f;
             levels.clear();
             break;
         }
@@ -127,14 +128,14 @@ QVector<int16_t> generateMLT(const size_t streamIdx, const QString &service, con
         }
     }
 
-    qDebug() << "Audio levels generation took" << timer.elapsed() / 1000.0 << "s (" << lengthInFrames / (timer.elapsed() / 1000.0) << "frames/s)";
+    qCDebug(KDENLIVE_LOG) << "Audio levels generation took" << timer.elapsed() / 1000.0 << "s (" << lengthInFrames / (timer.elapsed() / 1000.0) << "frames/s)";
     return levels;
 }
 
 QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const size_t MLTlengthInFrames, const double MLTfps,
                                const std::function<void(int progress, const QVector<int16_t> &levels)> &progressCallback, const QAtomicInt &isCanceled)
 {
-    qDebug() << "Generating audio levels for stream" << streamIdx << "of" << uri << "using libav";
+    qCDebug(KDENLIVE_LOG) << "Generating audio levels for stream" << streamIdx << "of" << uri << "using libav";
     QElapsedTimer timer;
     timer.start();
 
@@ -164,17 +165,17 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
     // Open file
     ret = avformat_open_input(&fmt_ctx, uri.toLocal8Bit().data(), nullptr, nullptr);
     if (ret < 0) {
-        qWarning() << "Could not open input file" << uri << ":" << av_err2string(ret);
+        qCWarning(KDENLIVE_LOG) << "Could not open input file" << uri << ":" << av_err2string(ret);
         goto cleanup;
     }
     ret = avformat_find_stream_info(fmt_ctx, nullptr);
     if (ret < 0) {
-        qWarning() << "Could not find stream information:" << av_err2string(ret);
+        qCWarning(KDENLIVE_LOG) << "Could not find stream information:" << av_err2string(ret);
         goto cleanup;
     }
 
     if (streamIdx >= fmt_ctx->nb_streams) {
-        qWarning() << "Invalid stream index" << streamIdx;
+        qCWarning(KDENLIVE_LOG) << "Invalid stream index" << streamIdx;
         goto cleanup;
     }
 
@@ -185,7 +186,7 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
     if (stream->start_time > 0) {
         // TODO: Handle delay in our libav code
         // Stream with a delay, not currently handled in our avformat code, switch to MLT
-        qWarning() << "Stream with delay, switching to MLT" << streamIdx;
+        qCWarning(KDENLIVE_LOG) << "Stream with delay, switching to MLT" << streamIdx;
         goto cleanup;
     }
 
@@ -198,19 +199,19 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
 
     codec = avcodec_find_decoder(stream->codecpar->codec_id);
     if (!codec) {
-        qWarning() << "No suitable decoder found for" << avcodec_get_name(stream->codecpar->codec_id);
+        qCWarning(KDENLIVE_LOG) << "No suitable decoder found for" << avcodec_get_name(stream->codecpar->codec_id);
         goto cleanup;
     }
 
     codec_ctx = avcodec_alloc_context3(codec);
     if (!codec_ctx) {
-        qWarning() << "Failed to allocate codec context";
+        qCWarning(KDENLIVE_LOG) << "Failed to allocate codec context";
         goto cleanup;
     }
 
     ret = avcodec_parameters_to_context(codec_ctx, stream->codecpar);
     if (ret < 0) {
-        qWarning() << "Failed to copy codec parameters to codec:" << av_err2string(ret);
+        qCWarning(KDENLIVE_LOG) << "Failed to copy codec parameters to codec:" << av_err2string(ret);
         goto cleanup;
     }
 
@@ -219,7 +220,7 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
 
     ret = avcodec_open2(codec_ctx, codec, nullptr);
     if (ret < 0) {
-        qWarning() << "Failed to open codec:" << av_err2string(ret);
+        qCWarning(KDENLIVE_LOG) << "Failed to open codec:" << av_err2string(ret);
         goto cleanup;
     }
 
@@ -235,12 +236,12 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
 
     ret = swr_alloc_set_opts2(&swr_ctx, dst_ch_layout, dst_sample_fmt, dst_rate, src_ch_layout, src_sample_fmt, src_rate, 0, nullptr);
     if (ret < 0) {
-        qWarning() << "Failed to set SwrContext options:" << av_err2string(ret);
+        qCWarning(KDENLIVE_LOG) << "Failed to set SwrContext options:" << av_err2string(ret);
         goto cleanup;
     }
 
     if ((ret = swr_init(swr_ctx)) < 0) {
-        qWarning() << "Failed to initialize SwrContext:" << av_err2string(ret);
+        qCWarning(KDENLIVE_LOG) << "Failed to initialize SwrContext:" << av_err2string(ret);
         goto cleanup;
     }
 
@@ -266,7 +267,7 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
 
         // Send encoded packet to the decoder .....
         if ((ret = avcodec_send_packet(codec_ctx, packet)) < 0) {
-            qWarning() << "Error sending packet for decoding: " << av_err2string(ret);
+            qCWarning(KDENLIVE_LOG) << "Error sending packet for decoding: " << av_err2string(ret);
             levels.clear();
             break;
         }
@@ -279,7 +280,7 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
                 break; // we're done with this packet
             }
             if (ret < 0) {
-                qWarning() << "Error during decoding: " << av_err2string(ret);
+                qCWarning(KDENLIVE_LOG) << "Error during decoding: " << av_err2string(ret);
                 levels.clear();
                 goto cleanup;
             }
@@ -294,7 +295,7 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
                 av_freep(&buf);
                 ret = av_samples_alloc_array_and_samples(&buf, &dst_linesize, dst_nb_channels, buf_nbsamples, dst_sample_fmt, 0);
                 if (ret < 0) {
-                    qWarning() << "Failed to allocate output buffer:" << av_err2string(ret);
+                    qCWarning(KDENLIVE_LOG) << "Failed to allocate output buffer:" << av_err2string(ret);
                     levels.clear();
                     goto cleanup;
                 }
@@ -304,7 +305,7 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
             // Convert sample format, put data into buffer
             ret = swr_convert(swr_ctx, buf, dst_nb_samples, const_cast<const uint8_t **>(frame->extended_data), frame->nb_samples);
             if (ret <= 0) {
-                qWarning() << "Failed to convert samples:" << av_err2string(ret);
+                qCWarning(KDENLIVE_LOG) << "Failed to convert samples:" << av_err2string(ret);
                 levels.clear();
                 goto cleanup;
             }
@@ -312,7 +313,7 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
             // Write the buffer into the fifo (grows automatically if needed)
             ret = av_audio_fifo_write(fifo, reinterpret_cast<void **>(buf), dst_nb_samples);
             if (ret < 0) {
-                qWarning() << "Failed to write samples to audio fifo:" << av_err2string(ret);
+                qCWarning(KDENLIVE_LOG) << "Failed to write samples to audio fifo:" << av_err2string(ret);
                 levels.clear();
                 goto cleanup;
             }
@@ -333,7 +334,7 @@ QVector<int16_t> generateLibav(const size_t streamIdx, const QString &uri, const
 
                 MLTFrameCount++;
                 if (MLTFrameCount > MLTlengthInFrames) {
-                    qWarning() << "MLT frame" << MLTFrameCount << "of" << MLTlengthInFrames << "is beyond the MLT length !!!";
+                    qCWarning(KDENLIVE_LOG) << "MLT frame" << MLTFrameCount << "of" << MLTlengthInFrames << "is beyond the MLT length ";
                     levels.clear();
                     goto cleanup;
                 }
@@ -355,6 +356,6 @@ cleanup:
     swr_free(&swr_ctx);
     avformat_close_input(&fmt_ctx);
 
-    qDebug() << "Audio levels generation took" << timer.elapsed() / 1000.0 << "s (" << MLTlengthInFrames / (timer.elapsed() / 1000.0) << "frames/s)";
+    qCDebug(KDENLIVE_LOG) << "Audio levels generation took" << timer.elapsed() / 1000.0 << "s (" << MLTlengthInFrames / (timer.elapsed() / 1000.0) << "frames/s)";
     return levels;
 }

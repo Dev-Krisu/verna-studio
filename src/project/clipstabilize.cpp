@@ -12,6 +12,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "bin/projectitemmodel.h"
 #include "core.h"
 #include "effects/effectsrepository.hpp"
+#include "kdenlive_debug.h"
 #include "mainwindow.h"
 #include <KIO/RenameDialog>
 #include <KMessageBox>
@@ -36,7 +37,7 @@ ClipStabilize::ClipStabilize(const std::vector<QString> &binIds, QString filterN
     m_vbox = new QVBoxLayout(optionsbox);
     if (m_filtername == QLatin1String("vidstab")) {
         m_view = std::make_unique<AssetParameterView>(this);
-        qDebug() << "// Fetching effect: " << m_filtername;
+        qCDebug(KDENLIVE_LOG) << "// Fetching effect: " << m_filtername;
         std::unique_ptr<Mlt::Filter> asset = EffectsRepository::get()->getEffect(m_filtername);
         auto prop = std::make_unique<Mlt::Properties>(asset->get_properties());
         QDomElement xml = EffectsRepository::get()->getXml(m_filtername);

@@ -5,6 +5,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "rgbparadegenerator.h"
 #include "klocalizedstring.h"
 #include <QColor>
@@ -46,7 +47,7 @@ QImage RGBParadeGenerator::calculateRGBParade(const QSize &paradeSize, qreal sca
     QPainter davinci;
     bool ok = davinci.begin(&parade);
     if (!ok) {
-        qDebug() << "Could not initialise QPainter for RGB parade.";
+        qCDebug(KDENLIVE_LOG) << "Could not initialise QPainter for RGB parade.";
         return parade;
     }
 

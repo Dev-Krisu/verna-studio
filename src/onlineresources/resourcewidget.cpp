@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "resourcewidget.hpp"
 #include "core.h"
 
@@ -359,7 +360,7 @@ void ResourceWidget::slotLoadImages()
     }
     delete m_networkManager;
     m_networkManager = new QNetworkAccessManager(this);
-    qDebug() << "Starting image download for" << m_imagesUrl.size() << "URLs";
+    qCDebug(KDENLIVE_LOG) << "Starting image download for" << m_imagesUrl.size() << "URLs";
     QSharedPointer<QMap<QString, int>> retryCount(new QMap<QString, int>());
 
     // Make a copy of the URLs before we start processing
@@ -405,13 +406,13 @@ void ResourceWidget::downloadImage(const QString &url, QSharedPointer<QMap<QStri
                 if (pixmap.loadFromData(imageData)) {
                     Q_EMIT gotPixmap(url, pixmap);
                 } else {
-                    qDebug() << "Failed to load image from URL:" << url << "- Invalid image format";
+                    qCDebug(KDENLIVE_LOG) << "Failed to load image from URL:" << url << "- Invalid image format";
                 }
                 // Decay backoff after successful download
                 if (m_backoff > 0) {
                     m_backoff = m_backoff / 2;
                     if (m_backoff < 1000) m_backoff = 0;
-                    qDebug() << "Backoff decreased to" << m_backoff << "ms after successful download";
+                    qCDebug(KDENLIVE_LOG) << "Backoff decreased to" << m_backoff << "ms after successful download";
                 }
             } else if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 429) {
                 // Rate limited, retry with exponential backoff
@@ -426,18 +427,18 @@ void ResourceWidget::downloadImage(const QString &url, QSharedPointer<QMap<QStri
                         if (newBackoff > m_backoff) {
                             m_backoff = newBackoff;
                             m_backoffCooldownTimer.restart();
-                            qDebug() << "Backoff increased to" << m_backoff << "ms due to 429 on URL:" << url;
+                            qCDebug(KDENLIVE_LOG) << "Backoff increased to" << m_backoff << "ms due to 429 on URL:" << url;
                         }
                     } else {
-                        qDebug() << "Backoff not increased due to recent increase, current backoff:" << m_backoff;
+                        qCDebug(KDENLIVE_LOG) << "Backoff not increased due to recent increase, current backoff:" << m_backoff;
                     }
-                    qDebug() << "Rate limited, retrying URL:" << url << "attempt:" << attempts + 1 << "with delay:" << m_backoff;
+                    qCDebug(KDENLIVE_LOG) << "Rate limited, retrying URL:" << url << "attempt:" << attempts + 1 << "with delay:" << m_backoff;
                     downloadImage(url, retryCount);
                 } else {
-                    qDebug() << "Maximum retry attempts reached for URL:" << url << "giving up";
+                    qCDebug(KDENLIVE_LOG) << "Maximum retry attempts reached for URL:" << url << "giving up";
                 }
             } else {
-                qDebug() << "Error downloading image from URL:" << url << "- Error:" << reply->errorString();
+                qCDebug(KDENLIVE_LOG) << "Error downloading image from URL:" << url << "- Error:" << reply->errorString();
             }
             reply->deleteLater();
         },

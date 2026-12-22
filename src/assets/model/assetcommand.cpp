@@ -6,6 +6,7 @@
 #include "assetcommand.hpp"
 #include "assets/keyframes/model/keyframemodellist.hpp"
 #include "effects/effectsrepository.hpp"
+#include "kdenlive_debug.h"
 #include "transitions/transitionsrepository.hpp"
 #include <memory>
 #include <utility>
@@ -70,7 +71,7 @@ AssetMultiCommand::AssetMultiCommand(const std::shared_ptr<AssetParameterModel> 
     , m_updateView(false)
     , m_stamp(QTime::currentTime())
 {
-    qDebug() << "CREATING MULTIPLE COMMAND!!!\nVALUES: " << m_values;
+    qCDebug(KDENLIVE_LOG) << "Creating multiple command, values:" << m_values;
     m_name = m_model->data(m_indexes.first(), AssetParameterModel::NameRole).toString();
     const QString id = model->getAssetId();
     if (EffectsRepository::get()->exists(id)) {

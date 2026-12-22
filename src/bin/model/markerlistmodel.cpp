@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "markerlistmodel.hpp"
 #include "bin/projectclip.h"
 #include "bin/projectitemmodel.h"
@@ -89,7 +90,7 @@ QList<int> MarkerListModel::loadCategories(const QStringList &categories, bool n
     for (const QString &cat : categories) {
         if (cat.count(QLatin1Char(':')) < 2) {
             // Invalid guide data found
-            qDebug() << "Invalid guide data found: " << cat;
+            qCDebug(KDENLIVE_LOG) << "Invalid guide data found: " << cat;
             continue;
         }
         const QColor color(cat.section(QLatin1Char(':'), -1).simplified());
@@ -127,18 +128,18 @@ QStringList MarkerListModel::guideCategoriesToStringList(const QString &categori
     }
     auto json = QJsonDocument::fromJson(categoriesData.toUtf8());
     if (!json.isArray()) {
-        qDebug() << "Error : Json file should be an array";
+        qCDebug(KDENLIVE_LOG) << "Error : Json file should be an array";
         return categories;
     }
     auto list = json.array();
     for (const auto &entry : std::as_const(list)) {
         if (!entry.isObject()) {
-            qDebug() << "Warning : Skipping invalid category data";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid category data";
             continue;
         }
         auto entryObj = entry.toObject();
         if (!entryObj.contains(QLatin1String("index"))) {
-            qDebug() << "Warning : Skipping invalid category data (does not contain index)";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid category data (does not contain index)";
             continue;
         }
         int ix = entryObj[QLatin1String("index")].toInt();
@@ -853,7 +854,7 @@ void MarkerListModel::registerSnapModel(const std::weak_ptr<SnapInterface> &snap
             ++i;
         }
     } else {
-        qDebug() << "Error: added snapmodel is null";
+        qCDebug(KDENLIVE_LOG) << "Error: added snapmodel is null";
         Q_ASSERT(false);
     }
 }
@@ -891,18 +892,18 @@ bool MarkerListModel::importFromJson(const QString &data, bool ignoreConflicts, 
     QWriteLocker locker(&m_lock);
     auto json = QJsonDocument::fromJson(data.toUtf8());
     if (!json.isArray()) {
-        qDebug() << "Error : Json file should be an array";
+        qCDebug(KDENLIVE_LOG) << "Error : Json file should be an array";
         return false;
     }
     auto list = json.array();
     for (const auto &entry : std::as_const(list)) {
         if (!entry.isObject()) {
-            qDebug() << "Warning : Skipping invalid marker data";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid marker data";
             continue;
         }
         auto entryObj = entry.toObject();
         if (!entryObj.contains(QLatin1String("pos"))) {
-            qDebug() << "Warning : Skipping invalid marker data (does not contain position)";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid marker data (does not contain position)";
             continue;
         }
         int pos = entryObj[QLatin1String("pos")].toInt();
@@ -910,7 +911,7 @@ bool MarkerListModel::importFromJson(const QString &data, bool ignoreConflicts, 
         int type = entryObj[QLatin1String("type")].toInt(0);
         int duration = entryObj[QLatin1String("duration")].toInt(0); // Default to 0 for backward compatibility
         if (!pCore->markerTypes.contains(type)) {
-            qDebug() << "Warning : invalid type found:" << type << " Recovering category";
+            qCDebug(KDENLIVE_LOG) << "Warning : invalid type found:" << type << " Recovering category";
             type = type % 9;
             if (!pCore->markerTypes.contains(type)) {
                 QString originalCategory = KdenliveDoc::getDefaultGuideCategories().at(type);
@@ -926,7 +927,7 @@ bool MarkerListModel::importFromJson(const QString &data, bool ignoreConflicts, 
             CommentedTime oldMarker = marker(GenTime(pos, pCore->getCurrentFps()));
             res = (oldMarker.comment() == comment) && (type == oldMarker.markerType()) && (oldMarker.duration().frames(pCore->getCurrentFps()) == duration);
         }
-        qDebug() << "// ADDING MARKER AT POS: " << pos << ", FPS: " << pCore->getCurrentFps();
+        qCDebug(KDENLIVE_LOG) << "// ADDING MARKER AT POS: " << pos << ", FPS: " << pCore->getCurrentFps();
         if (duration > 0) {
             res = res && addRangeMarker(GenTime(pos, pCore->getCurrentFps()), GenTime(duration, pCore->getCurrentFps()), comment, type, undo, redo);
         } else {
@@ -986,7 +987,7 @@ bool MarkerListModel::importFromTxt(const QString &fileData, Fun &undo, Fun &red
         }
         if (!ok) {
             // Could not read timecode
-            qDebug() << "::: Could not read timecode from line: " << line;
+            qCDebug(KDENLIVE_LOG) << "Could not read timecode from line: " << line;
             continue;
         }
 

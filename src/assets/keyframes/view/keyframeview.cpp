@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "keyframeview.hpp"
 #include "assets/keyframes/model/keyframemodellist.hpp"
 #include "core.h"
@@ -393,7 +394,7 @@ void KeyframeView::mouseMoveEvent(QMouseEvent *event)
                     GenTime currentPos(kfPos, pCore->getCurrentFps());
                     GenTime updatedPos(kfPos + delta, pCore->getCurrentFps());
                     if (!m_model->moveKeyframe(currentPos, updatedPos, false)) {
-                        qDebug() << "=== FAILED KF MOVE!!!";
+                        qCDebug(KDENLIVE_LOG) << "FAILED KF MOVE";
                         Q_ASSERT(false);
                     }
                     // We only move first keyframe, the other are moved in the model command
@@ -535,7 +536,7 @@ void KeyframeView::mouseReleaseEvent(QMouseEvent *event)
         }
         m_currentKeyframeOriginal = m_model->getPosAtIndex(m_model->activeKeyframe()).frames(pCore->getCurrentFps());
         pCore->pushUndo(undo, redo, i18np("Move keyframe", "Move keyframes", m_model->selectedKeyframes().size()));
-        qDebug() << "RELEASING keyframe move" << delta;
+        qCDebug(KDENLIVE_LOG) << "RELEASING keyframe move" << delta;
     }
     m_moveKeyframeMode = false;
     m_keyframeZonePress = false;
@@ -776,7 +777,7 @@ void KeyframeView::copyCurrentValue(const QModelIndex &ix, const QString &paramN
     const QString val = m_model->getInterpolatedValue(m_position + offset, ix).toString();
     QString newVal;
     const QStringList vals = val.split(QLatin1Char(' '));
-    qDebug() << "=== COPYING VALS: " << val << " AT POS: " << m_position << ", PARAM NAME_ " << paramName;
+    qCDebug(KDENLIVE_LOG) << "COPYING VALS: " << val << " AT POS: " << m_position << ", PARAM NAME_ " << paramName;
     auto *parentCommand = new QUndoCommand();
     bool multiParams = paramName.contains(QLatin1Char(' '));
     for (int &kfrIx : m_model->selectedKeyframes()) {

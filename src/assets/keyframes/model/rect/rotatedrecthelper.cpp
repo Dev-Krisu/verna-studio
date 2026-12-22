@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "rotatedrecthelper.hpp"
 #include "assets/keyframes/model/keyframemodellist.hpp"
 #include "assets/model/assetparametermodel.hpp"
@@ -47,12 +48,12 @@ void RotatedRectHelper::refreshParams(int pos)
     // Find rotation parameter and get its interpolated value
     for (const auto &ix : std::as_const(m_indexes)) {
         const QString name = m_model->data(ix, AssetParameterModel::NameRole).toString();
-        qDebug() << "::: REFRESH PARAM NAME: " << name;
+        qCDebug(KDENLIVE_LOG) << "REFRESH PARAM NAME: " << name;
         if (name == QLatin1String("rotation")) {
             rotation = keyframes->getInterpolatedValue(pos, ix).toDouble();
         } else if (name == QLatin1String("rotate_anchor")) {
             const QString anchorData = keyframes->getInterpolatedValue(pos, ix).toString();
-            qDebug() << "::: GOT ANCHOR DATA: " << anchorData;
+            qCDebug(KDENLIVE_LOG) << "GOT ANCHOR DATA: " << anchorData;
             QStringList anchors = anchorData.split(QLatin1Char(' '));
             rotation_anchor = QPointF(anchors.at(0).toDouble(), anchors.at(1).toDouble());
         }
@@ -60,7 +61,7 @@ void RotatedRectHelper::refreshParams(int pos)
 
     if (m_monitor) {
         m_monitor->setEffectSceneProperty(QStringLiteral("rect_rotation"), rotation);
-        qDebug() << ":::: PASSING ANCHOR: " << rotation_anchor;
+        qCDebug(KDENLIVE_LOG) << "PASSING ANCHOR: " << rotation_anchor;
         m_monitor->setEffectSceneProperty(QStringLiteral("rect_anchor"), rotation_anchor);
     }
 }

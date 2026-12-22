@@ -69,7 +69,7 @@ void ProfileRepository::refresh()
         if (m_profiles.count(file) > 0) continue;
         std::unique_ptr<ProfileModel> profile(new ProfileModel(file));
         if (!profile->is_valid()) {
-            qCWarning(KDENLIVE_LOG) << "//// WARNING: invalid profile found: " << file << ". Ignoring.";
+            qCWarning(KDENLIVE_LOG) << "WARNING: invalid profile found: " << file << ". Ignoring.";
             continue;
         }
         QString spec = make_spec(profile);
@@ -89,7 +89,7 @@ void ProfileRepository::refresh()
             if (m_profiles.count(fullPath) > 0) continue;
             std::unique_ptr<ProfileModel> profile(new ProfileModel(fullPath));
             if (!profile->is_valid()) {
-                qCWarning(KDENLIVE_LOG) << "//// WARNING: invalid profile found: " << fullPath << ". Ignoring.";
+                qCWarning(KDENLIVE_LOG) << "WARNING: invalid profile found: " << fullPath << ". Ignoring.";
                 continue;
             }
             mltBySpec.erase(make_spec(profile));
@@ -240,7 +240,7 @@ bool ProfileRepository::deleteProfile(const QString &path)
         success = QFile::remove(path);
     }
     if (!success) {
-        qCDebug(KDENLIVE_LOG) << "//// Cannot delete profile " << path << ", does not seem to be custom one";
+        qCDebug(KDENLIVE_LOG) << "Cannot delete profile " << path << ", does not seem to be custom one";
     } else {
         if (m_profiles.count(path) > 0) {
             // remove the stored profile

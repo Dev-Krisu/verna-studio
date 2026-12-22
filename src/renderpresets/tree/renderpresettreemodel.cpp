@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "renderpresettreemodel.hpp"
 #include "../renderpresetmodel.hpp"
 #include "../renderpresetrepository.hpp"
@@ -64,7 +65,7 @@ std::shared_ptr<RenderPresetTreeModel> RenderPresetTreeModel::construct(QObject 
 QVariant RenderPresetTreeModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid()) {
-        qDebug() << "Index is not valid" << index;
+        qCDebug(KDENLIVE_LOG) << "Index is not valid" << index;
         return QVariant();
     }
 

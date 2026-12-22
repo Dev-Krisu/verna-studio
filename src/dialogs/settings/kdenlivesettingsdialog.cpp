@@ -514,10 +514,10 @@ void KdenliveSettingsDialog::useRecordDefault()
     QAudioDevice deviceInfo = QMediaDevices::defaultAudioInput();
     const auto deviceInfos = QMediaDevices::audioInputs();
     for (const QAudioDevice &devInfo : deviceInfos) {
-        qDebug() << "Found device : " << devInfo.description();
+        qCDebug(KDENLIVE_LOG) << "Found device : " << devInfo.description();
         if (devInfo.description() == device) {
             deviceInfo = devInfo;
-            qDebug() << "Monitoring using device : " << devInfo.description();
+            qCDebug(KDENLIVE_LOG) << "Monitoring using device : " << devInfo.description();
             break;
         }
     }
@@ -546,10 +546,10 @@ void KdenliveSettingsDialog::updateRecordProperties()
     QAudioDevice deviceInfo = QMediaDevices::defaultAudioInput();
     const auto deviceInfos = QMediaDevices::audioInputs();
     for (const QAudioDevice &devInfo : deviceInfos) {
-        qDebug() << "Found device : " << devInfo.description();
+        qCDebug(KDENLIVE_LOG) << "Found device : " << devInfo.description();
         if (devInfo.description() == device) {
             deviceInfo = devInfo;
-            qDebug() << "Monitoring using device : " << devInfo.description();
+            qCDebug(KDENLIVE_LOG) << "Monitoring using device : " << devInfo.description();
             break;
         }
     }
@@ -677,7 +677,7 @@ void KdenliveSettingsDialog::initJogShuttlePage()
 
 void KdenliveSettingsDialog::openBrowserUrl(const QString &url)
 {
-    qDebug() << "=== LINK CLICKED: " << url;
+    qCDebug(KDENLIVE_LOG) << "LINK CLICKED: " << url;
     auto *job = new KIO::OpenUrlJob(QUrl(url));
     job->setUiDelegate(KIO::createDefaultJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, this));
     // methods like setRunExecutables, setSuggestedFilename, setEnableExternalBrowser, setFollowRedirections

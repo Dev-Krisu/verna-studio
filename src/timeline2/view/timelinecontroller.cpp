@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "timelinecontroller.h"
 #include "assets/keyframes/model/keyframemodellist.hpp"
 #include "audiomixer/mixermanager.hpp"
@@ -333,7 +334,7 @@ void TimelineController::setScaleFactorOnMouse(double scale, bool zoomOnMouse)
         m_scale = scale;
         Q_EMIT scaleFactorChanged();
     } else {
-        qWarning() << "Timeline root not created, impossible to zoom in";
+        qCWarning(KDENLIVE_LOG) << "Timeline root not created, impossible to zoom in";
     }
 }
 
@@ -1314,7 +1315,7 @@ void TimelineController::setInPoint(bool ripple)
     if (KdenliveSettings::draginprogress()) {
         // Don't allow timeline operation while drag in progress
         pCore->displayMessage(i18n("Cannot perform operation while dragging in timeline"), ErrorMessage);
-        qDebug() << "Cannot operate while dragging";
+        qCDebug(KDENLIVE_LOG) << "Cannot operate while dragging";
         return;
     }
     auto requestResize = [this, ripple](int id, int size) {
@@ -1398,7 +1399,7 @@ void TimelineController::setOutPoint(bool ripple)
     if (KdenliveSettings::draginprogress()) {
         // Don't allow timeline operation while drag in progress
         pCore->displayMessage(i18n("Cannot perform operation while dragging in timeline"), ErrorMessage);
-        qDebug() << "Cannot operate while dragging";
+        qCDebug(KDENLIVE_LOG) << "Cannot operate while dragging";
         return;
     }
     auto requestResize = [this, ripple](int id, int size) {
@@ -1676,32 +1677,32 @@ Q_INVOKABLE bool TimelineController::moveClipMarker(int cid, int oldFrame, int n
     if (oldFrame == newFrame) return false;
     QMutexLocker lk(&m_metaMutex);
     if (!m_model) {
-        qWarning() << "moveClipMarker: timeline model not set";
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: timeline model not set";
         return false;
     }
     if (cid == -1) {
         cid = getMainSelectedClip();
         if (cid == -1) {
-            qWarning() << "moveClipMarker: no clip id provided and no clip selected";
+            qCWarning(KDENLIVE_LOG) << "moveClipMarker: no clip id provided and no clip selected";
             return false;
         }
     }
     if (!m_model->isClip(cid)) {
-        qWarning() << "moveClipMarker: item is not a clip:" << cid;
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: item is not a clip:" << cid;
         return false;
     }
 
     auto clip = pCore->bin()->getBinClip(getClipBinId(cid));
 
     if (!clip) {
-        qWarning() << "moveClipMarker: could not find bin clip for cid" << cid;
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: could not find bin clip for cid" << cid;
         return false;
     }
 
     auto markerModel = clip->getMarkerModel();
 
     if (!markerModel) {
-        qWarning() << "moveClipMarker: clip has no marker model";
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: clip has no marker model";
         return false;
     }
 
@@ -1710,14 +1711,14 @@ Q_INVOKABLE bool TimelineController::moveClipMarker(int cid, int oldFrame, int n
     const int clipOut = clipIn + clipPlaytime;
 
     if (newFrame < clipIn || newFrame > clipOut) {
-        qWarning() << "moveClipMarker: newFrame out of clip bounds, clamping:" << newFrame << "-> [" << clipIn << "," << clipOut << "]";
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: newFrame out of clip bounds, clamping:" << newFrame << "-> [" << clipIn << "," << clipOut << "]";
         newFrame = qBound(clipIn, newFrame, clipOut);
     }
 
     bool ok = false;
     CommentedTime marker = markerModel->getMarker(oldFrame, &ok);
     if (!ok) {
-        qWarning() << "moveClipMarker: no marker at oldFrame" << oldFrame;
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: no marker at oldFrame" << oldFrame;
         return false;
     }
 
@@ -1746,32 +1747,32 @@ Q_INVOKABLE bool TimelineController::moveClipMarkerWithoutUndo(int cid, int mid,
 {
     QMutexLocker lk(&m_metaMutex);
     if (!m_model) {
-        qWarning() << "moveClipMarker: timeline model not set";
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: timeline model not set";
         return false;
     }
     if (cid == -1) {
         cid = getMainSelectedClip();
         if (cid == -1) {
-            qWarning() << "moveClipMarker: no clip id provided and no clip selected";
+            qCWarning(KDENLIVE_LOG) << "moveClipMarker: no clip id provided and no clip selected";
             return false;
         }
     }
     if (!m_model->isClip(cid)) {
-        qWarning() << "moveClipMarker: item is not a clip:" << cid;
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: item is not a clip:" << cid;
         return false;
     }
 
     auto clip = pCore->bin()->getBinClip(getClipBinId(cid));
 
     if (!clip) {
-        qWarning() << "moveClipMarker: could not find bin clip for cid" << cid;
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: could not find bin clip for cid" << cid;
         return false;
     }
 
     auto markerModel = clip->getMarkerModel();
 
     if (!markerModel) {
-        qWarning() << "moveClipMarker: clip has no marker model";
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: clip has no marker model";
         return false;
     }
 
@@ -1780,7 +1781,7 @@ Q_INVOKABLE bool TimelineController::moveClipMarkerWithoutUndo(int cid, int mid,
     const int clipOut = clipIn + clipPlaytime;
 
     if (newFrame < clipIn || newFrame > clipOut) {
-        qWarning() << "moveClipMarker: newFrame out of clip bounds, clamping:" << newFrame << "-> [" << clipIn << "," << clipOut << "]";
+        qCWarning(KDENLIVE_LOG) << "moveClipMarker: newFrame out of clip bounds, clamping:" << newFrame << "-> [" << clipIn << "," << clipOut << "]";
         newFrame = qBound(clipIn, newFrame, clipOut);
     }
 
@@ -1866,7 +1867,7 @@ void TimelineController::switchGuide(int frame, bool deleteOnly, bool showGui)
     if (frame == -1) {
         frame = pCore->getMonitorPosition();
     }
-    qDebug() << "::: ADDING GUIDE TO MODEL: " << m_model->uuid();
+    qCDebug(KDENLIVE_LOG) << "ADDING GUIDE TO MODEL: " << m_model->uuid();
     CommentedTime marker = m_model->getGuideModel()->getMarker(frame, &markerFound);
     if (!markerFound) {
         if (deleteOnly) {
@@ -1935,7 +1936,7 @@ void TimelineController::showAsset(int id)
         bool showKeyframes = m_model->data(clipIx, TimelineModel::ShowKeyframesRole).toInt();
         Q_EMIT showItemEffectStack(clipName, m_model->getClipEffectStackModel(id), m_model->getClipFrameSize(id), showKeyframes);
     } else if (m_model->isSubTitle(id)) {
-        qDebug() << "::: SHOWING SUBTITLE: " << id;
+        qCDebug(KDENLIVE_LOG) << "SHOWING SUBTITLE: " << id;
         Q_EMIT showSubtitle(id);
     }
 }
@@ -2707,7 +2708,7 @@ void TimelineController::ripplePosChanged(int size, bool right)
     if (size < 0) {
         return;
     }
-    qDebug() << "ripplePosChanged" << size << right;
+    qCDebug(KDENLIVE_LOG) << "ripplePosChanged" << size << right;
     std::shared_ptr<ClipModel> mainClip = m_model->getClipPtr(m_trimmingMainClip);
     int delta = size - mainClip->getPlaytime();
     if (!right) {
@@ -3368,7 +3369,7 @@ void TimelineController::changeItemSpeed(int clipId, double speed)
             pitchCompensate = m_model->m_allClips[mainClipId]->getIntProperty(QStringLiteral("warp_pitch"));
             // single or partner clip selected and speed is provided by argument, if not provided get it from mainClip
             if (!qFuzzyCompare(speed, -1)) {
-                qDebug() << "Requesting speed " << speed << " for clip " << mainClipId;
+                qCDebug(KDENLIVE_LOG) << "Requesting speed " << speed << " for clip " << mainClipId;
                 bool res = m_model->requestClipTimeWarp(mainClipId, speed, pitchCompensate, true);
                 if (res) {
                     handleSelectionChange();
@@ -3459,7 +3460,7 @@ void TimelineController::changeItemSpeed(int clipId, double speed)
             pitchCompensate = firstPitchCompensate;
         }
     }
-    qDebug() << "Requesting dialog with speed " << speed << " min " << minSpeed << " and max " << maxSpeed;
+    qCDebug(KDENLIVE_LOG) << "Requesting dialog with speed " << speed << " min " << minSpeed << " and max " << maxSpeed;
     QScopedPointer<SpeedDialog> d(
         new SpeedDialog(QApplication::activeWindow(), std::abs(speed), duration, minSpeed, maxSpeed, speed < 0, pitchCompensate, isTimeLineOrPlaylistClip, isSingleOrPartnerClip)
     );
@@ -3471,7 +3472,7 @@ void TimelineController::changeItemSpeed(int clipId, double speed)
     speed = d->getValue();
     pitchCompensate = d->getPitchCompensate();
     for (int cid : sel) {
-        qDebug() << "Requesting speed " << speed << " for clip " << cid << "from dialog";
+        qCDebug(KDENLIVE_LOG) << "Requesting speed " << speed << " for clip " << cid << "from dialog";
     
         bool res = m_model->requestClipTimeWarp(cid, speed/100.0, pitchCompensate, true, undo, redo);
         if (!res) {
@@ -3734,7 +3735,7 @@ bool TimelineController::insertClipZone(const QString &binId, int tid, int posit
     if (!audioTracks.isEmpty()) {
         target_tracks << audioTracks;
     }
-    qDebug() << "=====================\n\nREADY TO INSERT IN TRACKS: " << audioTracks << " / VIDEO: " << vTrack << "\n\n=========";
+    qCDebug(KDENLIVE_LOG) << "READY TO INSERT IN TRACKS: " << audioTracks << " / VIDEO: " << vTrack << "";
     std::function<bool(void)> undo = []() { return true; };
     std::function<bool(void)> redo = []() { return true; };
     bool overwrite = m_model->m_editMode == TimelineMode::OverwriteEdit;
@@ -4276,10 +4277,10 @@ const QString TimelineController::audioTargetName(int tid) const
             QString targetName = m_model->m_binAudioTargets.value(streamIndex);
             return targetName.isEmpty() ? QChar('x') : targetName.section(QLatin1Char('|'), 0, 0);
         } else {
-            qDebug() << "STREAM INDEX NOT IN TARGET : " << streamIndex << " = " << m_model->m_binAudioTargets;
+            qCDebug(KDENLIVE_LOG) << "STREAM INDEX NOT IN TARGET : " << streamIndex << " = " << m_model->m_binAudioTargets;
         }
     } else {
-        qDebug() << "TRACK NOT IN TARGET : " << tid << " = " << m_model->m_audioTarget.keys();
+        qCDebug(KDENLIVE_LOG) << "TRACK NOT IN TARGET : " << tid << " = " << m_model->m_audioTarget.keys();
     }
     return QString();
 }
@@ -4975,7 +4976,7 @@ bool TimelineController::endFakeMove(int clipId, int position, bool updateView, 
         int delta_pos = position - m_model->getItemPosition(clipId);
         return endFakeGroupMove(clipId, groupId, delta_track, delta_pos, updateView, logUndo);
     }
-    qDebug() << "//////\n//////\nENDING FAKE MOVE: " << trackId << ", POS: " << position;
+    qCDebug(KDENLIVE_LOG) << "Ending fake move:" << trackId << "pos:" << position;
     std::function<bool(void)> undo = []() { return true; };
     std::function<bool(void)> redo = []() { return true; };
     int startPos = m_model->getClipPosition(clipId);
@@ -5027,7 +5028,7 @@ bool TimelineController::endFakeMove(int clipId, int position, bool updateView, 
             pCore->pushUndo(undo, redo, i18n("Move item"));
         }
     } else {
-        qDebug() << "//// FAKE FAILED";
+        qCDebug(KDENLIVE_LOG) << "FAKE FAILED";
         undo();
     }
     return res;
@@ -5597,9 +5598,9 @@ void TimelineController::switchRecording(int trackId, bool record)
         record = false;
     }
     if (record) {
-        qDebug() << "start recording" << trackId;
+        qCDebug(KDENLIVE_LOG) << "start recording" << trackId;
         if (!m_model->isTrack(trackId)) {
-            qDebug() << "ERROR: Starting to capture on invalid track " << trackId;
+            qCDebug(KDENLIVE_LOG) << "ERROR: Starting to capture on invalid track " << trackId;
         }
         if (m_model->getTrackById_const(trackId)->isLocked()) {
             pCore->displayMessage(i18n("Impossible to capture on a locked track"), ErrorMessage, 500);
@@ -5637,7 +5638,7 @@ void TimelineController::urlDropped(QStringList droppedFile, int frame, int tid)
         // Empty url passed, abort
         return;
     }
-    qDebug() << "=== GOT DROPPED FILED: " << droppedFile << "\n======";
+    qCDebug(KDENLIVE_LOG) << "GOT DROPPED FILED: " << droppedFile << "";
     if (droppedFile.first().endsWith(QLatin1String(".ass")) || droppedFile.first().endsWith(QLatin1String(".srt"))) {
         // Subtitle dropped, import
         pCore->window()->showSubtitleTrack();
@@ -5673,7 +5674,7 @@ void TimelineController::addAndInsertFile(const QString &recordedFile, int tid, 
         if (highlightClip) {
             pCore->activeBin()->selectClipById(binId);
         }
-        qDebug() << "callback " << binId << " " << track << ", MAXIMUM SPACE: " << recPosition.second;
+        qCDebug(KDENLIVE_LOG) << "callback " << binId << " " << track << ", MAXIMUM SPACE: " << recPosition.second;
         int endPos = recPosition.second;
         bool isInserted = false;
         if (endPos > 0) {

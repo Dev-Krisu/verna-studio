@@ -7,6 +7,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
 #include "histogramgenerator.h"
 
+#include "kdenlive_debug.h"
 #include "klocalizedstring.h"
 #include <QDebug>
 #include <QImage>
@@ -100,7 +101,7 @@ QImage HistogramGenerator::calculateHistogram(const QSize &paradeSize, qreal sca
     QPainter davinci;
     bool ok = davinci.begin(&histogram);
     if (!ok) {
-        qDebug() << "Could not initialise QPainter for Histogram.";
+        qCDebug(KDENLIVE_LOG) << "Could not initialise QPainter for Histogram.";
         return histogram;
     }
     davinci.setPen(palette.text().color());

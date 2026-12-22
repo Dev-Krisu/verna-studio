@@ -10,6 +10,7 @@
 #include "effects/effectstack/model/effectitemmodel.hpp"
 #include "effects/effectstack/model/effectstackmodel.hpp"
 #ifdef CRASH_AUTO_TEST
+#include "kdenlive_debug.h"
 #include "logger.hpp"
 #else
 #define TRACE_CONSTR(...)
@@ -81,7 +82,7 @@ int ClipModel::construct(const std::shared_ptr<TimelineModel> &parent, const QSt
     videoAudio.first = videoAudio.first && binClip->hasVideo();
     videoAudio.second = videoAudio.second && binClip->hasAudio();
     state = stateFromBool(videoAudio);
-    qDebug() << "// GET TIMELINE PROD FOR STREAM: " << audioStream;
+    qCDebug(KDENLIVE_LOG) << "// GET TIMELINE PROD FOR STREAM: " << audioStream;
     std::shared_ptr<Mlt::Producer> cutProducer = binClip->getTimelineProducer(-1, id, state, audioStream, speed);
     std::shared_ptr<ClipModel> clip(new ClipModel(parent, cutProducer, binClipId, id, state, speed));
     if (!qFuzzyCompare(speed, 1.)) {
@@ -146,9 +147,9 @@ void ClipModel::registerClipToBin(std::shared_ptr<Mlt::Producer> service, bool r
 {
     std::shared_ptr<ProjectClip> binClip = pCore->projectItemModel()->getClipByBinID(m_binClipId);
     if (!binClip) {
-        qDebug() << "Error : Bin clip for id: " << m_binClipId << " NOT AVAILABLE!!!";
+        qCDebug(KDENLIVE_LOG) << "Error : Bin clip for id: " << m_binClipId << " NOT AVAILABLE";
     }
-    qDebug() << "REGISTRATION " << m_id << "ptr count" << m_parent.use_count();
+    qCDebug(KDENLIVE_LOG) << "REGISTRATION " << m_id << "ptr count" << m_parent.use_count();
     binClip->registerService(m_parent, m_id, std::move(service), getClipInfo(), registerProducer);
 }
 
@@ -229,7 +230,7 @@ bool ClipModel::requestResize(int size, bool right, Fun &undo, Fun &redo, bool l
             }
             track_operation = ptr->getTrackById(m_currentTrackId)->requestClipResize_lambda(m_id, inPoint, outPoint, right, hasMix, logUndo);
         } else {
-            qDebug() << "Error : Moving clip failed because parent timeline is not available anymore";
+            qCDebug(KDENLIVE_LOG) << "Error : Moving clip failed because parent timeline is not available anymore";
             Q_ASSERT(false);
         }
     }
@@ -300,7 +301,7 @@ bool ClipModel::requestResize(int size, bool right, Fun &undo, Fun &redo, bool l
                 }
                 return true;
             }
-            qDebug() << "============\n+++++++++++++++++\nREVERSE TRACK OP FAILED FOR: " << m_id << "\n\n++++++++++++++++";
+            qCDebug(KDENLIVE_LOG) << "Reverse track op failed for clip: " << m_id;
             return false;
         };
         Fun preProcess = [this, roles, oldIn, oldOut, newIn = m_position, newOut = m_position + getOut() - getIn(), right, logUndo]() {
@@ -330,7 +331,7 @@ bool ClipModel::requestResize(int size, bool right, Fun &undo, Fun &redo, bool l
             return true;
         };
         if (logUndo) {
-            qDebug() << "----------\n-----------\n// ADJUSTING EFFECT LENGTH, LOGUNDO " << logUndo << ", " << old_in << "/" << inPoint << "-" << outPoint
+            qCDebug(KDENLIVE_LOG) << "// ADJUSTING EFFECT LENGTH, LOGUNDO " << logUndo << ", " << old_in << "/" << inPoint << "-" << outPoint
                      << ", " << m_producer->get_playtime();
         }
 
@@ -376,7 +377,7 @@ bool ClipModel::requestSlip(int offset, Fun &undo, Fun &redo, bool logUndo)
                 return false;
             }
         } else {
-            qDebug() << "Error : Slipping clip failed because parent timeline is not available anymore";
+            qCDebug(KDENLIVE_LOG) << "Error : Slipping clip failed because parent timeline is not available anymore";
             Q_ASSERT(false);
         }
     }
@@ -399,7 +400,7 @@ bool ClipModel::requestSlip(int offset, Fun &undo, Fun &redo, bool logUndo)
         return true;
     };
 
-    qDebug() << "=== SLIP CLIP"
+    qCDebug(KDENLIVE_LOG) << "Slip clip"
              << "pos" << m_position << "offset" << offset << "old_in" << old_in << "old_out" << old_out << "inPoint" << inPoint << "outPoint" << outPoint
              << "endless" << m_endlessResize << "playtime" << getPlaytime() << "fulllength" << m_producer->get_length();
     ;
@@ -423,7 +424,7 @@ bool ClipModel::requestSlip(int offset, Fun &undo, Fun &redo, bool logUndo)
             }
             return true;
         };
-        qDebug() << "----------\n-----------\n// ADJUSTING EFFECT LENGTH, LOGUNDO " << logUndo << ", " << old_in << "/" << inPoint << ", "
+        qCDebug(KDENLIVE_LOG) << "// ADJUSTING EFFECT LENGTH, LOGUNDO " << logUndo << ", " << old_in << "/" << inPoint << ", "
                  << m_producer->get_playtime();
 
         adjustEffectLength(true, old_in, inPoint, old_out - old_in, m_producer->get_playtime(), offset, reverse, operation, logUndo);
@@ -912,7 +913,7 @@ void ClipModel::refreshProducerFromBin(int trackId, PlaylistState::ClipState sta
                 }
             }
         } else {
-            qDebug() << "=== NON CHAIN ON REFRESH!!!";
+            qCDebug(KDENLIVE_LOG) << "NON CHAIN ON REFRESH";
         }
     }
     ProjectClip::TimeWarpInfo remapInfo;
@@ -1021,7 +1022,7 @@ bool ClipModel::useTimeRemapProducer(bool enable, Fun &undo, Fun &redo)
                 }
             }
         } else {
-            qDebug() << "=== NON CHAIN ON REFRESH!!!";
+            qCDebug(KDENLIVE_LOG) << "NON CHAIN ON REFRESH";
         }
     }
     auto operation = useTimeRemapProducer_lambda(enable, audioStream, remapProperties);
@@ -1118,7 +1119,7 @@ bool ClipModel::useTimewarpProducer(double speed, bool pitchCompensate, bool cha
             if (requestedDuration != getPlaytime()) {
                 bool res = requestResize(requestedDuration, true, local_undo, local_redo, true);
                 if (!res) {
-                    qDebug() << "==== CLIP WARP UPDATE DURATION FAILED!!!!";
+                    qCDebug(KDENLIVE_LOG) << "Clip warp: update duration failed";
                     local_undo();
                     return false;
                 }
@@ -1128,7 +1129,7 @@ bool ClipModel::useTimewarpProducer(double speed, bool pitchCompensate, bool cha
         UPDATE_UNDO_REDO(local_redo, local_undo, undo, redo);
         return true;
     }
-    qDebug() << "tw: operation fail";
+    qCDebug(KDENLIVE_LOG) << "tw: operation fail";
     return false;
 }
 
@@ -1136,7 +1137,7 @@ Fun ClipModel::useTimewarpProducer_lambda(double speed, int stream, bool pitchCo
 {
     QWriteLocker locker(&m_lock);
     return [speed, stream, pitchCompensate, this]() {
-        qDebug() << "timeWarp producer" << speed;
+        qCDebug(KDENLIVE_LOG) << "timeWarp producer" << speed;
         refreshProducerFromBin(m_currentTrackId, m_currentState, stream, speed, pitchCompensate);
         return true;
     };
@@ -1431,7 +1432,7 @@ QDomElement ClipModel::toXml(QDomDocument &document)
                 }
             }
         } else {
-            qDebug() << "=== NON CHAIN ON REFRESH!!!";
+            qCDebug(KDENLIVE_LOG) << "NON CHAIN ON REFRESH";
         }
     }
     container.appendChild(m_effectStack->toXml(document));
@@ -1441,11 +1442,11 @@ QDomElement ClipModel::toXml(QDomDocument &document)
 bool ClipModel::checkConsistency()
 {
     if (!m_effectStack->checkConsistency()) {
-        qDebug() << "Consistency check failed for effectstack";
+        qCDebug(KDENLIVE_LOG) << "Consistency check failed for effectstack";
         return false;
     }
     if (m_currentTrackId == -1) {
-        qDebug() << ":::: CLIP IS NOT INSERTED IN A TRACK";
+        qCDebug(KDENLIVE_LOG) << "CLIP IS NOT INSERTED IN A TRACK";
         return true;
     }
     std::shared_ptr<ProjectClip> binClip = pCore->projectItemModel()->getClipByBinID(m_binClipId);
@@ -1453,16 +1454,16 @@ bool ClipModel::checkConsistency()
     auto instances = binClip->timelineInstances(timelineUuid);
     bool found = instances.contains(m_id);
     if (!found) {
-        qDebug() << "ERROR: binClip doesn't acknowledge timeline clip existence: " << m_id << ", CURRENT TRACK: " << m_currentTrackId;
+        qCDebug(KDENLIVE_LOG) << "ERROR: binClip doesn't acknowledge timeline clip existence: " << m_id << ", CURRENT TRACK: " << m_currentTrackId;
         return false;
     }
 
     if (m_currentState == PlaylistState::VideoOnly && !m_canBeVideo) {
-        qDebug() << "ERROR: clip is in video state but doesn't have video";
+        qCDebug(KDENLIVE_LOG) << "ERROR: clip is in video state but doesn't have video";
         return false;
     }
     if (m_currentState == PlaylistState::AudioOnly && !m_canBeAudio) {
-        qDebug() << "ERROR: clip is in video state but doesn't have video";
+        qCDebug(KDENLIVE_LOG) << "ERROR: clip is in video state but doesn't have video";
         return false;
     }
     // TODO: check speed

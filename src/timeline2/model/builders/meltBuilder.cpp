@@ -3,6 +3,7 @@
    SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "meltBuilder.hpp"
 #include "../clipmodel.hpp"
 #include "../timelineitemmodel.hpp"
@@ -186,7 +187,7 @@ bool constructTimelineFromTractor(const std::shared_ptr<TimelineItemModel> &time
         }
     }
 
-    qDebug() << "=== OPENING FILE WITH TRACKS: " << tractor.count();
+    qCDebug(KDENLIVE_LOG) << "OPENING FILE WITH TRACKS: " << tractor.count();
     for (int i = 0; i < tractor.count() && ok; i++) {
         std::unique_ptr<Mlt::Producer> track(tractor.track(i));
         if (track->property_exists("kdenlive:playlistid")) {
@@ -209,7 +210,7 @@ bool constructTimelineFromTractor(const std::shared_ptr<TimelineItemModel> &time
             // that is a double track
             int tid;
             Mlt::Tractor local_tractor(*track.get());
-            qDebug() << ":::: FOUND TRACTOR WITH TRACKS: " << local_tractor.count() << "\n\n___________________________";
+            qCDebug(KDENLIVE_LOG) << "FOUND TRACTOR WITH TRACKS: " << local_tractor.count() << "___________________________";
             if (local_tractor.count() == 0) {
                 // Invalid track
                 break;
@@ -235,7 +236,7 @@ bool constructTimelineFromTractor(const std::shared_ptr<TimelineItemModel> &time
         case mlt_service_playlist_type: {
             // that is a single track
             int tid;
-            qDebug() << "=== LOADING PLAYLIST FROM SINGLE TRACK\n00000000000000000000000";
+            qCDebug(KDENLIVE_LOG) << "LOADING PLAYLIST FROM SINGLE TRACK";
             Mlt::Playlist local_playlist(*track);
             const QString trackName = local_playlist.get("kdenlive:track_name");
             bool audioTrack = local_playlist.get_int("kdenlive:audio_track") == 1;
@@ -259,7 +260,7 @@ bool constructTimelineFromTractor(const std::shared_ptr<TimelineItemModel> &time
             break;
         }
         default:
-            qWarning() << "Unexpected track type" << track->type();
+            qCWarning(KDENLIVE_LOG) << "Unexpected track type" << track->type();
         }
     }
     timeline->_resetView();
@@ -283,7 +284,7 @@ bool constructTimelineFromTractor(const std::shared_ptr<TimelineItemModel> &time
                 if (internal.isEmpty() && isMix.isEmpty()) {
                     compositions << new Mlt::Transition(t);
                     if (id.isEmpty()) {
-                        qWarning() << "transition without id" << t.get("id") << t.get("mlt_service") << "on track" << t.get_b_track();
+                        qCWarning(KDENLIVE_LOG) << "transition without id" << t.get("id") << t.get("mlt_service") << "on track" << t.get_b_track();
                         t.set("kdenlive_id", t.get("mlt_service"));
                     }
                 }
@@ -448,7 +449,7 @@ bool constructTimelineFromMelt(const std::shared_ptr<TimelineItemModel> &timelin
     }
 
     for (int i = 0; i < tractor.count() && ok; i++) {
-        qDebug() << "::: PROCESSING TK " << i;
+        qCDebug(KDENLIVE_LOG) << "PROCESSING TK " << i;
         std::unique_ptr<Mlt::Producer> track(tractor.track(i));
         if (track->property_exists("kdenlive:playlistid")) {
             playlist_name = track->get("kdenlive:playlistid");
@@ -517,7 +518,7 @@ bool constructTimelineFromMelt(const std::shared_ptr<TimelineItemModel> &timelin
             break;
         }
         default:
-            qWarning() << "Unexpected track type" << track->type();
+            qCWarning(KDENLIVE_LOG) << "Unexpected track type" << track->type();
         }
     }
     timeline->_resetView();
@@ -537,7 +538,7 @@ bool constructTimelineFromMelt(const std::shared_ptr<TimelineItemModel> &timelin
             if (t.property_exists("internal_added") == false && t.property_exists("kdenlive:mixcut") == false) {
                 compositions << new Mlt::Transition(t);
                 if (id.isEmpty()) {
-                    qWarning() << "transition without id" << t.get("id") << t.get("mlt_service") << "on track" << t.get_b_track();
+                    qCWarning(KDENLIVE_LOG) << "transition without id" << t.get("id") << t.get("mlt_service") << "on track" << t.get_b_track();
                     t.set("kdenlive_id", t.get("mlt_service"));
                 }
             }
@@ -610,7 +611,7 @@ bool constructTimelineFromMelt(const std::shared_ptr<TimelineItemModel> &timelin
 
     if (!ok) {
         // Loading tracks failed, abort loading
-        qDebug() << "IIIIIIIIIIIIIIIIII\nFAILED LOADING TIMELINE BBBBBBBBBBBBBBBBBBBB";
+        qCDebug(KDENLIVE_LOG) << "FAILED LOADING TIMELINE BBBBBBBBBBBBBBBBBBBB";
         return false;
     }
     if (!qEnvironmentVariableIsSet("MLT_TESTS")) {
@@ -646,7 +647,7 @@ bool constructTrackFromMelt(const std::shared_ptr<TimelineItemModel> &timeline, 
 {
     if (track.count() != 2) {
         // we expect a tractor with two tracks (a "fake" track)
-        qWarning() << "wrong number of subtracks";
+        qCWarning(KDENLIVE_LOG) << "wrong number of subtracks";
         return false;
     }
     // Check same track transitions
@@ -658,7 +659,7 @@ bool constructTrackFromMelt(const std::shared_ptr<TimelineItemModel> &timeline, 
             QString id(t.get("kdenlive_id"));
             compositions << new Mlt::Transition(t);
             if (id.isEmpty()) {
-                qWarning() << "transition without id" << t.get("id") << t.get("mlt_service");
+                qCWarning(KDENLIVE_LOG) << "transition without id" << t.get("id") << t.get("mlt_service");
                 t.set("kdenlive_id", t.get("mlt_service"));
             }
         }
@@ -667,7 +668,7 @@ bool constructTrackFromMelt(const std::shared_ptr<TimelineItemModel> &timeline, 
     for (int i = 0; i < track.count(); i++) {
         std::unique_ptr<Mlt::Producer> sub_track(track.track(i));
         if (sub_track->type() != mlt_service_playlist_type) {
-            qWarning() << "subtrack must be playlist";
+            qCWarning(KDENLIVE_LOG) << "subtrack must be playlist";
             return false;
         }
         Mlt::Playlist playlist(*sub_track);
@@ -787,7 +788,7 @@ bool constructTrackFromMelt(const std::shared_ptr<TimelineItemModel> &timeline, 
             } else {
                 const QString clipId = clip->parent().get("kdenlive:control_uuid");
                 if (QUuid(clipId).isNull()) {
-                    qDebug() << "===== ERROR IN CLIP: " << clip->parent().get("kdenlive:id") << ", UUID: " << clipId;
+                    qCDebug(KDENLIVE_LOG) << "ERROR IN CLIP: " << clip->parent().get("kdenlive:id") << ", UUID: " << clipId;
                     const QString tcInfo =
                         QStringLiteral("<a href=\"%1!%2?%3\">%4 %5</a>")
                             .arg(timeline->uuid().toString(), QString::number(position), QString::number(timeline->getTrackPosition(tid) + 1), trackTag,
@@ -800,7 +801,7 @@ bool constructTrackFromMelt(const std::shared_ptr<TimelineItemModel> &timeline, 
                 int cType = clip->parent().get_int("kdenlive:producer_type");
                 QString resource = service == QLatin1String("timewarp") ? clip->parent().get("warp_resource") : clip->parent().get("resource");
                 if (!useMappedIds || binIdCorresp.size() == 0 || cType == ClipType::Timeline) {
-                    qDebug() << "Trying to map CLIP CONTROL UUID: " << clipId << ", ID: " << clip->parent().get("id");
+                    qCDebug(KDENLIVE_LOG) << "Trying to map CLIP CONTROL UUID: " << clipId << ", ID: " << clip->parent().get("id");
                     if (binIdCorresp.find(clipId) != binIdCorresp.end()) {
                         binId = binIdCorresp.at(clipId);
                     } else {
@@ -836,7 +837,7 @@ bool constructTrackFromMelt(const std::shared_ptr<TimelineItemModel> &timeline, 
                         continue;
                     }
                     // Project was somehow corrupted
-                    qWarning() << "can't find clip with id: " << clipId << "in bin playlist\n"
+                    qCWarning(KDENLIVE_LOG) << "can't find clip with id: " << clipId << "in bin playlist"
                                << "CID: " << clip->parent().get("id");
                     QStringList fixedId = pCore->projectItemModel()->getClipByUrl(QFileInfo(resource));
                     const QString tcInfo =
@@ -868,11 +869,11 @@ bool constructTrackFromMelt(const std::shared_ptr<TimelineItemModel> &timeline, 
                 const QString service = clip->parent().get("mlt_service");
                 const QString resource = service == QLatin1String("timewarp") ? clip->parent().get("warp_resource") : clip->parent().get("resource");
                 const QStringList possibleIds = pCore->projectItemModel()->getClipByUrl(QFileInfo(resource));
-                qWarning() << "Incorred clip id, trying to recover " << binId << "/" << clip->get("id") << " = " << resource;
+                qCWarning(KDENLIVE_LOG) << "Incorred clip id, trying to recover " << binId << "/" << clip->get("id") << " = " << resource;
                 if (!possibleIds.isEmpty()) {
                     binId = possibleIds.first();
                     clip->parent().set("kdenlive:id", binId.toUtf8().constData());
-                    qDebug() << "=== FOUND POSSIBLE MATCHES: " << possibleIds;
+                    qCDebug(KDENLIVE_LOG) << "FOUND POSSIBLE MATCHES: " << possibleIds;
                 }
             }
             auto binClip = pCore->projectItemModel()->getClipByBinID(binId);
@@ -880,7 +881,7 @@ bool constructTrackFromMelt(const std::shared_ptr<TimelineItemModel> &timeline, 
                 PlaylistState::ClipState st = inferState(clip, audioTrack);
                 bool enforceTopPlaylist = false;
                 if (!binClip->isCompatible(st)) {
-                    qDebug() << "==================\nFOUND INCOMPATIBLE TYPE!!!\n\n===========";
+                    qCDebug(KDENLIVE_LOG) << "FOUND INCOMPATIBLE TYPE!!!";
                     binClip->resetProducerProperty(QStringLiteral("kdenlive:clip_type"));
                     binClip->checkAudioVideo();
                     if (binClip->isCompatible(st)) {
@@ -992,7 +993,7 @@ bool constructTrackFromMelt(const std::shared_ptr<TimelineItemModel> &timeline, 
                 cid = ClipModel::construct(timeline, binId, clip, st, tid, originalDecimalPoint, enforceTopPlaylist ? 0 : playlist);
                 moveStatus = timeline->requestClipMove(cid, tid, position, true, true, false, true, undo, redo);
             } else {
-                qWarning() << "Really can't find bin clip" << binId << clip->get("id");
+                qCWarning(KDENLIVE_LOG) << "Really can't find bin clip" << binId << clip->get("id");
             }
             if (moveStatus != TimelineModel::MoveSuccess && cid > -1) {
                 timeline->requestItemDeletion(cid, false);
@@ -1040,12 +1041,12 @@ bool constructTrackFromMelt(const std::shared_ptr<TimelineItemModel> &timeline, 
         }
         case mlt_service_tractor_type: {
             // TODO This is a nested timeline
-            qWarning() << "nested timelines not yet implemented";
+            qCWarning(KDENLIVE_LOG) << "nested timelines not yet implemented";
             Q_ASSERT(false);
             break;
         }
         default:
-            qWarning() << "unexpected object found in playlist";
+            qCWarning(KDENLIVE_LOG) << "unexpected object found in playlist";
             return false;
             break;
         }

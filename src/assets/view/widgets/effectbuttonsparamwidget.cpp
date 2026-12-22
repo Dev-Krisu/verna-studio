@@ -7,6 +7,7 @@
 
 #include "effectbuttonsparamwidget.hpp"
 #include "assets/model/assetparametermodel.hpp"
+#include "kdenlive_debug.h"
 
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -16,7 +17,7 @@ EffectButtonsParamWidget::EffectButtonsParamWidget(std::shared_ptr<AssetParamete
 {
     QHBoxLayout *lay = new QHBoxLayout(this);
     QString buttonNames = m_model->data(m_index, AssetParameterModel::NameRole).toString();
-    qDebug() << "====== \nFOUND PARAME NAMES: " << buttonNames;
+    qCDebug(KDENLIVE_LOG) << "Param button names:" << buttonNames;
     const QStringList comments = m_model->data(m_index, AssetParameterModel::CommentRole).toString().split(QLatin1Char(';'));
     const QStringList icons = m_model->data(m_index, AssetParameterModel::ListValuesRole).toStringList();
     // Discard default tooltip

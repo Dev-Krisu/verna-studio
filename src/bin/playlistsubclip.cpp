@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "playlistsubclip.h"
 #include "bincommands.h"
 #include "core.h"
@@ -40,7 +41,7 @@ PlaylistSubClip::PlaylistSubClip(const QString &id, const std::shared_ptr<Projec
     m_sequenceUuid = QUuid(zoneProperties.value(QLatin1String("uuid")));
     m_rating = zoneProperties.value(QLatin1String("rating")).toUInt();
     m_tags = zoneProperties.value(QLatin1String("tags"));
-    qDebug() << "=== LOADING SUBCLIP WITH RATING: " << m_rating << ", TAGS: " << m_tags;
+    qCDebug(KDENLIVE_LOG) << "LOADING SUBCLIP WITH RATING: " << m_rating << ", TAGS: " << m_tags;
     m_clipStatus = FileStatus::StatusReady;
     m_clipIdWithSequence = m_parentClipId;
     m_clipIdWithSequence.append(m_sequenceUuid.toString());

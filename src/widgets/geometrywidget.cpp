@@ -7,6 +7,7 @@
 #include "core.h"
 #include "doublewidget.h"
 #include "dragvalue.h"
+#include "kdenlive_debug.h"
 #include "monitor/monitor.h"
 
 #include <KLocalizedString>
@@ -603,9 +604,9 @@ void GeometryWidget::slotAdjustRectYKeyframeValue()
 void GeometryWidget::slotUpdateGeometryRect(const QRectF &r)
 {
     if (!r.isValid()) {
-        qDebug() << "::: UPDATING WITH NULL RECT";
+        qCDebug(KDENLIVE_LOG) << "UPDATING WITH NULL RECT";
     }
-    qDebug() << ":::::: SLOT UPDATE GEOM RECT: " << r;
+    qCDebug(KDENLIVE_LOG) << "SLOT UPDATE GEOM RECT: " << r;
     QSignalBlocker bk1(m_spinX);
     QSignalBlocker bk2(m_spinY);
     QSignalBlocker bk3(m_spinWidth);
@@ -632,9 +633,9 @@ void GeometryWidget::setValue(const QRect r, double opacity, int frame)
 {
     m_frameForRect = frame;
     if (!r.isValid()) {
-        qDebug() << "::: Setting null rectangle";
+        qCDebug(KDENLIVE_LOG) << "Setting null rectangle";
     }
-    qDebug() << ":::::: SET VALUE GEOM RECT: " << r;
+    qCDebug(KDENLIVE_LOG) << "SET VALUE GEOM RECT: " << r;
     QSignalBlocker bk1(m_spinX);
     QSignalBlocker bk2(m_spinY);
     QSignalBlocker bk3(m_spinWidth);

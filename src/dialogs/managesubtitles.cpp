@@ -4,6 +4,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "managesubtitles.h"
 #include "bin/model/subtitlemodel.hpp"
 #include "core.h"
@@ -687,7 +688,7 @@ void ManageSubtitles::deleteFile()
             this, i18n("This will delete all subtitle entries in <b>%1</b>,<br/>as well as the subtitle file: %2", name, path)) != KMessageBox::Continue) {
         return;
     }
-    qDebug() << ":::: DELETING SUBTITLE WITH TREE INDEX: " << fileList->indexOfTopLevelItem(fileList->currentItem());
+    qCDebug(KDENLIVE_LOG) << "DELETING SUBTITLE WITH TREE INDEX: " << fileList->indexOfTopLevelItem(fileList->currentItem());
     QTreeWidgetItem *currentItem = fileList->currentItem();
     int ix = fileList->indexOfTopLevelItem(currentItem);
     int id = currentItem->data(0, Qt::UserRole).toInt();

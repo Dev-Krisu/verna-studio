@@ -39,7 +39,7 @@ void ProvidersRepository::refresh(bool fullRefresh)
             return false;
         }
         if (!provider->is_valid()) {
-            qCWarning(KDENLIVE_LOG) << "//// WARNING: invalid provider found: " << file << ". Ignoring.";
+            qCWarning(KDENLIVE_LOG) << "WARNING: invalid provider found: " << file << ". Ignoring.";
             return false;
         }
         return true;

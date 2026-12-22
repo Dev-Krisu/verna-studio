@@ -92,7 +92,7 @@ const std::unique_ptr<AudioStreamInfo> &ClipController::audioInfo() const
 
 void ClipController::addMasterProducer(const std::shared_ptr<Mlt::Producer> &producer)
 {
-    qDebug() << "################### ClipController::addmasterproducer FOR: " << m_controllerBinId;
+    qCDebug(KDENLIVE_LOG) << "ClipController::addmasterproducer FOR: " << m_controllerBinId;
     if (QString(producer->get("mlt_service")).contains(QLatin1String("avformat")) && producer->type() == mlt_service_producer_type) {
         std::shared_ptr<Mlt::Chain> chain(new Mlt::Chain(pCore->getProjectProfile()));
         chain->set_source(*producer.get());
@@ -152,7 +152,7 @@ void ClipController::addMasterProducer(const std::shared_ptr<Mlt::Producer> &pro
                 QString codec_name = m_properties->get(key.toLatin1().constData());
                 if (codec_name == QLatin1String("png")) {
                     // This is a cover image, skip
-                    qDebug() << "=== FOUND PNG COVER ART STREAM: " << ix;
+                    qCDebug(KDENLIVE_LOG) << "FOUND PNG COVER ART STREAM: " << ix;
                     setProducerProperty(QStringLiteral("kdenlive:coverartstream"), ix);
                     continue;
                 }
@@ -165,7 +165,7 @@ void ClipController::addMasterProducer(const std::shared_ptr<Mlt::Producer> &pro
                     }
                     if (fps == QLatin1String("90000")) {
                         // This is a cover image, skip
-                        qDebug() << "=== FOUND MJPEG COVER ART STREAM: " << ix;
+                        qCDebug(KDENLIVE_LOG) << "FOUND MJPEG COVER ART STREAM: " << ix;
                         setProducerProperty(QStringLiteral("kdenlive:coverartstream"), ix);
                         continue;
                     }
@@ -470,7 +470,7 @@ QMap<QString, QString> ClipController::getPropertiesFromPrefix(const QString &pr
 
 void ClipController::updateProducer(const std::shared_ptr<Mlt::Producer> &producer)
 {
-    qDebug() << "################### ClipController::updateProducer";
+    qCDebug(KDENLIVE_LOG) << "ClipController::updateProducer";
     if (!m_properties) {
         // producer has not been initialized
         return addMasterProducer(producer);
@@ -525,7 +525,7 @@ void ClipController::updateProducer(const std::shared_ptr<Mlt::Producer> &produc
         }
         */
     }
-    qDebug() << "// replace finished: " << binId() << " : " << m_masterProducer->get("resource");
+    qCDebug(KDENLIVE_LOG) << "// replace finished: " << binId() << " : " << m_masterProducer->get("resource");
 }
 
 const QString ClipController::getStringDuration()
@@ -848,7 +848,7 @@ void ClipController::checkAudioVideo()
     }
     if (m_masterProducer->property_exists("kdenlive:clip_type")) {
         int clipType = m_masterProducer->get_int("kdenlive:clip_type");
-        qDebug() << "------------\nFOUND PRESET CTYPE: " << clipType << "\n------------------------";
+        qCDebug(KDENLIVE_LOG) << "FOUND PRESET CTYPE: " << clipType << "";
         switch (clipType) {
         case 1:
             m_hasAudio = true;
@@ -924,10 +924,10 @@ void ClipController::checkAudioVideo()
                 } else if (m_hasVideo) {
                     m_masterProducer->set("kdenlive:clip_type", 2);
                 }
-                qDebug() << "------------\nFRAME HAS AUDIO: " << m_hasAudio << " / " << m_hasVideo << "\n------------------------";
+                qCDebug(KDENLIVE_LOG) << "FRAME HAS AUDIO: " << m_hasAudio << " / " << m_hasVideo << "";
                 m_masterProducer->seek(0);
             } else {
-                qDebug() << "* * * *ERROR INVALID FRAME On test";
+                qCDebug(KDENLIVE_LOG) << "* * * *ERROR INVALID FRAME On test";
             }
             if (m_clipType == ClipType::Timeline || m_clipType == ClipType::Playlist) {
                 if (m_audioInfo == nullptr) {

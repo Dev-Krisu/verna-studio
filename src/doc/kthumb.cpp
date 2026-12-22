@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "kthumb.h"
 #include "core.h"
 #include "kdenlivesettings.h"
@@ -101,7 +102,7 @@ QImage KThumb::getFrame(Mlt::Producer &producer, int framepos, int width, int he
 QImage KThumb::getFrame(Mlt::Frame *frame, int width, int height, int scaledWidth)
 {
     if (frame == nullptr || !frame->is_valid()) {
-        qDebug() << "* * * *INVALID FRAME";
+        qCDebug(KDENLIVE_LOG) << "* * * *INVALID FRAME";
         return QImage();
     }
     int ow = width;

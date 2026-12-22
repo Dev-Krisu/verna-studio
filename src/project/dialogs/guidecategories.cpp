@@ -8,6 +8,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "bin/bin.h"
 #include "bin/model/markerlistmodel.hpp"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 
 #include <KColorCombo>
@@ -124,7 +125,7 @@ GuideCategories::GuideCategories(KdenliveDoc *doc, QWidget *parent, bool binTags
     for (auto &g : guidesCategories) {
         if (g.count(QLatin1Char(':')) < 2) {
             // Invalid marker data found
-            qDebug() << "Invalid marker data found: " << g;
+            qCDebug(KDENLIVE_LOG) << "Invalid marker data found: " << g;
             continue;
         }
         const QColor color(g.section(QLatin1Char(':'), -1));

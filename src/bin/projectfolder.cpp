@@ -6,6 +6,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "projectfolder.h"
 #include "bin.h"
 #include "projectclip.h"
@@ -188,7 +189,7 @@ bool ProjectFolder::rename(const QString &name, int column)
         auto self = std::static_pointer_cast<ProjectFolder>(shared_from_this());
         return std::static_pointer_cast<ProjectItemModel>(ptr)->requestRenameFolder(self, name);
     }
-    qDebug() << "ERROR: Impossible to rename folder because model is not available";
+    qCDebug(KDENLIVE_LOG) << "ERROR: Impossible to rename folder because model is not available";
     Q_ASSERT(false);
     return false;
 }

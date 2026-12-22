@@ -5,6 +5,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "monitorproxy.h"
 #include "KLocalizedString"
 #include "bin/bin.h"
@@ -122,7 +123,7 @@ int MonitorProxy::maskOpacity() const
 void MonitorProxy::setMaskOpacity(int opacity)
 {
     KdenliveSettings::setMaskOpacity(qBound(0, opacity, 100));
-    qDebug() << " = = = SETTING MASK OPACITY";
+    qCDebug(KDENLIVE_LOG) << "SETTING MASK OPACITY";
     Q_EMIT maskOpacityChanged();
     Q_EMIT refreshMask();
 }
@@ -455,7 +456,7 @@ void MonitorProxy::extractFrameToFile(int frame_position, const QStringList &pat
             QMetaObject::invokeMethod(pCore->bin(), "droppedUrls", Q_ARG(QList<QUrl>, {QUrl::fromLocalFile(destPath)}), Q_ARG(QString, folderInfo));
         }
     } else {
-        qDebug() << "::: INVALID PRODUCER: " << path;
+        qCDebug(KDENLIVE_LOG) << "INVALID PRODUCER: " << path;
     }
     if (QDir::temp().exists(path)) {
         // This was a temporary playlist file, remove

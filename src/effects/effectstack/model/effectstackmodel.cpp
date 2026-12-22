@@ -10,6 +10,7 @@
 #include "effectgroupmodel.hpp"
 #include "effectitemmodel.hpp"
 #include "effects/effectsrepository.hpp"
+#include "kdenlive_debug.h"
 #include "macros.hpp"
 #include "mainwindow.h"
 #include "timeline2/model/timelinemodel.hpp"
@@ -301,7 +302,7 @@ void EffectStackModel::removeEffectWithUndo(const std::shared_ptr<EffectItemMode
         PUSH_LAMBDA(local_redo, redo);
         PUSH_LAMBDA(local_undo, undo);
     } else {
-        qDebug() << "..........FAILED EFFECT DELETION";
+        qCDebug(KDENLIVE_LOG) << "FAILED EFFECT DELETION";
     }
 }
 
@@ -869,14 +870,14 @@ bool EffectStackModel::adjustStackLength(bool adjustFromEnd, int oldIn, int oldD
             // Adjust fade in
             int oldEffectIn = qMax(0, effect->filter().get_in());
             int oldEffectOut = effect->filter().get_out();
-            qDebug() << "--previous effect: " << oldEffectIn << "-" << oldEffectOut;
+            qCDebug(KDENLIVE_LOG) << "--previous effect: " << oldEffectIn << "-" << oldEffectOut;
             int effectDuration = qMin(effect->filter().get_length() - 1, duration);
             if (!adjustFromEnd && (oldIn != newIn || duration != oldDuration)) {
                 // Clip start was resized, adjust effect in / out
                 Fun operation = [effect, newIn, effectDuration, logUndo]() {
                     effect->setParameter(QStringLiteral("in"), newIn, false);
                     effect->setParameter(QStringLiteral("out"), newIn + effectDuration, logUndo);
-                    qDebug() << "--new effect: " << newIn << "-" << newIn + effectDuration;
+                    qCDebug(KDENLIVE_LOG) << "--new effect: " << newIn << "-" << newIn + effectDuration;
                     return true;
                 };
                 bool res = operation();
@@ -961,7 +962,7 @@ bool EffectStackModel::adjustStackLength(bool adjustFromEnd, int oldIn, int oldD
                 PUSH_LAMBDA(refresh, redo);
                 PUSH_LAMBDA(refresh, undo);
             } else {
-                qDebug() << "// NULL Keyframes---------";
+                qCDebug(KDENLIVE_LOG) << "// NULL Keyframes---------";
             }
             if (m_ownerId.type == KdenliveObjectType::TimelineTrack && !hasZone) {
                 int oldEffectOut = effect->filter().get_out();
@@ -988,7 +989,7 @@ bool EffectStackModel::adjustStackLength(bool adjustFromEnd, int oldIn, int oldD
                 int newOut = newIn + pCore->getItemDuration(m_ownerId) - 1;
                 Fun operation = [effect, newIn, newOut]() {
                     effect->filter().set_in_and_out(newIn, newOut);
-                    qDebug() << "--new effect: " << newIn << "-" << newOut;
+                    qCDebug(KDENLIVE_LOG) << "--new effect: " << newIn << "-" << newOut;
                     return true;
                 };
                 bool res = operation();
@@ -1186,7 +1187,7 @@ int EffectStackModel::getFadeMethod(bool fromStart)
                     }
                 }
                 QChar mod = fadeData.section(QLatin1Char('='), 0, -2).back();
-                qDebug() << "RRRR GOT FADE METHOD: " << fadeData << "\nMOD: " << mod;
+                qCDebug(KDENLIVE_LOG) << "RRRR GOT FADE METHOD: " << fadeData << "MOD: " << mod;
                 if (!mod.isDigit()) {
                     return keyframeTypeFromSeparator(mod);
                 }
@@ -1704,7 +1705,7 @@ bool EffectStackModel::checkConsistency()
 
         if (current->effectItemType() == EffectItemType::Effect) {
             if (current->childCount() > 0) {
-                qDebug() << "ERROR: Found an effect with children";
+                qCDebug(KDENLIVE_LOG) << "ERROR: Found an effect with children";
                 return false;
             }
             allFilters.push_back(std::static_pointer_cast<EffectItemModel>(current));
@@ -1718,7 +1719,7 @@ bool EffectStackModel::checkConsistency()
     for (const auto &service : m_childServices) {
         auto ptr = service.lock();
         if (!ptr) {
-            qDebug() << "ERROR: unavailable service";
+            qCDebug(KDENLIVE_LOG) << "ERROR: unavailable service";
             return false;
         }
         // MLT inserts some default normalizer filters that are not managed by Kdenlive, which explains  why the filter count is not equal
@@ -1730,7 +1731,7 @@ bool EffectStackModel::checkConsistency()
             }
         }
         if (kdenliveFilterCount != int(allFilters.size())) {
-            qDebug() << "ERROR: Wrong filter count: " << kdenliveFilterCount << " = " << allFilters.size();
+            qCDebug(KDENLIVE_LOG) << "ERROR: Wrong filter count: " << kdenliveFilterCount << " = " << allFilters.size();
             return false;
         }
 
@@ -1742,14 +1743,14 @@ bool EffectStackModel::checkConsistency()
             auto mltFilter = ptr->filter(ct);
             auto currentFilter = allFilters[i]->filter();
             if (QString(currentFilter.get("mlt_service")) != QLatin1String(mltFilter->get("mlt_service"))) {
-                qDebug() << "ERROR: filter " << i << "differ: " << ct << ", " << currentFilter.get("mlt_service") << " = " << mltFilter->get("mlt_service");
+                qCDebug(KDENLIVE_LOG) << "ERROR: filter " << i << "differ: " << ct << ", " << currentFilter.get("mlt_service") << " = " << mltFilter->get("mlt_service");
                 return false;
             }
             QVector<QPair<QString, QVariant>> params = allFilters[i]->getAllParameters();
             for (const auto &val : std::as_const(params)) {
                 // Check parameters values
                 if (val.second.toString() != QString(mltFilter->get(val.first.toUtf8().constData()))) {
-                    qDebug() << "ERROR: filter " << i << "PARAMETER MISMATCH: " << val.first << " = " << val.second
+                    qCDebug(KDENLIVE_LOG) << "ERROR: filter " << i << "PARAMETER MISMATCH: " << val.first << " = " << val.second
                              << " != " << mltFilter->get(val.first.toUtf8().constData());
                     return false;
                 }

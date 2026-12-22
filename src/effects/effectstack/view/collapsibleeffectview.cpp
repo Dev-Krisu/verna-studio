@@ -14,6 +14,7 @@
 #include "effects/effectsrepository.hpp"
 #include "effects/effectstack/model/effectitemmodel.hpp"
 #include "filefilter.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "monitor/monitor.h"
 #include "utils/qstringutils.h"
@@ -277,11 +278,11 @@ CollapsibleEffectView::CollapsibleEffectView(const QString &effectName, const st
     m_view->setModel(effectParamModel, frameSize, false);
     connect(m_view, &AssetParameterView::seekToPos, this, &AbstractCollapsibleWidget::seekToPos);
     connect(m_view, &AssetParameterView::activateEffect, this, [this]() {
-        qDebug() << "///// TRYING TO ACTIVATE EFFECT....";
+        qCDebug(KDENLIVE_LOG) << "TRYING TO ACTIVATE EFFECT....";
         if (!m_isActive || !m_model->isAssetEnabled()) {
             // Activate effect if not already active
             Q_EMIT activateEffect(m_model->row());
-            qDebug() << "///// TRYING TO ACTIVATE EFFECT.... DONE";
+            qCDebug(KDENLIVE_LOG) << "TRYING TO ACTIVATE EFFECT.... DONE";
         }
     });
 
@@ -377,7 +378,7 @@ CollapsibleEffectView::CollapsibleEffectView(const QString &effectName, const st
 
 CollapsibleEffectView::~CollapsibleEffectView()
 {
-    qDebug() << "deleting collapsibleeffectview";
+    qCDebug(KDENLIVE_LOG) << "deleting collapsibleeffectview";
     if (m_inOutButton->isChecked()) {
         // clear effects zone
         Q_EMIT showEffectZone(m_model->getOwnerId(), {0, 0}, false);
@@ -573,7 +574,7 @@ void CollapsibleEffectView::slotActivateEffect(bool active)
         pal.setColor(QPalette::Active, QPalette::Base, m_bgColorTitle);
         frame->setPalette(pal);
     }
-    qDebug() << ":::: ACTIOVATING VIEW: " << active << ", OUTSIDE: " << outside;
+    qCDebug(KDENLIVE_LOG) << "ACTIOVATING VIEW: " << active << ", OUTSIDE: " << outside;
     Q_EMIT m_view->initKeyframeView(active, outside);
     if (m_inOutButton->isChecked()) {
         QPair<int, int> inOut = m_model->getInOut();
@@ -599,7 +600,7 @@ void CollapsibleEffectView::leaveEvent(QEvent *event)
 {
     QWidget::leaveEvent(event);
     if (!m_isActive) {
-        qDebug() << "::::::::::::::::::::\nLeave EFFECT\n:::::::::::::::::::\n";
+        qCDebug(KDENLIVE_LOG) << "Leave EFFECT";
         QPalette pal = palette();
         pal.setColor(QPalette::Active, QPalette::Base, m_bgColor);
         decoframe->setPalette(pal);
@@ -613,7 +614,7 @@ void CollapsibleEffectView::enterEvent(QEnterEvent *event)
 {
     QWidget::enterEvent(event);
     if (!m_isActive) {
-        qDebug() << "::::::::::::::::::::\nENBTER EFFECT\n:::::::::::::::::::\n";
+        qCDebug(KDENLIVE_LOG) << "ENBTER EFFECT";
         QPalette pal = palette();
         pal.setColor(QPalette::Active, QPalette::Base, m_hoverColorTitle);
         frame->setPalette(pal);
@@ -1121,11 +1122,11 @@ void CollapsibleEffectView::switchInOut(bool checked)
             break;
         }
         default:
-            qDebug() << "== UNSUPPORTED ITEM TYPE FOR EFFECT RANGE: " << int(owner.type);
+            qCDebug(KDENLIVE_LOG) << "== UNSUPPORTED ITEM TYPE FOR EFFECT RANGE: " << int(owner.type);
             break;
         }
     }
-    qDebug() << "==== SWITCHING IN / OUT: " << inOut.first << "-" << inOut.second;
+    qCDebug(KDENLIVE_LOG) << "SWITCHING IN / OUT: " << inOut.first << "-" << inOut.second;
     if (inOut.first > -1) {
         int trimIn = pCore->getItemIn(m_model->getOwnerId());
         inOut.first += trimIn;
@@ -1141,7 +1142,7 @@ void CollapsibleEffectView::switchInOut(bool checked)
 void CollapsibleEffectView::updateInOut(QPair<int, int> inOut, bool withUndo)
 {
     if (!m_inOutButton->isChecked()) {
-        qDebug() << "=== CANNOT UPDATE ZONE ON EFFECT!!!";
+        qCDebug(KDENLIVE_LOG) << "CANNOT UPDATE ZONE ON EFFECT";
         return;
     }
     QString effectId = m_model->getAssetId();

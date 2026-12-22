@@ -6,6 +6,7 @@
 #include "geometryeditwidget.hpp"
 #include "assets/model/assetparametermodel.hpp"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "monitor/monitor.h"
 #include "widgets/geometrywidget.h"
 #include <QVBoxLayout>
@@ -98,7 +99,7 @@ void GeometryEditWidget::monitorSeek(int pos)
     int end = start + m_model->data(m_index, AssetParameterModel::ParentDurationRole).toInt();
     if (pos >= start && pos < end) {
         m_geom->connectMonitor(true);
-        qDebug() << ":::: MONITOR SEEK INSIDE EFFECT!!!!!\n__________________";
+        qCDebug(KDENLIVE_LOG) << "MONITOR SEEK INSIDE EFFECT!!!!!";
         pCore->getMonitor(m_model->monitorId)->setEffectKeyframe(true, false);
     } else {
         if (m_geom->connectMonitor(false)) {
@@ -113,7 +114,7 @@ void GeometryEditWidget::slotInitMonitor(bool active, bool outside)
     Monitor *monitor = pCore->getMonitor(m_model->monitorId);
     if (active) {
         // We have no keyframes, allow editing even if
-        qDebug() << ":::: MONITOR SEEK OUTSIDE EFFECT:" << outside;
+        qCDebug(KDENLIVE_LOG) << "MONITOR SEEK OUTSIDE EFFECT:" << outside;
         monitor->setEffectKeyframe(true, outside);
         connect(monitor, &Monitor::seekPosition, this, &GeometryEditWidget::monitorSeek, Qt::UniqueConnection);
     } else {

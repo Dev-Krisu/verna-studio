@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
+#include "kdenlive_debug.h"
 #include "openglvideowidget.h"
 #include "core.h"
 #include "profiles/profilemodel.hpp"
@@ -25,7 +26,7 @@
     {                                                                                                                                                          \
         int err = fn->glGetError();                                                                                                                            \
         if (err != GL_NO_ERROR) {                                                                                                                              \
-            qDebug() << "GL error" << Qt::hex << err << Qt::dec << "at" << __FILE__ << ":" << __LINE__;                                                        \
+            qCDebug(KDENLIVE_LOG) << "GL error" << Qt::hex << err << Qt::dec << "at" << __FILE__ << ":" << __LINE__;                                                        \
         }                                                                                                                                                      \
     }
 #endif
@@ -41,7 +42,7 @@ OpenGLVideoWidget::OpenGLVideoWidget(int id, QObject *parent)
 
 OpenGLVideoWidget::~OpenGLVideoWidget()
 {
-    qDebug() << "begin";
+    qCDebug(KDENLIVE_LOG) << "begin";
     if (m_renderTexture[0] && m_displayTexture[0] && m_context) {
         m_context->makeCurrent(&m_offscreenSurface);
         m_context->functions()->glDeleteTextures(3, m_renderTexture);
@@ -52,7 +53,7 @@ OpenGLVideoWidget::~OpenGLVideoWidget()
 
 void OpenGLVideoWidget::initialize()
 {
-    qDebug() << "begin";
+    qCDebug(KDENLIVE_LOG) << "begin";
     auto context = static_cast<QOpenGLContext *>(quickWindow()->rendererInterface()->getResource(quickWindow(), QSGRendererInterface::OpenGLContextResource));
     m_quickContext = context;
 
@@ -63,19 +64,19 @@ void OpenGLVideoWidget::initialize()
     Q_ASSERT(m_offscreenSurface.isValid());
 
     initializeOpenGLFunctions();
-    qDebug() << "OpenGL vendor" << QString::fromUtf8((const char *)glGetString(GL_VENDOR));
-    qDebug() << "OpenGL renderer" << QString::fromUtf8((const char *)glGetString(GL_RENDERER));
-    qDebug() << "OpenGL threaded?" << context->supportsThreadedOpenGL();
-    qDebug() << "OpenGL ES?" << context->isOpenGLES();
+    qCDebug(KDENLIVE_LOG) << "OpenGL vendor" << QString::fromUtf8((const char *)glGetString(GL_VENDOR));
+    qCDebug(KDENLIVE_LOG) << "OpenGL renderer" << QString::fromUtf8((const char *)glGetString(GL_RENDERER));
+    qCDebug(KDENLIVE_LOG) << "OpenGL threaded?" << context->supportsThreadedOpenGL();
+    qCDebug(KDENLIVE_LOG) << "OpenGL ES?" << context->isOpenGLES();
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &m_maxTextureSize);
-    qDebug() << "OpenGL maximum texture size =" << m_maxTextureSize;
+    qCDebug(KDENLIVE_LOG) << "OpenGL maximum texture size =" << m_maxTextureSize;
     GLint dims[2];
     glGetIntegerv(GL_MAX_VIEWPORT_DIMS, &dims[0]);
-    qDebug() << "OpenGL maximum viewport size =" << dims[0] << "x" << dims[1];
+    qCDebug(KDENLIVE_LOG) << "OpenGL maximum viewport size =" << dims[0] << "x" << dims[1];
 
     createShader();
 
-    qDebug() << "end";
+    qCDebug(KDENLIVE_LOG) << "end";
     VideoWidget::initialize();
 }
 
@@ -188,11 +189,11 @@ void OpenGLVideoWidget::renderVideo()
 {
     auto context = static_cast<QOpenGLContext *>(quickWindow()->rendererInterface()->getResource(quickWindow(), QSGRendererInterface::OpenGLContextResource));
     if (!m_quickContext) {
-        qDebug() << "No quickContext";
+        qCDebug(KDENLIVE_LOG) << "No quickContext";
         return;
     }
     if (!context->isValid()) {
-        qDebug() << "No QSGRendererInterface::OpenGLContextResource";
+        qCDebug(KDENLIVE_LOG) << "No QSGRendererInterface::OpenGLContextResource";
         return;
     }
 #ifndef QT_NO_DEBUG

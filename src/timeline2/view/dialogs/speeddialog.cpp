@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "speeddialog.h"
 #include "effects/effectsrepository.hpp"
 #include "ui_clipspeed_ui.h"
@@ -96,7 +97,7 @@ SpeedDialog::SpeedDialog(QWidget *parent, double speed, int duration, double min
         if (m_durationDisplay) {
             QSignalBlocker bk2(m_durationDisplay);
             int dur = qRound(m_duration * std::fabs(speed / value));
-            qDebug() << "==== CALCULATED SPEED DIALOG DURATION: " << dur;
+            qCDebug(KDENLIVE_LOG) << "CALCULATED SPEED DIALOG DURATION: " << dur;
             m_durationDisplay->setValue(dur);
         }
         ui->buttonBox->button((QDialogButtonBox::Ok))->setEnabled(!qFuzzyIsNull(value));

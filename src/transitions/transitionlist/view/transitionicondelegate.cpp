@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "transitionicondelegate.hpp"
 #include "assets/assetlist/model/assettreemodel.hpp"
 #include "definitions.h"
@@ -33,7 +34,7 @@ TransitionIconDelegate::TransitionIconDelegate(const QSize &iconSize, QObject *p
     // Ensure the preview directory exists
     QDir previewDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/transitions/previews"));
     previewDir.mkpath(".");
-    qDebug() << "TransitionIconDelegate initialized with preview directory:" << previewDir.absolutePath();
+    qCDebug(KDENLIVE_LOG) << "TransitionIconDelegate initialized with preview directory:" << previewDir.absolutePath();
 }
 
 TransitionIconDelegate::~TransitionIconDelegate() {}
@@ -147,7 +148,7 @@ QMovie *TransitionIconDelegate::getMovie(QString transitionId, bool animate) con
         // Custom user generated transition preview are gif since webp not widely available in our binaries
         filePath = QStandardPaths::locate(QStandardPaths::AppDataLocation, QStringLiteral("transitions/previews/%1.gif").arg(transitionId));
         if (filePath.isEmpty()) {
-            qDebug() << "No preview found for transition:" << transitionId;
+            qCDebug(KDENLIVE_LOG) << "No preview found for transition:" << transitionId;
             return nullptr;
         }
     }

@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "pointwidget.h"
 #include "dragvalue.h"
 
@@ -30,7 +31,7 @@ PointWidget::PointWidget(const QString &name, QPointF value, QPointF min, QPoint
     if (!comment.isEmpty()) {
         setToolTip(comment);
     }
-    qDebug() << ":::: SETTING POINT X VALUE: " << value.x() << "x" << factor.x() << " = " << (value.x() * factor.x());
+    qCDebug(KDENLIVE_LOG) << "SETTING POINT X VALUE: " << value.x() << "x" << factor.x() << " = " << (value.x() * factor.x());
     m_dragValX->setValue(value.x() * factor.x(), false);
     m_dragValY->setValue(value.y() * factor.y(), false);
     connect(m_dragValX, &DragValue::customValueChanged, this,

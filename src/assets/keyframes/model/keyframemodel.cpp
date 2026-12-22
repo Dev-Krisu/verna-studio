@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "keyframemodel.hpp"
 #include "../../bpoint.h"
 #include "core.h"
@@ -78,7 +79,7 @@ KeyframeModel::KeyframeModel(std::weak_ptr<AssetParameterModel> model, const QMo
     , m_index(index)
     , m_lock(QReadWriteLock::Recursive)
 {
-    qDebug() << "Construct keyframemodel. Checking model:" << m_model.expired();
+    qCDebug(KDENLIVE_LOG) << "Construct keyframemodel. Checking model:" << m_model.expired();
     setup();
     if (auto ptr = m_model.lock()) {
         m_paramType = ptr->data(m_index, AssetParameterModel::TypeRole).value<ParamType>();
@@ -156,9 +157,9 @@ bool KeyframeModel::addKeyframe(GenTime pos, KeyframeType::KeyframeEnum type, QV
     Fun local_undo = []() { return true; };
     Fun local_redo = []() { return true; };
     if (m_keyframeList.count(pos) > 0) {
-        qDebug() << "already there";
+        qCDebug(KDENLIVE_LOG) << "already there";
         if (std::pair<KeyframeType::KeyframeEnum, QVariant>({type, value}) == m_keyframeList.at(pos)) {
-            qDebug() << "nothing to do";
+            qCDebug(KDENLIVE_LOG) << "nothing to do";
             return true; // nothing to do
         }
         // In this case we simply change the type and value
@@ -208,7 +209,7 @@ bool KeyframeModel::addKeyframe(GenTime pos, KeyframeType::KeyframeEnum type, QV
 
 bool KeyframeModel::removeKeyframe(GenTime pos, Fun &undo, Fun &redo, bool notify, bool updateSelection, bool allowedToFail)
 {
-    qDebug() << "Going to remove keyframe at " << pos.frames(pCore->getCurrentFps()) << " NOTIFY: " << notify;
+    qCDebug(KDENLIVE_LOG) << "Going to remove keyframe at " << pos.frames(pCore->getCurrentFps()) << " NOTIFY: " << notify;
     QWriteLocker locker(&m_lock);
     if (!allowedToFail) {
         Q_ASSERT(m_keyframeList.count(pos) > 0);
@@ -458,7 +459,7 @@ bool KeyframeModel::moveOneKeyframe(GenTime oldPos, GenTime pos, QVariant newVal
     }
     if (oldPos != pos && hasKeyframe(pos)) {
         // Move rejected, another keyframe is here
-        qDebug() << "==== MOVE REJECTED!!";
+        qCDebug(KDENLIVE_LOG) << "Keyframe move rejected";
         return false;
     }
     auto originalKf = m_keyframeList.at(oldPos);
@@ -512,7 +513,7 @@ bool KeyframeModel::moveOneKeyframe(GenTime oldPos, GenTime pos, QVariant newVal
                         }
                     }
                 } else {
-                    qDebug() << "KF MOVE UNDO OP FAILED";
+                    qCDebug(KDENLIVE_LOG) << "KF MOVE UNDO OP FAILED";
                 }
             }
             return res;
@@ -520,13 +521,13 @@ bool KeyframeModel::moveOneKeyframe(GenTime oldPos, GenTime pos, QVariant newVal
     }
     Fun local_redo = [this, row, pos, oldPos, finalKf, updateView, updatedValue, logUndo]() {
         bool res = true;
-        // qDebug() << "PROCESSING MLT MOVE FROM: " << oldPos.frames(25) << " TO " << pos.frames(25) << " AT ROW: " << row;
+        // qCDebug(KDENLIVE_LOG) << "PROCESSING MLT MOVE FROM: " << oldPos.frames(25) << " TO " << pos.frames(25) << " AT ROW: " << row;
         if (auto ptr = m_model.lock()) {
             const QString name = ptr->data(m_index, AssetParameterModel::NameRole).toString();
             // fake query to force animation parsing
             (void)ptr->getAsset()->anim_get_double(name.toUtf8().constData(), 0, -1);
             Mlt::Animation anim = ptr->getAsset()->get_animation(name.toUtf8().constData());
-            qDebug() << "CURRENT FRAME AT ROW: " << anim.key_get_frame(row) << " / OLD: " << oldPos.frames(pCore->getCurrentFps());
+            qCDebug(KDENLIVE_LOG) << "CURRENT FRAME AT ROW: " << anim.key_get_frame(row) << " / OLD: " << oldPos.frames(pCore->getCurrentFps());
             Q_ASSERT(anim.key_get_frame(row) == oldPos.frames(pCore->getCurrentFps()));
             res = anim.key_set_frame(row, pos.frames(pCore->getCurrentFps())) == 0;
             if (res) {
@@ -554,7 +555,7 @@ bool KeyframeModel::moveOneKeyframe(GenTime oldPos, GenTime pos, QVariant newVal
                     }
                 }
             } else {
-                qDebug() << "KF MOVE OP FAILED";
+                qCDebug(KDENLIVE_LOG) << "KF MOVE OP FAILED";
             }
         }
         return res;
@@ -777,7 +778,7 @@ Fun KeyframeModel::updateKeyframe_lambda(GenTime pos, KeyframeType::KeyframeEnum
                 // Trigger monitor refresh
                 pCore->refreshProjectItem(ptr->getOwnerId());
             }
-            qDebug() << "==== UPDATING KEYFRAME WITH LOGUNDO: " << logUndo << "\n* * * * * *";
+            qCDebug(KDENLIVE_LOG) << "Updating keyframe (logUndo:" << logUndo << ")";
             if (logUndo) {
                 if (!ptr->m_isAudio) {
                     pCore->invalidateItem(ptr->getOwnerId());
@@ -854,7 +855,7 @@ Fun KeyframeModel::addKeyframe_lambda(GenTime pos, KeyframeType::KeyframeEnum ty
 {
     QWriteLocker locker(&m_lock);
     return [this, notify, pos, type, value]() {
-        qDebug() << "add lambda" << pos.frames(pCore->getCurrentFps()) << value << notify;
+        qCDebug(KDENLIVE_LOG) << "add lambda" << pos.frames(pCore->getCurrentFps()) << value << notify;
         Q_ASSERT(m_keyframeList.count(pos) == 0);
         // We determine the row of the newly added marker
         auto insertionIt = m_keyframeList.lower_bound(pos);
@@ -890,7 +891,7 @@ Fun KeyframeModel::deleteKeyframe_lambda(GenTime pos, bool notify)
 {
     QWriteLocker locker(&m_lock);
     return [this, pos, notify]() {
-        qDebug() << "delete lambda" << pos.frames(pCore->getCurrentFps()) << notify;
+        qCDebug(KDENLIVE_LOG) << "delete lambda" << pos.frames(pCore->getCurrentFps()) << notify;
         Q_ASSERT(m_keyframeList.count(pos) > 0);
         // Q_ASSERT(pos != GenTime()); // cannot delete initial point
         int row = static_cast<int>(std::distance(m_keyframeList.begin(), m_keyframeList.find(pos)));
@@ -960,7 +961,7 @@ QVariant KeyframeModel::data(const QModelIndex &index, int role) const
             bool ok;
             double converted = data.section(QLatin1Char(' '), -1).toDouble(&ok);
             if (!ok) {
-                qDebug() << "QLocale: Could not convert animated rect opacity" << data;
+                qCDebug(KDENLIVE_LOG) << "QLocale: Could not convert animated rect opacity" << data;
             }
             return converted;
         }
@@ -992,7 +993,7 @@ QVariant KeyframeModel::data(const QModelIndex &index, int role) const
             }
             return (linear - min) / (max - min);
         } else {
-            qDebug() << "// CANNOT LOCK effect MODEL";
+            qCDebug(KDENLIVE_LOG) << "// CANNOT LOCK effect MODEL";
         }
         return 1;
     }
@@ -1027,7 +1028,7 @@ QVariant KeyframeModel::data(const QModelIndex &index, int role) const
         }
         return 0;
     default:
-        qWarning() << "==== REQUESTING INCORRECT DATA TYPE FOR KEYFRAMEMODEL: " << role;
+        qCWarning(KDENLIVE_LOG) << "Requesting incorrect data type for keyframe model:" << role;
         break;
     }
     return QVariant();
@@ -1575,7 +1576,7 @@ void KeyframeModel::refresh(int in, int out)
             }
         }
     } else {
-        qDebug() << "WARNING : unable to access keyframe's model";
+        qCDebug(KDENLIVE_LOG) << "WARNING : unable to access keyframe's model";
         return;
     }
 }
@@ -1587,13 +1588,13 @@ void KeyframeModel::reset()
     if (auto ptr = m_model.lock()) {
         animData = ptr->data(m_index, AssetParameterModel::ValueRole).toString();
     } else {
-        qDebug() << "WARNING : unable to access keyframe's model";
+        qCDebug(KDENLIVE_LOG) << "WARNING : unable to access keyframe's model";
         return;
     }
     if (m_paramType == ParamType::Roto_spline) {
         // TODO: resetRotoProperty(animData);
     } else if (AssetParameterModel::isAnimated(m_paramType)) {
-        qDebug() << "parsing keyframe" << animData;
+        qCDebug(KDENLIVE_LOG) << "parsing keyframe" << animData;
         resetAnimProperty(animData);
     } else {
         // first, try to convert to double
@@ -1604,7 +1605,7 @@ void KeyframeModel::reset()
             Fun redo = []() { return true; };
             addKeyframe(GenTime(), KeyframeType::Linear, QVariant(value), false, undo, redo);
             PUSH_UNDO(undo, redo, i18n("Reset effect"));
-            qDebug() << "KEYFRAME ADDED" << value;
+            qCDebug(KDENLIVE_LOG) << "KEYFRAME ADDED" << value;
         } else {
             Q_ASSERT(false); // Not implemented, TODO
         }

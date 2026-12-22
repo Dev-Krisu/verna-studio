@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "speechdialog.h"
 
 #include "bin/model/subtitlemodel.hpp"
@@ -165,7 +166,7 @@ SpeechDialog::SpeechDialog(std::shared_ptr<TimelineItemModel> timeline, QPoint z
     if (!KdenliveSettings::speech_system_python()) {
         buttonBox->button(QDialogButtonBox::Apply)->setEnabled(false);
         connect(m_stt, &SpeechToText::installStatusChanged, this, &SpeechDialog::checkDeps);
-        qDebug() << "SAM INTERFASCE STATUS: " << m_stt->status();
+        qCDebug(KDENLIVE_LOG) << "SAM INTERFASCE STATUS: " << m_stt->status();
         if (m_stt->status() == AbstractPythonInterface::Installed) {
             checkDeps();
         } else {
@@ -348,9 +349,9 @@ void SpeechDialog::slotProcessSpeech()
     }
     Mlt::Consumer xmlConsumer(m_timeline->tractor()->get_profile(), "avformat", audio.toUtf8().constData());
     if (!xmlConsumer.is_valid() || !producer.is_valid()) {
-        qDebug() << "=== STARTING CONSUMER ERROR";
+        qCDebug(KDENLIVE_LOG) << "STARTING CONSUMER ERROR";
         if (!producer.is_valid()) {
-            qDebug() << "=== PRODUCER INVALID";
+            qCDebug(KDENLIVE_LOG) << "PRODUCER INVALID";
         }
         speech_info->setMessageType(KMessageWidget::Warning);
         speech_info->setText(i18n("Audio export failed"));
@@ -369,12 +370,12 @@ void SpeechDialog::slotProcessSpeech()
     producer.set_in_and_out(m_zone.x(), m_zone.y());
     xmlConsumer.connect(producer);
 
-    qDebug() << "=== STARTING RENDER C, IN:" << m_zone.x() << " - " << m_zone.y();
+    qCDebug(KDENLIVE_LOG) << "STARTING RENDER C, IN:" << m_zone.x() << " - " << m_zone.y();
     m_duration = m_zone.y() - m_zone.x();
     qApp->processEvents();
     xmlConsumer.run();
     qApp->processEvents();
-    qDebug() << "=== STARTING RENDER D";
+    qCDebug(KDENLIVE_LOG) << "STARTING RENDER D";
     speech_info->setMessageType(KMessageWidget::Information);
     speech_info->setText(i18n("Starting speech recognition"));
     qApp->processEvents();
@@ -413,7 +414,7 @@ void SpeechDialog::slotProcessSpeech()
             arguments << QStringLiteral("max_line_width=%1").arg(maxCount);
             arguments << QStringLiteral("max_line_count=1");
         }
-        qDebug() << "::: PASSING SPEECH ARGS: " << arguments;
+        qCDebug(KDENLIVE_LOG) << "PASSING SPEECH ARGS: " << arguments;
 
         m_speechJob->start(m_stt->venvPythonExecs().python, arguments);
     } else {
@@ -426,7 +427,7 @@ void SpeechDialog::slotProcessSpeech()
                                       QStringLiteral("--src=\"%1\"").arg(audio),
                                       QStringLiteral("--output=%1").arg(m_tmpSrtPath),
                                       QStringLiteral("--ffmpeg_path=%1").arg(KdenliveSettings::ffmpegpath())};
-        qDebug() << "::: STARTING VOSK JOB: " << voskArgs;
+        qCDebug(KDENLIVE_LOG) << "STARTING VOSK JOB: " << voskArgs;
         m_speechJob->start(m_stt->venvPythonExecs().python, voskArgs);
     }
 }
@@ -471,7 +472,7 @@ void SpeechDialog::slotProcessProgress()
 void SpeechDialog::slotProcessWhisperProgress()
 {
     const QString saveData = QString::fromUtf8(m_speechJob->readAll());
-    qDebug() << ":::: GOT SCRIPT OUTPUT: " << saveData;
+    qCDebug(KDENLIVE_LOG) << "GOT SCRIPT OUTPUT: " << saveData;
     if (saveData.contains(QStringLiteral("UserWarning:"))) {
         const QString log = saveData.section(QStringLiteral("UserWarning:"), 1).section(QLatin1String("warnings.warn"), 0, 0).simplified() + QLatin1Char('\n');
         QTextCursor text_cursor = QTextCursor(logOutput->document());

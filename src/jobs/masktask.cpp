@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "masktask.h"
 #include "bin/projectclip.h"
 #include "bin/projectitemmodel.h"
@@ -113,7 +114,7 @@ void MaskTask::processLogInfo()
 {
     const QString buffer = QString::fromUtf8(m_scriptJob->readAllStandardError());
     m_logDetails.append(buffer);
-    qDebug() << "=== GOT BUFFER OUTPUT: " << buffer << "\n________________";
+    qCDebug(KDENLIVE_LOG) << "GOT BUFFER OUTPUT: " << buffer << "________________";
     if (m_isFfmpegJob) {
         // Parse FFmpeg output
         if (m_jobDuration == 0) {
@@ -153,11 +154,11 @@ void MaskTask::processLogInfo()
             int val = buffer.section(QStringLiteral("%|"), 0, 0).simplified().section(QLatin1Char(' '), -1).toInt();
             if (m_progress != val) {
                 m_progress = val;
-                qDebug() << "::: MASK PROGRESS: " << val;
+                qCDebug(KDENLIVE_LOG) << "MASK PROGRESS: " << val;
                 QMetaObject::invokeMethod(m_object, "updateJobProgress");
             }
         } else {
-            qDebug() << ":::: DOES NOT CONTAIN STRING...";
+            qCDebug(KDENLIVE_LOG) << "DOES NOT CONTAIN STRING...";
         }
     }
 }

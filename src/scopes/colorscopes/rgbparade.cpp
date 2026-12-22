@@ -5,6 +5,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "rgbparade.h"
 #include "rgbparadegenerator.h"
 #include <QActionGroup>
@@ -156,7 +157,7 @@ QImage RGBParade::renderHUD(uint)
     QPainter davinci;
     bool ok = davinci.begin(&hud);
     if (!ok) {
-        qDebug() << "Could not initialise QPainter for RGB Parade HUD.";
+        qCDebug(KDENLIVE_LOG) << "Could not initialise QPainter for RGB Parade HUD.";
         return hud;
     }
 

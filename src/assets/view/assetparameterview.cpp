@@ -11,6 +11,7 @@
 #include "assets/view/widgets/abstractparamwidget.hpp"
 #include "assets/view/widgets/keyframecontainer.hpp"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "monitor/monitor.h"
 
 #include <QActionGroup>
@@ -214,7 +215,7 @@ void AssetParameterView::commitChanges(const QModelIndex &index, const QString &
     // Warning: please note that some widgets (for example keyframes) do NOT send the valueChanged signal and do modifications on their own
     const QString previousValue = m_model->data(index, AssetParameterModel::ValueRole).toString();
     auto *command = new AssetCommand(m_model, index, value);
-    qDebug() << "::: COMMIT CHANGES: " << index.data(AssetParameterModel::NameRole).toString() << value;
+    qCDebug(KDENLIVE_LOG) << "COMMIT CHANGES: " << index.data(AssetParameterModel::NameRole).toString() << value;
     if (storeUndo && m_model->getOwnerId().itemId != -1) {
         if (m_model->getOwnerId().type == KdenliveObjectType::TimelineClip || m_model->getOwnerId().type == KdenliveObjectType::BinClip) {
             pCore->groupAssetCommand(m_model->getOwnerId(), m_model->getAssetId(), index, previousValue, value, command);

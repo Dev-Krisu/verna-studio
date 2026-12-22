@@ -7,6 +7,7 @@
 
 #include "core.h"
 #include "definitions.h"
+#include "kdenlive_debug.h"
 #include "klocalizedstring.h"
 #include <QAbstractListModel>
 #include <QDomElement>
@@ -73,7 +74,7 @@ static double convertValue(const QString &value, const QSize profileSize, double
             if (result.isNumber()) {
                 return result.toNumber();
             } else {
-                qWarning() << "!! Could not evaluate math expression: " << value;
+                qCWarning(KDENLIVE_LOG) << "!! Could not evaluate math expression: " << value;
             }
         }
         return evaluated.toInt();
@@ -152,7 +153,7 @@ struct AssetPointInfo
                 factors.second = currentParameter.attribute(QStringLiteral("factor"));
             }
         }
-        qDebug() << "........\nBUILDING DEFAULT POINT ROLES: " << names << " / " << defaults;
+        qCDebug(KDENLIVE_LOG) << "BUILDING DEFAULT POINT ROLES: " << names << " / " << defaults;
         AssetPointInfo paramInfo(names, defaults, minimas, maximas, factors);
         return QVariant::fromValue(paramInfo);
     }

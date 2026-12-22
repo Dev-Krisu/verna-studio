@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "mediabrowser.h"
 #include "bin.h"
 #include "clipcreator.hpp"
@@ -396,7 +397,7 @@ void MediaBrowser::importSelection()
         QMimeType type = db.mimeTypeForUrl(url);
 
         QDomElement prod;
-        qDebug() << "=== GOT DROPPED MIME: " << type.name();
+        qCDebug(KDENLIVE_LOG) << "GOT DROPPED MIME: " << type.name();
         if (type.name().startsWith(QLatin1String("image/")) && !type.name().contains(QLatin1String("image/gif"))) {
             Timecode tc = pCore->timecode();
             QScopedPointer<SlideshowClip> dia(new SlideshowClip(tc, url.toLocalFile(), nullptr, this));
@@ -574,7 +575,7 @@ void MediaBrowser::slotLocationChanged(const QString &text)
         QUrl partial_url;
         partial_url.setPath(text);
         const QUrl finalUrl = u.resolved(partial_url);
-        qDebug() << ":::: GOT FINAL URL: " << finalUrl << "\n_____________________";
+        qCDebug(KDENLIVE_LOG) << "GOT FINAL URL: " << finalUrl << "_____________________";
         ;
         // const QList<QUrl> urlList(tokenize(text));
         m_op->setCurrentItem(finalUrl);
@@ -584,10 +585,10 @@ void MediaBrowser::slotLocationChanged(const QString &text)
 void MediaBrowser::openExternalFile(const QUrl &url)
 {
     if (pCore->packageType() == KdenlivePackageType::AppImage) {
-        qDebug() << "::::: LAUNCHING APPIMAGE BROWSER.........";
+        qCDebug(KDENLIVE_LOG) << "LAUNCHING APPIMAGE BROWSER.........";
         QProcess process;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        qDebug() << "::: GOT ENV: " << env.value("LD_LIBRARY_PATH") << ", PATH: " << env.value("PATH") << "\n\nXDG:\n" << env.value("XDG_DATA_DIRS");
+        qCDebug(KDENLIVE_LOG) << "GOT ENV: " << env.value("LD_LIBRARY_PATH") << ", PATH: " << env.value("PATH") << "XDG:" << env.value("XDG_DATA_DIRS");
         QStringList libPath = env.value(QStringLiteral("LD_LIBRARY_PATH")).split(QLatin1Char(':'), Qt::SkipEmptyParts);
         QStringList updatedLDPath;
         for (auto &s : libPath) {

@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "graphicsscenerectmove.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "titler/gradientwidget.h"
 #include "titler/richtextformat.h"
@@ -1542,10 +1543,10 @@ void GraphicsSceneRectMove::mouseMoveEvent(QGraphicsSceneMouseEvent *e)
             }
             m_selectedItem->setPos(newpoint);
         } else if (objectType == QGraphicsTextItem::Type) {
-            qDebug() << "///// MOVING AN ITEM WITH TEXT\nXXXXXXXXXXXXXXXXXXXXXX";
+            qCDebug(KDENLIVE_LOG) << "MOVING AN ITEM WITH TEXT";
             auto *t = static_cast<MyTextItem *>(m_selectedItem);
             if (t->textInteractionFlags() & static_cast<int>((Qt::TextEditorInteraction) != 0)) {
-                qDebug() << "!!!!! YOP YOP INTERACTION FLAGS READY\n\nYYYYYYYYYYYYY";
+                qCDebug(KDENLIVE_LOG) << "!!!!! YOP YOP INTERACTION FLAGS READY";
                 QGraphicsScene::mouseMoveEvent(e);
                 return;
             }

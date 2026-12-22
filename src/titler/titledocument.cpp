@@ -11,6 +11,7 @@
  *                                                                         *
  ***************************************************************************/
 
+#include "kdenlive_debug.h"
 #include "titledocument.h"
 #include "gradientwidget.h"
 #include "richtextgradient.h"
@@ -85,7 +86,7 @@ QString titleRichTextHtml(const QTextDocument *source)
             ++nextColor;
         }
         if (nextColor > 0x00ffffffu) {
-            qWarning() << "No unused foreground color for transparent title serialization";
+            qCWarning(KDENLIVE_LOG) << "No unused foreground color for transparent title serialization";
             return source->toHtml();
         }
         const QColor token = QColor::fromRgb(QRgb(0xff000000u | nextColor++));
@@ -147,7 +148,7 @@ QString titleRichTextHtml(const QTextDocument *source)
     const QString serialized = copy->toHtml();
     QDomDocument html;
     if (!html.setContent(serialized, QDomDocument::ParseOption::PreserveSpacingOnlyNodes)) {
-        qWarning() << "Could not parse generated title HTML for color serialization";
+        qCWarning(KDENLIVE_LOG) << "Could not parse generated title HTML for color serialization";
         // Never return the export copy's placeholder colors.
         return source->toHtml();
     }
@@ -745,10 +746,10 @@ QGraphicsItem *TitleDocument::loadItemFromXml(const QDomNode &itemNode, const QS
                 // applying the legacy object-level effects below.
                 txt->setHtml(richTextElement.text());
                 if (!TitlerSpacingV1::restore(contentElement, txt->document())) {
-                    qWarning() << "Ignoring invalid title rich-text spacing metadata";
+                    qCWarning(KDENLIVE_LOG) << "Ignoring invalid title rich-text spacing metadata";
                 }
                 if (!TitlerGradientV1::restore(contentElement, txt->document())) {
-                    qWarning() << "Ignoring invalid title rich-text gradient metadata";
+                    qCWarning(KDENLIVE_LOG) << "Ignoring invalid title rich-text gradient metadata";
                 }
                 txt->document()->setDocumentMargin(0);
             }
@@ -764,7 +765,7 @@ QGraphicsItem *TitleDocument::loadItemFromXml(const QDomNode &itemNode, const QS
             txt->setOutline(txtProperties.namedItem(QStringLiteral("font-outline")).nodeValue().toDouble(),
                             stringToColor(txtProperties.namedItem(QStringLiteral("font-outline-color")).nodeValue()));
             if (hasRichText && !TitlerOutline::restore(contentElement, txt->document())) {
-                qWarning() << "Ignoring invalid title rich-text outline metadata";
+                qCWarning(KDENLIVE_LOG) << "Ignoring invalid title rich-text outline metadata";
             }
 
             if (!txtProperties.namedItem(QStringLiteral("line-spacing")).isNull()) {
@@ -821,7 +822,7 @@ QGraphicsItem *TitleDocument::loadItemFromXml(const QDomNode &itemNode, const QS
             }
             if (hasRichText) {
                 if (!TitlerShadowV1::restore(contentElement, txt->document())) {
-                    qWarning() << "Ignoring invalid title rich-text shadow metadata";
+                    qCWarning(KDENLIVE_LOG) << "Ignoring invalid title rich-text shadow metadata";
                 }
                 txt->doUpdateGeometry();
             }

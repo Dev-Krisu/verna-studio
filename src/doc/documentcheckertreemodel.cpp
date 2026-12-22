@@ -6,6 +6,7 @@
 #include "documentcheckertreemodel.h"
 
 #include "abstractmodel/treeitem.hpp"
+#include "kdenlive_debug.h"
 
 #include <KColorScheme>
 
@@ -169,7 +170,7 @@ void DocumentCheckerTreeModel::setItemsFileHash(const QModelIndex &index, const 
 QVariant DocumentCheckerTreeModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid()) {
-        qDebug() << "Index is not valid" << index;
+        qCDebug(KDENLIVE_LOG) << "Index is not valid" << index;
         return QVariant();
     }
 

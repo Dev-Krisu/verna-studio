@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "previewmanager.h"
 #include "bin/projectitemmodel.h"
 #include "core.h"
@@ -82,7 +83,7 @@ bool PreviewManager::initialize()
         return false;
     }
     m_cacheDir = doc->getCacheDir(CachePreview, &ok, m_uuid);
-    qDebug() << ":: GOT CACHE DIR: " << m_cacheDir.absolutePath();
+    qCDebug(KDENLIVE_LOG) << "GOT CACHE DIR: " << m_cacheDir.absolutePath();
     if (!ok || !m_cacheDir.exists()) {
         pCore->displayMessage(i18n("Cannot read folder %1", m_cacheDir.absolutePath()), ErrorMessage);
         return false;
@@ -129,7 +130,7 @@ bool PreviewManager::buildPreviewTrack()
         return false;
     }
     // Create overlay track
-    qDebug() << "/// BUILDING PREVIEW TRACK\n----------------------\n----------------__";
+    qCDebug(KDENLIVE_LOG) << "Building preview track";
     m_previewTrack = new Mlt::Playlist(pCore->getProjectProfile());
     m_previewTrack->set("kdenlive:playlistid", "timeline_preview");
     m_tractor->lock();
@@ -393,7 +394,7 @@ void PreviewManager::invalidatePreviews()
                 if (QFile::copy(tmpDir.absoluteFilePath(cacheFileName), m_cacheDir.absoluteFilePath(cacheFileName))) {
                     foundChunks << i;
                 } else {
-                    qDebug() << "// ERROR PROCESSE CHUNK: " << i << ", " << cacheFileName;
+                    qCDebug(KDENLIVE_LOG) << "// ERROR PROCESSE CHUNK: " << i << ", " << cacheFileName;
                 }
             }
         }
@@ -694,7 +695,7 @@ void PreviewManager::doPreviewRender(const QString &scene)
     }
     m_previewProcess.start(KdenliveSettings::kdenliverendererpath(), args);
     if (m_previewProcess.waitForStarted()) {
-        qDebug() << " -  - -STARTING PREVIEW JOBS . . . STARTED: " << args;
+        qCDebug(KDENLIVE_LOG) << " -  - -STARTING PREVIEW JOBS . . . STARTED: " << args;
     }
 }
 

@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "sequenceclip.h"
 #include "bin.h"
 #include "clipcreator.hpp"
@@ -84,7 +85,7 @@ SequenceClip::SequenceClip(const QString &id, const QIcon &thumb, const std::sha
     connect(this, &ProjectClip::audioThumbReady, this, &SequenceClip::updateAudioSync);
     m_sequenceThumbFile.setFileTemplate(QDir::temp().absoluteFilePath(QStringLiteral("thumbs-%1-XXXXXX.mlt").arg(m_binId)));
     // Timeline clip thumbs will be generated later after the tractor has been updated
-    qDebug() << "555555555555555555\n\nBUILDING SEQUENCE CLIP\n\n555555555555555555555555555";
+    qCDebug(KDENLIVE_LOG) << "BUILDING SEQUENCE CLIP";
 }
 
 // static
@@ -189,7 +190,7 @@ const QString SequenceClip::getSequenceResource()
     bool ok;
     QDir sequenceFolder = pCore->currentDoc()->getCacheDir(CacheTmpWorkFiles, &ok);
     if (!ok) {
-        qWarning() << "Cannot write to cache folder: " << sequenceFolder.absolutePath();
+        qCWarning(KDENLIVE_LOG) << "Cannot write to cache folder: " << sequenceFolder.absolutePath();
         return nullptr;
     }
     QString resource = sequenceFolder.absoluteFilePath(QString("sequence-%1.mlt").arg(m_sequenceUuid.toString()));
@@ -224,7 +225,7 @@ const QString SequenceClip::getFileHash()
     const QByteArray fileData = m_sequenceUuid.toString().toUtf8();
     const QByteArray fileHash = QCryptographicHash::hash(fileData, QCryptographicHash::Md5);
     if (fileHash.isEmpty()) {
-        qDebug() << "// WARNING EMPTY CLIP HASH: ";
+        qCDebug(KDENLIVE_LOG) << "// WARNING EMPTY CLIP HASH: ";
         return QString();
     }
     QString result = fileHash.toHex();
@@ -305,7 +306,7 @@ void SequenceClip::saveAudioWave()
     }
     QVector<int16_t> levels = audioFrameCache(0);
     if (levels.isEmpty()) {
-        qDebug() << ":: AUDIO LEVELS EMPTY FOR CURRENT TIMELINE...";
+        qCDebug(KDENLIVE_LOG) << "AUDIO LEVELS EMPTY FOR CURRENT TIMELINE...";
         return;
     }
     QFile file(cachePath);
@@ -314,7 +315,7 @@ void SequenceClip::saveAudioWave()
         out << levels;
         file.close();
     } else {
-        qWarning() << "Could not write to audiothumb file: " << cachePath;
+        qCWarning(KDENLIVE_LOG) << "Could not write to audiothumb file: " << cachePath;
     }
 }
 
@@ -333,7 +334,7 @@ bool SequenceClip::canBeDropped(const QUuid &uuid) const
     if (auto ptr = m_model.lock()) {
         return std::static_pointer_cast<ProjectItemModel>(ptr)->canBeEmbeded(uuid, m_sequenceUuid);
     } else {
-        qDebug() << "..... ERROR CANNOT LOCK MODEL";
+        qCDebug(KDENLIVE_LOG) << "ERROR CANNOT LOCK MODEL";
     }
     return true;
 }
@@ -363,7 +364,7 @@ int SequenceClip::lastBound()
         if (!instances.isEmpty()) {
             auto timeline = pCore->currentDoc()->getTimeline(i.key());
             if (!timeline) {
-                qDebug() << "Error while reloading clip: timeline unavailable";
+                qCDebug(KDENLIVE_LOG) << "Error while reloading clip: timeline unavailable";
                 Q_ASSERT(false);
             }
             for (auto &cid : instances) {

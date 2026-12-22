@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "transitionstackview.hpp"
 #include "assets/assetlist/view/assetlistwidget.hpp"
 #include "assets/keyframes/model/keyframemodellist.hpp"
@@ -96,7 +97,7 @@ void TransitionStackView::unsetModel()
 void TransitionStackView::updateTrack(int newTrack)
 {
     Q_UNUSED(newTrack)
-    qDebug() << "// Update transition TRACK to: " << m_trackBox->currentData().toInt();
+    qCDebug(KDENLIVE_LOG) << "// Update transition TRACK to: " << m_trackBox->currentData().toInt();
     pCore->setCompositionATrack(m_model->getOwnerId().itemId, m_trackBox->currentData().toInt());
 }
 

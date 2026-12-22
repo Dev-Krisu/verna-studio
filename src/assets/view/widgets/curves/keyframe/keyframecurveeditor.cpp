@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "keyframecurveeditor.h"
 #include "assets/keyframes/model/keyframemodellist.hpp"
 #include "core.h"
@@ -85,7 +86,7 @@ void KeyframeCurveEditor::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
     if (m_curve.count() != m_model->count()) {
-        qDebug() << "CURVES COUNT: " << m_curve.count() << ", MODEL: " << m_model->count();
+        qCDebug(KDENLIVE_LOG) << "CURVES COUNT: " << m_curve.count() << ", MODEL: " << m_model->count();
         return;
     }
     QPainter p(this);
@@ -311,11 +312,11 @@ void KeyframeCurveEditor::mouseMoveEvent(QMouseEvent *event)
                 }
                 if (m_currentPointIndex == 0 || updatedPos <= prevPos || (updatedPos >= nextPos && m_currentPointIndex < m_model->count() - 1)) {
                     // Don't allow moving first keyframe or moving over another keyframe
-                    qDebug() << ":::: ABORTING OUT OF RANGE: " << updatedPos.frames(25) << ", NEXT: " << nextPos.frames(25);
+                    qCDebug(KDENLIVE_LOG) << "ABORTING OUT OF RANGE: " << updatedPos.frames(25) << ", NEXT: " << nextPos.frames(25);
                     break;
                 }
                 if (!m_model->moveKeyframe(currentPos, updatedPos, false)) {
-                    qDebug() << "=== FAILED KF MOVE!!!";
+                    qCDebug(KDENLIVE_LOG) << "FAILED KF MOVE";
                     Q_ASSERT(false);
                 } else {
                     Q_EMIT seekToPos(newPos - offset);

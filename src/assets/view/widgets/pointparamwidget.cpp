@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "pointparamwidget.hpp"
 #include "assets/model/assetparametermodel.hpp"
 #include "widgets/pointwidget.h"
@@ -48,7 +49,7 @@ PointParamWidget::PointParamWidget(std::shared_ptr<AssetParameterModel> model, Q
             value = dataToPoint(stringValue);
         }
     }
-    qDebug() << ":::::::\n\nUPDATED fake POINT with default value: " << defaultValue << "=" << factor << ", REAL VALUE:" << value << "\n\nGGGGGGGGGGGGGGGGG";
+    qCDebug(KDENLIVE_LOG) << "UPDATED fake POINT with default value: " << defaultValue << "=" << factor << ", REAL VALUE:" << value << "";
     int decimals = m_model->data(m_index, AssetParameterModel::DecimalsRole).toInt();
     const QString comment = m_model->data(m_index, AssetParameterModel::CommentRole).toString();
     const QString suffix = m_model->data(m_index, AssetParameterModel::SuffixRole).toString();

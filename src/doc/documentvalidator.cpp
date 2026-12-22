@@ -75,10 +75,10 @@ QPair<bool, QString> DocumentValidator::validate(const double currentVersion, co
         // Check document numeric separator (added in Kdenlive 16.12.1 and removed in Kdenlive 20.08)
         QString sep = Xml::getXmlProperty(main_playlist, "kdenlive:docproperties.decimalPoint", QStringLiteral("."));
         QString mltLocale = mlt.attribute(QStringLiteral("LC_NUMERIC"), "C"); // Backwards compatibility
-        qDebug() << "LOCALE: Document uses " << sep << " as decimal point and " << mltLocale << " as locale";
+        qCDebug(KDENLIVE_LOG) << "LOCALE: Document uses " << sep << " as decimal point and " << mltLocale << " as locale";
 
         auto localeMatch = LocaleHandling::getQLocaleForDecimalPoint(mltLocale, sep);
-        qDebug() << "Searching for locale: Found " << localeMatch.first << " with match type " << int(localeMatch.second);
+        qCDebug(KDENLIVE_LOG) << "Searching for locale: Found " << localeMatch.first << " with match type " << int(localeMatch.second);
 
         if (localeMatch.second == LocaleHandling::MatchType::NoMatch) {
             // Requested locale not available, ask for install
@@ -137,7 +137,7 @@ QPair<bool, QString> DocumentValidator::validate(const double currentVersion, co
         mltServiceVersion = v.at(1).toInt();
         mltPatchVersion = v.at(2).toInt();
     }
-    qDebug() << "FOUND MLT PROJECT VERSION: " << mltMajorVersion << " / " << mltServiceVersion << " / " << mltPatchVersion;
+    qCDebug(KDENLIVE_LOG) << "FOUND MLT PROJECT VERSION: " << mltMajorVersion << " / " << mltServiceVersion << " / " << mltPatchVersion;
     if (mltMajorVersion <= 7 && mltServiceVersion <= 15) {
         // MLT <= 7.15.0 used the mute_on_pause property that is now deprecated and breaks audio playback so remove it
         QDomNodeList producers = m_doc.elementsByTagName(QStringLiteral("producer"));
@@ -313,7 +313,7 @@ bool DocumentValidator::upgrade(double version, int patchVersion, const double c
                         playlistPosition = tmp.remove(0, 8).toInt(&ok) + 1;
                     }
                     if (!ok) {
-                        qDebug() << "::: Unexpected playlist id: " << playlist_id;
+                        qCDebug(KDENLIVE_LOG) << "Unexpected playlist id: " << playlist_id;
                         playlistPosition++;
                         const QList<int> existingPositions = updatedTrackOrder.values();
                         while (existingPositions.contains(playlistPosition)) {
@@ -1986,7 +1986,7 @@ bool DocumentValidator::upgrade(double version, int patchVersion, const double c
                     // Convert from hh:mm:ss.mmm to frames
                     inPoint = props.time_to_frames(filterIn.toUtf8().constData());
                 }
-                qDebug() << "=== FOUND TRACKER WITH IN POINT: " << inPoint;
+                qCDebug(KDENLIVE_LOG) << "FOUND TRACKER WITH IN POINT: " << inPoint;
                 QString animation = Xml::getXmlProperty(t, QStringLiteral("results"));
                 props.set("key", animation.toUtf8().constData());
                 // This is a fake query to force the animation to be parsed
@@ -2260,7 +2260,7 @@ void DocumentValidator::convertSubtitles()
                                 event = SubtitleEvent(true, endPos, "Default", "", 0, 0, 0, "", comment);
                                 newFileContent += event.toString(0, startPos) + "\n";
                             } else {
-                                qDebug() << "===== INVALID SUBTITLE FOUND: " << start << "-" << end << ", " << comment;
+                                qCDebug(KDENLIVE_LOG) << "INVALID SUBTITLE FOUND: " << start << "-" << end << ", " << comment;
                             }
                             // reinitialize
                             comment.clear();
@@ -2305,7 +2305,7 @@ auto DocumentValidator::upgradeTo100(const QLocale &documentLocale) -> QString
     auto decimalPoint = documentLocale.decimalPoint();
 
     if (decimalPoint != '.') {
-        qDebug() << "Decimal point is NOT OK and needs fixing. Converting to . from " << decimalPoint;
+        qCDebug(KDENLIVE_LOG) << "Decimal point is NOT OK and needs fixing. Converting to . from " << decimalPoint;
 
         auto fixTimecode = [decimalPoint](QString &value) {
             static const QRegularExpression reTimecode(R"((\d+:\d+:\d+))" + QString(decimalPoint) + "(\\d+)");
@@ -2325,7 +2325,7 @@ auto DocumentValidator::upgradeTo100(const QLocale &documentLocale) -> QString
 
         // Fix properties just by name, anywhere in the file
         auto props = m_doc.elementsByTagName(QStringLiteral("property"));
-        qDebug() << "Found " << props.count() << " properties.";
+        qCDebug(KDENLIVE_LOG) << "Found " << props.count() << " properties.";
         for (int i = 0; i < props.count(); i++) {
             QString propName = props.at(i).attributes().namedItem("name").nodeValue();
             QDomElement element = props.at(i).toElement();
@@ -2349,7 +2349,7 @@ auto DocumentValidator::upgradeTo100(const QLocale &documentLocale) -> QString
 
                     if (originalValue != value) {
                         text.setNodeValue(value);
-                        qDebug() << "Decimal point: Converted " << propName << " from " << originalValue << " to " << value;
+                        qCDebug(KDENLIVE_LOG) << "Decimal point: Converted " << propName << " from " << originalValue << " to " << value;
                     }
                 }
             }
@@ -2372,7 +2372,7 @@ auto DocumentValidator::upgradeTo100(const QLocale &documentLocale) -> QString
         // Note that effect properties will be fixed when the effect is loaded
         // as there is more information available about the parameter type.
         auto filters = m_doc.elementsByTagName(QStringLiteral("filter"));
-        qDebug() << "Found" << filters.count() << "filters.";
+        qCDebug(KDENLIVE_LOG) << "Found" << filters.count() << "filters.";
         for (int i = 0; i < filters.count(); i++) {
             QDomElement filter = filters.at(i).toElement();
             QString mltService = Xml::getXmlProperty(filter, "mlt_service");
@@ -2384,7 +2384,7 @@ auto DocumentValidator::upgradeTo100(const QLocale &documentLocale) -> QString
                 propertiesToFix.append(servicePropertiesToFix.value(mltService));
             }
 
-            qDebug() << "Decimal point: Found MLT service" << mltService << "and will fix " << propertiesToFix;
+            qCDebug(KDENLIVE_LOG) << "Decimal point: Found MLT service" << mltService << "and will fix " << propertiesToFix;
 
             for (const QString &property : propertiesToFix) {
                 QString value = Xml::getXmlProperty(filter, property);
@@ -2392,7 +2392,7 @@ auto DocumentValidator::upgradeTo100(const QLocale &documentLocale) -> QString
                     QString newValue = QString(value).replace(decimalPoint, ".");
                     if (value != newValue) {
                         Xml::setXmlProperty(filter, property, newValue);
-                        qDebug() << "Decimal point: Converted service property" << mltService << "from " << value << "to" << newValue;
+                        qCDebug(KDENLIVE_LOG) << "Decimal point: Converted service property" << mltService << "from " << value << "to" << newValue;
                     }
                 }
             }
@@ -2405,7 +2405,7 @@ auto DocumentValidator::upgradeTo100(const QLocale &documentLocale) -> QString
                 fixTimecode(newValue);
                 if (oldValue != newValue) {
                     el.setAttribute(attributeName, newValue);
-                    qDebug() << "Decimal point: Converted" << el.nodeName() << attributeName << "from" << oldValue << "to" << newValue;
+                    qCDebug(KDENLIVE_LOG) << "Decimal point: Converted" << el.nodeName() << attributeName << "from" << oldValue << "to" << newValue;
                 }
             }
         };
@@ -2426,15 +2426,15 @@ auto DocumentValidator::upgradeTo100(const QLocale &documentLocale) -> QString
         for (int i = 0; i < mltElements.count(); i++) {
             QDomElement mltElement = mltElements.at(i).toElement();
             if (mltElement.hasAttribute("LC_NUMERIC")) {
-                qDebug() << "Removing LC_NUMERIC=" << mltElement.attribute("LC_NUMERIC") << "from root node";
+                qCDebug(KDENLIVE_LOG) << "Removing LC_NUMERIC=" << mltElement.attribute("LC_NUMERIC") << "from root node";
                 mltElement.removeAttribute("LC_NUMERIC");
             }
         }
         modified = true;
-        qDebug() << "Decimal point: New XML: " << m_doc.toString(-1);
+        qCDebug(KDENLIVE_LOG) << "Decimal point: New XML: " << m_doc.toString(-1);
 
     } else {
-        qDebug() << "Decimal point is OK";
+        qCDebug(KDENLIVE_LOG) << "Decimal point is OK";
     }
 
     m_modified |= modified;

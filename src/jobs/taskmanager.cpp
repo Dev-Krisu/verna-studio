@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "taskmanager.h"
 #include "kdenlivesettings.h"
 
@@ -250,8 +251,7 @@ void TaskManager::slotCancelJobs(bool leaveBlocked, const QVector<AbstractTask::
     }
     m_tasksListLock.lockForWrite();
     m_blockUpdates = true;
-    qDebug() << "ZZZZZZZZZZZZZZZZZZZZZZZ\n\nSTARTING TASKMANAGER CLOSURE, ACTIVE THREADS: " << m_taskPool.activeThreadCount() << "\nEXCEPTIONS: " << exceptions
-             << "\n\nZZZZZZZZZZZZZZZZZZZZZZZ";
+    qCDebug(KDENLIVE_LOG) << "Canceling all jobs, active threads:" << m_taskPool.activeThreadCount() << "exceptions:" << exceptions;
 
     for (const auto &task : m_taskList) {
         int ix = task.second.size() - 1;
@@ -265,7 +265,7 @@ void TaskManager::slotCancelJobs(bool leaveBlocked, const QVector<AbstractTask::
             if (taskType != AbstractTask::TRANSCODEJOB && taskType != AbstractTask::PROXYJOB) {
                 if (m_taskPool.tryTake(t)) {
                     // Task was not started yet, we can simply delete
-                    qDebug() << "** DELETED  1 TASK from task pool: " << taskType;
+                    qCDebug(KDENLIVE_LOG) << "Deleted pending task from pool, type:" << taskType;
                     m_taskList[task.first].erase(std::remove(m_taskList[task.first].begin(), m_taskList[task.first].end(), t), m_taskList[task.first].end());
                     delete t;
                     ix--;
@@ -295,11 +295,11 @@ void TaskManager::slotCancelJobs(bool leaveBlocked, const QVector<AbstractTask::
     m_tasksListLock.unlock();
     if (exceptions.isEmpty()) {
         if (!m_taskPool.waitForDone(5000)) {
-            qDebug() << "====== FAILED TO TERMINATE ALL TASKS. Currently alive: " << m_taskPool.activeThreadCount();
+            qCDebug(KDENLIVE_LOG) << "Failed to terminate all tasks, currently alive:" << m_taskPool.activeThreadCount();
             Q_ASSERT(false);
         }
         if (!m_transcodePool.waitForDone(5000)) {
-            qDebug() << "====== FAILED TO TERMINATE ALL TRANSCODE TASKS. Currently alive: " << m_transcodePool.activeThreadCount();
+            qCDebug(KDENLIVE_LOG) << "Failed to terminate all transcode tasks, currently alive:" << m_transcodePool.activeThreadCount();
             Q_ASSERT(false);
         }
         QWriteLocker lock(&m_tasksListLock);

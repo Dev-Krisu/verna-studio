@@ -190,7 +190,7 @@ int AudioStreamInfo::ffmpeg_audio_index() const
 
 void AudioStreamInfo::dumpInfo() const
 {
-    qCDebug(KDENLIVE_LOG) << "Info for audio stream " << m_audioStreamIndex << "\n\tChannels: " << m_channels << "\n\tSampling rate: " << m_samplingRate
+    qCDebug(KDENLIVE_LOG) << "Info for audio stream " << m_audioStreamIndex << "\tChannels: " << m_channels << "\tSampling rate: " << m_samplingRate
                           << "\n\tBit rate: " << m_bitRate;
 }
 

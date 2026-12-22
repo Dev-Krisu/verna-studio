@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "textbasededit.h"
 #include "bin/bin.h"
 #include "bin/projectclip.h"
@@ -96,7 +97,7 @@ const QString VideoTextEdit::selectionStartAnchor(QTextCursor &cursor, int start
 
 const QString VideoTextEdit::selectionEndAnchor(QTextCursor &cursor, int end, int min)
 {
-    qDebug() << "==== TESTING SELECTION END ANCHOR FROM: " << end << " , MIN: " << min;
+    qCDebug(KDENLIVE_LOG) << "TESTING SELECTION END ANCHOR FROM: " << end << " , MIN: " << min;
     if (end == -1) {
         end = cursor.selectionEnd();
     }
@@ -110,28 +111,28 @@ const QString VideoTextEdit::selectionEndAnchor(QTextCursor &cursor, int end, in
         cursor.setPosition(end);
         cursor.select(QTextCursor::WordUnderCursor);
     }
-    qDebug() << "==== TESTING SELECTION END ANCHOR FROM: " << end << " , WORD: " << cursor.selectedText();
+    qCDebug(KDENLIVE_LOG) << "TESTING SELECTION END ANCHOR FROM: " << end << " , WORD: " << cursor.selectedText();
     int selStart = cursor.selectionStart();
     int selEnd = cursor.selectionEnd();
     cursor.setPosition(selStart + (selEnd - selStart) / 2);
-    qDebug() << "==== END POS SELECTION FOR: " << cursor.selectedText() << " = " << anchorAt(cursorRect(cursor).center());
+    qCDebug(KDENLIVE_LOG) << "END POS SELECTION FOR: " << cursor.selectedText() << " = " << anchorAt(cursorRect(cursor).center());
     QString anch = anchorAt(cursorRect(cursor).center());
     double endMs = anch.section(QLatin1Char('#'), 1).section(QLatin1Char(':'), 1, 1).toDouble();
-    qDebug() << "==== GOT LAST FRAME: " << GenTime(endMs).frames(25);
+    qCDebug(KDENLIVE_LOG) << "GOT LAST FRAME: " << GenTime(endMs).frames(25);
     return anchorAt(cursorRect(cursor).center());
 }
 
 void VideoTextEdit::processCutZones(const QList<QPoint> &loadZones)
 {
     // Remove all outside load zones
-    qDebug() << "=== LOADING CUT ZONES: " << loadZones << "\n........................";
+    qCDebug(KDENLIVE_LOG) << "LOADING CUT ZONES: " << loadZones << "........................";
     QTextCursor curs = textCursor();
     curs.movePosition(QTextCursor::End, QTextCursor::MoveAnchor);
-    qDebug() << "===== GOT DOCUMENT END: " << curs.position();
+    qCDebug(KDENLIVE_LOG) << "GOT DOCUMENT END: " << curs.position();
     curs.movePosition(QTextCursor::Start, QTextCursor::MoveAnchor);
     double fps = pCore->getCurrentFps();
     while (!curs.atEnd()) {
-        qDebug() << "=== CURSOR POS: " << curs.position();
+        qCDebug(KDENLIVE_LOG) << "CURSOR POS: " << curs.position();
         QString anchorStart = selectionStartAnchor(curs, curs.position(), document()->characterCount());
         int startPos = GenTime(anchorStart.section(QLatin1Char('#'), 1).section(QLatin1Char(':'), 0, 0).toDouble()).frames(fps);
         int endPos = GenTime(anchorStart.section(QLatin1Char('#'), 1).section(QLatin1Char(':'), 1, 1).toDouble()).frames(fps);
@@ -144,7 +145,7 @@ void VideoTextEdit::processCutZones(const QList<QPoint> &loadZones)
         }
         if (!isInZones) {
             // Delete current word
-            qDebug() << "=== DELETING WORD: " << curs.selectedText();
+            qCDebug(KDENLIVE_LOG) << "DELETING WORD: " << curs.selectedText();
             curs.select(QTextCursor::WordUnderCursor);
             curs.removeSelectedText();
             if (document()->characterAt(curs.position() - 1) == QLatin1Char(' ')) {
@@ -160,9 +161,9 @@ void VideoTextEdit::processCutZones(const QList<QPoint> &loadZones)
             if (!curs.movePosition(QTextCursor::NextWord, QTextCursor::MoveAnchor)) {
                 break;
             }
-            qDebug() << "=== WORD INSIDE, POS: " << curs.position();
+            qCDebug(KDENLIVE_LOG) << "WORD INSIDE, POS: " << curs.position();
         }
-        qDebug() << "=== MOVED CURSOR POS: " << curs.position();
+        qCDebug(KDENLIVE_LOG) << "MOVED CURSOR POS: " << curs.position();
     }
 }
 
@@ -232,7 +233,7 @@ QVector<QPoint> VideoTextEdit::getInsertZones()
         QString anchorStart;
         QString anchorEnd;
         if (!cursor.selectedText().isEmpty()) {
-            qDebug() << "=== EXPORTING SELECTION";
+            qCDebug(KDENLIVE_LOG) << "EXPORTING SELECTION";
             int start = cursor.selectionStart();
             int end = cursor.selectionEnd() - 1;
             anchorStart = selectionStartAnchor(cursor, start, end);
@@ -249,7 +250,7 @@ QVector<QPoint> VideoTextEdit::getInsertZones()
         if (!anchorStart.isEmpty() && !anchorEnd.isEmpty()) {
             double startMs = anchorStart.section(QLatin1Char('#'), 1).section(QLatin1Char(':'), 0, 0).toDouble();
             double endMs = anchorEnd.section(QLatin1Char('#'), 1).section(QLatin1Char(':'), 1, 1).toDouble();
-            qDebug() << "=== GOT EXPORT MAIN ZONE: " << GenTime(startMs).frames(pCore->getCurrentFps()) << " - "
+            qCDebug(KDENLIVE_LOG) << "GOT EXPORT MAIN ZONE: " << GenTime(startMs).frames(pCore->getCurrentFps()) << " - "
                      << GenTime(endMs).frames(pCore->getCurrentFps());
             QPoint originalZone(QPoint(GenTime(startMs).frames(pCore->getCurrentFps()), GenTime(endMs).frames(pCore->getCurrentFps())));
             return processedZones({originalZone});
@@ -261,7 +262,7 @@ QVector<QPoint> VideoTextEdit::getInsertZones()
     int zoneEnd = -1;
     int currentEnd = -1;
     int currentStart = -1;
-    qDebug() << "=== FROM BLOCKS: " << m_selectedBlocks;
+    qCDebug(KDENLIVE_LOG) << "FROM BLOCKS: " << m_selectedBlocks;
     for (auto &bk : m_selectedBlocks) {
         QPair<double, double> z = speechZones.at(bk);
         currentStart = GenTime(z.first).frames(pCore->getCurrentFps());
@@ -275,10 +276,10 @@ QVector<QPoint> VideoTextEdit::getInsertZones()
         }
         zoneEnd = currentEnd;
     }
-    qDebug() << "=== INSERT LAST: " << currentStart << "-" << currentEnd;
+    qCDebug(KDENLIVE_LOG) << "INSERT LAST: " << currentStart << "-" << currentEnd;
     zones << QPoint(currentStart, currentEnd);
 
-    qDebug() << "=== GOT RESULTING ZONES: " << zones;
+    qCDebug(KDENLIVE_LOG) << "GOT RESULTING ZONES: " << zones;
     return processedZones(zones);
 }
 
@@ -575,11 +576,11 @@ void VideoTextEdit::mousePressEvent(QMouseEvent *e)
         QTextCursor current = textCursor();
         QTextCursor cursor = cursorForPosition(e->pos());
         int pos = cursor.position();
-        qDebug() << "=== CLICKED AT: " << pos << ", SEL: " << current.selectionStart() << "-" << current.selectionEnd();
+        qCDebug(KDENLIVE_LOG) << "CLICKED AT: " << pos << ", SEL: " << current.selectionStart() << "-" << current.selectionEnd();
         if (pos > current.selectionStart() && pos < current.selectionEnd()) {
             // Clicked in selection
             e->ignore();
-            qDebug() << "=== IGNORING MOUSE CLICK";
+            qCDebug(KDENLIVE_LOG) << "IGNORING MOUSE CLICK";
             return;
         } else {
             QTextEdit::mousePressEvent(e);
@@ -628,7 +629,7 @@ void VideoTextEdit::mouseReleaseEvent(QMouseEvent *e)
             repaintLines();
         }
     } else {
-        qDebug() << "==== NO LEFT CLICK!";
+        qCDebug(KDENLIVE_LOG) << "NO LEFT CLICK!";
     }
 }
 
@@ -699,7 +700,7 @@ TextBasedEdit::TextBasedEdit(QWidget *parent)
     m_visualEditor->setDocument(&m_document);
     connect(&m_document, &QTextDocument::blockCountChanged, this, [this](int ct) {
         m_visualEditor->repaintLines();
-        qDebug() << "++++++++++++++++++++\n\nGOT BLOCKS: " << ct << "\n\n+++++++++++++++++++++";
+        qCDebug(KDENLIVE_LOG) << "GOT BLOCKS: " << ct << "";
     });
 
     QMenu *insertMenu = new QMenu(this);
@@ -1045,7 +1046,7 @@ TextBasedEdit::~TextBasedEdit()
 bool TextBasedEdit::eventFilter(QObject *obj, QEvent *event)
 {
     if (event->type() == QEvent::KeyPress) {
-        qDebug() << "==== FOR TXTEDIT EVENT FILTER: " << static_cast<QKeyEvent *>(event)->key();
+        qCDebug(KDENLIVE_LOG) << "FOR TXTEDIT EVENT FILTER: " << static_cast<QKeyEvent *>(event)->key();
     }
     /*if(obj == m_visualEditor && event->type() == QEvent::KeyPress)
     {
@@ -1173,7 +1174,7 @@ void TextBasedEdit::startRecognition()
         connect(m_tCodeJob.get(), static_cast<void (QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished), this,
                 [this, modelName, language, clipName, modelDirectory, endPos](int code, QProcess::ExitStatus status) {
                     Q_UNUSED(code)
-                    qDebug() << "++++++++++++++++++++++ TCODE JOB FINISHED\n";
+                    qCDebug(KDENLIVE_LOG) << "TCODE JOB FINISHED";
                     if (status == QProcess::CrashExit) {
                         showMessage(i18n("Audio extract failed."), KMessageWidget::Warning);
                         speech_progress->setValue(0);
@@ -1190,7 +1191,7 @@ void TextBasedEdit::startRecognition()
                                 m_playlistWav.remove();
                                 slotProcessSpeechStatus(code, status);
                             });
-                    qDebug() << "::: STARTING SPEECH: " << modelDirectory << " / " << modelName << " / " << language;
+                    qCDebug(KDENLIVE_LOG) << "STARTING SPEECH: " << modelDirectory << " / " << modelName << " / " << language;
                     QStringList args;
                     if (KdenliveSettings::speechEngine() == QLatin1String("whisper")) {
                         // Whisper
@@ -1218,7 +1219,7 @@ void TextBasedEdit::startRecognition()
                             args << QStringLiteral("--in_point=%1").arg(m_clipOffset) << QStringLiteral("--out_point=%1").arg(endPos)
                                  << QStringLiteral("--temporary_file=%1").arg(m_tmpCutWav.fileName());
                         }
-                        qDebug() << ":: STARTING COMMAND: " << args;
+                        qCDebug(KDENLIVE_LOG) << "STARTING COMMAND: " << args;
                         m_speechJob->start(m_stt->venvPythonExecs().python, args);
                     } else {
                         args = {m_stt->speechScript(),
@@ -1229,14 +1230,14 @@ void TextBasedEdit::startRecognition()
                                 QStringLiteral("--out_point=%1").arg(endPos),
                                 QStringLiteral("--ffmpeg=%1").arg(KdenliveSettings::ffmpegpath())};
                     }
-                    qDebug() << ":: STARTING COMMAND: " << args;
+                    qCDebug(KDENLIVE_LOG) << "STARTING COMMAND: " << args;
                     m_speechJob->start(m_stt->venvPythonExecs().python, args);
                     speech_progress->setValue(0);
                     frame_progress->setVisible(true);
                 });
         connect(m_tCodeJob.get(), &QProcess::readyReadStandardOutput, this, [this]() {
             QString saveData = QString::fromUtf8(m_tCodeJob->readAllStandardOutput());
-            qDebug() << "+GOT OUTPUT: " << saveData;
+            qCDebug(KDENLIVE_LOG) << "+GOT OUTPUT: " << saveData;
             saveData = saveData.section(QStringLiteral("percentage:"), 1).simplified();
             int percent = saveData.section(QLatin1Char(' '), 0, 0).toInt();
             speech_progress->setValue(percent);
@@ -1288,7 +1289,7 @@ void TextBasedEdit::startRecognition()
                     QStringLiteral("--in_point=%1").arg(m_clipOffset),
                     QStringLiteral("--out_point=%1").arg(endPos)};
         }
-        qDebug() << ":::: STARTING SPEECH COMMAND: " << args;
+        qCDebug(KDENLIVE_LOG) << "STARTING SPEECH COMMAND: " << args;
         m_speechJob->start(m_stt->venvPythonExecs().python, args);
         speech_progress->setValue(0);
         frame_progress->setVisible(true);
@@ -1433,16 +1434,16 @@ void TextBasedEdit::slotProcessWhisperSpeech()
     if (sentenceZone.second < m_clipOffset + m_clipDuration) {
     }
     m_visualEditor->repaintLines();
-    qDebug() << ":::  " << saveData;
+    qCDebug(KDENLIVE_LOG) << saveData;
 }
 
 void TextBasedEdit::slotProcessSpeech()
 {
     QString saveData = QString::fromUtf8(m_speechJob->readAllStandardOutput());
-    qDebug() << "=== GOT DATA:\n" << saveData;
+    qCDebug(KDENLIVE_LOG) << "GOT DATA:" << saveData;
     QJsonParseError error;
     auto loadDoc = QJsonDocument::fromJson(saveData.toUtf8(), &error);
-    qDebug() << "===JSON ERROR: " << error.errorString();
+    qCDebug(KDENLIVE_LOG) << "JSON ERROR: " << error.errorString();
     QTextCursor cursor = m_visualEditor->textCursor();
     QTextCharFormat fmt = cursor.charFormat();
     // fmt.setForeground(palette().text().color());
@@ -1508,10 +1509,10 @@ void TextBasedEdit::slotProcessSpeech()
             }
         }
     } else if (loadDoc.isEmpty()) {
-        qDebug() << "==== EMPTY OBJECT DOC";
+        qCDebug(KDENLIVE_LOG) << "EMPTY OBJECT DOC";
     }
-    qDebug() << "==== GOT BLOCKS: " << m_document.blockCount();
-    qDebug() << "=== LINES: " << m_document.firstBlock().lineCount();
+    qCDebug(KDENLIVE_LOG) << "GOT BLOCKS: " << m_document.blockCount();
+    qCDebug(KDENLIVE_LOG) << "LINES: " << m_document.firstBlock().lineCount();
     m_visualEditor->repaintLines();
 }
 
@@ -1527,8 +1528,8 @@ void TextBasedEdit::deleteItem()
         bool blockEnd = cursor.atBlockEnd();
         cursor = m_visualEditor->textCursor();
         QString anchorEnd = m_visualEditor->selectionEndAnchor(cursor, end, start);
-        qDebug() << "=== FINAL END CUT: " << end;
-        qDebug() << "=== GOT END ANCHOR: " << cursor.selectedText() << " = " << anchorEnd;
+        qCDebug(KDENLIVE_LOG) << "FINAL END CUT: " << end;
+        qCDebug(KDENLIVE_LOG) << "GOT END ANCHOR: " << cursor.selectedText() << " = " << anchorEnd;
         if (!anchorStart.isEmpty() && !anchorEnd.isEmpty()) {
             double startMs = anchorStart.section(QLatin1Char('#'), 1).section(QLatin1Char(':'), 0, 0).toDouble();
             double endMs = anchorEnd.section(QLatin1Char('#'), 1).section(QLatin1Char(':'), 1, 1).toDouble();
@@ -1548,7 +1549,7 @@ void TextBasedEdit::deleteItem()
                     return true;
                 };
                 Fun undo = [this, start, fr = fragment, startMs, endMs]() {
-                    qDebug() << "::: PASTING FRAGMENT: " << fr.toPlainText();
+                    qCDebug(KDENLIVE_LOG) << "PASTING FRAGMENT: " << fr.toPlainText();
                     QTextCursor tCursor = m_visualEditor->textCursor();
                     QPoint p(GenTime(startMs).frames(pCore->getCurrentFps()), GenTime(endMs).frames(pCore->getCurrentFps()));
                     int ix = m_visualEditor->cutZones.indexOf(p);
@@ -1711,7 +1712,7 @@ void TextBasedEdit::openClip(std::shared_ptr<ProjectClip> clip)
         return;
     }
     if (clip && clip->isValid() && clip->hasAudio()) {
-        qDebug() << "====== OPENING CLIP: " << clip->clipName();
+        qCDebug(KDENLIVE_LOG) << "OPENING CLIP: " << clip->clipName();
         QString refId = clip->getProducerProperty(QStringLiteral("kdenlive:baseid"));
         if (!refId.isEmpty() && refId == m_refId) {
             // We opened a resulting playlist, do not clear text edit
@@ -1764,7 +1765,7 @@ void TextBasedEdit::addBookmark()
 {
     std::shared_ptr<ProjectClip> clip = pCore->bin()->getBinClip(m_binId);
     if (!clip) {
-        qDebug() << "==== NO CLIP FOR " << m_binId;
+        qCDebug(KDENLIVE_LOG) << "NO CLIP FOR " << m_binId;
         return;
     }
     QMap<int, std::pair<QString, int>> zones = m_visualEditor->getMarkerZones();

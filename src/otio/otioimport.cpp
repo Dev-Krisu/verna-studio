@@ -5,6 +5,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "otioimport.h"
 
 #include "bin/clipcreator.hpp"
@@ -74,7 +75,7 @@ void OtioImport::importFile(const QString &fileName, bool newDocument)
         if (pCore->window()) {
             KMessageBox::error(qApp->activeWindow(), QString::fromStdString(otioError.details), i18n("Error importing OpenTimelineIO file"));
         } else {
-            qWarning() << "Error importing OpenTimelineIO file:" << QString::fromStdString(otioError.details);
+            qCWarning(KDENLIVE_LOG) << "Error importing OpenTimelineIO file:" << QString::fromStdString(otioError.details);
         }
         return;
     }

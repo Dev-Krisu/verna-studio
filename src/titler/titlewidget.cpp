@@ -11,6 +11,7 @@
  *                                                                         *
  ***************************************************************************/
 
+#include "kdenlive_debug.h"
 #include "titlewidget.h"
 #include "bin/bin.h"
 #include "core.h"
@@ -1196,7 +1197,7 @@ void TitleWidget::displayBackgroundFrame()
 
 void TitleWidget::slotGotBackground(const QImage &img)
 {
-    qDebug() << "::::::\nGOT BACKGROUND!!!";
+    qCDebug(KDENLIVE_LOG) << "GOT BACKGROUND";
     m_frameImage->setPixmap(QPixmap::fromImage(img.scaled(m_frameWidth, m_frameHeight)));
     Q_EMIT updatePatternsBackgroundFrame();
     Q_EMIT requestBackgroundFrame(false);
@@ -2798,7 +2799,7 @@ void TitleWidget::deleteMissingItems()
         }
     }
     if (toDelete.size() != m_titledocument.invalidCount()) {
-        qDebug() << "/// WARNING, INCOHERENT MISSING ELEMENTS in title: " << toDelete.size() << " != " << m_titledocument.invalidCount();
+        qCDebug(KDENLIVE_LOG) << "WARNING, INCOHERENT MISSING ELEMENTS in title: " << toDelete.size() << " != " << m_titledocument.invalidCount();
     }
     while (!toDelete.isEmpty()) {
         QGraphicsItem *item = toDelete.takeFirst();
@@ -4385,7 +4386,7 @@ void TitleWidget::slotRedo()
 QString TitleWidget::ensureRelativePaths(const QString xmlData, const QString &newRoot)
 {
     if (xmlData.isEmpty()) {
-        qDebug() << ":::: NO XML DATA....";
+        qCDebug(KDENLIVE_LOG) << "NO XML DATA....";
         return QString();
     }
     QDomDocument doc;

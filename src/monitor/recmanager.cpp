@@ -5,6 +5,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "recmanager.h"
 //#include "capture/mltdevicecapture.h"
 #include "core.h"
@@ -223,24 +224,24 @@ void RecManager::slotRecord(bool record)
         // KMessageBox::information(QApplication::activeWindow(), dshowOutput);
         if (dshowOutput.contains(QLatin1String("DirectShow audio devices"))) {
             dshowOutput = dshowOutput.section(QLatin1String("DirectShow audio devices"), 1);
-            qDebug() << "GOT FILTERED DSOW1: " << dshowOutput;
+            qCDebug(KDENLIVE_LOG) << "GOT FILTERED DSOW1: " << dshowOutput;
             // dshowOutput = dshowOutput.section(QLatin1Char('"'), 3, 3);
             if (dshowOutput.contains(QLatin1Char('"'))) {
                 dshowOutput = QStringLiteral("audio=\"%1\"").arg(dshowOutput.section(QLatin1Char('"'), 1, 1));
-                qDebug().noquote() << "GOT FILTERED DSOW2: " << dshowOutput;
+                qCDebug(KDENLIVE_LOG).noquote() << "GOT FILTERED DSOW2: " << dshowOutput;
                 // captureArgs << params.split(QLatin1Char(' '));
                 // captureArgs.replace(captureArgs.indexOf(QLatin1String("default")), dshowOutput);
                 params.replace(QLatin1String("default"), dshowOutput);
             }
         } else {
-            qDebug() << KdenliveSettings::ffmpegpath() << "=== GOT DSHOW DEVICES: " << dshowOutput;
+            qCDebug(KDENLIVE_LOG) << KdenliveSettings::ffmpegpath() << "GOT DSHOW DEVICES: " << dshowOutput;
             captureArgs << params.split(QLatin1Char(' '));
         }
         params.replace(QStringLiteral("\\\\"), QStringLiteral("\\"));
         params.replace(QStringLiteral("\\\""), QStringLiteral("\""));
-        qDebug().noquote() << "== STARTING WIN CAPTURE: " << params << "\n___________";
+        qCDebug(KDENLIVE_LOG).noquote() << "== STARTING WIN CAPTURE: " << params << "___________";
         params.append(QStringLiteral(" ") + path);
-        qDebug().noquote() << "== STARTING WIN CAPTURE: " << params << "\n___________";
+        qCDebug(KDENLIVE_LOG).noquote() << "== STARTING WIN CAPTURE: " << params << "___________";
         m_captureProcess->setNativeArguments(params);
         m_captureProcess->start(KdenliveSettings::ffmpegpath(), {});
     } else if (!KdenliveSettings::grab_parameters().simplified().isEmpty()) {
@@ -278,7 +279,7 @@ void RecManager::slotRecord(bool record)
     if (!KdenliveSettings::grab_parameters().simplified().isEmpty()) {
         captureArgs << KdenliveSettings::grab_parameters().simplified().split(QLatin1Char(' '));
     }
-    qDebug() << "== STARTING X11 CAPTURE: " << captureArgs << "\n___________";
+    qCDebug(KDENLIVE_LOG) << "== STARTING X11 CAPTURE: " << captureArgs << "___________";
     captureArgs << path;
     m_captureProcess->start(KdenliveSettings::ffmpegpath(), captureArgs);
 #endif

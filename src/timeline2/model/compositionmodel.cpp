@@ -4,6 +4,7 @@
 */
 #include "compositionmodel.hpp"
 #include "assets/keyframes/model/keyframemodellist.hpp"
+#include "kdenlive_debug.h"
 #include "timelinemodel.hpp"
 #include "trackmodel.hpp"
 #include "transitions/transitionsrepository.hpp"
@@ -63,7 +64,7 @@ int CompositionModel::construct(const std::weak_ptr<TimelineModel> &parent, cons
     if (auto ptr = parent.lock()) {
         ptr->registerComposition(composition);
     } else {
-        qDebug() << "Error : construction of composition failed because parent timeline is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Error : construction of composition failed because parent timeline is not available anymore";
         Q_ASSERT(false);
     }
 
@@ -78,7 +79,7 @@ bool CompositionModel::requestResize(int size, bool right, Fun &undo, Fun &redo,
         return false;
     }
     int delta = getPlaytime() - size;
-    qDebug() << "compo request resize to " << size << ", ACTUAL SZ: " << getPlaytime() << ", " << right << delta;
+    qCDebug(KDENLIVE_LOG) << "compo request resize to " << size << ", ACTUAL SZ: " << getPlaytime() << ", " << right << delta;
     int in = getIn();
     int out = in + getPlaytime() - 1;
     int oldDuration = out - in;
@@ -103,7 +104,7 @@ bool CompositionModel::requestResize(int size, bool right, Fun &undo, Fun &redo,
             }
             track_operation = ptr->getTrackById(m_currentTrackId)->requestCompositionResize_lambda(m_id, in, out, logUndo);
         } else {
-            qDebug() << "Error : Moving composition failed because parent timeline is not available anymore";
+            qCDebug(KDENLIVE_LOG) << "Error : Moving composition failed because parent timeline is not available anymore";
             Q_ASSERT(false);
         }
     } else {

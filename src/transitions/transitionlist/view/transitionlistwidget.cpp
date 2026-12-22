@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "transitionlistwidget.hpp"
 #include "../model/transitiontreemodel.hpp"
 #include "core.h"
@@ -211,7 +212,7 @@ void TransitionListWidget::generatePreviews()
         }
     }
 
-    qDebug() << "Using script path:" << scriptPath;
+    qCDebug(KDENLIVE_LOG) << "Using script path:" << scriptPath;
 
     // If still not found, show error
     if (scriptPath.isEmpty() || !QFile::exists(scriptPath)) {
@@ -226,14 +227,14 @@ void TransitionListWidget::generatePreviews()
     const QString outputDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/transitions/previews");
     QDir().mkpath(outputDir);
 
-    qDebug() << "Generating previews to:" << outputDir;
+    qCDebug(KDENLIVE_LOG) << "Generating previews to:" << outputDir;
 
     // Run the script
     m_previewProcess.reset(new QProcess(this));
     m_previewProcess->setProcessChannelMode(QProcess::MergedChannels);
 
     connect(m_previewProcess.get(), &QProcess::readyReadStandardOutput, this,
-            [this]() { qDebug() << "Preview generation:" << m_previewProcess->readAllStandardOutput(); });
+            [this]() { qCDebug(KDENLIVE_LOG) << "Preview generation:" << m_previewProcess->readAllStandardOutput(); });
 
     connect(m_previewProcess.get(), QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this, &TransitionListWidget::previewDone,
             Qt::UniqueConnection);
@@ -353,7 +354,7 @@ void TransitionListWidget::iconViewEntered(const QModelIndex &ix)
             Q_EMIT m_model->dataChanged(index, index, {Qt::DecorationRole, Qt::DisplayRole});
         });
         movie->start();
-        qDebug() << "Start Animation...";
+        qCDebug(KDENLIVE_LOG) << "Start Animation...";
     }
 }
 

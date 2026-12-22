@@ -128,7 +128,7 @@ void RenderPresetRepository::refresh(bool fullRefresh)
 
 void RenderPresetRepository::parseFile(const QString &exportFile, bool editable)
 {
-    qDebug() << ":::::PARSING FILE: " << exportFile << "\n_______________________";
+    qCDebug(KDENLIVE_LOG) << "PARSING FILE: " << exportFile << "_______________________";
     QDomDocument doc;
     if (!Xml::docContentFromFile(doc, exportFile, false)) {
         return;
@@ -214,7 +214,7 @@ void RenderPresetRepository::parseFile(const QString &exportFile, bool editable)
                     m_profiles.insert(std::make_pair(model->name(), std::move(model)));
                 }
             } else {
-                qWarning() << "-- IGNORING MALICIOUS RENDER PROFILE: " << model->name() << " AT: " << exportFile;
+                qCWarning(KDENLIVE_LOG) << "-- IGNORING MALICIOUS RENDER PROFILE: " << model->name() << " AT: " << exportFile;
             }
             node = doc.elementsByTagName(QStringLiteral("profile")).at(count);
             count++;
@@ -249,7 +249,7 @@ void RenderPresetRepository::parseFile(const QString &exportFile, bool editable)
             QDomElement profile = n.toElement();
             std::unique_ptr<RenderPresetModel> model(new RenderPresetModel(profile, exportFile, editable, groupId, renderer));
             if (!model->isValid()) {
-                qWarning() << "-- IGNORING MALICIOUS RENDER PROFILE: " << model->name() << " AT: " << exportFile;
+                qCWarning(KDENLIVE_LOG) << "-- IGNORING MALICIOUS RENDER PROFILE: " << model->name() << " AT: " << exportFile;
             } else if (m_profiles.count(model->name()) == 0) {
                 m_profiles.insert(std::make_pair(model->name(), std::move(model)));
             }
@@ -328,10 +328,10 @@ std::unique_ptr<RenderPresetModel> &RenderPresetRepository::getPreset(const QStr
     QReadLocker locker(&m_mutex);
     if (!presetExists(name)) {
         // TODO
-        qCWarning(KDENLIVE_LOG) << "//// WARNING: profile not found: " << name << ". Returning default h264 profile instead.";
+        qCWarning(KDENLIVE_LOG) << "WARNING: profile not found: " << name << ". Returning default h264 profile instead.";
         QString default_profile = QStringLiteral("MP4-H264/AAC");
         if (m_profiles.count(default_profile) == 0) {
-            qCWarning(KDENLIVE_LOG) << "//// WARNING: default profile not found: " << default_profile << ". Returning random profile instead.";
+            qCWarning(KDENLIVE_LOG) << "WARNING: default profile not found: " << default_profile << ". Returning random profile instead.";
             return (*(m_profiles.begin())).second;
         }
         return m_profiles.at(default_profile);

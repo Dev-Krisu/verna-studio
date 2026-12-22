@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "transitionsrepository.hpp"
 #include "core.h"
 #include "kdenlivesettings.h"
@@ -73,7 +74,7 @@ void TransitionsRepository::parseCustomAssetFile(const QString &file_name, std::
 
     int nbr_transition = transitions.count();
     if (nbr_transition == 0) {
-        qWarning() << "broken transition" << file_name;
+        qCWarning(KDENLIVE_LOG) << "broken transition" << file_name;
         return;
     }
 
@@ -109,7 +110,7 @@ void TransitionsRepository::parseCustomAssetFile(const QString &file_name, std::
             }
         }
         if (customAssets.count(result.id) > 0) {
-            // qDebug() << "duplicate transition" << result.id;
+            // qCDebug(KDENLIVE_LOG) << "duplicate transition" << result.id;
         }
         if (m_hiddenList.contains(result.id)) {
             result.type = AssetListType::AssetType::Hidden;
@@ -188,7 +189,7 @@ QString TransitionsRepository::assetPreferredListPath() const
 
 std::unique_ptr<Mlt::Transition> TransitionsRepository::getTransition(const QString &transitionId) const
 {
-    qDebug() << "===== QUERYING TRANSITION: " << transitionId;
+    qCDebug(KDENLIVE_LOG) << "QUERYING TRANSITION: " << transitionId;
     Q_ASSERT(exists(transitionId));
     QString service_name = m_assets.at(transitionId).mltId;
     // We create the Mlt element from its name
@@ -234,11 +235,11 @@ const QString TransitionsRepository::getCompositingTransition()
     while (!trackComposites.isEmpty()) {
         const QString &cmp = trackComposites.takeFirst();
         if (exists(cmp)) {
-            qDebug() << ":::: USING TRACK COMPOSITING: " << cmp;
+            qCDebug(KDENLIVE_LOG) << "USING TRACK COMPOSITING: " << cmp;
             return cmp;
         }
     }
-    qWarning() << "no compositing found";
+    qCWarning(KDENLIVE_LOG) << "no compositing found";
     return QString();
 }
 

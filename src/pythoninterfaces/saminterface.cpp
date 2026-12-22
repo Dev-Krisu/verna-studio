@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "saminterface.h"
 #include "kdenlivesettings.h"
 
@@ -46,7 +47,7 @@ const QStringList SamInterface::getInstalledModels()
 {
     QString modelDirectory = modelFolder();
     if (modelDirectory.isEmpty()) {
-        qDebug() << "=== /// CANNOT ACCESS SPEECH DICTIONARIES FOLDER";
+        qCDebug(KDENLIVE_LOG) << "/// CANNOT ACCESS SPEECH DICTIONARIES FOLDER";
         return {};
     }
     QDir modelsFolder(modelDirectory);
@@ -128,7 +129,7 @@ bool SamInterface::useSystemPython()
 bool SamInterface::installRequirements(QString reqFile)
 {
     QString scriptPath = QStandardPaths::locate(QStandardPaths::AppDataLocation, QStringLiteral("scripts/automask/%1").arg(reqFile));
-    qDebug() << "::: FOUND REQPATH: " << scriptPath;
+    qCDebug(KDENLIVE_LOG) << "FOUND REQPATH: " << scriptPath;
     if (!scriptPath.isEmpty()) {
         return AbstractPythonInterface::installRequirements(scriptPath);
     }

@@ -325,7 +325,7 @@ void ProfilesDialog::slotDeleteProfile()
 
 void ProfilesDialog::slotUpdateDisplay(QString currentProfilePath)
 {
-    qDebug() << "/ / / /UPDATING DISPLAY FOR PROFILE: " << currentProfilePath;
+    qCDebug(KDENLIVE_LOG) << "/ / / /UPDATING DISPLAY FOR PROFILE: " << currentProfilePath;
     if (!askForSave()) {
         m_view.profiles_list->blockSignals(true);
         m_view.profiles_list->setCurrentIndex(m_selectedProfileIndex);

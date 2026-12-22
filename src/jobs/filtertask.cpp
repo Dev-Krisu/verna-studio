@@ -11,6 +11,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "bin/projectitemmodel.h"
 #include "core.h"
 #include "effects/effectstack/model/effectstackmodel.hpp"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "xml/xml.hpp"
 
@@ -206,9 +207,9 @@ void FilterTask::run()
     }
 
     // Process filter params
-    qDebug() << " = = = = = CONFIGURING FILTER PARAMS = = = = =  ";
+    qCDebug(KDENLIVE_LOG) << "CONFIGURING FILTER PARAMS = = = = =  ";
     for (const auto &it : m_filterParams) {
-        qDebug() << ". . ." << it.first << " = " << it.second;
+        qCDebug(KDENLIVE_LOG) << ". . ." << it.first << " = " << it.second;
         if (it.first == QLatin1String("in") || it.first == QLatin1String("out")) {
             continue;
         }
@@ -283,7 +284,7 @@ void FilterTask::run()
 
     QFile f1(sourceFile.fileName());
     if (!f1.open(QIODevice::WriteOnly)) {
-        qWarning() << "Failed to open temporary XML file for writing:" << f1.fileName() << f1.errorString();
+        qCWarning(KDENLIVE_LOG) << "Failed to open temporary XML file for writing:" << f1.fileName() << f1.errorString();
         return;
     }
 
@@ -358,7 +359,7 @@ void FilterTask::run()
         // binClip->updatedAnalysisData(dataName, resultData, m_inPoint);
     }
     if (auto ptr = m_model.lock()) {
-        qDebug() << "===== SETTING FILTER PARAM: " << params;
+        qCDebug(KDENLIVE_LOG) << "SETTING FILTER PARAM: " << params;
         QMetaObject::invokeMethod(ptr.get(), "setParametersFromTask", Q_ARG(paramVector, std::move(params)));
     }
 }

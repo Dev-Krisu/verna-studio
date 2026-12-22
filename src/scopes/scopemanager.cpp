@@ -7,6 +7,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
 #include "scopemanager.h"
 #include "colorscopes/histogram.h"
+#include "kdenlive_debug.h"
 #include "colorscopes/rgbparade.h"
 #include "colorscopes/vectorscope.h"
 #include "colorscopes/waveform.h"

@@ -6,6 +6,7 @@
 #include "effectsrepository.hpp"
 #include "assets/assetlist/view/assetlistwidget.hpp"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "utils/qstringutils.h"
 #include "xml/xml.hpp"
@@ -109,7 +110,7 @@ void EffectsRepository::parseCustomAssetFile(const QString &file_name, std::unor
                     currentId = currentEffect.attribute(QStringLiteral("tag"), QString());
                 }
                 if (!exists(currentId) && customAssets.count(currentId) == 0) {
-                    qWarning() << "unsupported effect in group" << currentId << ":" << file_name;
+                    qCWarning(KDENLIVE_LOG) << "unsupported effect in group" << currentId << ":" << file_name;
                     return;
                 }
             }
@@ -141,7 +142,7 @@ void EffectsRepository::parseCustomAssetFile(const QString &file_name, std::unor
     QDomNodeList effects = doc.elementsByTagName(QStringLiteral("effect"));
     int nbr_effect = effects.count();
     if (nbr_effect == 0) {
-        qWarning() << "broken effect:" << file_name;
+        qCWarning(KDENLIVE_LOG) << "broken effect:" << file_name;
         return;
     }
 
@@ -346,7 +347,7 @@ QPair<QString, QString> EffectsRepository::fixCustomAssetFile(const QString &pat
 
     int nbr_effect = effects.count();
     if (nbr_effect == 0) {
-        qWarning() << "broken effect:" << path;
+        qCWarning(KDENLIVE_LOG) << "broken effect:" << path;
         results.second = path;
         return results;
     }
@@ -368,7 +369,7 @@ QPair<QString, QString> EffectsRepository::fixCustomAssetFile(const QString &pat
             QDir dir(QFileInfo(path).absoluteDir());
             if (!dir.mkpath(QStringLiteral("legacy"))) {
                 // Cannot create the legacy folder, abort
-                qWarning() << "Could not create old effects backup folder" << dir.absolutePath();
+                qCWarning(KDENLIVE_LOG) << "Could not create old effects backup folder" << dir.absolutePath();
                 results.second = path;
                 return results;
             }
@@ -422,7 +423,7 @@ QPair<QString, QString> EffectsRepository::fixCustomAssetFile(const QString &pat
         QFile file(path);
         if (!file.copy(dir.absoluteFilePath(QFileInfo(file).fileName()))) {
             // Cannot copy the backup file
-            qWarning() << "Could not copy old effect to" << dir.absoluteFilePath(QFileInfo(file).fileName());
+            qCWarning(KDENLIVE_LOG) << "Could not copy old effect to" << dir.absoluteFilePath(QFileInfo(file).fileName());
             results.second = path;
             return results;
         }

@@ -745,24 +745,24 @@ void ProjectItemModel::loadSubClips(const QString &id, const QString &dataMap, F
     QWriteLocker locker(&m_lock);
     std::shared_ptr<ProjectClip> clip = getClipByBinID(id);
     if (!clip) {
-        qWarning() << "Clip not loaded";
+        qCWarning(KDENLIVE_LOG) << "Clip not loaded";
         return;
     }
     auto json = QJsonDocument::fromJson(dataMap.toUtf8());
     if (!json.isArray()) {
-        qWarning() << "Error loading zones: no json array";
+        qCWarning(KDENLIVE_LOG) << "Error loading zones: no json array";
         return;
     }
     int maxFrame = clip->duration().frames(pCore->getCurrentFps()) - 1;
     auto list = json.array();
     for (const auto &entry : std::as_const(list)) {
         if (!entry.isObject()) {
-            qWarning() << "Skipping invalid marker data";
+            qCWarning(KDENLIVE_LOG) << "Skipping invalid marker data";
             continue;
         }
         auto entryObj = entry.toObject();
         if (!entryObj.contains(QLatin1String("name"))) {
-            qWarning() << "Skipping invalid zone (does not contain name)";
+            qCWarning(KDENLIVE_LOG) << "Skipping invalid zone (does not contain name)";
             continue;
         }
         int in = entryObj[QLatin1String("in")].toInt();
@@ -772,7 +772,7 @@ void ProjectItemModel::loadSubClips(const QString &id, const QString &dataMap, F
         zoneProperties.insert(QStringLiteral("rating"), QString::number(entryObj[QLatin1String("rating")].toInt()));
         zoneProperties.insert(QStringLiteral("tags"), entryObj[QLatin1String("tags")].toString(QString()));
         if (in >= out) {
-            qWarning() << "Invalid zone" << zoneProperties.value("name") << in << out;
+            qCWarning(KDENLIVE_LOG) << "Invalid zone" << zoneProperties.value("name") << in << out;
             continue;
         }
         if (maxFrame > 0) {
@@ -799,7 +799,7 @@ void ProjectItemModel::loadSubSequences(const QString &id, const sequenceMap &da
     QWriteLocker locker(&m_lock);
     std::shared_ptr<PlaylistClip> clip = std::static_pointer_cast<PlaylistClip>(getClipByBinID(id));
     if (!clip) {
-        qWarning() << "Clip not loaded";
+        qCWarning(KDENLIVE_LOG) << "Clip not loaded";
         return;
     }
     QMapIterator<QUuid, SequenceInfo> ix(dataMap);
@@ -1364,7 +1364,7 @@ bool ProjectItemModel::loadFolders(Mlt::Properties &folders, std::unordered_map<
         int folderId = id.section(QLatin1Char('.'), 1, 1).toInt();
         if (folderId < 0 || parentId == folderId) {
             // Broken folder, ignore
-            qWarning() << "Folder with corrupted id found: " << folderName << ", removing from project";
+            qCWarning(KDENLIVE_LOG) << "Folder with corrupted id found: " << folderName << ", removing from project";
             continue;
         }
         downLinks[parentId].push_back(folderId);
@@ -1378,7 +1378,7 @@ bool ProjectItemModel::loadFolders(Mlt::Properties &folders, std::unordered_map<
             upLinks[f.first] = -1;
         }
         if (f.first != -1 && downLinks.count(upLinks[f.first]) == 0) {
-            qWarning() << f.first << "has invalid parent folder" << upLinks[f.first] << "it will be placed in top directory";
+            qCWarning(KDENLIVE_LOG) << f.first << "has invalid parent folder" << upLinks[f.first] << "it will be placed in top directory";
             upLinks[f.first] = -1;
         }
     }
@@ -1472,7 +1472,7 @@ QMap<QUuid, QString> ProjectItemModel::loadBinPlaylist(Mlt::Service *documentTra
                 while (i.hasNext()) {
                     QRegularExpressionMatch match = i.next();
                     if (match.hasMatch()) {
-                        qDebug() << match.captured(0);
+                        qCDebug(KDENLIVE_LOG) << match.captured(0);
                         const QString captured = match.captured(0);
                         if (!captured.isEmpty() && captured.contains(QLatin1Char('#'))) {
                             const QString binId = captured.section(QLatin1Char('#'), 0, 0).section(QLatin1Char('"'), 1);
@@ -1496,14 +1496,14 @@ QMap<QUuid, QString> ProjectItemModel::loadBinPlaylist(Mlt::Service *documentTra
                 qApp->processEvents();
                 QScopedPointer<Mlt::Producer> prod(playlist.get_clip(i));
                 if (prod->is_blank() || !prod->is_valid() || prod->parent().property_exists("kdenlive:remove")) {
-                    qDebug() << "==== IGNORING BIN PRODUCER: " << prod->parent().get("kdenlive:id");
+                    qCDebug(KDENLIVE_LOG) << "IGNORING BIN PRODUCER: " << prod->parent().get("kdenlive:id");
                     continue;
                 }
                 std::shared_ptr<Mlt::Producer> producer;
                 if (prod->parent().property_exists("kdenlive:uuid")) {
                     const QUuid uuid(prod->parent().get("kdenlive:uuid"));
                     if (foundSequences.contains(uuid)) {
-                        qDebug() << "FOUND DUPLICATED SEQUENCE: " << uuid.toString();
+                        qCDebug(KDENLIVE_LOG) << "FOUND DUPLICATED SEQUENCE: " << uuid.toString();
                         Q_ASSERT(false);
                     }
                     if (prod->parent().type() == mlt_service_tractor_type) {
@@ -1532,7 +1532,7 @@ QMap<QUuid, QString> ProjectItemModel::loadBinPlaylist(Mlt::Service *documentTra
                                                          "duration,kdenlive:maxduration,kdenlive:zone_in,kdenlive:zone_out,kdenlive:clipzones");
 
                         if (foundIds.contains(id)) {
-                            qWarning() << "ERROR, several Sequence Clips using the same id: " << id << ", UUID: " << uuid.toString()
+                            qCWarning(KDENLIVE_LOG) << "ERROR, several Sequence Clips using the same id: " << id << ", UUID: " << uuid.toString()
                                        << "\n____________________";
                             brokenSequences.insert(uuid, QString(prod->parent().get("kdenlive:control_uuid")));
                         }
@@ -1540,10 +1540,10 @@ QMap<QUuid, QString> ProjectItemModel::loadBinPlaylist(Mlt::Service *documentTra
                         binProducers.insert(id, prod2);
                     } else {
                         const QString resource = prod->parent().get("resource");
-                        qDebug() << "/// INCORRECT SEQUENCE FOUND IN PROJECT BIN: " << resource;
+                        qCDebug(KDENLIVE_LOG) << "INCORRECT SEQUENCE FOUND IN PROJECT BIN: " << resource;
                         if (resource.endsWith(QLatin1String("<tractor>"))) {
                             // Buggy internal xml producer, drop
-                            qDebug() << "/// AARGH INCORRECT SEQUENCE CLIP IN PROJECT BIN... TRY TO RECOVER";
+                            qCDebug(KDENLIVE_LOG) << "AARGH INCORRECT SEQUENCE CLIP IN PROJECT BIN... TRY TO RECOVER";
                             brokenSequences.insert(QUuid(uuid), QString(prod->parent().get("kdenlive:control_uuid")));
                         }
                     }
@@ -1552,13 +1552,13 @@ QMap<QUuid, QString> ProjectItemModel::loadBinPlaylist(Mlt::Service *documentTra
                 producer.reset(new Mlt::Producer(prod->parent()));
                 int id = producer->get_int("kdenlive:id");
                 if (!id) {
-                    qDebug() << "WARNING THIS SHOULD NOT HAPPEN, BIN CLIP WITHOUT ID: " << producer->parent().get("resource")
+                    qCDebug(KDENLIVE_LOG) << "WARNING THIS SHOULD NOT HAPPEN, BIN CLIP WITHOUT ID: " << producer->parent().get("resource")
                              << ", ID: " << producer->parent().get("id") << "\n\nFZFZFZFZFZFZFZFZFZFZFZFZFZ";
                     // Using a temporary negative reference so we don't mess with yet unloaded clips
                     id = -getFreeClipId();
                 } else {
                     if (foundIds.contains(id)) {
-                        qWarning() << "ERROR, several Bin Clips using the same id: " << id << "\n____________________";
+                        qCWarning(KDENLIVE_LOG) << "ERROR, several Bin Clips using the same id: " << id << "____________________";
                         Q_ASSERT(false);
                     }
                     foundIds << id;
@@ -1574,7 +1574,7 @@ QMap<QUuid, QString> ProjectItemModel::loadBinPlaylist(Mlt::Service *documentTra
                 const QUuid uuid(producer->get("kdenlive:uuid"));
                 if (!uuid.isNull() && uuid == activeUuid) {
                     // TODO: Show user info about the recovered corruption
-                    qWarning() << "Recovering corrupted sequence: " << uuid.toString();
+                    qCWarning(KDENLIVE_LOG) << "Recovering corrupted sequence: " << uuid.toString();
                     int id = producer->get_int("kdenlive:id");
                     binProducers.insert(id, std::move(producer));
                     foundSequences << activeUuid;
@@ -1614,7 +1614,7 @@ QMap<QUuid, QString> ProjectItemModel::loadBinPlaylist(Mlt::Service *documentTra
             pCore->projectManager()->setDocumentNotes(notes, notesBinIds);
         }
     } else {
-        qDebug() << "HHHHHHHHHHHH\nINVALID BIN PLAYLIST...";
+        qCDebug(KDENLIVE_LOG) << "INVALID BIN PLAYLIST...";
     }
     return brokenSequences;
 }
@@ -1629,7 +1629,7 @@ void ProjectItemModel::loadTractorPlaylist(Mlt::Tractor documentTractor, std::un
         Mlt::Service service(track->get_service());
         Mlt::Tractor tractor(service);
         if (tractor.count() < 2) {
-            qDebug() << "// TRACTOR PROBLEM";
+            qCDebug(KDENLIVE_LOG) << "// TRACTOR PROBLEM";
             return;
         }
         for (int j = 0; j < tractor.count(); j++) {
@@ -1665,7 +1665,7 @@ void ProjectItemModel::loadTractorPlaylist(Mlt::Tractor documentTractor, std::un
                     } else {
                         matchType = ClipLoadTask::getTypeForService(service, resource);
                     }
-                    qDebug() << ":::: LOOKING FOR A MATCHING ITEM TYPE: " << matchType;
+                    qCDebug(KDENLIVE_LOG) << "LOOKING FOR A MATCHING ITEM TYPE: " << matchType;
                     // Try to find matching clip
                     bool found = false;
                     const QString uuid = clip->parent().get("kdenlive:control_uuid");
@@ -1675,7 +1675,7 @@ void ProjectItemModel::loadTractorPlaylist(Mlt::Tractor documentTractor, std::un
                             if (c->itemType() == AbstractProjectItem::ClipItem) {
                                 if (c->clipType() == matchType || matchType == ClipType::Unknown) {
                                     std::shared_ptr<ProjectClip> pClip = std::static_pointer_cast<ProjectClip>(c);
-                                    qDebug() << "::::::\nTRYING TO MATCH: " << pClip->getProducerProperty(QStringLiteral("resource")) << " = " << resource;
+                                    qCDebug(KDENLIVE_LOG) << "TRYING TO MATCH: " << pClip->getProducerProperty(QStringLiteral("resource")) << " = " << resource;
                                     if (pClip->getProducerProperty(QStringLiteral("kdenlive:file_hash")) == hash) {
                                         // Found a match
                                         // binIdCorresp[QString::number(cid)] = pClip->clipId();
@@ -1692,17 +1692,17 @@ void ProjectItemModel::loadTractorPlaylist(Mlt::Tractor documentTractor, std::un
                         }
                     }
                     if (!found) {
-                        qDebug() << "::::: CLIP NOT FOUND FOR RESOURCE: " << clip->parent().get("resource") << ", ID: " << cid << ", CONTROL UUID: " << uuid
+                        qCDebug(KDENLIVE_LOG) << "CLIP NOT FOUND FOR RESOURCE: " << clip->parent().get("resource") << ", ID: " << cid << ", CONTROL UUID: " << uuid
                                  << ", BIN CORRESP SIZE: " << binIdCorresp.size();
                         for (auto kv : binIdCorresp) {
-                            qDebug() << "BIN CORRESP IDS: " << kv.first;
+                            qCDebug(KDENLIVE_LOG) << "BIN CORRESP IDS: " << kv.first;
                         }
                         std::shared_ptr<Mlt::Producer> clipProd(new Mlt::Producer(clip->parent()));
                         binProducers.insert(cid, clipProd);
                     }
                     processedIds << cid;
                 }
-                qDebug() << ":::: FOUND CLIPS IN PLAYLIST: " << i << ": " << trackPlaylist.count();
+                qCDebug(KDENLIVE_LOG) << "FOUND CLIPS IN PLAYLIST: " << i << ": " << trackPlaylist.count();
             }
         }
     }
@@ -1725,7 +1725,7 @@ void ProjectItemModel::loadTractorPlaylist(Mlt::Tractor documentTractor, std::un
         }
         prod->set("_kdenlive_processed", 1);
         const QString uuid(prod->get("kdenlive:control_uuid"));
-        qDebug() << "======\nADDING NEW CLIP: " << newId << " = " << prod->is_valid();
+        qCDebug(KDENLIVE_LOG) << "ADDING NEW CLIP: " << newId << " = " << prod->is_valid();
         requestAddBinClip(newId, prod, parentId, undo, redo);
         binIdCorresp[uuid] = newId;
     }
@@ -1764,7 +1764,7 @@ const std::pair<QString, QString> ProjectItemModel::sceneList(const QString &roo
     if (!aspectRatio.isEmpty()) {
         tempFile.setFileTemplate(QDir::temp().absoluteFilePath(QStringLiteral("kdenlive-XXXXXX.kdenlive")));
         if (!tempFile.open()) {
-            qDebug() << "Could not open temporary file for writing";
+            qCDebug(KDENLIVE_LOG) << "Could not open temporary file for writing";
             return {};
         }
     }
@@ -2055,7 +2055,7 @@ bool ProjectItemModel::canBeEmbeded(const QUuid destUuid, const QUuid srcUuid)
             return false;
         }
     } else {
-        qDebug() << "::: CLIP NOT FOUND FOR : " << srcId;
+        qCDebug(KDENLIVE_LOG) << "CLIP NOT FOUND FOR : " << srcId;
     }
     return true;
 }

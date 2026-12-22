@@ -166,7 +166,7 @@ DocOpenResult KdenliveDoc::Open(const QUrl &url, const QString &projectFolder, Q
     }
 
     qCDebug(KDENLIVE_LOG) << "// opening file " << url.toLocalFile();
-    qDebug() << "// opening file " << url.toLocalFile() << ", REAL PROJECT URL: " << projectUrl;
+    qCDebug(KDENLIVE_LOG) << "// opening file " << url.toLocalFile() << ", REAL PROJECT URL: " << projectUrl;
 
     QFile file(url.toLocalFile());
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -253,7 +253,7 @@ DocOpenResult KdenliveDoc::Open(const QUrl &url, const QString &projectFolder, Q
     }
 
     if (!validationResult.second.isEmpty()) {
-        qDebug() << "DECIMAL POINT has changed to . (was " << validationResult.second << "previously)";
+        qCDebug(KDENLIVE_LOG) << "DECIMAL POINT has changed to . (was " << validationResult.second << "previously)";
         result.setModified(true);
     }
 
@@ -703,7 +703,7 @@ QDomDocument KdenliveDoc::xmlSceneList(const QString &scene)
     QDomNodeList tracks = mlt.elementsByTagName(QStringLiteral("track"));
     if (tracks.isEmpty()) {
         // Something is very wrong, inform user.
-        qDebug() << " = = = =  = =  CORRUPTED DOC\n" << scene;
+        qCDebug(KDENLIVE_LOG) << "CORRUPTED DOC" << scene;
         return QDomDocument();
     }
 
@@ -802,7 +802,7 @@ bool KdenliveDoc::saveSceneList(const QString &path, const QString &scene, bool 
     }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qCWarning(KDENLIVE_LOG) << "//////  ERROR writing to file: " << path;
+        qCWarning(KDENLIVE_LOG) << "ERROR writing to file: " << path;
         KMessageBox::error(QApplication::activeWindow(), i18n("Cannot write to file %1", path));
         return false;
     }
@@ -827,7 +827,7 @@ std::pair<QString, ProjectStorageType> KdenliveDoc::projectTempFolder()
 {
     std::pair<QString, ProjectStorageType> resultStorage;
     ProjectStorageType storageType = ProjectStorageType(m_documentProperties.value(QStringLiteral("storagetype")).toInt());
-    qDebug() << "::: READING STORAGE INFO = " << int(storageType) << ", WITH URL: " << m_url;
+    qCDebug(KDENLIVE_LOG) << "READING STORAGE INFO = " << int(storageType) << ", WITH URL: " << m_url;
     if (storageType == StoreUndefined) {
         // Old project format, guess from project folder path
         if (m_url.isEmpty() || m_projectFolder.isEmpty() || m_projectFolder == QStandardPaths::writableLocation(QStandardPaths::CacheLocation)) {
@@ -988,7 +988,7 @@ const QList<QUrl> KdenliveDoc::getProjectData(bool *ok)
     auto binClips = pCore->projectItemModel()->getAllClipIds();
     QDir proxyFolder = getCacheDir(CacheProxy, ok);
     if (!*ok) {
-        qWarning() << "Cannot write to cache folder: " << proxyFolder.absolutePath();
+        qCWarning(KDENLIVE_LOG) << "Cannot write to cache folder: " << proxyFolder.absolutePath();
         return cacheUrls;
     }
     // First step: all clips referenced by the bin model exist and are inserted
@@ -1011,7 +1011,7 @@ const QList<QUrl> KdenliveDoc::getProjectData(bool *ok)
 void KdenliveDoc::slotMoveFinished(KJob *job)
 {
     if (job->error() != 0) {
-        qDebug() << "ERROR CASE B:::::" << job->errorString();
+        qCDebug(KDENLIVE_LOG) << "ERROR CASE B:::::" << job->errorString();
         KMessageBox::error(pCore->window(), i18n("Error moving project folder: %1", job->errorText()));
     }
 }
@@ -1133,7 +1133,7 @@ void KdenliveDoc::updateWorkFilesBeforeSave(const QString &newUrl, bool onRender
         sequenceFolder = getCacheDir(CacheSequence, &ok);
         if (!ok) {
             // Warning, could not access project folder...
-            qWarning() << "Cannot write to cache folder: " << sequenceFolder.absolutePath();
+            qCWarning(KDENLIVE_LOG) << "Cannot write to cache folder: " << sequenceFolder.absolutePath();
         }
     }
     pCore->bin()->moveTimeWarpToFolder(sequenceFolder, true);
@@ -1726,7 +1726,7 @@ void KdenliveDoc::slotProxyCurrentItem(bool doProxy, QList<std::shared_ptr<Proje
     QDir dir = getCacheDir(CacheProxy, &ok);
     if (!ok) {
         // Error
-        qDebug() << "::::: CANNOT GET CACHE DIR!!!!";
+        qCDebug(KDENLIVE_LOG) << "CANNOT GET CACHE DIR";
         return;
     }
     QString extension = getDocumentProperty(QStringLiteral("proxyextension"));
@@ -1900,7 +1900,7 @@ bool KdenliveDoc::loadDocumentProperties()
         pl = QDomElement();
     }
     if (pl.isNull()) {
-        qDebug() << "==== DOCUMENT PLAYLIST NOT FOUND!!!!!";
+        qCDebug(KDENLIVE_LOG) << "DOCUMENT PLAYLIST NOT FOUND";
         return false;
     }
     QDomNodeList props = pl.elementsByTagName(QStringLiteral("property"));
@@ -1935,7 +1935,7 @@ bool KdenliveDoc::loadDocumentProperties()
                 if (name == QLatin1String("uuid")) {
                     m_uuid = QUuid(e.firstChild().nodeValue());
                 } else if (name == QLatin1String("timelines")) {
-                    qDebug() << "=======\n\nFOUND EXTRA TIMELINES:\n\n" << e.firstChild().nodeValue() << "\n\n=========";
+                    qCDebug(KDENLIVE_LOG) << "FOUND EXTRA TIMELINES:" << e.firstChild().nodeValue() << "";
                 }
             }
         } else if (name.startsWith(QLatin1String("kdenlive:docmetadata."))) {
@@ -2078,7 +2078,7 @@ bool KdenliveDoc::loadDocumentProperties()
                 }
             } else {
                 // Something is wrong, documentid not readable
-                qDebug() << "=========\n\nCannot read document id: " << documentId << "\n\n==========";
+                qCDebug(KDENLIVE_LOG) << "Cannot read document id: " << documentId << "";
             }
         }
     }
@@ -2126,7 +2126,7 @@ bool KdenliveDoc::loadDocumentProperties()
         }
     }
     if (!profileFound) {
-        qDebug() << "ERROR, no matching profile found";
+        qCDebug(KDENLIVE_LOG) << "ERROR, no matching profile found";
     }
     updateProjectProfile(false);
     return true;
@@ -2587,7 +2587,7 @@ std::shared_ptr<TimelineItemModel> KdenliveDoc::getTimeline(const QUuid &uuid, b
         return m_timelines.value(uuid);
     }
     if (!allowEmpty) {
-        qDebug() << "REQUESTING UNKNOWN TIMELINE: " << uuid;
+        qCDebug(KDENLIVE_LOG) << "REQUESTING UNKNOWN TIMELINE: " << uuid;
         Q_ASSERT(false);
     }
     return nullptr;
@@ -2616,9 +2616,9 @@ void KdenliveDoc::addTimeline(const QUuid &uuid, std::shared_ptr<TimelineItemMod
         previousModel.reset();
     }
     if (m_timelines.find(uuid) != m_timelines.end()) {
-        qDebug() << "::::: TIMELINE " << uuid << " already inserted in project";
+        qCDebug(KDENLIVE_LOG) << "TIMELINE " << uuid << " already inserted in project";
         if (m_timelines.value(uuid) != model) {
-            qDebug() << "::::: TIMELINE INCONSISTENCY";
+            qCDebug(KDENLIVE_LOG) << "TIMELINE INCONSISTENCY";
             Q_ASSERT(false);
         }
         return;
@@ -2632,7 +2632,7 @@ void KdenliveDoc::addTimeline(const QUuid &uuid, std::shared_ptr<TimelineItemMod
 bool KdenliveDoc::checkConsistency()
 {
     if (m_timelines.isEmpty()) {
-        qDebug() << "==== CONSISTENCY CHECK FAILED; NO TIMELINE";
+        qCDebug(KDENLIVE_LOG) << "CONSISTENCY CHECK FAILED; NO TIMELINE";
         return false;
     }
     QMapIterator<QUuid, std::shared_ptr<TimelineItemModel>> j(m_timelines);
@@ -2670,7 +2670,7 @@ void KdenliveDoc::closeTimeline(const QUuid uuid, bool onDeletion)
         m_sequenceProperties.remove(uuid);
         auto model = m_timelines.take(uuid);
         // Ensure we don't have stuck references to timelinemodel
-        qDebug() << "CLOSING TIMELINE: " << uuid << ", INSTANCES: " << model.use_count();
+        qCDebug(KDENLIVE_LOG) << "CLOSING TIMELINE: " << uuid << ", INSTANCES: " << model.use_count();
         // TODO: find the correct place for this check or fix it
         // Q_ASSERT(model.use_count() <= 1);
         model->prepareClose(!closing);
@@ -2697,7 +2697,7 @@ void KdenliveDoc::storeGroups(const QUuid &uuid)
 void KdenliveDoc::checkUsage(const QUuid &uuid)
 {
     Q_ASSERT(m_timelines.find(uuid) != m_timelines.end());
-    qDebug() << "===== CHECKING USAGE FOR: " << uuid << " = " << m_timelines.value(uuid).use_count();
+    qCDebug(KDENLIVE_LOG) << "CHECKING USAGE FOR: " << uuid << " = " << m_timelines.value(uuid).use_count();
 }
 
 std::shared_ptr<MarkerSortModel> KdenliveDoc::getFilteredGuideModel(const QUuid uuid)
@@ -2833,7 +2833,7 @@ void KdenliveDoc::duplicateSequenceProperty(const QUuid &destUuid, const QUuid &
             src.setFileName(srcSub);
         }
         if (!src.exists()) {
-            qDebug() << "SUBTITLE SRC FILE: " << srcSub << " DOES NOT EXIST";
+            qCDebug(KDENLIVE_LOG) << "SUBTITLE SRC FILE: " << srcSub << " DOES NOT EXIST";
         } else {
             src.copy(newSubPath);
         }
@@ -2855,18 +2855,18 @@ QMap<std::pair<int, QString>, QString> KdenliveDoc::JSonToSubtitleList(const QSt
     QMap<std::pair<int, QString>, QString> results;
     auto json = QJsonDocument::fromJson(data.toUtf8());
     if (!json.isArray()) {
-        qDebug() << "Error : Json file should be an array";
+        qCDebug(KDENLIVE_LOG) << "Error : Json file should be an array";
         return results;
     }
     auto list = json.array();
     for (const auto &entry : std::as_const(list)) {
         if (!entry.isObject()) {
-            qDebug() << "Warning : Skipping invalid subtitle data";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid subtitle data";
             continue;
         }
         auto entryObj = entry.toObject();
         if (!entryObj.contains(QLatin1String("name")) || !entryObj.contains(QLatin1String("file"))) {
-            qDebug() << "Warning : Skipping invalid subtitle data (does not have a name or file)";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid subtitle data (does not have a name or file)";
             continue;
         }
         const QString subName = entryObj[QLatin1String("name")].toString();
@@ -2886,18 +2886,18 @@ std::map<QString, SubtitleStyle> KdenliveDoc::globalSubtitleStyles(const QUuid &
     std::map<QString, SubtitleStyle> results;
     auto json = QJsonDocument::fromJson(data.toUtf8());
     if (!json.isArray()) {
-        qDebug() << "Error : Json file should be an array";
+        qCDebug(KDENLIVE_LOG) << "Error : Json file should be an array";
         return results;
     }
     auto list = json.array();
     for (const auto &entry : std::as_const(list)) {
         if (!entry.isObject()) {
-            qDebug() << "Warning : Skipping invalid subtitle style data";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid subtitle style data";
             continue;
         }
         auto entryObj = entry.toObject();
         if (!entryObj.contains(QLatin1String("style"))) {
-            qDebug() << "Warning : Skipping invalid subtitle style data (does not have a name or style)";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid subtitle style data (does not have a name or style)";
             continue;
         }
         QString styleString = entryObj[QLatin1String("style")].toString();
@@ -3004,7 +3004,7 @@ void KdenliveDoc::setAutoclosePlaylists(QDomDocument &doc, const QString &mainSe
         }
     }
     if (matchingPlaylists == 0) {
-        qWarning() << "Did not find any matching playlist to apply autoclose\n............................\n";
+        qCWarning(KDENLIVE_LOG) << "Did not find any matching playlist to apply autoclose\n............................";
     }
 }
 

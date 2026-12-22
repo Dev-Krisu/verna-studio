@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "trackmodel.hpp"
 #include "clipmodel.hpp"
 #include "compositionmodel.hpp"
@@ -60,7 +61,7 @@ TrackModel::TrackModel(const std::weak_ptr<TimelineModel> &parent, int id, const
                          [&](const QModelIndex &, const QModelIndex &, const QVector<int> &roles) {
                              if (auto ptr2 = m_parent.lock()) {
                                  QModelIndex ix = ptr2->makeTrackIndexFromID(m_id);
-                                 qDebug() << "==== TRACK ZONES CHANGED";
+                                 qCDebug(KDENLIVE_LOG) << "TRACK ZONES CHANGED";
                                  Q_EMIT ptr2->dataChanged(ix, ix, roles);
                              }
                          });
@@ -68,12 +69,12 @@ TrackModel::TrackModel(const std::weak_ptr<TimelineModel> &parent, int id, const
                          [&](const QModelIndex &, const QModelIndex &, const QVector<int> &roles) {
                              if (auto ptr2 = m_parent.lock()) {
                                  QModelIndex ix = ptr2->makeTrackIndexFromID(m_id);
-                                 qDebug() << "==== TRACK ZONES CHANGED";
+                                 qCDebug(KDENLIVE_LOG) << "TRACK ZONES CHANGED";
                                  Q_EMIT ptr2->dataChanged(ix, ix, roles);
                              }
                          });
     } else {
-        qDebug() << "Error : construction of track failed because parent timeline is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Error : construction of track failed because parent timeline is not available anymore";
         Q_ASSERT(false);
     }
 }
@@ -89,7 +90,7 @@ TrackModel::TrackModel(const std::weak_ptr<TimelineModel> &parent, Mlt::Tractor 
         m_playlists[1] = *m_track->track(1);
         m_effectStack = EffectStackModel::construct(m_track, ObjectId(KdenliveObjectType::TimelineTrack, m_id, ptr->uuid()), ptr->m_undoStack);
     } else {
-        qDebug() << "Error : construction of track failed because parent timeline is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Error : construction of track failed because parent timeline is not available anymore";
         Q_ASSERT(false);
     }
 }
@@ -128,7 +129,7 @@ int TrackModel::construct(const std::weak_ptr<TimelineModel> &parent, int id, in
     if (auto ptr = parent.lock()) {
         ptr->registerTrack(std::move(track), pos, true, singleOperation);
     } else {
-        qDebug() << "Error : construction of track failed because parent timeline is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Error : construction of track failed because parent timeline is not available anymore";
         Q_ASSERT(false);
     }
     return id;
@@ -184,7 +185,7 @@ Fun TrackModel::requestClipInsertion_lambda(int clipId, int position, bool updat
         target_playlist = ptr->getClipPtr(clipId)->getSubPlaylistIndex();
         length = ptr->getClipPtr(clipId)->getPlaytime() - 1;
     } else {
-        qDebug() << "impossible to get parent timeline";
+        qCDebug(KDENLIVE_LOG) << "impossible to get parent timeline";
         Q_ASSERT(false);
     }
     // Find out the clip id at position
@@ -224,7 +225,7 @@ Fun TrackModel::requestClipInsertion_lambda(int clipId, int position, bool updat
             }
             return true;
         }
-        qDebug() << "Error : Clip Insertion failed because timeline is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Error : Clip Insertion failed because timeline is not available anymore";
         return false;
     };
     // A final insertion on the second playlist restores a clip whose mix is recreated right after (project loading, undo)
@@ -232,23 +233,23 @@ Fun TrackModel::requestClipInsertion_lambda(int clipId, int position, bool updat
         if (allowedClipMixes.isEmpty()) {
             if (!m_playlists[0].is_blank_at(position) || !m_playlists[1].is_blank_at(position)) {
                 // Track is not empty
-                qWarning() << "clip insert failed - non blank 1";
+                qCWarning(KDENLIVE_LOG) << "clip insert failed - non blank 1";
                 return []() { return false; };
             }
         } else {
             // This is a group move with a mix, some clips are allowed
             if (!m_playlists[target_playlist].is_blank_at(position)) {
                 // Track is not empty
-                qWarning() << "clip insert failed - non blank 2";
+                qCWarning(KDENLIVE_LOG) << "clip insert failed - non blank 2";
                 return []() { return false; };
             }
             // Check if there are clips on the other playlist, and if they are in the allowed list
             std::unordered_set<int> collisions = getClipsInRange(position, position + length);
-            qDebug() << "==== DETECTING COLLISIONS AT: " << position << " to " << (position + length) << " COUNT: " << collisions.size();
+            qCDebug(KDENLIVE_LOG) << "DETECTING COLLISIONS AT: " << position << " to " << (position + length) << " COUNT: " << collisions.size();
             for (int c : collisions) {
                 if (!allowedClipMixes.contains(c)) {
                     // Track is not empty
-                    qWarning() << "clip insert failed - non blank 3";
+                    qCWarning(KDENLIVE_LOG) << "clip insert failed - non blank 3";
                     return []() { return false; };
                 }
             }
@@ -274,7 +275,7 @@ Fun TrackModel::requestClipInsertion_lambda(int clipId, int position, bool updat
                 }
                 return index != -1 && end_function(target_playlist);
             }
-            qDebug() << "Error : Clip Insertion failed because timeline is not available anymore";
+            qCDebug(KDENLIVE_LOG) << "Error : Clip Insertion failed because timeline is not available anymore";
             return false;
         };
     }
@@ -295,7 +296,7 @@ Fun TrackModel::requestClipInsertion_lambda(int clipId, int position, bool updat
                     field->unblock();
                     return index != -1 && end_function(target_playlist);
                 }
-                qDebug() << "Error : Clip Insertion failed because timeline is not available anymore";
+                qCDebug(KDENLIVE_LOG) << "Error : Clip Insertion failed because timeline is not available anymore";
                 return false;
             };
         }
@@ -308,21 +309,21 @@ bool TrackModel::requestClipInsertion(int clipId, int position, bool updateView,
 {
     QWriteLocker locker(&m_lock);
     if (!bypassLock && isLocked()) {
-        qDebug() << "==== ERROR INSERT OK LOCKED TK";
+        qCDebug(KDENLIVE_LOG) << "ERROR INSERT OK LOCKED TK";
         return false;
     }
     if (position < 0) {
-        qDebug() << "==== ERROR INSERT ON NEGATIVE POS: " << position;
+        qCDebug(KDENLIVE_LOG) << "ERROR INSERT ON NEGATIVE POS: " << position;
         return false;
     }
     if (auto ptr = m_parent.lock()) {
         std::shared_ptr<ClipModel> clip = ptr->getClipPtr(clipId);
         if (isAudioTrack() && !clip->canBeAudio()) {
-            qDebug() << "// ATTEMPTING TO INSERT NON AUDIO CLIP ON AUDIO TRACK";
+            qCDebug(KDENLIVE_LOG) << "// ATTEMPTING TO INSERT NON AUDIO CLIP ON AUDIO TRACK";
             return false;
         }
         if (!isAudioTrack() && !clip->canBeVideo()) {
-            qDebug() << "// ATTEMPTING TO INSERT NON VIDEO CLIP ON VIDEO TRACK";
+            qCDebug(KDENLIVE_LOG) << "// ATTEMPTING TO INSERT NON VIDEO CLIP ON VIDEO TRACK";
             return false;
         }
         Fun local_undo = []() { return true; };
@@ -702,7 +703,7 @@ Fun TrackModel::requestClipResize_lambda(int clipId, int in, int out, bool right
                 }
             }
         } else {
-            qDebug() << "Error : clip resize failed because parent timeline is not available anymore";
+            qCDebug(KDENLIVE_LOG) << "Error : clip resize failed because parent timeline is not available anymore";
             Q_ASSERT(false);
         }
     };
@@ -833,7 +834,7 @@ Fun TrackModel::requestClipResize_lambda(int clipId, int in, int out, bool right
         }
     }
     return []() {
-        qDebug() << "=====FULL FAILURE ";
+        qCDebug(KDENLIVE_LOG) << "FULL FAILURE ";
         return false;
     };
 }
@@ -1002,14 +1003,14 @@ bool TrackModel::checkConsistency()
         return false;
     }
     if (m_mixList.size() != int(m_sameCompositions.size())) {
-        qDebug() << "ERROR: inconsistent mix registrations";
+        qCDebug(KDENLIVE_LOG) << "ERROR: inconsistent mix registrations";
         return false;
     }
     QSet<int> incomingClips;
     for (auto it = m_mixList.cbegin(); it != m_mixList.cend(); ++it) {
         if (m_allClips.count(it.key()) == 0 || m_allClips.count(it.value()) == 0 || m_sameCompositions.count(it.value()) == 0 ||
             incomingClips.contains(it.value()) || m_allClips.at(it.key())->getSubPlaylistIndex() == m_allClips.at(it.value())->getSubPlaylistIndex()) {
-            qDebug() << "ERROR: invalid mix participants" << it.key() << it.value();
+            qCDebug(KDENLIVE_LOG) << "ERROR: invalid mix participants" << it.key() << it.value();
             return false;
         }
         incomingClips.insert(it.value());
@@ -1042,14 +1043,14 @@ bool TrackModel::checkConsistency()
     for (size_t i = 0; i < clips.size(); ++i) {
         auto cur_clip = m_allClips[clips[i].second];
         if (hasStartMix(cur_clip->getId()) != (cur_clip->getMixDuration() > 0)) {
-            qDebug() << "ERROR: clip mix duration does not match its registered mixes" << cur_clip->getId();
+            qCDebug(KDENLIVE_LOG) << "ERROR: clip mix duration does not match its registered mixes" << cur_clip->getId();
             return false;
         }
         if (last_out < clips[i].first) {
             // we have some blank space before this clip, check it
             for (int pl = 0; pl <= 1; ++pl) {
                 if (!check_blank_zone(pl, last_out, clips[i].first - 1)) {
-                    qDebug() << "ERROR: Some blank was required on playlist " << pl << " between " << last_out << " and " << clips[i].first - 1;
+                    qCDebug(KDENLIVE_LOG) << "ERROR: Some blank was required on playlist " << pl << " between " << last_out << " and " << clips[i].first - 1;
                     return false;
                 }
             }
@@ -1057,25 +1058,25 @@ bool TrackModel::checkConsistency()
         int cur_playlist = cur_clip->getSubPlaylistIndex();
         int clip_index = m_playlists[cur_playlist].get_clip_index_at(clips[i].first);
         if (m_playlists[cur_playlist].is_blank(clip_index)) {
-            qDebug() << "ERROR: Found blank when clip was required at position " << clips[i].first;
+            qCDebug(KDENLIVE_LOG) << "ERROR: Found blank when clip was required at position " << clips[i].first;
             return false;
         }
         if (m_playlists[cur_playlist].clip_start(clip_index) != clips[i].first) {
-            qDebug() << "ERROR: Inconsistent start position for clip at position " << clips[i].first;
+            qCDebug(KDENLIVE_LOG) << "ERROR: Inconsistent start position for clip at position " << clips[i].first;
             return false;
         }
         if (m_playlists[cur_playlist].clip_start(clip_index) != clips[i].first) {
-            qDebug() << "ERROR: Inconsistent start position for clip at position " << clips[i].first;
+            qCDebug(KDENLIVE_LOG) << "ERROR: Inconsistent start position for clip at position " << clips[i].first;
             return false;
         }
         if (m_playlists[cur_playlist].clip_length(clip_index) != cur_clip->getPlaytime()) {
-            qDebug() << "ERROR: Inconsistent length for clip at position " << clips[i].first;
+            qCDebug(KDENLIVE_LOG) << "ERROR: Inconsistent length for clip at position " << clips[i].first;
             return false;
         }
         auto pr = m_playlists[cur_playlist].get_clip(clip_index);
         Mlt::Producer prod(pr);
         if (!prod.same_clip(*cur_clip)) {
-            qDebug() << "ERROR: Wrong clip at position " << clips[i].first;
+            qCDebug(KDENLIVE_LOG) << "ERROR: Wrong clip at position " << clips[i].first;
             delete pr;
             return false;
         }
@@ -1096,7 +1097,7 @@ bool TrackModel::checkConsistency()
         }
         if (prev_clip_id_same_playlist >= 0 &&
             clips[size_t(prev_clip_id_same_playlist)].first + m_allClips[clips[size_t(prev_clip_id_same_playlist)].second]->getPlaytime() > clips[i].first) {
-            qDebug() << "ERROR: found overlapping clips at position " << clips[i].first;
+            qCDebug(KDENLIVE_LOG) << "ERROR: found overlapping clips at position " << clips[i].first;
             return false;
         }
 
@@ -1125,7 +1126,7 @@ bool TrackModel::checkConsistency()
             out_blank = std::min(out_blank, clips[size_t(next_clip_id_other_playlist)].first - 1);
         }
         if (in_blank <= out_blank && !check_blank_zone(other_playlist, in_blank, out_blank)) {
-            qDebug() << "ERROR: we expected blank on playlist " << other_playlist << " between " << in_blank << " and " << out_blank;
+            qCDebug(KDENLIVE_LOG) << "ERROR: we expected blank on playlist " << other_playlist << " between " << in_blank << " and " << out_blank;
             return false;
         }
 
@@ -1139,30 +1140,30 @@ bool TrackModel::checkConsistency()
         for (size_t j = i + 1; j < clips.size() && clips[j].first < endA; ++j) {
             const int idB = clips[j].second;
             if (m_mixList.value(idA, -1) != idB && m_mixList.value(idB, -1) != idA) {
-                qDebug() << "ERROR: clips " << idA << " and " << idB << " overlap without a mix";
+                qCDebug(KDENLIVE_LOG) << "ERROR: clips " << idA << " and " << idB << " overlap without a mix";
                 return false;
             }
         }
     }
     int playtime = std::max(m_playlists[0].get_playtime(), m_playlists[1].get_playtime());
     if (!clips.empty() && playtime != last_out) {
-        qDebug() << "Error: playtime is " << playtime << " but was expected to be" << last_out;
+        qCDebug(KDENLIVE_LOG) << "Error: playtime is " << playtime << " but was expected to be" << last_out;
         return false;
     }
 
     // We now check compositions positions
     if (m_allCompositions.size() != m_compoPos.size()) {
-        qDebug() << "Error: the number of compositions position doesn't match number of compositions";
+        qCDebug(KDENLIVE_LOG) << "Error: the number of compositions position doesn't match number of compositions";
         return false;
     }
     for (const auto &compo : m_allCompositions) {
         int pos = compo.second->getPosition();
         if (m_compoPos.count(pos) == 0) {
-            qDebug() << "Error: the position of composition " << compo.first << " is not properly stored";
+            qCDebug(KDENLIVE_LOG) << "Error: the position of composition " << compo.first << " is not properly stored";
             return false;
         }
         if (m_compoPos[pos] != compo.first) {
-            qDebug() << "Error: found composition" << m_compoPos[pos] << "instead of " << compo.first << "at position" << pos;
+            qCDebug(KDENLIVE_LOG) << "Error: found composition" << m_compoPos[pos] << "instead of " << compo.first << "at position" << pos;
             return false;
         }
     }
@@ -1177,7 +1178,7 @@ bool TrackModel::checkConsistency()
             int next_in = m_allCompositions[next_compoId]->getPosition();
             int next_out = next_in + m_allCompositions[next_compoId]->getPlaytime() - 1;
             if (next_in <= cur_out) {
-                qDebug() << "Error: found collision between composition " << compoId << "[ " << cur_in << ", " << cur_out << "] and " << next_compoId << "[ "
+                qCDebug(KDENLIVE_LOG) << "Error: found collision between composition " << compoId << "[ " << cur_in << ", " << cur_out << "] and " << next_compoId << "[ "
                          << next_in << ", " << next_out << "]";
                 return false;
             }
@@ -1202,36 +1203,36 @@ bool TrackModel::checkConsistency()
                 }
             }
             if (mainId == -1) {
-                qDebug() << "=== Incoherent mix found at: " << mixIn;
+                qCDebug(KDENLIVE_LOG) << "Incoherent mix found at: " << mixIn;
                 return false;
             }
             // Check in/out)
             if (mixIn != m_allClips[mainId]->getPosition()) {
-                qDebug() << "=== Mix not aligned with its master clip: " << mainId << ", at: " << m_allClips[mainId]->getPosition() << ", MIX at: " << mixIn;
+                qCDebug(KDENLIVE_LOG) << "Mix not aligned with its master clip: " << mainId << ", at: " << m_allClips[mainId]->getPosition() << ", MIX at: " << mixIn;
                 return false;
             }
             int secondClipId = m_mixList.key(mainId);
             if (t.get_out() != m_allClips[secondClipId]->getPosition() + m_allClips[secondClipId]->getPlaytime()) {
-                qDebug() << "=== Mix not aligned with its second clip: " << secondClipId
+                qCDebug(KDENLIVE_LOG) << "Mix not aligned with its second clip: " << secondClipId
                          << ", end at: " << m_allClips[secondClipId]->getPosition() + m_allClips[secondClipId]->getPlaytime() << ", MIX at: " << t.get_out();
                 return false;
             }
             if (secondClipId == mainId || m_allClips[secondClipId]->getSubPlaylistIndex() == m_allClips[mainId]->getSubPlaylistIndex()) {
-                qDebug() << "=== Mix clips must be distinct and on different playlists: " << secondClipId << " / " << mainId;
+                qCDebug(KDENLIVE_LOG) << "Mix clips must be distinct and on different playlists: " << secondClipId << " / " << mainId;
                 return false;
             }
             const int mixDuration = t.get_out() - mixIn;
             if (mixDuration <= 0 || m_allClips[mainId]->getMixDuration() != mixDuration || m_allClips[mainId]->getMixCutPosition() < 0 ||
                 m_allClips[mainId]->getMixCutPosition() > mixDuration) {
-                qDebug() << "=== Inconsistent mix duration or cut offset for clip: " << mainId;
+                qCDebug(KDENLIVE_LOG) << "Inconsistent mix duration or cut offset for clip: " << mainId;
                 return false;
             }
             if (mixIn < m_allClips[secondClipId]->getPosition()) {
-                qDebug() << "=== Mix starts before clip: " << secondClipId;
+                qCDebug(KDENLIVE_LOG) << "Mix starts before clip: " << secondClipId;
                 return false;
             }
             if (t.get_out() > m_allClips[mainId]->getPosition() + m_allClips[mainId]->getPlaytime()) {
-                qDebug() << "=== Mix ends after clip: " << mainId;
+                qCDebug(KDENLIVE_LOG) << "Mix ends after clip: " << mainId;
                 return false;
             }
             mixCount++;
@@ -1241,7 +1242,7 @@ bool TrackModel::checkConsistency()
     }
     if (mixCount != static_cast<int>(m_sameCompositions.size()) || static_cast<int>(m_sameCompositions.size()) != m_mixList.count()) {
         // incoherent mix count
-        qDebug() << "=== INCORRECT mix count. Existing: " << mixCount << "; REGISTERED: " << m_mixList.count();
+        qCDebug(KDENLIVE_LOG) << "INCORRECT mix count. Existing: " << mixCount << "; REGISTERED: " << m_mixList.count();
         return false;
     }
     return true;
@@ -1261,7 +1262,7 @@ std::pair<int, int> TrackModel::getClipIndexAt(int position, int playlist)
     if (!m_playlists[playlist].is_blank_at(position)) {
         return {playlist, m_playlists[playlist].get_clip_index_at(position)};
     }
-    qDebug() << "=== CANNOT FIND CLIP ON PLAYLIST: " << playlist << " AT POSITION: " << position << ", TID: " << m_id;
+    qCDebug(KDENLIVE_LOG) << "CANNOT FIND CLIP ON PLAYLIST: " << playlist << " AT POSITION: " << position << ", TID: " << m_id;
     Q_ASSERT(false);
     return {-1, -1};
 }
@@ -1428,7 +1429,7 @@ Fun TrackModel::requestCompositionResize_lambda(int compoId, int in, int out, bo
     Q_ASSERT(m_compoPos[compo_position] == compoId);
     int old_in = compo_position;
     int old_out = old_in + m_allCompositions[compoId]->getPlaytime() - 1;
-    qDebug() << "compo resize " << compoId << in << "-" << out << " / " << old_in << "-" << old_out;
+    qCDebug(KDENLIVE_LOG) << "compo resize " << compoId << in << "-" << out << " / " << old_in << "-" << old_out;
     if (out == -1) {
         out = in + old_out - old_in;
     }
@@ -1447,20 +1448,20 @@ Fun TrackModel::requestCompositionResize_lambda(int compoId, int in, int out, bo
             }
             // ptr->adjustAssetRange(compoId, new_in, new_out);
         } else {
-            qDebug() << "Error : Composition resize failed because parent timeline is not available anymore";
+            qCDebug(KDENLIVE_LOG) << "Error : Composition resize failed because parent timeline is not available anymore";
             Q_ASSERT(false);
         }
     };
 
     if (in == compo_position && (out == -1 || out == old_out)) {
         return []() {
-            qDebug() << "//// NO MOVE PERFORMED\n!!!!!!!!!!!!!!!!!!!!!!!!!!";
+            qCDebug(KDENLIVE_LOG) << "NO MOVE PERFORMED";
             return true;
         };
     }
 
     // temporary remove of current compo to check collisions
-    qDebug() << "// CURRENT COMPOSITIONS ----\n" << m_compoPos << "\n--------------";
+    qCDebug(KDENLIVE_LOG) << "// CURRENT COMPOSITIONS ----" << m_compoPos << "";
     m_compoPos.erase(compo_position);
     bool intersecting = hasIntersectingComposition(in, out);
     // put it back
@@ -1468,7 +1469,7 @@ Fun TrackModel::requestCompositionResize_lambda(int compoId, int in, int out, bo
 
     if (intersecting) {
         return []() {
-            qDebug() << "//// FALSE MOVE PERFORMED\n!!!!!!!!!!!!!!!!!!!!!!!!!!";
+            qCDebug(KDENLIVE_LOG) << "FALSE MOVE PERFORMED";
             return false;
         };
     }
@@ -1581,7 +1582,7 @@ Fun TrackModel::requestCompositionInsertion_lambda(int compoId, int position, bo
     if (auto ptr = m_parent.lock()) {
         intersecting = hasIntersectingComposition(position, position + ptr->getCompositionPlaytime(compoId) - 1);
     } else {
-        qDebug() << "Error : Composition Insertion failed because timeline is not available anymore";
+        qCDebug(KDENLIVE_LOG) << "Error : Composition Insertion failed because timeline is not available anymore";
     }
     if (!intersecting) {
         return [compoId, this, position, updateView, finalMove]() {
@@ -1607,7 +1608,7 @@ Fun TrackModel::requestCompositionInsertion_lambda(int compoId, int position, bo
                 }
                 return true;
             }
-            qDebug() << "Error : Composition Insertion failed because timeline is not available anymore";
+            qCDebug(KDENLIVE_LOG) << "Error : Composition Insertion failed because timeline is not available anymore";
             return false;
         };
     }
@@ -1968,7 +1969,7 @@ bool TrackModel::requestClipMix(const QString &mixId, std::pair<int, int> clipId
         secondClipCut = maxPos - secondClipPos;
     } else {
         // Error, timeline unavailable
-        qDebug() << "=== ERROR NO TIMELINE!!!!";
+        qCDebug(KDENLIVE_LOG) << "ERROR NO TIMELINE";
         return false;
     }
 
@@ -2288,11 +2289,11 @@ bool TrackModel::requestClipMix(const QString &mixId, std::pair<int, int> clipId
             PUSH_LAMBDA(replay, operation);
             UPDATE_UNDO_REDO(operation, reverse, undo, redo);
         } else {
-            qDebug() << "=============\nSECOND INSERT FAILED\n\n=================";
+            qCDebug(KDENLIVE_LOG) << "SECOND INSERT FAILED";
             reverse();
         }
     } else {
-        qDebug() << "=== CLIP DELETION FAILED";
+        qCDebug(KDENLIVE_LOG) << "CLIP DELETION FAILED";
     }
     return res;
 }
@@ -2400,7 +2401,7 @@ bool TrackModel::createMix(MixInfo info, std::pair<QString, QVector<QPair<QStrin
         const QString assetId = params.first;
         std::unique_ptr<Mlt::Transition> t = TransitionsRepository::get()->getTransition(assetId);
         if (!t) {
-            qDebug() << "== COULD NOT CREATE MIX: " << assetId;
+            qCDebug(KDENLIVE_LOG) << "== COULD NOT CREATE MIX: " << assetId;
             return false;
         }
         t->set_in_and_out(in, out);
@@ -2432,7 +2433,7 @@ bool TrackModel::createMix(MixInfo info, std::pair<QString, QVector<QPair<QStrin
         }
         return true;
     }
-    qDebug() << "== COULD NOT PLANT MIX; TRACK UNAVAILABLE";
+    qCDebug(KDENLIVE_LOG) << "== COULD NOT PLANT MIX; TRACK UNAVAILABLE";
     return false;
 }
 
@@ -2635,7 +2636,7 @@ void TrackModel::syncronizeMixes(bool finalMove)
         Q_ASSERT(firstClip > -1);
         if (m_allClips.find(firstClip) == m_allClips.end() || m_allClips.find(secondClipId) == m_allClips.end()) {
             // One of the clip was removed, delete the mix
-            qDebug() << "=== CLIPS: " << firstClip << " / " << secondClipId << " ARE MISSING!!!!";
+            qCDebug(KDENLIVE_LOG) << "CLIPS: " << firstClip << " / " << secondClipId << " ARE MISSING";
             Mlt::Transition &transition = *static_cast<Mlt::Transition *>(m_sameCompositions[secondClipId]->getAsset());
             QScopedPointer<Mlt::Field> field(m_track->field());
             field->lock();
@@ -2778,7 +2779,7 @@ bool TrackModel::loadMix(Mlt::Transition *t)
     int cid1 = getClipByPosition(in, reverse ? 1 : 0);
     int cid2 = getClipByPosition(out, reverse ? 0 : 1);
     if (cid1 < 0 || cid2 < 0) {
-        qDebug() << "INVALID CLIP MIX: " << cid1 << " - " << cid2;
+        qCDebug(KDENLIVE_LOG) << "INVALID CLIP MIX: " << cid1 << " - " << cid2;
         // Check if reverse setting was not correctly set
         cid1 = getClipByPosition(in, reverse ? 0 : 1);
         cid2 = getClipByPosition(out, reverse ? 1 : 0);
@@ -2792,7 +2793,7 @@ bool TrackModel::loadMix(Mlt::Transition *t)
     } else {
         int firstClipIn = m_allClips[cid1]->getPosition();
         if (in == firstClipIn && in != m_allClips[cid2]->getPosition()) {
-            qDebug() << "/// SWAPPING CLIPS";
+            qCDebug(KDENLIVE_LOG) << "SWAPPING CLIPS";
             if (m_allClips[cid1]->getPosition() > m_allClips[cid2]->getPosition()) {
                 // Incorrectly detected revert mix
                 std::swap(cid1, cid2);
@@ -2993,10 +2994,10 @@ bool TrackModel::mixIsReversed(int cid) const
         // There is a mix at clip start, adjust direction
         Mlt::Transition &transition = *static_cast<Mlt::Transition *>(m_sameCompositions.at(cid)->getAsset());
         if (isAudioTrack()) {
-            qDebug() << "::: CHKING TRANSITION ON AUDIO TRACK: " << transition.get_int("reverse");
+            qCDebug(KDENLIVE_LOG) << "CHKING TRANSITION ON AUDIO TRACK: " << transition.get_int("reverse");
             return transition.get_int("reverse") == 1;
         }
-        qDebug() << "::: CHKING TRANSITION ON video TRACK: ";
+        qCDebug(KDENLIVE_LOG) << "CHKING TRANSITION ON video TRACK: ";
         return (transition.get_a_track() == 1 && transition.get_b_track() == 0);
     }
     return false;

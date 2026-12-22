@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
 #include "colorpickerwidget.h"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "mainwindow.h"
 
 #include <KLocalizedString>
@@ -95,7 +96,7 @@ ColorPickerWidget::ColorPickerWidget(QWidget *parent)
             QRect screenRect = screen->geometry();
             if (screenRect.contains(p)) {
                 QPixmap pm = screen->grabWindow(pCore->window()->winId(), p.x(), p.y(), 1, 1);
-                qDebug() << "got pixmap that is not null";
+                qCDebug(KDENLIVE_LOG) << "got pixmap that is not null";
                 m_useDBus = pm.isNull();
                 break;
             }
@@ -339,8 +340,8 @@ void ColorPickerWidget::callFinishedSlot(QDBusPendingCallWatcher *caller)
 {
     QDBusPendingReply<QDBusObjectPath> reply = *caller;
     if (reply.isError()) {
-        qWarning() << "Couldn't get reply";
-        qWarning() << "Error: " << reply.error().message();
+        qCWarning(KDENLIVE_LOG) << "Couldn't get reply";
+        qCWarning(KDENLIVE_LOG) << "Error: " << reply.error().message();
         Q_EMIT disableCurrentFilter(false);
     } else {
         m_dbusPath = reply.value().path();
@@ -359,12 +360,12 @@ void ColorPickerWidget::gotColorResponse(uint response, const QVariantMap &resul
     if (!response) {
         if (results.contains(QLatin1String("color"))) {
             const QColor color = qdbus_cast<QColor>(results.value(QLatin1String("color")));
-            qDebug() << "picked" << color;
+            qCDebug(KDENLIVE_LOG) << "picked" << color;
             m_mouseColor = color;
             Q_EMIT colorPicked(m_mouseColor);
         }
     } else {
-        qWarning() << "Failed to take screenshot" << response << results;
+        qCWarning(KDENLIVE_LOG) << "Failed to take screenshot" << response << results;
     }
 }
 #endif

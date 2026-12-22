@@ -4,6 +4,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "melttask.h"
 #include "core.h"
 #include "kdenlivesettings.h"
@@ -48,7 +49,7 @@ void MeltTask::run()
     QObject::connect(m_jobProcess, &QProcess::readyReadStandardError, this, &MeltTask::processLogInfo);
     m_jobArgs.prepend(QStringLiteral("error"));
     m_jobArgs.prepend(QStringLiteral("-loglevel"));
-    qDebug() << "::: // STARTING MELT JOB: " << m_jobArgs << "\nFOR FILE: " << m_playlistName;
+    qCDebug(KDENLIVE_LOG) << "// STARTING MELT JOB: " << m_jobArgs << "FOR FILE: " << m_playlistName;
     m_jobProcess->start(KdenliveSettings::meltpath(), m_jobArgs);
     m_jobProcess->waitForFinished(-1);
     bool result = m_jobProcess->exitStatus() == QProcess::NormalExit;

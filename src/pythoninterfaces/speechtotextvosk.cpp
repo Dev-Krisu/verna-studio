@@ -5,6 +5,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "speechtotextvosk.h"
 #include "kdenlivesettings.h"
 
@@ -46,7 +47,7 @@ const QStringList SpeechToTextVosk::getInstalledModels()
 {
     QString modelDirectory = modelFolder();
     if (modelDirectory.isEmpty()) {
-        qDebug() << "=== /// CANNOT ACCESS SPEECH DICTIONARIES FOLDER";
+        qCDebug(KDENLIVE_LOG) << "/// CANNOT ACCESS SPEECH DICTIONARIES FOLDER";
         return {};
     }
     QDir dir = QDir(modelDirectory);

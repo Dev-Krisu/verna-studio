@@ -6,6 +6,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "projectclip.h"
 #include "audio/audioInfo.h"
 #include "bin.h"
@@ -581,7 +582,7 @@ QPixmap ProjectClip::thumbnail(int width, int height)
 
 bool ProjectClip::setProducer(std::shared_ptr<Mlt::Producer> producer, bool generateThumb, bool clearTrackProducers)
 {
-    qDebug() << "################### ProjectClip::setproducer #################";
+    qCDebug(KDENLIVE_LOG) << "ProjectClip::setproducer #################";
     // Discard running tasks for this producer
     QMutexLocker locker(&m_producerMutex);
     FileStatus::ClipStatus currentStatus = m_clipStatus;
@@ -725,7 +726,7 @@ void ProjectClip::checkProxy(bool rebuildProxy)
                 if (!hasAlpha()) {
                     clipToProxy = std::static_pointer_cast<ProjectClip>(shared_from_this());
                 } else {
-                    qDebug() << ":::::: VIDEO WITH ALPHA; SKIP PROXY GENERATION....";
+                    qCDebug(KDENLIVE_LOG) << "VIDEO WITH ALPHA; SKIP PROXY GENERATION....";
                 }
             }
         } else if (m_clipType == ClipType::Playlist && pCore->currentDoc()->autoGenerateProxy(pCore->getCurrentFrameDisplaySize().width()) &&
@@ -733,7 +734,7 @@ void ProjectClip::checkProxy(bool rebuildProxy)
             if (!hasAlpha()) {
                 clipToProxy = std::static_pointer_cast<ProjectClip>(shared_from_this());
             } else {
-                qDebug() << ":::::: PLAYLIST WITH ALPHA; SKIP PROXY GENERATION....";
+                qCDebug(KDENLIVE_LOG) << "PLAYLIST WITH ALPHA; SKIP PROXY GENERATION....";
             }
         }
         if (clipToProxy != nullptr) {
@@ -905,7 +906,7 @@ int ProjectClip::getStartTimecode(int streamIndex)
         m_recStartCodePerStream.insert(streamIndex, recTime);
         return recTime;
     }
-    qDebug() << ":::: FETCHING CLIP TIMECODE FOR: " << m_binId;
+    qCDebug(KDENLIVE_LOG) << "FETCHING CLIP TIMECODE FOR: " << m_binId;
     recTime = getStartTCFromProperties(streamIndex);
 
     // cache the value in a kdenlive property
@@ -1104,11 +1105,11 @@ std::shared_ptr<Mlt::Producer> ProjectClip::getTimelineProducer(int trackId, int
         if (qFuzzyCompare(m_timewarpProducers[clipId]->get_double("warp_speed"), speed)) {
             // the producer we have is good, use it !
             warpProducer = m_timewarpProducers[clipId];
-            qDebug() << "Reusing timewarp producer!";
+            qCDebug(KDENLIVE_LOG) << "Reusing timewarp producer!";
         } else if (!timeremapInfo.timeMapData.isEmpty()) {
             // the producer we have is good, use it !
             warpProducer = m_timewarpProducers[clipId];
-            qDebug() << "Reusing time remap producer for cid: " << clipId;
+            qCDebug(KDENLIVE_LOG) << "Reusing time remap producer for cid: " << clipId;
         } else {
             m_timewarpProducers.erase(clipId);
         }
@@ -1189,7 +1190,7 @@ std::shared_ptr<Mlt::Producer> ProjectClip::getTimelineProducer(int trackId, int
         warpProducer->set("ttl", std::max(new_ttl, 1));
     }
 
-    qDebug() << "warp LENGTH" << warpProducer->get_length();
+    qCDebug(KDENLIVE_LOG) << "warp LENGTH" << warpProducer->get_length();
     warpProducer->set("set.test_audio", 1);
     warpProducer->set("set.test_image", 1);
     warpProducer->set("kdenlive:id", binId().toUtf8().constData());
@@ -1249,7 +1250,7 @@ std::pair<std::shared_ptr<Mlt::Producer>, bool> ProjectClip::giveMasterAndGetTim
             }
             if (state == PlaylistState::Disabled) {
                 if (!m_disabledProducer) {
-                    qDebug() << "Warning: weird, we found a disabled clip whose master is already loaded but we don't have any yet";
+                    qCDebug(KDENLIVE_LOG) << "Warning: weird, we found a disabled clip whose master is already loaded but we don't have any yet";
                     createDisabledMasterProducer();
                 }
                 auto disabledProducer = std::shared_ptr<Mlt::Producer>(m_disabledProducer->cut(in, out));
@@ -1287,7 +1288,7 @@ std::pair<std::shared_ptr<Mlt::Producer>, bool> ProjectClip::giveMasterAndGetTim
                 const QString audioTrackId = QString("%1#%2").arg(tid).arg(audioStream);
                 if (m_audioProducers.find(audioTrackId) != m_audioProducers.end()) {
                     // Buggy project, all clips in a track should use the same track producer, fix
-                    qDebug() << "/// FOUND INCORRECT PRODUCER ON AUDIO TRACK; FIXING";
+                    qCDebug(KDENLIVE_LOG) << "FOUND INCORRECT PRODUCER ON AUDIO TRACK; FIXING";
                     std::shared_ptr<Mlt::Producer> prod(getTimelineProducer(tid, clipId, state, audioStream, speed)->cut(in, out));
                     return {prod, false};
                 }
@@ -1303,7 +1304,7 @@ std::pair<std::shared_ptr<Mlt::Producer>, bool> ProjectClip::giveMasterAndGetTim
                         tid = -tid;
                     }
                     if (m_videoProducers.find(tid) != m_videoProducers.end()) {
-                        qDebug() << "/// FOUND INCORRECT PRODUCER ON VIDEO TRACK; FIXING";
+                        qCDebug(KDENLIVE_LOG) << "FOUND INCORRECT PRODUCER ON VIDEO TRACK; FIXING";
                         // Buggy project, all clips in a track should use the same track producer, fix
                         std::shared_ptr<Mlt::Producer> prod(
                             getTimelineProducer(tid, clipId, state, master->parent().get_int("audio_index"), speed)->cut(in, out));
@@ -1329,12 +1330,12 @@ std::pair<std::shared_ptr<Mlt::Producer>, bool> ProjectClip::giveMasterAndGetTim
                 }
                 return {disabledProducer, true};
             }
-            qDebug() << "Warning: weird, we found a clip whose master is not loaded but we already have a master";
+            qCDebug(KDENLIVE_LOG) << "Warning: weird, we found a clip whose master is not loaded but we already have a master";
             Q_ASSERT(false);
         }
     } else if (master->is_valid()) {
         // in that case, we have a master
-        qDebug() << "Warning: weird, we received a master clip in lieue of a cut";
+        qCDebug(KDENLIVE_LOG) << "Warning: weird, we received a master clip in lieue of a cut";
         double speed = 1.0;
         if (QString::fromUtf8(master->parent().get("mlt_service")) == QLatin1String("timewarp")) {
             speed = master->get_double("warp_speed");
@@ -1481,7 +1482,7 @@ std::shared_ptr<Mlt::Producer> ProjectClip::cloneProducer(bool removeEffects, bo
             }
         }
         propertiesToRemove.removeAll(QLatin1String("kdenlive:id"));
-        qDebug()<<"::: CLEARING PROPERTIES: "<<propertiesToRemove;
+        qCDebug(KDENLIVE_LOG)<< "CLEARING PROPERTIES: "<<propertiesToRemove;
         Mlt::Properties props(*prod.get());
         for (auto &p : propertiesToRemove) {
             props.clear(p.toUtf8().constData());
@@ -1693,7 +1694,7 @@ const QString ProjectClip::getFileHash()
             fileData = getProducerProperty(QStringLiteral("resource")).toUtf8();
             fileHash = QCryptographicHash::hash(fileData, QCryptographicHash::Md5);
         } else {
-            qDebug() << "// WARNING EMPTY CLIP HASH: ";
+            qCDebug(KDENLIVE_LOG) << "// WARNING EMPTY CLIP HASH: ";
             return QString();
         }
     }
@@ -1735,7 +1736,7 @@ double ProjectClip::getOriginalFps() const
 
 void ProjectClip::setProperties(const QMap<QString, QString> &properties, bool refreshPanel)
 {
-    qDebug() << "// SETTING CLIP PROPERTIES: " << properties;
+    qCDebug(KDENLIVE_LOG) << "// SETTING CLIP PROPERTIES: " << properties;
     QMapIterator<QString, QString> i(properties);
     QMap<QString, QString> passProperties;
     bool refreshAnalysis = false;
@@ -2196,7 +2197,7 @@ const QString ProjectClip::getAudioThumbPath(int stream)
     bool ok;
     QDir thumbFolder = pCore->projectManager()->cacheDir(true, &ok);
     if (!ok) {
-        qWarning() << "Cannot write to cache folder: " << thumbFolder.absolutePath();
+        qCWarning(KDENLIVE_LOG) << "Cannot write to cache folder: " << thumbFolder.absolutePath();
         return QString();
     }
     const QString clipHash = hash(false);
@@ -2518,7 +2519,7 @@ bool ProjectClip::selfSoftDelete(Fun &undo, Fun &redo)
                 if (pCore->projectItemModel()->closing) {
                     break;
                 }
-                qDebug() << "Error while deleting clip: timeline unavailable";
+                qCDebug(KDENLIVE_LOG) << "Error while deleting clip: timeline unavailable";
                 Q_ASSERT(false);
                 return false;
             }
@@ -2666,7 +2667,7 @@ void ProjectClip::replaceInTimeline()
                 if (pCore->projectItemModel()->closing) {
                     break;
                 }
-                qDebug() << "Error while reloading clip: timeline unavailable";
+                qCDebug(KDENLIVE_LOG) << "Error while reloading clip: timeline unavailable";
                 Q_ASSERT(false);
             }
             for (auto &cid : instances) {
@@ -2712,7 +2713,7 @@ void ProjectClip::limitMaxDuration(int maxDuration)
                 if (pCore->projectItemModel()->closing) {
                     break;
                 }
-                qDebug() << "Error while reloading clip: timeline unavailable";
+                qCDebug(KDENLIVE_LOG) << "Error while reloading clip: timeline unavailable";
                 Q_ASSERT(false);
             }
             for (auto &cid : instances) {
@@ -2743,7 +2744,7 @@ void ProjectClip::updateTimelineClips(const QVector<int> &roles)
                 if (pCore->projectItemModel()->closing) {
                     return;
                 }
-                qDebug() << "Error while reloading clip: timeline unavailable";
+                qCDebug(KDENLIVE_LOG) << "Error while reloading clip: timeline unavailable";
                 continue;
             }
             for (auto &cid : instances) {
@@ -2849,7 +2850,7 @@ QVector<int16_t> ProjectClip::audioFrameCache(const int streamIdx) const
         const auto audioData = *static_cast<QVector<int16_t> *>(m_masterProducer->get_data(key.toUtf8().constData()));
         return audioData;
     }
-    qWarning() << "Audio levels not found for bin" << m_binId << ", STREAM: " << streamIdx << ", TYPE: " << m_clipType;
+    qCWarning(KDENLIVE_LOG) << "Audio levels not found for bin" << m_binId << ", STREAM: " << streamIdx << ", TYPE: " << m_clipType;
     return {};
 }
 
@@ -3169,7 +3170,7 @@ QImage ProjectClip::fetchPixmap(int framePosition)
     if (ThumbnailCache::get()->hasThumbnail(m_binId, framePosition)) {
         return ThumbnailCache::get()->getThumbnail(m_binId, framePosition);
     }
-    qDebug() << "::: FETCH THB 1";
+    qCDebug(KDENLIVE_LOG) << "FETCH THB 1";
     std::unique_ptr<Mlt::Producer> prod = getThumbProducer();
     int imageHeight = pCore->thumbProfile().height();
     int imageWidth = pCore->thumbProfile().width();
@@ -3290,7 +3291,7 @@ void ProjectClip::addMask(const ObjectId &filterOwner, MaskInfo mask, bool autoA
             Q_EMIT pCore->displayBinMessage(i18n("Mask added to clip"), KMessageWidget::Positive, {}, false, BinMessage::TimedMessage);
         } else {
             // Warning, something is not normal..
-            qDebug() << "//// ERROR NO EFFECT STACK\n";
+            qCDebug(KDENLIVE_LOG) << "ERROR NO EFFECT STACK";
             Q_EMIT pCore->displayBinMessage(i18n("Missing clip for mask"), KMessageWidget::Information);
         }
     }
@@ -3346,18 +3347,18 @@ void ProjectClip::loadMasks(const QString &maskData)
     }
     auto json = QJsonDocument::fromJson(maskData.toUtf8());
     if (!json.isArray()) {
-        qDebug() << "Error : Mask data should be an array";
+        qCDebug(KDENLIVE_LOG) << "Error : Mask data should be an array";
         return;
     }
     auto list = json.array();
     for (const auto &entry : std::as_const(list)) {
         if (!entry.isObject()) {
-            qDebug() << "Warning : Skipping invalid mask data";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid mask data";
             continue;
         }
         auto entryObj = entry.toObject();
         if (!entryObj.contains(QLatin1String("name"))) {
-            qDebug() << "Warning : Skipping invalid mask data (does not contain name)";
+            qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid mask data (does not contain name)";
             continue;
         }
         MaskInfo mask;

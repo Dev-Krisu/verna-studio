@@ -6,6 +6,7 @@
 #include "effectstackfilter.hpp"
 #include "effectitemmodel.hpp"
 #include "effectstackmodel.hpp"
+#include "kdenlive_debug.h"
 
 EffectStackFilter::EffectStackFilter(QObject *parent)
     : QSortFilterProxyModel(parent)
@@ -18,12 +19,12 @@ bool EffectStackFilter::filterAcceptsRow(int sourceRow, const QModelIndex &sourc
     QModelIndex row = model->index(sourceRow, 0, sourceParent);
     std::shared_ptr<TreeItem> item = model->getItemById(int(row.internalId()));
     std::shared_ptr<EffectItemModel> effectModel = std::static_pointer_cast<EffectItemModel>(item);
-    qDebug() << "=== FILTERING EFFECT: " << effectModel->getAssetId();
+    qCDebug(KDENLIVE_LOG) << "FILTERING EFFECT: " << effectModel->getAssetId();
     if (effectModel->isHiddenBuiltIn()) {
-        qDebug() << "=== FILTERING EFFECT: " << effectModel->getAssetId() << " WILL BE HIDDEN!!!!!!!!!!!!";
+        qCDebug(KDENLIVE_LOG) << "FILTERING EFFECT: " << effectModel->getAssetId() << " WILL BE HIDDEN";
         return false;
     }
-    qDebug() << "=== FILTERING EFFECT: " << effectModel->getAssetId() << " WILL BE VISIBLE+++++++++";
+    qCDebug(KDENLIVE_LOG) << "FILTERING EFFECT: " << effectModel->getAssetId() << " WILL BE VISIBLE+++++++++";
     return true;
 }
 

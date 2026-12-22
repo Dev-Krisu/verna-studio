@@ -890,7 +890,7 @@ bool ArchiveWidget::writeTmpFile(bool isArchive, const QString &playList, const 
         }
         QFile file(destUrl.absoluteFilePath(filename));
         if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-            qCWarning(KDENLIVE_LOG) << "//////  ERROR writing to file: " << file.fileName();
+            qCWarning(KDENLIVE_LOG) << "ERROR writing to file: " << file.fileName();
             KMessageBox::error(this, i18n("Cannot write to file %1", file.fileName()));
         }
         file.write(playList.toUtf8());
@@ -1018,7 +1018,7 @@ bool ArchiveWidget::processProjectFile()
         return false;
     }
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qCWarning(KDENLIVE_LOG) << "//////  ERROR writing to file: " << path;
+        qCWarning(KDENLIVE_LOG) << "ERROR writing to file: " << path;
         KMessageBox::error(this, i18n("Cannot write to file %1", path));
         return false;
     }
@@ -1232,7 +1232,7 @@ QString ArchiveWidget::processMltFile(const QDomDocument &doc, const QString &de
 
 QString ArchiveWidget::processKdenliveTitleFile(const QDomDocument &doc, const QString &destPrefix)
 {
-    qDebug() << "::: PROCESSING TITLE REPLACEMENT... STEP 1";
+    qCDebug(KDENLIVE_LOG) << "PROCESSING TITLE REPLACEMENT... STEP 1";
     QTreeWidgetItem *item;
     m_replacementList.clear();
     for (int i = 0; i < files_list->topLevelItemCount(); ++i) {
@@ -1278,14 +1278,14 @@ void ArchiveWidget::propertyProcessUrl(const QDomElement &e, const QString &prop
 {
     QString src = Xml::getXmlProperty(e, propertyName);
     if (!src.isEmpty()) {
-        qDebug() << "Found property " << propertyName << " with content: " << src;
+        qCDebug(KDENLIVE_LOG) << "Found property " << propertyName << " with content: " << src;
         if (QFileInfo(src).isRelative()) {
             src.prepend(root);
         }
         QUrl srcUrl = QUrl::fromLocalFile(src);
         QUrl dest = m_replacementList.value(srcUrl);
         if (!dest.isEmpty()) {
-            qDebug() << "-> hast replacement entry " << dest;
+            qCDebug(KDENLIVE_LOG) << "-> hast replacement entry " << dest;
             Xml::setXmlProperty(e, propertyName, dest.toLocalFile());
         }
     }
@@ -1470,7 +1470,7 @@ void ArchiveWidget::slotExtractingFinished()
         } else if (playList.contains(QLatin1String("$CURRENTPATH"))) {
             playList.replace(QLatin1String("$CURRENTPATH"), archive_url->url().adjusted(QUrl::StripTrailingSlash).toLocalFile());
             if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-                qCWarning(KDENLIVE_LOG) << "//////  ERROR writing to file: ";
+                qCWarning(KDENLIVE_LOG) << "ERROR writing to file: ";
                 error = true;
             } else {
                 file.write(playList.toUtf8());
@@ -1580,7 +1580,7 @@ void ArchiveWidget::updateRequiredSize()
             QTreeWidgetItem *child = parentItem->child(k);
             if (child->flags() & Qt::ItemIsEnabled && !child->isHidden()) {
                 KIO::filesize_t childSize = static_cast<KIO::filesize_t>(child->data(0, SizeRole).toULongLong());
-                qDebug() << "=== GOT SIZE FOR ITEM: " << child->text(0) << " = " << childSize;
+                qCDebug(KDENLIVE_LOG) << "GOT SIZE FOR ITEM: " << child->text(0) << " = " << childSize;
                 m_requestedSize += childSize;
                 if (child->data(0, IsInTimelineRole).toInt() == 1) {
                     m_timelineSize += childSize;

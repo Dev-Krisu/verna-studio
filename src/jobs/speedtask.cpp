@@ -4,6 +4,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "speedtask.h"
 #include "bin/bin.h"
 #include "bin/projectclip.h"
@@ -135,7 +136,7 @@ void SpeedTask::start(QObject *object, bool force)
             QStringList binData = id.split(QLatin1Char('/'));
             if (binData.size() < 3) {
                 // Invalid subclip data
-                qDebug() << "=== INVALID SUBCLIP DATA: " << id;
+                qCDebug(KDENLIVE_LOG) << "INVALID SUBCLIP DATA: " << id;
                 continue;
             }
             owner = ObjectId(KdenliveObjectType::BinClip, binData.first().toInt(), QUuid());
@@ -168,7 +169,7 @@ void SpeedTask::run()
     QMutexLocker lock(&m_runMutex);
     m_progress = 0;
     m_running = true;
-    qDebug() << " + + + + + + + + STARTING SPEED TASK";
+    qCDebug(KDENLIVE_LOG) << " + + + + + + + + STARTING SPEED TASK";
 
     QString url;
     auto binClip = pCore->projectItemModel()->getClipByBinID(QString::number(m_owner.itemId));
@@ -212,7 +213,7 @@ void SpeedTask::run()
 
     // Process filter params
     for (const auto &it : m_filterParams) {
-        qDebug() << ". . ." << it.first << " = " << it.second;
+        qCDebug(KDENLIVE_LOG) << ". . ." << it.first << " = " << it.second;
         if (it.second.typeId() == QMetaType::Double) {
             producerArgs << QStringLiteral("%1=%2").arg(it.first, QString::number(it.second.toDouble()));
         } else {
@@ -227,10 +228,10 @@ void SpeedTask::run()
     QMetaObject::invokeMethod(m_object, "updateJobProgress");
     QObject::connect(this, &AbstractTask::jobCanceled, m_jobProcess, &QProcess::kill, Qt::DirectConnection);
     QObject::connect(m_jobProcess, &QProcess::readyReadStandardError, this, &SpeedTask::processLogInfo);
-    qDebug() << "=== STARTING PROCESS: " << producerArgs;
+    qCDebug(KDENLIVE_LOG) << "STARTING PROCESS: " << producerArgs;
     m_jobProcess->start(KdenliveSettings::meltpath(), producerArgs);
     m_jobProcess->waitForFinished(-1);
-    qDebug() << " + + + + + + + + SOURCE FILE PROCESSED: " << m_jobProcess->exitStatus();
+    qCDebug(KDENLIVE_LOG) << " + + + + + + + + SOURCE FILE PROCESSED: " << m_jobProcess->exitStatus();
     bool result = m_jobProcess->exitStatus() == QProcess::NormalExit;
     m_jobProcess->deleteLater();
     m_progress = 100;

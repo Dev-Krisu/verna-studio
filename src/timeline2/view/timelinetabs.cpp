@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "timelinetabs.hpp"
 #include "assets/model/assetparametermodel.hpp"
 #include "audiomixer/mixermanager.hpp"
@@ -174,7 +175,7 @@ void TimelineTabs::doConnectCurrent(int ix, bool openInMonitor)
             int pos = pCore->getMonitorPosition();
             m_activeTimeline->model()->updateDuration();
             std::pair<int, int> durations = m_activeTimeline->model()->durations();
-            qDebug() << "::::: GOT SEQUENCES DURATIONS: " << durations;
+            qCDebug(KDENLIVE_LOG) << "GOT SEQUENCES DURATIONS: " << durations;
             bool forceUpate = false;
             if (durations.second > 0) {
                 int previousIndex = getTimelineIndex(previousTab);
@@ -195,18 +196,18 @@ void TimelineTabs::doConnectCurrent(int ix, bool openInMonitor)
         pCore->window()->disconnectTimeline(m_activeTimeline);
         disconnectTimeline(m_activeTimeline);
     } else {
-        qDebug() << "==== NO PREVIOUS TIMELINE";
+        qCDebug(KDENLIVE_LOG) << "NO PREVIOUS TIMELINE";
     }
     if (ix < 0 || ix >= count() || pCore->currentDoc()->closing) {
         m_activeTimeline = nullptr;
         updatePreviewAction();
-        qDebug() << "==== ABORTING NO TIMELINE AVAILABLE";
+        qCDebug(KDENLIVE_LOG) << "ABORTING NO TIMELINE AVAILABLE";
         return;
     }
     m_activeTimeline = static_cast<TimelineWidget *>(widget(ix));
     if (m_activeTimeline->model() == nullptr || m_activeTimeline->model()->m_closing) {
         // Closing app
-        qDebug() << "++++++++++++\n\nCLOSING APP\n\n+++++++++++++";
+        qCDebug(KDENLIVE_LOG) << "CLOSING APP";
         return;
     }
     if (openInMonitor) {
@@ -227,7 +228,7 @@ void TimelineTabs::doConnectCurrent(int ix, bool openInMonitor)
 
 void TimelineTabs::renameTab(const QUuid &uuid, const QString &name)
 {
-    qDebug() << "==== READY TO RENAME!!!!!!!!!";
+    qCDebug(KDENLIVE_LOG) << "READY TO RENAME";
     for (int i = 0; i < count(); i++) {
         if (static_cast<TimelineWidget *>(widget(i))->getUuid() == uuid) {
             tabBar()->setTabText(i, name);

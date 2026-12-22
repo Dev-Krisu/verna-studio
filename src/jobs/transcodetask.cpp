@@ -4,6 +4,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "transcodetask.h"
 #include "bin/bin.h"
 #include "bin/projectclip.h"
@@ -75,13 +76,13 @@ void TranscodeTask::run()
         }
     }
     if (m_transcodeInfo.url.isEmpty()) {
-        qDebug() << "::: URL TO TRANSCODE IS EMPTY...";
+        qCDebug(KDENLIVE_LOG) << "URL TO TRANSCODE IS EMPTY...";
         return;
     }
 
     QString transcoderExt = m_transcodeParams.section(QLatin1String("%1"), 1).section(QLatin1Char(' '), 0, 0);
     if (transcoderExt.isEmpty()) {
-        qDebug() << "// INVALID TRANSCODING PROFILE";
+        qCDebug(KDENLIVE_LOG) << "// INVALID TRANSCODING PROFILE";
         m_progress = 100;
         return;
     }
@@ -221,7 +222,7 @@ void TranscodeTask::run()
                 parameters << t;
             }
         }
-        qDebug() << "/// FULL TRANSCODE PARAMS:\n" << parameters << "\n------";
+        qCDebug(KDENLIVE_LOG) << "FULL TRANSCODE PARAMS:" << parameters << "";
         m_jobProcess = new QProcess();
         QObject::connect(this, &TranscodeTask::jobCanceled, m_jobProcess, &QProcess::kill, Qt::DirectConnection);
         QObject::connect(m_jobProcess, &QProcess::readyReadStandardError, this, &TranscodeTask::processLogInfo, Qt::DirectConnection);

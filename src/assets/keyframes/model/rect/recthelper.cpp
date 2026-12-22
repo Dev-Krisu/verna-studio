@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "recthelper.hpp"
 #include "assets/keyframes/model/keyframemodellist.hpp"
 #include "assets/model/assetparametermodel.hpp"
@@ -69,7 +70,7 @@ void RectHelper::refreshParams(int pos)
         }
     }
     if (m_monitor) {
-        qDebug() << QRect(x, y, w, h);
+        qCDebug(KDENLIVE_LOG) << QRect(x, y, w, h);
         m_monitor->setUpEffectGeometry(QRect(x - w / 2, y - h / 2, w, h));
     }
 }

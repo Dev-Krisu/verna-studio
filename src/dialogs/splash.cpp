@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "splash.hpp"
 #include "core.h"
 #include "kdenlivesettings.h"
@@ -27,7 +28,7 @@ Splash::Splash(const QString version, const QStringList urls, const QStringList 
 {
     m_engine = new QQmlApplicationEngine(this);
     KLocalization::setupLocalizedContext(m_engine);
-    qDebug() << ":::::::::: CREATING SPLASH SCREEN";
+    qCDebug(KDENLIVE_LOG) << "CREATING SPLASH SCREEN";
 
     QStringList fileNames;
     for (auto &s : urls) {

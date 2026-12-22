@@ -18,6 +18,7 @@
 #include "core.h"
 #include "doc/kdenlivedoc.h"
 #include "effects/effectsrepository.hpp"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "monitor/monitorproxy.h"
 #include "timelinewidget.h"
@@ -749,7 +750,7 @@ bool TimelineWidget::hasSubtitles() const
 
 void TimelineWidget::connectSubtitleModel(bool firstConnect)
 {
-    qDebug() << "root context get sub model new function";
+    qCDebug(KDENLIVE_LOG) << "root context get sub model new function";
     if (!model()->hasSubtitleModel()) {
         return;
     }

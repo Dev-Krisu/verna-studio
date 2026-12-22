@@ -10,6 +10,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
 #include <QFontDatabase>
 
+#include "kdenlive_debug.h"
 #include "klocalizedstring.h"
 #include <KCharsets>
 
@@ -82,7 +83,7 @@ ImportSubtitle::ImportSubtitle(const QString &path, QWidget *parent)
         }
         buttonBox->button(QDialogButtonBox::Ok)->setEnabled(true);
         QString guessedEncoding(SubtitleModel::guessFileEncoding(srtFile.fileName(), &ok));
-        qDebug() << "Guessed subtitle encoding is" << guessedEncoding;
+        qCDebug(KDENLIVE_LOG) << "Guessed subtitle encoding is" << guessedEncoding;
         if (ok == false) {
             info_message->setMessageType(KMessageWidget::Warning);
             info_message->setText(i18n("Encoding could not be guessed, using UTF-8"));

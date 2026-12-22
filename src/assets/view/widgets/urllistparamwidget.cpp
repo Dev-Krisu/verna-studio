@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "urllistparamwidget.h"
 #include "assets/model/assetparametermodel.hpp"
 #include "bin/projectitemmodel.h"
@@ -244,7 +245,7 @@ void UrlListParamWidget::slotRefresh()
                     validated << l.value();
                     KdenliveSettings::setValidated_luts(validated);
                 } else {
-                    qDebug() << ":::: FOUND INVALID LUT FILE: " << l.value();
+                    qCDebug(KDENLIVE_LOG) << "FOUND INVALID LUT FILE: " << l.value();
                     lutsToRemove << l.key();
                 }
             }

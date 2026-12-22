@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "keyframemodellist.hpp"
 #include "assets/model/assetcommand.hpp"
 #include "assets/model/assetparametermodel.hpp"
@@ -22,7 +23,7 @@ KeyframeModelList::KeyframeModelList(std::weak_ptr<AssetParameterModel> model, c
     , m_undoStack(std::move(undo_stack))
     , m_lock(QReadWriteLock::Recursive)
 {
-    qDebug() << "Construct keyframemodellist. Checking model:" << m_model.expired();
+    qCDebug(KDENLIVE_LOG) << "Construct keyframemodellist. Checking model:" << m_model.expired();
     addParameter(index, in, out);
 }
 
@@ -638,7 +639,7 @@ bool KeyframeModelList::updateKeyframe(GenTime pos, const QVariant &value, int i
     }
     if (auto ptr = m_model.lock()) {
         const QVariant previousValue = getKeyModel(index)->getInterpolatedValue(pos);
-        qDebug() << "::::: UPDATE KLMMODELLIST KEYFRAME AT: " << pos.frames(25);
+        qCDebug(KDENLIVE_LOG) << "UPDATE KLMMODELLIST KEYFRAME AT: " << pos.frames(25);
         auto *command = new AssetKeyframeCommand(ptr, index, value, pos, parentCommand);
         pCore->groupAssetKeyframeCommand(ptr->getOwnerId(), ptr->getAssetId(), index, pos, previousValue, value, ix, command);
         if (parentCommand == nullptr) {
@@ -966,7 +967,7 @@ void KeyframeModelList::resizeKeyframes(int oldIn, int oldOut, int in, int out, 
             kf = getPrevKeyframe(old_out, &ok4);
             if (ok4) {
                 GenTime current_in(oldIn, pCore->getCurrentFps());
-                qDebug() << " = = = = = = = \n\nGOT 2 KF SITUATION: " << current_in.frames(25) << " = " << kf.first.frames(25);
+                qCDebug(KDENLIVE_LOG) << "GOT 2 KF SITUATION: " << current_in.frames(25) << " = " << kf.first.frames(25);
                 if (kf.first == current_in) {
                     // We have a 2 keyframes situation, move last one to new out
                     for (const auto &param : m_parameters) {
@@ -1020,7 +1021,7 @@ void KeyframeModelList::checkConsistency()
         QList<GenTime> list = param.second->getKeyframePos();
         for (auto &time : fullList) {
             if (!list.contains(time)) {
-                qDebug() << " = = = \n\n = = = = \n\nWARNING; MISSING KF DETECTED AT: " << time.seconds() << "\n\n= = = \n\n= = =";
+                qCDebug(KDENLIVE_LOG) << "Missing keyframe detected at:" << time.seconds();
                 pCore->displayMessage(i18n("Missing keyframe detected at %1, automatically re-added", time.seconds()), ErrorMessage);
                 QVariant missingVal = param.second->getInterpolatedValue(time);
                 local_update = param.second->addKeyframe_lambda(time, type, missingVal, false);
@@ -1116,7 +1117,7 @@ void KeyframeModelList::moveScaledKeyframe(int updatedPos, bool logUndo, bool up
     bool success = true;
     double percentage;
     int kfrCount = 1;
-    qDebug() << "1111111111111111111\n\n::: SCALED MOVING TO: " << updatedPos << ", LOGUNDO: " << logUndo << "\n\n1111111111111111111111";
+    qCDebug(KDENLIVE_LOG) << "SCALED MOVING TO: " << updatedPos << ", LOGUNDO: " << logUndo << "1111111111111111111111";
     for (auto i = m_scaledKFInfo.cbegin(), end = m_scaledKFInfo.cend(); i != end; ++i) {
         int cnt = i.value().size();
         kfrCount = qMax(cnt, kfrCount);
@@ -1165,7 +1166,7 @@ void KeyframeModelList::moveScaledKeyframe(int updatedPos, bool logUndo, bool up
                     // No move
                     continue;
                 }
-                qDebug() << "::: KEYFRAME COLLISION ON SCALE AT: " << updatedFrame;
+                qCDebug(KDENLIVE_LOG) << "KEYFRAME COLLISION ON SCALE AT: " << updatedFrame;
                 success = false;
                 break;
             }
@@ -1178,7 +1179,7 @@ void KeyframeModelList::moveScaledKeyframe(int updatedPos, bool logUndo, bool up
             pCore->pushUndo(undo, redo, i18n("Scale keyframes"));
         }
     } else {
-        qDebug() << ":::: SCALED MOVE ABORTED\n\n______________";
+        qCDebug(KDENLIVE_LOG) << "SCALED MOVE ABORTED";
         undo();
         if (logUndo) {
             pCore->displayMessage(i18n("Failed to move keyframe"), InformationMessage);

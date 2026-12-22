@@ -312,7 +312,7 @@ void ProjectManager::setActiveTimeline(const QUuid &uuid)
 
 void ProjectManager::activateDocument(const QUuid &uuid)
 {
-    qDebug() << "===== ACTIVATING DOCUMENT: " << uuid << "\n::::::::::::::::::::::";
+    qCDebug(KDENLIVE_LOG) << "ACTIVATING DOCUMENT: " << uuid << "";
 
     m_activeTimelineModel = m_project->getTimeline(uuid);
     m_project->activeUuid = uuid;
@@ -334,7 +334,7 @@ void ProjectManager::testSetActiveTimeline(std::shared_ptr<TimelineItemModel> ti
         timeline = TimelineItemModel::construct(uuid, m_project->commandStack());
         std::shared_ptr<Mlt::Tractor> tc = pCore->projectItemModel()->getExtraTimeline(uuid.toString());
         if (!constructTimelineFromTractor(timeline, nullptr, *tc.get(), m_project->modifiedDecimalPoint(), QString(), QString())) {
-            qDebug() << "===== LOADING PROJECT INTERNAL ERROR";
+            qCDebug(KDENLIVE_LOG) << "LOADING PROJECT INTERNAL ERROR";
         }
     }
     const QUuid uuid = timeline->uuid();
@@ -399,25 +399,25 @@ bool ProjectManager::testSaveFileAs(const QString &outputFileName)
     int duration = m_activeTimelineModel->duration();
     const QString scene = pCore->projectItemModel()->sceneList(saveFolder, QString(), m_activeTimelineModel->tractor(), duration).first;
     if (scene.isEmpty()) {
-        qDebug() << "//////  ERROR writing EMPTY scene list to file: " << outputFileName;
+        qCDebug(KDENLIVE_LOG) << "ERROR writing EMPTY scene list to file: " << outputFileName;
         return false;
     }
     QSaveFile file(outputFileName);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qDebug() << "//////  ERROR writing to file: " << outputFileName;
+        qCDebug(KDENLIVE_LOG) << "ERROR writing to file: " << outputFileName;
         return false;
     }
 
     if (file.write(scene.toUtf8()) == -1) {
-        qDebug() << "Failed to write to file" << file.fileName() << ":" << file.errorString();
+        qCDebug(KDENLIVE_LOG) << "Failed to write to file" << file.fileName() << ":" << file.errorString();
         return false;
     }
 
     if (!file.commit()) {
-        qDebug() << "Failed to commit to file" << file.fileName() << ":" << file.errorString();
+        qCDebug(KDENLIVE_LOG) << "Failed to commit to file" << file.fileName() << ":" << file.errorString();
         return false;
     }
-    qDebug() << "------------\nSAVED FILE AS: " << outputFileName << "\n==============";
+    qCDebug(KDENLIVE_LOG) << "SAVED FILE AS: " << outputFileName << "";
     return true;
 }
 
@@ -475,9 +475,9 @@ bool ProjectManager::closeCurrentDocument(bool saveChanges, bool quit)
             pCore->monitorManager()->projectMonitor()->setProducer(QUuid(), nullptr);
             Q_EMIT pCore->window()->clearAssetPanel();
         }
-        qDebug() << ":::::CLOSING PROJECT, DISCARDING TASKS... CLOSING: " << m_project->closing;
+        qCDebug(KDENLIVE_LOG) << "CLOSING PROJECT, DISCARDING TASKS... CLOSING: " << m_project->closing;
         pCore->taskManager.slotCancelJobs(true);
-        qDebug() << ":::::CLOSING PROJECT, DISCARDING TASKS...DONE";
+        qCDebug(KDENLIVE_LOG) << "CLOSING PROJECT, DISCARDING TASKS...DONE";
         if (m_activeTimelineModel) {
             m_activeTimelineModel->m_closing = true;
         }
@@ -611,7 +611,7 @@ bool ProjectManager::saveFileAs(const QString &outputFileName, bool saveOverExis
     // remember folder for next project opening
     KRecentDirs::add(QStringLiteral(":KdenliveProjectsFolder"), saveFolder);
     saveRecentFiles();
-    qDebug() << ":::: READY TO SAVE PROJECT FROM: " << previousStorageInfo.first << "\nTO: " << saveFolder << "\n1111111111111111111111111111111111";
+    qCDebug(KDENLIVE_LOG) << "READY TO SAVE PROJECT FROM: " << previousStorageInfo.first << "TO: " << saveFolder << "1111111111111111111111111111111111";
     if (!saveACopy) {
         m_fileRevert->setEnabled(true);
         pCore->window()->m_undoView->stack()->setClean();
@@ -1023,7 +1023,7 @@ void ProjectManager::doOpenFile(const QUrl &url, KAutoSaveFile *stale, const QUr
         if (backupDir.cd(timeStamp)) {
             // Found backup folder
             QStringList subtitles = backupDir.entryList(QDir::Files);
-            qDebug() << "===== YES; FOUND BACKUP FOLDER: " << backupDir.absolutePath() << ", FILES: " << subtitles.count();
+            qCDebug(KDENLIVE_LOG) << "YES; FOUND BACKUP FOLDER: " << backupDir.absolutePath() << ", FILES: " << subtitles.count();
             // Get real project file name
             QString projectFileName = info.completeBaseName().section(QLatin1Char('-'), 0, -7);
             projectFileName.append(QStringLiteral(".%1").arg(info.suffix()));
@@ -1048,7 +1048,7 @@ void ProjectManager::doOpenFile(const QUrl &url, KAutoSaveFile *stale, const QUr
                 QFile::copy(backupDir.absoluteFilePath(s), destFile.absoluteFilePath());
             }
         } else {
-            qDebug() << "No Subtitles backup folder found...";
+            qCDebug(KDENLIVE_LOG) << "No Subtitles backup folder found...";
         }
     }
     pCore->bin()->setDocument(doc);
@@ -1151,7 +1151,7 @@ void ProjectManager::doOpenFile(const QUrl &url, KAutoSaveFile *stale, const QUr
                     clip->setProducer(prod, false, false);
                     clip->reloadTimeline(timelineModel->getMasterEffectStackModel());
                 } else {
-                    qWarning() << "XXXXXXXXX\nLOADING TIMELINE " << uid.toString() << " FAILED\n";
+                    qCWarning(KDENLIVE_LOG) << "LOADING TIMELINE " << uid.toString() << " FAILED";
                     m_project->closeTimeline(uid, true);
                 }
             }
@@ -1218,7 +1218,7 @@ void ProjectManager::polishTimelines(QList<QUuid> uuids)
                     // otherwise, convert the position to a track ID
                     tl->controller()->setActiveTrack(tl->model()->getTrackIndexFromPosition(activeTrackPosition));
                 } else {
-                    qWarning() << "[BUG] \"activeTrack\" property is" << activeTrackPosition << "but track count is only" << tl->model()->getTracksCount();
+                    qCWarning(KDENLIVE_LOG) << "[BUG] \"activeTrack\" property is" << activeTrackPosition << "but track count is only" << tl->model()->getTracksCount();
                     // set it to some valid track instead
                     tl->controller()->setActiveTrack(tl->model()->getTrackIndexFromPosition(0));
                 }
@@ -1655,7 +1655,7 @@ void ProjectManager::moveProjectData(ProjectStorageType storageType, const QStri
                 if (job->error() == 0) {
                     copyTmp();
                 } else {
-                    qDebug() << "ERROR CASE A:::::" << job->errorString();
+                    qCDebug(KDENLIVE_LOG) << "ERROR CASE A:::::" << job->errorString();
                     KMessageBox::error(pCore->window(), i18n("Error moving project folder: %1", job->errorText()));
                 }
             });
@@ -1687,7 +1687,7 @@ void ProjectManager::slotMoveFinished(KJob *job)
         } else {
             m_replacementPattern.insert(m_project->projectTempFolder().first + QStringLiteral("/proxy/"), newFolder + QStringLiteral("/proxy/"));
         }
-        qDebug() << ":::: MOVING FILES DONE; SETTING STORAGE TYPE: " << m_pendingStorage;
+        qCDebug(KDENLIVE_LOG) << "MOVING FILES DONE; SETTING STORAGE TYPE: " << m_pendingStorage;
         if (m_pendingStorage > -1) {
             if (m_pendingStorage == int(StoreInCustomFolder)) {
                 // Update custom folder
@@ -1699,7 +1699,7 @@ void ProjectManager::slotMoveFinished(KJob *job)
         m_replacementPattern.clear();
         slotRevert();
     } else {
-        qDebug() << "ERROR CASE C:::::" << job->errorString();
+        qCDebug(KDENLIVE_LOG) << "ERROR CASE C:::::" << job->errorString();
         KMessageBox::error(pCore->window(), i18n("Error moving project folder: %1", job->errorText()));
     }
     m_pendingStorage = -1;
@@ -1757,7 +1757,7 @@ bool ProjectManager::updateTimeline(bool createNewTab, const QString &chunks, co
                                         QStringLiteral("dirtypreviewchunks")});
         m_project->importSequenceProperties(uuid, importedProperties);
     } else {
-        qDebug() << ":::: NOT FOUND DOCUMENT GUIDES !!!!!!!!!!!\n!!!!!!!!!!!!!!!!!!!!!";
+        qCDebug(KDENLIVE_LOG) << "NOT FOUND DOCUMENT GUIDES !!!!!!!!!!!";
     }
     m_project->addTimeline(uuid, timelineModel);
     timelineModel->isClosed = false;
@@ -1781,7 +1781,7 @@ bool ProjectManager::updateTimeline(bool createNewTab, const QString &chunks, co
     }
     if (!constructTimelineFromTractor(timelineModel, pCore->projectItemModel(), tractor, m_project->modifiedDecimalPoint(), chunks, dirty, enablePreview)) {
         // TODO: act on project load failure
-        qDebug() << "// Project failed to load!!";
+        qCDebug(KDENLIVE_LOG) << "// Project failed to load";
         requestBackup(i18n("Project file is corrupted - failed to load tracks. Try to find a backup file?"));
         return false;
     }
@@ -1880,7 +1880,7 @@ void ProjectManager::updateSequenceDuration(const QUuid &uuid)
         properties.insert(QStringLiteral("out"), QString::number(newDuration - 1));
         mainClip->setProperties(properties, true);
     } else {
-        qDebug() << ":::: MAIN CLIP PRODUCER NOT FOUND!!!";
+        qCDebug(KDENLIVE_LOG) << "MAIN CLIP PRODUCER NOT FOUND";
     }
 }
 
@@ -1921,12 +1921,12 @@ void ProjectManager::saveWithUpdatedProfile(const QString &updatedProfile)
 {
     // First backup current project with fps appended
     bool saveInTempFile = false;
-    qDebug() << "::: INIT PROJECT CHANGE....";
+    qCDebug(KDENLIVE_LOG) << "INIT PROJECT CHANGE....";
     if (!m_project) {
         Q_EMIT pCore->displayBinMessage(i18n("Project profile change aborted"), KMessageWidget::Information);
         return;
     }
-    qDebug() << "::: INIT PROJECT CHANGE....STEP 2: " << m_project->url();
+    qCDebug(KDENLIVE_LOG) << "INIT PROJECT CHANGE....STEP 2: " << m_project->url();
     if (m_project && m_project->isModified()) {
         // Save the project in a tmp file to convert
         if (!m_project->url().isEmpty()) {
@@ -2035,12 +2035,12 @@ void ProjectManager::saveWithUpdatedProfile(const QString &updatedProfile)
                 auto list = json.array();
                 for (const auto &entry : std::as_const(list)) {
                     if (!entry.isObject()) {
-                        qDebug() << "Warning : Skipping invalid marker data";
+                        qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid marker data";
                         continue;
                     }
                     auto entryObj = entry.toObject();
                     if (!entryObj.contains(QLatin1String("pos"))) {
-                        qDebug() << "Warning : Skipping invalid marker data (does not contain position)";
+                        qCDebug(KDENLIVE_LOG) << "Warning : Skipping invalid marker data (does not contain position)";
                         continue;
                     }
                     int pos = qRound(double(entryObj[QLatin1String("pos")].toInt()) * fpsRatio);
@@ -2187,7 +2187,7 @@ bool ProjectManager::openTimeline(const QString &id, int ix, const QUuid &uuid, 
     } else {
         xmlProd.reset(new Mlt::Producer(clip->originalProducer().get()));
         if (xmlProd == nullptr || !xmlProd->is_valid()) {
-            qDebug() << "::: LOADING EXTRA TIMELINE ERROR\n\nXXXXXXXXXXXXXXXXXXXXXXX";
+            qCDebug(KDENLIVE_LOG) << "LOADING EXTRA TIMELINE ERROR";
             Q_EMIT pCore->displayBinMessage(i18n("Cannot create a timeline from this clip:\n%1", clip->url()), KMessageWidget::Information);
             if (m_project->isModified() && KdenliveSettings::crashrecovery()) {
                 m_autoSaveTimer.start();
@@ -2205,12 +2205,12 @@ bool ProjectManager::openTimeline(const QString &id, int ix, const QUuid &uuid, 
     timelineModel->isClosed = false;
     TimelineWidget *timeline = nullptr;
     if (internalLoad) {
-        qDebug() << "QQQQQQQQQQQQQQQQQQQQ\nINTERNAL SEQUENCE LOAD\n\nQQQQQQQQQQQQQQQQQQQQQQ";
-        qDebug() << "============= LOADING INTERNAL PLAYLIST: " << uuid;
+        qCDebug(KDENLIVE_LOG) << "INTERNAL SEQUENCE LOAD";
+        qCDebug(KDENLIVE_LOG) << "LOADING INTERNAL PLAYLIST: " << uuid;
         const QString chunks = m_project->getSequenceProperty(uuid, QStringLiteral("previewchunks"));
         const QString dirty = m_project->getSequenceProperty(uuid, QStringLiteral("dirtypreviewchunks"));
         if (existingModel == nullptr && !constructTimelineFromTractor(timelineModel, nullptr, *tc.get(), m_project->modifiedDecimalPoint(), chunks, dirty)) {
-            qDebug() << "===== LOADING PROJECT INTERNAL ERROR";
+            qCDebug(KDENLIVE_LOG) << "LOADING PROJECT INTERNAL ERROR";
         }
         // Construct timeline from the tractor does the compositing, which is not called for existingModels
         if (forceCompositingForExistingModel && existingModel != nullptr) {
@@ -2254,7 +2254,7 @@ bool ProjectManager::openTimeline(const QString &id, int ix, const QUuid &uuid, 
             clip->reloadTimeline(timelineModel->getMasterEffectStackModel());
         }
     } else {
-        qDebug() << "GOT XML SERV: " << xmlProd->type() << " = " << xmlProd->parent().type();
+        qCDebug(KDENLIVE_LOG) << "GOT XML SERV: " << xmlProd->type() << " = " << xmlProd->parent().type();
         // Mlt::Service s(xmlProd->producer()->get_service());
         std::unique_ptr<Mlt::Tractor> tractor;
         if (xmlProd->type() == mlt_service_tractor_type) {
@@ -2273,9 +2273,9 @@ bool ProjectManager::openTimeline(const QString &id, int ix, const QUuid &uuid, 
 
         const QUuid sourceDocUuid(m_project->getSequenceProperty(uuid, QStringLiteral("documentuuid")));
         if (sourceDocUuid == m_project->uuid()) {
-            qDebug() << "WWWWWWWWWWWWWWWWW\n\n\nIMPORTING FROM SAME PROJECT\n\nWWWWWWWWWWWWWWW";
+            qCDebug(KDENLIVE_LOG) << "IMPORTING FROM SAME PROJECT";
         } else {
-            qDebug() << "WWWWWWWWWWWWWWWWW\n\nImporting a sequence from another project: " << sourceDocUuid << " = " << m_project->uuid()
+            qCDebug(KDENLIVE_LOG) << "Importing a sequence from another project: " << sourceDocUuid << " = " << m_project->uuid()
                      << "\n\nWWWWWWWWWWWWWWW";
             pCore->displayMessage(i18n("Importing a sequence clip, this is currently in experimental state"), ErrorMessage);
         }
@@ -2285,13 +2285,13 @@ bool ProjectManager::openTimeline(const QString &id, int ix, const QUuid &uuid, 
                                           m_project->modifiedDecimalPoint(), chunks, dirty)) {
             // if (!constructTimelineFromMelt(timelineModel, *tractor.get(), m_progressDialog, m_project->modifiedDecimalPoint(), chunks, dirty)) {
             //  TODO: act on project load failure
-            qDebug() << "// Project failed to load!!";
+            qCDebug(KDENLIVE_LOG) << "// Project failed to load";
             if (m_project->isModified() && KdenliveSettings::crashrecovery()) {
                 m_autoSaveTimer.start();
             }
             return false;
         }
-        qDebug() << "::: SEQUENCE LOADED WITH TRACKS: " << timelineModel->tractor()->count() << "\nZZZZZZZZZZZZ";
+        qCDebug(KDENLIVE_LOG) << "SEQUENCE LOADED WITH TRACKS: " << timelineModel->tractor()->count() << "";
         std::pair<int, int> durations = timelineModel->durations();
         int duration = durations.second > 0 ? durations.second : durations.first + 1;
         std::shared_ptr<Mlt::Producer> prod = std::make_shared<Mlt::Producer>(timelineModel->tractor());
@@ -2371,7 +2371,7 @@ bool ProjectManager::buildTimeline(const QString &binId, const QUuid &uuid)
     if (!constructTimelineFromTractor(timelineModel, sourceDocUuid == m_project->uuid() ? nullptr : pCore->projectItemModel(), *tractor.get(),
                                       m_project->modifiedDecimalPoint(), chunks, dirty)) {
         //  TODO: act on project load failure
-        qDebug() << "// Project failed to load!!";
+        qCDebug(KDENLIVE_LOG) << "// Project failed to load";
         return false;
     }
     std::pair<int, int> durations = timelineModel->durations();
@@ -2449,7 +2449,7 @@ bool ProjectManager::closeTimeline(const QUuid &uuid, bool onDeletion, bool clea
 {
     std::shared_ptr<TimelineItemModel> model = m_project->getTimeline(uuid);
     if (model == nullptr) {
-        qDebug() << "=== ERROR CANNOT FIND TIMELINE TO CLOSE: " << uuid << "\n\nHHHHHHHHHHHH";
+        qCDebug(KDENLIVE_LOG) << "ERROR CANNOT FIND TIMELINE TO CLOSE: " << uuid << "";
         return false;
     }
     pCore->projectItemModel()->setExtraTimelineSaved(uuid.toString());
@@ -2469,7 +2469,7 @@ bool ProjectManager::closeTimeline(const QUuid &uuid, bool onDeletion, bool clea
     m_project->closeTimeline(uuid, onDeletion);
     // The undo stack keeps references to guides model and will crash on undo if not cleared
     if (clearUndo) {
-        qDebug() << ":::::::::::::: WARNING CLEARING UNDO STACK\n\n:::::::::::::::::";
+        qCDebug(KDENLIVE_LOG) << "WARNING CLEARING UNDO STACK";
         undoStack()->clear();
     }
     if (!m_project->closing) {
@@ -2599,7 +2599,7 @@ void ProjectManager::updateSequenceProducer(const QUuid &uuid, std::shared_ptr<M
 {
     // On timeline close, update the stored sequence producer
     std::shared_ptr<Mlt::Tractor> trac(new Mlt::Tractor(prod->parent()));
-    qDebug() << "====== STORING SEQUENCE " << uuid << " WITH TKS: " << trac->count() << "\n\n______________________";
+    qCDebug(KDENLIVE_LOG) << "STORING SEQUENCE " << uuid << " WITH TKS: " << trac->count() << "______________________";
     pCore->projectItemModel()->storeSequence(uuid.toString(), trac);
 }
 
@@ -2615,7 +2615,7 @@ void ProjectManager::replaceTimelineInstances(const QString &sourceId, const QSt
     std::shared_ptr<ProjectClip> currentItem = pCore->projectItemModel()->getClipByBinID(sourceId);
     std::shared_ptr<ProjectClip> replacementItem = pCore->projectItemModel()->getClipByBinID(replacementId);
     if (!currentItem || !replacementItem || !m_activeTimelineModel) {
-        qDebug() << " SOURCE CLI : " << sourceId << " NOT FOUND!!!";
+        qCDebug(KDENLIVE_LOG) << " SOURCE CLI : " << sourceId << " NOT FOUND";
         return;
     }
     int maxDuration = replacementItem->frameDuration();
@@ -2709,7 +2709,7 @@ void ProjectManager::updateProjectLock()
         if (candidate->tryLock(0)) {
             lock = std::move(candidate);
         } else {
-            qDebug() << "Could not create project lock file for" << path << ", error:" << candidate->error();
+            qCDebug(KDENLIVE_LOG) << "Could not create project lock file for" << path << ", error:" << candidate->error();
         }
     }
     releaseProjectLock();

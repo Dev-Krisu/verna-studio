@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "timelineitemmodel.hpp"
 #include "assets/keyframes/model/keyframemodel.hpp"
 #include "audiomixer/mixermanager.hpp"
@@ -169,7 +170,7 @@ QModelIndex TimelineItemModel::makeClipIndexFromID(int clipId) const
     int trackId = m_allClips.at(clipId)->getCurrentTrackId();
     if (trackId == -1) {
         // Clip is not inserted in a track
-        qDebug() << "/// WARNING; INVALID CLIP INDEX REQUESTED: " << clipId << "\n________________";
+        qCDebug(KDENLIVE_LOG) << "WARNING; INVALID CLIP INDEX REQUESTED: " << clipId << "________________";
         return {};
     }
     int row = getTrackById_const(trackId)->getRowfromClip(clipId);
@@ -534,7 +535,7 @@ QVariant TimelineItemModel::data(const QModelIndex &index, int role) const
             break;
         }
     } else {
-        qDebug() << "UNKNOWN DATA requested " << index << roleNames().value(role);
+        qCDebug(KDENLIVE_LOG) << "UNKNOWN DATA requested " << index << roleNames().value(role);
     }
     return QVariant();
 }
@@ -790,7 +791,7 @@ void TimelineItemModel::removeTrackCompositing()
         nextservice = mlt_service_producer(nextservice);
         if (transition.get_int("internal_added") == 237) {
             // remove all compositing transitions
-            qDebug() << "!!!!!!!!!!!!! REMOVING COMPO: " << transition.get_a_track() << " / " << transition.get_b_track();
+            qCDebug(KDENLIVE_LOG) << "!!!!!!!!!!!!! REMOVING COMPO: " << transition.get_a_track() << " / " << transition.get_b_track();
             field->disconnect_service(transition);
             transition.disconnect_all_producers();
         }
@@ -1214,17 +1215,17 @@ int TimelineItemModel::getEndMixDuration(int cid) const
 {
     Q_ASSERT(isClip(cid));
     int tid = m_allClips.at(cid)->getCurrentTrackId();
-    qDebug() << ":::: CHECKING MIX  FOR: " << cid;
+    qCDebug(KDENLIVE_LOG) << "CHECKING MIX  FOR: " << cid;
     if (tid > -1) {
         MixInfo mixData = getTrackById_const(tid)->getMixInfo(cid).second;
         if (mixData.secondClipId > -1) {
-            qDebug() << ":::: CLIP HAS END MIX WITH: " << mixData.secondClipId;
+            qCDebug(KDENLIVE_LOG) << "CLIP HAS END MIX WITH: " << mixData.secondClipId;
             MixInfo mixData2 = getTrackById_const(tid)->getMixInfo(mixData.secondClipId).first;
-            qDebug() << ":::: GOT OFFSET DATA FOR CLIP: " << cid << " = " << mixData2.mixOffset;
+            qCDebug(KDENLIVE_LOG) << "GOT OFFSET DATA FOR CLIP: " << cid << " = " << mixData2.mixOffset;
             return mixData2.firstClipInOut.second - mixData2.secondClipInOut.first;
             // return {mixData.secondClipInOut.first, mixData.firstClipInOut.second};
         } else {
-            qDebug() << ":::: CLIP HAS NO END MIX... FIRST MIX:" << getTrackById_const(tid)->getMixInfo(cid).first.firstClipId;
+            qCDebug(KDENLIVE_LOG) << "CLIP HAS NO END MIX... FIRST MIX:" << getTrackById_const(tid)->getMixInfo(cid).first.firstClipId;
         }
     }
     return 0;

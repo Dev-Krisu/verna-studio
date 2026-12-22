@@ -81,7 +81,7 @@ ProjectSettings::ProjectSettings(KdenliveDoc *doc, QMap<QString, QString> metada
     video_thumbs->setChecked(KdenliveSettings::videothumbnails());
     audio_tracks->setValue(audiotracks);
     video_tracks->setValue(videotracks);
-    qDebug() << "::::: GOT PROJECT AUDIO CHANNELS: " << audiochannels << "\nBBBBBBBBBBBBBBBBBBB";
+    qCDebug(KDENLIVE_LOG) << "GOT PROJECT AUDIO CHANNELS: " << audiochannels << "";
     if (audiochannels == 4) {
         audio_channels->setCurrentIndex(1);
     } else if (audiochannels == 6) {
@@ -143,7 +143,7 @@ ProjectSettings::ProjectSettings(KdenliveDoc *doc, QMap<QString, QString> metada
         currentProf = KdenliveSettings::default_profile();
         proxy_box->setChecked(KdenliveSettings::enableproxy());
         external_proxy->setChecked(KdenliveSettings::externalproxy());
-        qDebug() << "//// INITIAL REPORT; ENABLE EXT PROCY: " << KdenliveSettings::externalproxy() << "\n++++++++";
+        qCDebug(KDENLIVE_LOG) << "INITIAL REPORT; ENABLE EXT PROCY: " << KdenliveSettings::externalproxy() << "";
         m_initialExternalProxyProfile = KdenliveSettings::externalProxyProfile();
         generate_proxy->setChecked(KdenliveSettings::generateproxy());
         proxy_minsize->setValue(KdenliveSettings::proxyminsize());
@@ -394,7 +394,7 @@ void ProjectSettings::slotDeleteUnused()
 
 void ProjectSettings::slotUpdateFiles(bool cacheOnly)
 {
-    qDebug() << "// UPDATING PROJECT FILES\n----------\n-----------";
+    qCDebug(KDENLIVE_LOG) << "// UPDATING PROJECT FILES";
     m_projectProxies.clear();
     m_projectThumbs.clear();
     if (cacheOnly) {
@@ -826,7 +826,7 @@ void ProjectSettings::slotExportToText()
     }
     QTemporaryFile tmpfile;
     if (!tmpfile.open()) {
-        qCWarning(KDENLIVE_LOG) << "/////  CANNOT CREATE TMP FILE in: " << tmpfile.fileName();
+        qCWarning(KDENLIVE_LOG) << "CANNOT CREATE TMP FILE in: " << tmpfile.fileName();
         return;
     }
     QFile xmlf(tmpfile.fileName());

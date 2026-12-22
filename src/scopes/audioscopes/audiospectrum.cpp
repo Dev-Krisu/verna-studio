@@ -248,7 +248,7 @@ QImage AudioSpectrum::renderAudioScope(uint, const audioShortVector &audioFrame,
         QPainter davinci;
         bool ok = davinci.begin(&spectrum);
         if (!ok) {
-            qDebug() << "Could not initialise QPainter for Audio spectrum.";
+            qCDebug(KDENLIVE_LOG) << "Could not initialise QPainter for Audio spectrum.";
             return spectrum;
         }
         davinci.setPen(QPen(QBrush(spectrumColor.rgba()), 1, Qt::SolidLine));
@@ -338,7 +338,7 @@ QImage AudioSpectrum::renderHUD(uint)
         QPainter davinci;
         bool ok = davinci.begin(&hud);
         if (!ok) {
-            qDebug() << "Could not initialise QPainter for Audio spectrum HUD.";
+            qCDebug(KDENLIVE_LOG) << "Could not initialise QPainter for Audio spectrum HUD.";
             return hud;
         }
         davinci.setPen(AbstractScopeWidget::penLight);

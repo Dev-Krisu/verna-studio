@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "mixermanager.hpp"
 #include "capture/mediacapture.h"
 #include "core.h"
@@ -322,15 +323,15 @@ void MixerManager::setModel(std::shared_ptr<TimelineItemModel> model)
             if (m_mixers.count(id) > 0) {
                 m_mixers[id]->setMute(m_model->data(topLeft, TimelineModel::IsDisabledRole).toBool());
             } else {
-                qDebug() << "=== MODEL DATA CHANGED: MUTE DONE TRACK NOT FOUND!!!";
+                qCDebug(KDENLIVE_LOG) << "MODEL DATA CHANGED: MUTE DONE TRACK NOT FOUND";
             }
         } else if (roles.contains(TimelineModel::NameRole)) {
             int id = int(topLeft.internalId());
             if (m_mixers.count(id) > 0) {
-                qDebug() << "=== MODEL DATA CHANGED: CHANGED";
+                qCDebug(KDENLIVE_LOG) << "MODEL DATA CHANGED: CHANGED";
                 m_mixers[id]->setTrackName(m_model->data(topLeft, TimelineModel::NameRole).toString());
             } else {
-                qDebug() << "=== MODEL DATA CHANGED: CHANGE NAME DONE TRACK NOT FOUND!!!";
+                qCDebug(KDENLIVE_LOG) << "MODEL DATA CHANGED: CHANGE NAME DONE TRACK NOT FOUND";
             }
         }
     });
@@ -365,7 +366,7 @@ void MixerManager::monitorFailed(int tid)
     if (m_mixers.count(tid) > 0) {
         m_mixers[tid]->monitorFailed();
     } else {
-        qDebug() << ":::: NO MONITORING MIXER FOUND FOR: " << tid;
+        qCDebug(KDENLIVE_LOG) << "NO MONITORING MIXER FOUND FOR: " << tid;
     }
 }
 

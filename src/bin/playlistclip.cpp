@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "playlistclip.h"
 #include "bin.h"
 #include "clipcreator.hpp"
@@ -122,7 +123,7 @@ void PlaylistClip::parsePlaylistProps()
     Mlt::Service s(m_masterProducer->parent());
     Mlt::Properties retainList(mlt_properties(s.get_data("xml_retain")));
     if (retainList.is_valid()) {
-        qDebug() << "::::::::::\nRETAIN LIST VALID\n\n::";
+        qCDebug(KDENLIVE_LOG) << "RETAIN LIST VALID";
         Mlt::Playlist playlist(mlt_playlist(retainList.get_data("main_bin")));
         // Get active timeline
         m_activeTimeline = QUuid(playlist.get("kdenlive:docproperties.activetimeline"));
@@ -171,9 +172,9 @@ void PlaylistClip::parsePlaylistProps()
             m_extraProperties.insert(info.sequenceName, info.sequenceDuration);
         }
     } else {
-        qDebug() << "::::::::::\nRETAIN LIST INVALID\n\n::";
+        qCDebug(KDENLIVE_LOG) << "RETAIN LIST INVALID";
         // This is probably a library MLT clip, try reading xml root
-        qDebug() << ":::: READING XMLROOT:" << s.get("kdenlive:projectroot");
+        qCDebug(KDENLIVE_LOG) << "READING XMLROOT:" << s.get("kdenlive:projectroot");
         m_playlistRoot = QString(s.get("kdenlive:projectroot"));
     }
 }
@@ -226,7 +227,7 @@ const QString PlaylistClip::getFileHash()
     QByteArray fileHash = hashData.first;
     ClipController::setProducerProperty(QStringLiteral("kdenlive:file_size"), QString::number(hashData.second));
     if (fileHash.isEmpty()) {
-        qDebug() << "// WARNING EMPTY CLIP HASH: ";
+        qCDebug(KDENLIVE_LOG) << "// WARNING EMPTY CLIP HASH: ";
         return QString();
     }
     const QString result = fileHash.toHex();
@@ -345,7 +346,7 @@ void PlaylistClip::generateTmpPlaylists()
     }
     QDomDocument doc;
     if (!doc.setContent(&sourceFile)) {
-        qWarning() << "Failed to parse file" << sourceFile.fileName() << "to QDomDocument";
+        qCWarning(KDENLIVE_LOG) << "Failed to parse file" << sourceFile.fileName() << "to QDomDocument";
         sourceFile.close();
         return;
     }
@@ -361,7 +362,7 @@ void PlaylistClip::generateTmpPlaylists()
         }
     }
     if (mainTrack.isNull()) {
-        qWarning() << "Could not find main project tractor, aborting sub playlists creation";
+        qCWarning(KDENLIVE_LOG) << "Could not find main project tractor, aborting sub playlists creation";
         return;
     }
     QMapIterator<QUuid, SequenceInfo> ix(m_sequences);
@@ -378,14 +379,14 @@ void PlaylistClip::generateTmpPlaylists()
             tmp.close();
             QFile file(tmp.fileName());
             if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-                qDebug() << "Failed to generate temporary playlist file...";
+                qCDebug(KDENLIVE_LOG) << "Failed to generate temporary playlist file...";
             } else {
                 // define main sequence
                 mainTrack.setAttribute(QStringLiteral("producer"), info.sequenceId);
                 mainTrack.setAttribute(QStringLiteral("out"), info.sequenceDuration);
                 QTextStream outStream(&file);
                 outStream << doc.toString();
-                qDebug() << ":::: CREATED SEQUENCE " << info.sequenceName << " = " << tmp.fileName();
+                qCDebug(KDENLIVE_LOG) << "CREATED SEQUENCE " << info.sequenceName << " = " << tmp.fileName();
                 m_sequencePlaylists.insert(ix.key(), tmp.fileName());
                 file.close();
             }

@@ -10,6 +10,7 @@
 
 #include "statusbarmessagelabel.h"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "mainwindow.h"
 
 #include <KColorScheme>

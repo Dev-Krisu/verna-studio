@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "slidewidget.hpp"
 #include "assets/model/assetparametermodel.hpp"
 
@@ -133,7 +134,7 @@ SlideWidget::wipeInfo SlideWidget::getWipeInfo(QString value)
     }
 
     if (start.split(QLatin1Char(' ')).count() == 5) {
-        qDebug() << "== READING START TR: " << start.section(QLatin1Char(' '), -1);
+        qCDebug(KDENLIVE_LOG) << "== READING START TR: " << start.section(QLatin1Char(' '), -1);
         info.startTransparency = start.section(QLatin1Char(' '), -1).section(QLatin1Char('%'), 0, 0).toInt();
     } else {
         info.startTransparency = 100;

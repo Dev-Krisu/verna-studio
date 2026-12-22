@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "mixerwidget.hpp"
 
 #include "audiomixer/audiolevels/audiolevelwidget.hpp"
@@ -468,7 +469,7 @@ void MixerWidget::setupConnections()
         });
     }
     connect(pCore.get(), &Core::updatePalette, this, [this]() {
-        qDebug() << ":::: UPDATE PALETTE: " << getMixerBackgroundColor();
+        qCDebug(KDENLIVE_LOG) << "UPDATE PALETTE: " << getMixerBackgroundColor();
 
         // Update all widgets were we customizing the palette or stylesheet
         QPalette mixerPalette = qApp->palette();
@@ -626,7 +627,7 @@ void MixerWidget::monitorFailed()
 void MixerWidget::monitorAudio(bool monitor)
 {
     QSignalBlocker bk(m_monitor);
-    qDebug() << ":::: MONIOTORING AUDIO: " << monitor;
+    qCDebug(KDENLIVE_LOG) << "MONIOTORING AUDIO: " << monitor;
     if (monitor) {
         m_monitor->setChecked(true);
         updateMonitorState();

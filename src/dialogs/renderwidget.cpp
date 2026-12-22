@@ -535,7 +535,7 @@ RenderWidget::RenderWidget(bool enableProxy, QWidget *parent)
         Wizard::fixKdenliveRenderPath();
     } else {
         // Ensure the Kdenlive renderer is in the same folder as the running app
-        qDebug() << ":::::::::: COMPARING RENDERER PATH: " << QCoreApplication::applicationDirPath()
+        qCDebug(KDENLIVE_LOG) << "COMPARING RENDERER PATH: " << QCoreApplication::applicationDirPath()
                  << " != " << QFileInfo(KdenliveSettings::kdenliverendererpath()).absolutePath();
         if (QCoreApplication::applicationDirPath() != QFileInfo(KdenliveSettings::kdenliverendererpath()).absolutePath()) {
             KdenliveSettings::setKdenliverendererpath(QString());
@@ -1091,7 +1091,7 @@ void RenderWidget::slotPrepareExport2(bool delayedRendering)
         if (jobs.size() > 0) {
             // Focus scripts page
             RenderRequest::RenderJob j = jobs.front();
-            qDebug() << "//// GOT PLAYLIST PATH: " << j.playlistPath;
+            qCDebug(KDENLIVE_LOG) << "GOT PLAYLIST PATH: " << j.playlistPath;
             parseScriptFiles(QFileInfo(j.playlistPath).fileName());
             m_view.tabWidget->setCurrentIndex(Tabs::ScriptsTab);
         }
@@ -1146,7 +1146,7 @@ RenderJobItem *RenderWidget::createRenderJob(const RenderRequest::RenderJob &job
     QStringList argsJob = RenderRequest::argsByJob(job);
 
     renderItem->setData(1, ParametersRole, argsJob);
-    qDebug() << "* CREATED JOB WITH ARGS: " << argsJob;
+    qCDebug(KDENLIVE_LOG) << "* CREATED JOB WITH ARGS: " << argsJob;
     renderItem->setData(1, OpenBrowserRole, m_view.open_browser->isChecked());
     renderItem->setData(1, PlayAfterRole, m_view.play_after->isChecked());
     renderItem->setData(1, AddToBinRole, m_view.add_to_bin->isChecked());
@@ -1224,7 +1224,7 @@ void RenderWidget::checkRenderStatus(int lastStatus)
 void RenderWidget::startRendering(RenderJobItem *item)
 {
     auto rendererArgs = item->data(1, ParametersRole).toStringList();
-    qDebug() << "starting kdenlive_render process using: " << KdenliveSettings::kdenliverendererpath();
+    qCDebug(KDENLIVE_LOG) << "starting kdenlive_render process using: " << KdenliveSettings::kdenliverendererpath();
     QProcess proc;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     if (!KdenliveSettings::hwDecoding().isEmpty()) {
@@ -1309,7 +1309,7 @@ QUrl RenderWidget::filenameWithExtension(QUrl url, const QString &extension)
         }
     }
     if (!url.isValid()) {
-        qDebug() << "==== GOT INITIAL URL INVALID: " << url;
+        qCDebug(KDENLIVE_LOG) << "GOT INITIAL URL INVALID: " << url;
         url = QUrl::fromLocalFile(pCore->currentDoc()->projectRenderFolder() + QDir::separator());
     }
 
@@ -1680,7 +1680,7 @@ void RenderWidget::parseProfiles(const QString &selectedProfile)
 void RenderWidget::setRenderProgress(const QString &dest, int progress, int frame, int totalFrames)
 {
     RenderJobItem *item = findJobItem(dest);
-    qDebug() << "RECEIVED PROGRESS INFO: " << dest << ", progress:" << progress << ", FRM: " << frame;
+    qCDebug(KDENLIVE_LOG) << "RECEIVED PROGRESS INFO: " << dest << ", progress:" << progress << ", FRM: " << frame;
     if (!item) {
         if (dest == QLatin1String("/dev/null") || dest == QLatin1String("NUL")) {
             // 2 pass rendering, look for first matching job
@@ -1788,7 +1788,7 @@ void RenderWidget::slotCheckFreeMemory()
         int availableMemory = (memInfo.availablePhysical() + memInfo.freeSwapFile()) / 1024 / 1024;
         if (availableMemory < m_lowMemThreshold) {
             int totalMemory = memInfo.totalPhysical() / 1024 / 1024;
-            qDebug() << "Low memory:" << availableMemory << "MB free, " << totalMemory << "MB total";
+            qCDebug(KDENLIVE_LOG) << "Low memory:" << availableMemory << "MB free, " << totalMemory << "MB total";
             m_view.jobInfo->show();
             bool veryLow = availableMemory < m_veryLowMemThreshold;
             m_view.jobInfo->setMessageType(veryLow ? KMessageWidget::Error : KMessageWidget::Warning);
@@ -2388,7 +2388,7 @@ bool RenderWidget::startWaitingRenderJobs()
     }
     QFile file(autoscriptFile);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qCWarning(KDENLIVE_LOG) << "//////  ERROR writing to file: " << autoscriptFile;
+        qCWarning(KDENLIVE_LOG) << "ERROR writing to file: " << autoscriptFile;
         KMessageBox::error(nullptr, i18n("Cannot write to file %1", autoscriptFile));
         QFile::remove(autoscriptFile);
         m_blockProcessing = false;
@@ -2530,7 +2530,7 @@ void RenderWidget::checkDriveSpace()
     m_lastFreeSpace = static_cast<KIO::filesize_t>(info.bytesAvailable());
 
     KIO::filesize_t minimumSize = estimateOutputFilesize();
-    qDebug() << "::::: ESTIMATED RENDER DURATION FOR: " << m_renderDuration << " = " << KIO::convertSize(minimumSize);
+    qCDebug(KDENLIVE_LOG) << "ESTIMATED RENDER DURATION FOR: " << m_renderDuration << " = " << KIO::convertSize(minimumSize);
     if (m_lastFreeSpace < minimumSize) {
         m_freeSpaceStatus = SpaceNone;
     } else if (m_lastFreeSpace < 5 * minimumSize) {
@@ -2649,7 +2649,7 @@ void RenderWidget::showRenderDuration(int projectLength)
 {
     // rendering full project
     int maxFrame = projectLength > -1 ? projectLength : pCore->projectDuration();
-    qDebug() << ":::: GOT PROJECT DURATION: " << pCore->projectDuration();
+    qCDebug(KDENLIVE_LOG) << "GOT PROJECT DURATION: " << pCore->projectDuration();
     if (m_view.render_zone->isChecked()) {
         Monitor *pMon = pCore->getMonitor(Kdenlive::ProjectMonitor);
         int out = qMin(maxFrame, pMon->getZoneEnd());

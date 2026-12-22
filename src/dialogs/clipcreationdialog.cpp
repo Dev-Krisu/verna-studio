@@ -182,7 +182,7 @@ void ClipCreationDialog::createAnimationClip(KdenliveDoc *doc, const QString &pa
             .arg(pCore->getCurrentFrameSize().height());*/
     QFile file(fileName);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qWarning() << "Failed to create animation file:" << fileName << file.errorString();
+        qCWarning(KDENLIVE_LOG) << "Failed to create animation file:" << fileName << file.errorString();
         return;
     }
     QTextStream out(&file);
@@ -451,7 +451,7 @@ void ClipCreationDialog::createClipsCommand(KdenliveDoc *doc, const QString &par
 {
     Q_UNUSED(suggestedDuration);
 
-    qDebug() << "/////////// starting to add bin clips";
+    qCDebug(KDENLIVE_LOG) << "starting to add bin clips";
     QList<QUrl> list;
     QCheckBox *b = new QCheckBox(i18n("Import image sequence"));
     b->setToolTip(i18n("Try to import an image sequence"));
@@ -541,7 +541,7 @@ void ClipCreationDialog::createClipsCommand(KdenliveDoc *doc, const QString &par
             }
         }
     }
-    qDebug() << "/////////// found list" << list;
+    qCDebug(KDENLIVE_LOG) << "found list" << list;
     KConfigGroup group = conf->group("FileDialogSize");
     if (handle) {
         KWindowConfig::saveWindowSize(handle, group);

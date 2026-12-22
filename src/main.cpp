@@ -140,7 +140,7 @@ static void resetConfig()
         // Make sure we delete our config file
         QFile f(QStandardPaths::locate(QStandardPaths::GenericConfigLocation, config->name(), QStandardPaths::LocateFile));
         if (f.exists()) {
-            qDebug() << " = = = =\nGOT Deleted file: " << f.fileName();
+            qCDebug(KDENLIVE_LOG) << "GOT Deleted file: " << f.fileName();
             f.remove();
         }
     }
@@ -163,7 +163,7 @@ static void resetConfig()
     if (!doc.documentElement().isNull()) {
         QDomElement shortcuts = doc.documentElement().firstChildElement(QStringLiteral("ActionProperties"));
         if (!shortcuts.isNull()) {
-            qDebug() << "==== FOUND CUSTOM SHORTCUTS!!!";
+            qCDebug(KDENLIVE_LOG) << "FOUND CUSTOM SHORTCUTS";
             // Copy the original settings and append custom shortcuts
             QFile f2(QStringLiteral(":/kxmlgui5/kdenlive/kdenliveui.rc"));
             if (f2.exists() && f2.open(QIODevice::ReadOnly)) {
@@ -403,7 +403,7 @@ int main(int argc, char *argv[])
                 return EXIT_FAILURE;
             }
             pCore->initHeadless({});
-            qDebug() << "Writing to" << outputFilename;
+            qCDebug(KDENLIVE_LOG) << "Writing to" << outputFilename;
             if (!pCore->writeJSONSetupReport(outputFilename)) {
                 return EXIT_FAILURE;
             }
@@ -510,7 +510,7 @@ int main(int argc, char *argv[])
             presetName = parser.value(presetOption);
         } else {
             presetName = QStringLiteral("MP4-H264/AAC");
-            qDebug() << "No render preset given, using default:" << presetName;
+            qCDebug(KDENLIVE_LOG) << "No render preset given, using default:" << presetName;
         }
         if (!Core::build(packageType, true)) {
             return EXIT_FAILURE;
@@ -550,8 +550,8 @@ int main(int argc, char *argv[])
             if (parser.value(mltLogLevelOption) == QStringLiteral("debug")) {
                 argsJob << "--debug";
             }
-            qDebug() << "* CREATED JOB WITH ARGS: " << argsJob;
-            qDebug() << "starting kdenlive_render process using: " << KdenliveSettings::kdenliverendererpath();
+            qCDebug(KDENLIVE_LOG) << "* CREATED JOB WITH ARGS: " << argsJob;
+            qCDebug(KDENLIVE_LOG) << "starting kdenlive_render process using: " << KdenliveSettings::kdenliverendererpath();
             if (!parser.isSet(exitOption)) {
                 if (QProcess::execute(KdenliveSettings::kdenliverendererpath(), argsJob) != EXIT_SUCCESS) {
                     exitCode = EXIT_FAILURE;
@@ -570,7 +570,7 @@ int main(int argc, char *argv[])
         /*QMapIterator<QString, QString> i(rendermanager->m_renderFiles);
         while (i.hasNext()) {
             i.next();
-            // qDebug() << i.key() << i.value() << rendermanager->startRendering(i.key(), i.value(), {});
+            // qCDebug(KDENLIVE_LOG) << i.key() << i.value() << rendermanager->startRendering(i.key(), i.value(), {});
         }*/
         pCore->projectManager()->closeCurrentDocument(false, false);
         app.processEvents();
@@ -586,7 +586,7 @@ int main(int argc, char *argv[])
 #endif
 
     if (QQuickWindow::graphicsApi() == QSGRendererInterface::Vulkan) {
-        qWarning() << "::: Detected QML VULKAN backend, switching to OpenGL...";
+        qCWarning(KDENLIVE_LOG) << "Detected QML VULKAN backend, switching to OpenGL...";
         QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
     }
 

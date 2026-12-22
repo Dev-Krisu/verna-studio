@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "mediacapture.h"
 #include "audiomixer/iecscale.h"
 #include "audiomixer/mixermanager.hpp"
@@ -71,7 +72,7 @@ qint64 AudioDevInfo::writeData(const char *data, qint64 len)
         if (m_writer.isOpen() && !m_recordingPaused && !m_writer.isFull()) {
             m_writer.write(data, len);
             if (m_writer.isFull()) {
-                qWarning() << "Audio recording reached the maximum WAV file size, the rest is not recorded";
+                qCWarning(KDENLIVE_LOG) << "Audio recording reached the maximum WAV file size, the rest is not recorded";
             }
         }
     }
@@ -128,17 +129,17 @@ void MediaCapture::initializeAudioSetup()
     if (!m_audioDevice.isEmpty() && m_audioDevice != QLatin1String("default:")) {
         const auto deviceInfos = QMediaDevices::audioInputs();
         for (const QAudioDevice &devInfo : deviceInfos) {
-            qDebug() << "Found device : " << devInfo.description();
+            qCDebug(KDENLIVE_LOG) << "Found device : " << devInfo.description();
             if (devInfo.description() == m_audioDevice) {
                 deviceInfo = devInfo;
-                qDebug() << "Monitoring using device : " << devInfo.description();
+                qCDebug(KDENLIVE_LOG) << "Monitoring using device : " << devInfo.description();
                 break;
             }
         }
     }
     if (deviceInfo.isNull()) {
         // No audio device found
-        qDebug() << "================\n\nNULL AUDIO DEVICE INFO!!!";
+        qCDebug(KDENLIVE_LOG) << "NULL AUDIO DEVICE INFO";
         Q_EMIT displayMessage(i18n("No audio device found"), KMessageWidget::Warning);
         return;
     }
@@ -147,7 +148,7 @@ void MediaCapture::initializeAudioSetup()
     format.setChannelCount(KdenliveSettings::audiocapturechannels());
     format.setSampleFormat(static_cast<QAudioFormat::SampleFormat>(KdenliveSettings::audiocapturesampleformat()));
     if (!deviceInfo.isFormatSupported(format)) {
-        qWarning() << "Default format not supported - trying to use preferred";
+        qCWarning(KDENLIVE_LOG) << "Default format not supported - trying to use preferred";
         format = deviceInfo.preferredFormat();
         pCore->displayMessage(i18n("Recording format adjusted to %1 channels, %2Hz.", format.channelCount(), format.sampleRate()), InformationMessage, 8000);
     }
@@ -195,7 +196,7 @@ bool MediaCapture::changeMonitorState(int tid, bool run)
         switch (qApp->checkPermission(microphonePermission)) {
         case Qt::PermissionStatus::Undetermined:
             m_recordStatus = RecordReady;
-            qDebug() << ":::: REQUESTING MIC PERMISSION";
+            qCDebug(KDENLIVE_LOG) << "REQUESTING MIC PERMISSION";
             qApp->requestPermission(microphonePermission, [this, tid](const QPermission &permission) {
                 if (permission.status() == Qt::PermissionStatus::Granted) {
                     switchMonitorState(tid, true);
@@ -203,10 +204,10 @@ bool MediaCapture::changeMonitorState(int tid, bool run)
             });
             return false;
         case Qt::PermissionStatus::Denied:
-            qDebug() << ":::: REQUESTING MIC PERMISSION...DENIED";
+            qCDebug(KDENLIVE_LOG) << "REQUESTING MIC PERMISSION...DENIED";
             return false;
         case Qt::PermissionStatus::Granted:
-            qDebug() << ":::: REQUESTING MIC PERMISSION...GRANTED";
+            qCDebug(KDENLIVE_LOG) << "REQUESTING MIC PERMISSION...GRANTED";
             break;
         }
 #endif
@@ -349,7 +350,7 @@ void MediaCapture::recordAudio(const QUuid &uuid, int tid, bool record)
         }
         m_recTimer.invalidate();
     } else {
-        qDebug() << "::: RESTARTING RECORD\n\nBBBBBB";
+        qCDebug(KDENLIVE_LOG) << "RESTARTING RECORD";
         m_lastPos = -1;
         m_recTimer.start();
         recordOrResume();
@@ -365,7 +366,7 @@ int MediaCapture::startCapture(bool allowCountDown)
         return -1;
     }
     if (m_audioInfo.isNull()) {
-        qDebug() << "=== AUDIO MONITORING NOT RUNNING";
+        qCDebug(KDENLIVE_LOG) << "AUDIO MONITORING NOT RUNNING";
         return -1;
     }
     m_lastPos = -1;
@@ -500,7 +501,7 @@ void MediaCapture::pauseRecording()
     }
     m_audioInfo->setRecordingPaused(true);
     setRecordState(QMediaRecorder::PausedState);
-    qDebug() << ":::: MEDIA CAPTURE PAUSED!!!!";
+    qCDebug(KDENLIVE_LOG) << "MEDIA CAPTURE PAUSED";
 }
 
 void MediaCapture::resumeRecording()

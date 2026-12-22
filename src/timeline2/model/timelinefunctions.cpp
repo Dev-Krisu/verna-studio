@@ -5,6 +5,7 @@ This file is part of Kdenlive. See www.kdenlive.org.
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "timelinefunctions.hpp"
 #include "bin/bin.h"
 #include "bin/model/markerlistmodel.hpp"
@@ -210,7 +211,7 @@ bool TimelineFunctions::processClipCut(const std::shared_ptr<TimelineItemModel> 
     // Check if clip has an end Mix
     bool res = cloneClip(timeline, clipId, newId, state, -1, undo, redo);
     if (!res) {
-        qDebug() << "// CLONING CLIP FAILED";
+        qCDebug(KDENLIVE_LOG) << "// CLONING CLIP FAILED";
         return false;
     }
 
@@ -400,7 +401,7 @@ bool TimelineFunctions::requestClipCut(const std::shared_ptr<TimelineItemModel> 
         auto criterion = [timeline, position](int cid) { return timeline->getItemPosition(cid) < position; };
         bool res = true;
         for (const int topId : topElements) {
-            qDebug() << "// CHECKING REGROUP ELEMENT: " << topId << ", ISCLIP: " << timeline->isClip(topId) << timeline->isGroup(topId);
+            qCDebug(KDENLIVE_LOG) << "// CHECKING REGROUP ELEMENT: " << topId << ", ISCLIP: " << timeline->isClip(topId) << timeline->isGroup(topId);
             res = res && timeline->m_groups->split(topId, criterion, undo, redo);
         }
         if (!res) {
@@ -444,7 +445,7 @@ bool TimelineFunctions::requestClipCutAll(std::shared_ptr<TimelineItemModel> tim
             if (clipId > -1) {
                 // Found subtitle clip at position in track, cut it. Update undo/redo as we go.
                 if (!TimelineFunctions::requestClipCut(timeline, clipId, position, undo, redo)) {
-                    qWarning() << "Failed to cut clip " << clipId << " at " << position;
+                    qCWarning(KDENLIVE_LOG) << "Failed to cut clip " << clipId << " at " << position;
                     pCore->displayMessage(i18n("Failed to cut clip"), ErrorMessage, 500);
                     // Undo all cuts made, assert successful undo.
                     bool undone = undo();
@@ -464,7 +465,7 @@ bool TimelineFunctions::requestClipCutAll(std::shared_ptr<TimelineItemModel> tim
         if (clipId > -1) {
             // Found clip at position in track, cut it. Update undo/redo as we go.
             if (!TimelineFunctions::requestClipCut(timeline, clipId, position, undo, redo)) {
-                qWarning() << "Failed to cut clip " << clipId << " at " << position;
+                qCWarning(KDENLIVE_LOG) << "Failed to cut clip " << clipId << " at " << position;
                 pCore->displayMessage(i18n("Failed to cut clip"), ErrorMessage, 500);
                 // Undo all cuts made, assert successful undo.
                 bool undone = undo();
@@ -939,7 +940,7 @@ bool TimelineFunctions::insertZone(const std::shared_ptr<TimelineItemModel> &tim
         for (int target_track : std::as_const(affectedTracks)) {
             result = result && TimelineFunctions::liftZone(timeline, target_track, QPoint(insertFrame, insertFrame + (zone.y() - zone.x())), undo, redo);
             if (!result) {
-                qDebug() << "// LIFTING ZONE FAILED\n";
+                qCDebug(KDENLIVE_LOG) << "// LIFTING ZONE FAILED";
                 break;
             }
         }
@@ -1197,7 +1198,7 @@ bool TimelineFunctions::requestItemCopy(const std::shared_ptr<TimelineItemModel>
         }
         mapping[id] = newId;
     }
-    qDebug() << "Successful copy, copying groups...";
+    qCDebug(KDENLIVE_LOG) << "Successful copy, copying groups...";
     res = timeline->m_groups->copyGroups(mapping, undo, redo);
     if (!res) {
         bool undone = undo();
@@ -1303,7 +1304,7 @@ bool TimelineFunctions::requestSplitAudio(const std::shared_ptr<TimelineItemMode
             // We have enough tracks, start inserting from mirror track
             destTracks.remove(0, ix);
         }
-        qDebug() << "::: TESTING AUDIO EXTRACT; STREAMS: " << streams << "\nTRACKS: " << destTracks << "\n\nHHHHHHHHHHHHHHHHHH";
+        qCDebug(KDENLIVE_LOG) << "TESTING AUDIO EXTRACT; STREAMS: " << streams << "TRACKS: " << destTracks << "";
         while (!streams.isEmpty() && !destTracks.isEmpty()) {
             int stream = streams.takeFirst();
             int newTrack = destTracks.takeFirst();
@@ -1313,7 +1314,7 @@ bool TimelineFunctions::requestSplitAudio(const std::shared_ptr<TimelineItemMode
                 bool undone = undo();
                 Q_ASSERT(undone);
                 pCore->displayMessage(i18n("Audio restore failed"), ErrorMessage);
-                qDebug() << "::: CLONING FAILEd.......\n\nHHHHHHHHHHHHHHHHHH";
+                qCDebug(KDENLIVE_LOG) << "Clip cloning failed";
                 return false;
             }
             if (timeline->requestClipMove(newId, newTrack, position, true, true, false, true, undo, redo) == TimelineModel::MoveSuccess) {
@@ -1325,7 +1326,7 @@ bool TimelineFunctions::requestSplitAudio(const std::shared_ptr<TimelineItemMode
         TimelineFunctions::changeClipState(timeline, cid, PlaylistState::VideoOnly, undo, redo);
         success = success && timeline->m_groups->createGroupAtSameLevel(cid, newIds, GroupType::AVSplit, undo, redo);
         if (!success) {
-            qDebug() << "::: GROUPING FAILEd......., INSERTS: " << inserts << "\n\nHHHHHHHHHHHHHHHHHH";
+            qCDebug(KDENLIVE_LOG) << "GROUPING FAILEd......., INSERTS: " << inserts << "";
             bool undone = undo();
             Q_ASSERT(undone);
             pCore->displayMessage(i18n("Audio restore failed"), ErrorMessage);
@@ -1622,7 +1623,7 @@ void TimelineFunctions::saveTimelineSelection(const std::shared_ptr<TimelineItem
     }
     const bool hasAudioTrack = std::any_of(sourceTracks.cbegin(), sourceTracks.cend(),
                                            [&timeline](int trackId) { return trackId >= 0 && timeline->getTrackById_const(trackId)->isAudioTrack(); });
-    qDebug() << "==========\nGOT SOUREC TRACKS: " << sourceTracks << "\n\nGGGGGGGGGGGGGGGGGGGGGGG";
+    qCDebug(KDENLIVE_LOG) << "Got source tracks: " << sourceTracks;
     // Build target timeline
     Mlt::Tractor newTractor(pCore->getProjectProfile());
     QScopedPointer<Mlt::Field> field(newTractor.field());
@@ -1684,7 +1685,7 @@ void TimelineFunctions::saveTimelineSelection(const std::shared_ptr<TimelineItem
                     if (internal.isEmpty()) {
                         compositions << t;
                         if (id.isEmpty()) {
-                            qDebug() << "// Warning, this should not happen, transition without id: " << t->get("id") << " = " << t->get("mlt_service");
+                            qCDebug(KDENLIVE_LOG) << "// Warning, this should not happen, transition without id: " << t->get("id") << " = " << t->get("mlt_service");
                             t->set("kdenlive_id", t->get("mlt_service"));
                         }
                     }
@@ -1751,11 +1752,11 @@ void TimelineFunctions::saveTimelineSelection(const std::shared_ptr<TimelineItem
 
 int TimelineFunctions::getTrackOffset(const std::shared_ptr<TimelineItemModel> &timeline, int startTrack, int destTrack)
 {
-    qDebug() << "+++++++\nGET TRACK OFFSET: " << startTrack << " - " << destTrack;
+    qCDebug(KDENLIVE_LOG) << "GET TRACK OFFSET: " << startTrack << " - " << destTrack;
     int masterTrackMltIndex = timeline->getTrackMltIndex(startTrack);
     int destTrackMltIndex = timeline->getTrackMltIndex(destTrack);
     int offset = 0;
-    qDebug() << "+++++++\nGET TRACK MLT: " << masterTrackMltIndex << " - " << destTrackMltIndex;
+    qCDebug(KDENLIVE_LOG) << "GET TRACK MLT: " << masterTrackMltIndex << " - " << destTrackMltIndex;
     if (masterTrackMltIndex == destTrackMltIndex) {
         return offset;
     }
@@ -1764,7 +1765,7 @@ int TimelineFunctions::getTrackOffset(const std::shared_ptr<TimelineItemModel> &
     int track = masterTrackMltIndex;
     while (track != destTrackMltIndex) {
         track += step;
-        qDebug() << "+ + +TESTING TRACK: " << track;
+        qCDebug(KDENLIVE_LOG) << "+ + +TESTING TRACK: " << track;
         if (track < 1) {
             continue;
         }
@@ -1783,10 +1784,10 @@ int TimelineFunctions::getOffsetTrackId(const std::shared_ptr<TimelineItemModel>
     if (isAudio != audioOffset) {
         offset = -offset;
     }
-    qDebug() << "* ** * MASTER INDEX: " << masterTrackMltIndex << ", OFFSET: " << offset;
+    qCDebug(KDENLIVE_LOG) << "* ** * MASTER INDEX: " << masterTrackMltIndex << ", OFFSET: " << offset;
     while (offset != 0) {
         masterTrackMltIndex += offset > 0 ? 1 : -1;
-        qDebug() << "#### TESTING TRACK: " << masterTrackMltIndex;
+        qCDebug(KDENLIVE_LOG) << "TESTING TRACK: " << masterTrackMltIndex;
         if (masterTrackMltIndex < 1) {
             masterTrackMltIndex = 1;
             break;
@@ -1960,7 +1961,7 @@ QString TimelineFunctions::copyClips(const std::shared_ptr<TimelineItemModel> &t
                 }
             }
             // This should not happen
-            qDebug() << "INCORRECT GROUP ID FOUND";
+            qCDebug(KDENLIVE_LOG) << "INCORRECT GROUP ID FOUND";
             return -1;
         } else {
             return parent;
@@ -2071,7 +2072,7 @@ bool TimelineFunctions::pasteClips(const std::shared_ptr<TimelineItemModel> &tim
     QDomDocument copiedItems;
     copiedItems.setContent(pasteString);
     if (copiedItems.documentElement().tagName() == QLatin1String("kdenlive-scene")) {
-        qDebug() << " / / READING CLIPS FROM CLIPBOARD";
+        qCDebug(KDENLIVE_LOG) << " / / READING CLIPS FROM CLIPBOARD";
     } else {
         semaphore.release(1);
         pCore->displayMessage(i18n("No valid data in clipboard"), ErrorMessage, 500);
@@ -2135,7 +2136,7 @@ bool TimelineFunctions::pasteClips(const std::shared_ptr<TimelineItemModel> &tim
         sourceTrackId += qMax(0, sourceTracks.count() - targetTracks.count() - sourceOffset);
 
         if (existingTracksBelow < neededTracksBelow) {
-            qDebug() << "// UPDATING BELOW TID IX TO:" << neededTracksBelow;
+            qCDebug(KDENLIVE_LOG) << "// UPDATING BELOW TID IX TO:" << neededTracksBelow;
             // not enough tracks below, try to paste on upper track
             targetTrackId = targetTracks.at(qMin(neededTracksBelow, targetTracks.length() - 1));
             return;
@@ -2143,7 +2144,7 @@ bool TimelineFunctions::pasteClips(const std::shared_ptr<TimelineItemModel> &tim
 
         if (existingTracksAbove < neededTracksAbove) {
             // not enough tracks above, try to paste on lower track
-            qDebug() << "// UPDATING ABOVE TID IX TO:" << (targetTracks.size() - neededTracksAbove);
+            qCDebug(KDENLIVE_LOG) << "// UPDATING ABOVE TID IX TO:" << (targetTracks.size() - neededTracksAbove);
             targetTrackId = targetTracks.at(qMax(0, targetTracks.size() - neededTracksAbove - 1));
             return;
         }
@@ -2543,7 +2544,7 @@ bool TimelineFunctions::pasteClips(const std::shared_ptr<TimelineItemModel> &tim
                     std::shared_ptr<Mlt::Producer> xmlProd(new Mlt::Producer(pCore->getProjectProfile(), "xml-string", subDoc.toString().toUtf8().constData()));
                     lock.unlock();
                     if (!xmlProd->is_valid()) {
-                        qDebug() << ":::: CANNOT IMPORT SUB SEQUENCE: " << subClipId << " / " << subClipname;
+                        qCDebug(KDENLIVE_LOG) << "CANNOT IMPORT SUB SEQUENCE: " << subClipId << " / " << subClipname;
                         continue;
                     }
                     xmlProd->set("kdenlive:id", subClipId.toUtf8().constData());
@@ -2572,7 +2573,7 @@ bool TimelineFunctions::pasteClips(const std::shared_ptr<TimelineItemModel> &tim
             std::shared_ptr<Mlt::Producer> xmlProd(new Mlt::Producer(pCore->getProjectProfile(), "xml-string", doc.toString().toUtf8().constData()));
             lock.unlock();
             if (!xmlProd->is_valid()) {
-                qDebug() << ":::: CANNOT IMPORT SEQUENCE: " << clipId << " = " << clipname;
+                qCDebug(KDENLIVE_LOG) << "CANNOT IMPORT SEQUENCE: " << clipId << " = " << clipname;
                 continue;
             }
             xmlProd->set("kdenlive:id", clipId.toUtf8().constData());
@@ -2599,7 +2600,7 @@ bool TimelineFunctions::pasteClips(const std::shared_ptr<TimelineItemModel> &tim
         }
         return result;
     }
-    qDebug() << "++++++++++++\nWAITIND FOR BIN INSERTION: " << waitingBinIds << "\n\n+++++++++++++";
+    qCDebug(KDENLIVE_LOG) << "WAITIND FOR BIN INSERTION: " << waitingBinIds << "";
     return true;
 }
 
@@ -2755,7 +2756,7 @@ bool TimelineFunctions::pasteTimelineClips(const std::shared_ptr<TimelineItemMod
         res = res && timeline->getTrackById(curTrackId)->requestClipInsertion(newId, position + pos, true, true, timeline_undo, timeline_redo);
         // paste effects
         if (!res) {
-            qDebug() << "=== COULD NOT PASTE CLIP: " << newId << " ON TRACK: " << curTrackId << " AT: " << position;
+            qCDebug(KDENLIVE_LOG) << "COULD NOT PASTE CLIP: " << newId << " ON TRACK: " << curTrackId << " AT: " << position;
             break;
         }
         // Mixes (same track transitions)
@@ -2887,9 +2888,9 @@ bool TimelineFunctions::pasteTimelineClips(const std::shared_ptr<TimelineItemMod
     }
     // Ensure to clear selection in undo/redo too.
     Fun unselect = [timeline]() {
-        qDebug() << "starting undo or redo. Selection " << timeline->m_currentSelection.size();
+        qCDebug(KDENLIVE_LOG) << "starting undo or redo. Selection " << timeline->m_currentSelection.size();
         timeline->requestClearSelection();
-        qDebug() << "after Selection " << timeline->m_currentSelection.size();
+        qCDebug(KDENLIVE_LOG) << "after Selection " << timeline->m_currentSelection.size();
         return true;
     };
     if (select) {
@@ -3305,10 +3306,10 @@ QDomDocument TimelineFunctions::extractClip(const std::shared_ptr<TimelineItemMo
                 continue;
             }
             const QString resource = QDir::cleanPath(Xml::getXmlProperty(currentProd, QLatin1String("resource")));
-            qDebug() << "===== CLIP NOT FOUND: " << resource;
+            qCDebug(KDENLIVE_LOG) << "CLIP NOT FOUND: " << resource;
             if (producerSpeedResource.contains(resource)) {
                 clipId = producerSpeedResource.value(resource);
-                qDebug() << "===== GOT PREVIOUS ID: " << clipId;
+                qCDebug(KDENLIVE_LOG) << "GOT PREVIOUS ID: " << clipId;
                 QString baseProducerId;
                 int baseProducerClipId = 0;
                 QMapIterator<QString, int> m(producerMap);
@@ -3317,14 +3318,14 @@ QDomDocument TimelineFunctions::extractClip(const std::shared_ptr<TimelineItemMo
                     if (m.value() == clipId) {
                         baseProducerId = m.key();
                         baseProducerClipId = m.value();
-                        qDebug() << "=== FOUND PRODUCER FOR ID: " << m.key();
+                        qCDebug(KDENLIVE_LOG) << "FOUND PRODUCER FOR ID: " << m.key();
                         break;
                     }
                 }
                 if (!baseProducerId.isEmpty()) {
                     producerSpeed.insert(currentProd.attribute(QLatin1String("id")), producerSpeed.value(baseProducerId));
                     producerMap.insert(currentProd.attribute(QLatin1String("id")), baseProducerClipId);
-                    qDebug() << "/// INSERTING PRODUCERMAP: " << currentProd.attribute(QLatin1String("id")) << "=" << baseProducerClipId;
+                    qCDebug(KDENLIVE_LOG) << "INSERTING PRODUCERMAP: " << currentProd.attribute(QLatin1String("id")) << "=" << baseProducerClipId;
                 }
                 // Producer already processed;
                 continue;
@@ -3332,17 +3333,17 @@ QDomDocument TimelineFunctions::extractClip(const std::shared_ptr<TimelineItemMo
                 clipId = pCore->projectItemModel()->getFreeClipId();
             }
             Xml::setXmlProperty(currentProd, QStringLiteral("kdenlive:id"), QString::number(clipId));
-            qDebug() << "=== UNKNOWN CLIP FOUND: " << Xml::getXmlProperty(currentProd, QLatin1String("resource"));
+            qCDebug(KDENLIVE_LOG) << "UNKNOWN CLIP FOUND: " << Xml::getXmlProperty(currentProd, QLatin1String("resource"));
         }
         producerMap.insert(currentProd.attribute(QLatin1String("id")), clipId);
-        qDebug() << "/// INSERTING SOURCE PRODUCERMAP: " << currentProd.attribute(QLatin1String("id")) << "=" << clipId;
+        qCDebug(KDENLIVE_LOG) << "INSERTING SOURCE PRODUCERMAP: " << currentProd.attribute(QLatin1String("id")) << "=" << clipId;
         QString mltService = Xml::getXmlProperty(currentProd, QStringLiteral("mlt_service"));
         if (mltService == QLatin1String("timewarp")) {
             // Speed producer
             double speed = Xml::getXmlProperty(currentProd, QStringLiteral("warp_speed")).toDouble();
             Xml::setXmlProperty(currentProd, QStringLiteral("mlt_service"), QStringLiteral("avformat"));
             producerSpeedResource.insert(QDir::cleanPath(Xml::getXmlProperty(currentProd, QLatin1String("resource"))), clipId);
-            qDebug() << "===== CLIP SPEED RESOURCE: " << Xml::getXmlProperty(currentProd, QLatin1String("resource")) << " = " << clipId;
+            qCDebug(KDENLIVE_LOG) << "CLIP SPEED RESOURCE: " << Xml::getXmlProperty(currentProd, QLatin1String("resource")) << " = " << clipId;
             QString resource = QDir::cleanPath(Xml::getXmlProperty(currentProd, QStringLiteral("warp_resource")));
             Xml::setXmlProperty(currentProd, QStringLiteral("resource"), resource);
             producerSpeed.insert(currentProd.attribute(QLatin1String("id")), speed);
@@ -3378,10 +3379,10 @@ QDomDocument TimelineFunctions::extractClip(const std::shared_ptr<TimelineItemMo
         }
         if (!ok) {
             const QString resource = QDir::cleanPath(Xml::getXmlProperty(currentProd, QLatin1String("resource")));
-            qDebug() << "===== CLIP NOT FOUND: " << resource;
+            qCDebug(KDENLIVE_LOG) << "CLIP NOT FOUND: " << resource;
             if (producerSpeedResource.contains(resource)) {
                 clipId = producerSpeedResource.value(resource);
-                qDebug() << "===== GOT PREVIOUS ID: " << clipId;
+                qCDebug(KDENLIVE_LOG) << "GOT PREVIOUS ID: " << clipId;
                 QString baseProducerId;
                 int baseProducerClipId = 0;
                 QMapIterator<QString, int> m(producerMap);
@@ -3390,14 +3391,14 @@ QDomDocument TimelineFunctions::extractClip(const std::shared_ptr<TimelineItemMo
                     if (m.value() == clipId) {
                         baseProducerId = m.key();
                         baseProducerClipId = m.value();
-                        qDebug() << "=== FOUND PRODUCER FOR ID: " << m.key();
+                        qCDebug(KDENLIVE_LOG) << "FOUND PRODUCER FOR ID: " << m.key();
                         break;
                     }
                 }
                 if (!baseProducerId.isEmpty()) {
                     producerSpeed.insert(currentProd.attribute(QLatin1String("id")), producerSpeed.value(baseProducerId));
                     producerMap.insert(currentProd.attribute(QLatin1String("id")), baseProducerClipId);
-                    qDebug() << "/// INSERTING PRODUCERMAP: " << currentProd.attribute(QLatin1String("id")) << "=" << baseProducerClipId;
+                    qCDebug(KDENLIVE_LOG) << "INSERTING PRODUCERMAP: " << currentProd.attribute(QLatin1String("id")) << "=" << baseProducerClipId;
                 }
                 // Producer already processed;
                 continue;
@@ -3405,17 +3406,17 @@ QDomDocument TimelineFunctions::extractClip(const std::shared_ptr<TimelineItemMo
                 clipId = pCore->projectItemModel()->getFreeClipId();
             }
             Xml::setXmlProperty(currentProd, QStringLiteral("kdenlive:id"), QString::number(clipId));
-            qDebug() << "=== UNKNOWN CLIP FOUND: " << Xml::getXmlProperty(currentProd, QLatin1String("resource"));
+            qCDebug(KDENLIVE_LOG) << "UNKNOWN CLIP FOUND: " << Xml::getXmlProperty(currentProd, QLatin1String("resource"));
         }
         producerMap.insert(currentProd.attribute(QLatin1String("id")), clipId);
-        qDebug() << "/// INSERTING SOURCE PRODUCERMAP: " << currentProd.attribute(QLatin1String("id")) << "=" << clipId;
+        qCDebug(KDENLIVE_LOG) << "INSERTING SOURCE PRODUCERMAP: " << currentProd.attribute(QLatin1String("id")) << "=" << clipId;
         QString mltService = Xml::getXmlProperty(currentProd, QStringLiteral("mlt_service"));
         if (mltService == QLatin1String("timewarp")) {
             // Speed producer
             double speed = Xml::getXmlProperty(currentProd, QStringLiteral("warp_speed")).toDouble();
             Xml::setXmlProperty(currentProd, QStringLiteral("mlt_service"), QStringLiteral("avformat"));
             producerSpeedResource.insert(QDir::cleanPath(Xml::getXmlProperty(currentProd, QLatin1String("resource"))), clipId);
-            qDebug() << "===== CLIP SPEED RESOURCE: " << Xml::getXmlProperty(currentProd, QLatin1String("resource")) << " = " << clipId;
+            qCDebug(KDENLIVE_LOG) << "CLIP SPEED RESOURCE: " << Xml::getXmlProperty(currentProd, QLatin1String("resource")) << " = " << clipId;
             QString resource = QDir::cleanPath(Xml::getXmlProperty(currentProd, QStringLiteral("warp_resource")));
             Xml::setXmlProperty(currentProd, QStringLiteral("resource"), resource);
             producerSpeed.insert(currentProd.attribute(QLatin1String("id")), speed);

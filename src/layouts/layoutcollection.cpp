@@ -5,6 +5,7 @@ SPDX-FileCopyrightText: 2020 Julius Künzel <julius.kuenzel@kde.org>
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "layouts/layoutcollection.h"
 #include "kdenlivesettings.h"
 #include <KConfigGroup>
@@ -31,9 +32,9 @@ void LayoutCollection::initTranslations()
 
 void LayoutCollection::addLayout(const LayoutInfo &layout)
 {
-    qDebug() << ":::::: ADDING LAYOUT: " << layout.internalId;
+    qCDebug(KDENLIVE_LOG) << "ADDING LAYOUT: " << layout.internalId;
     if (!layout.isValid()) {
-        qDebug() << ":::::: ADDING LAYOUT INVALID!!! " << layout.internalId;
+        qCDebug(KDENLIVE_LOG) << "ADDING LAYOUT INVALID!!! " << layout.internalId;
         return;
     }
 
@@ -142,14 +143,14 @@ void LayoutCollection::loadLayouts()
             // Read layout info
             QFile loadFile(fInfo.absoluteFilePath());
             if (!loadFile.open(QIODevice::ReadOnly)) {
-                qDebug() << "// Cannot read layout: " << fInfo.absoluteFilePath();
+                qCDebug(KDENLIVE_LOG) << "// Cannot read layout: " << fInfo.absoluteFilePath();
                 continue;
             }
             const QByteArray saveData = loadFile.readAll();
             QJsonDocument loadDoc(QJsonDocument::fromJson(saveData));
             QVariantList results = loadDoc["kdenliveInfo"].toArray().toVariantList();
             if (results.isEmpty()) {
-                qDebug() << "// No Kdenlive data found in layout: " << fInfo.absoluteFilePath();
+                qCDebug(KDENLIVE_LOG) << "// No Kdenlive data found in layout: " << fInfo.absoluteFilePath();
                 continue;
             }
             if (layoutId.endsWith(QLatin1String("_vertical"))) {
@@ -164,13 +165,13 @@ void LayoutCollection::loadLayouts()
                 // Allow overriding id based on file name
                 layoutId = insideId;
             }
-            qDebug() << ":::: LOADING LAYOUT: " << layoutId << ", VERTICAL: " << isVertical;
+            qCDebug(KDENLIVE_LOG) << "LOADING LAYOUT: " << layoutId << ", VERTICAL: " << isVertical;
             LayoutInfo layout;
             if (foundlayouts.contains(layoutId)) {
                 layout = foundlayouts.value(layoutId);
                 if ((isVertical && !layout.verticalPath.isEmpty()) || (!isVertical && !layout.path.isEmpty())) {
                     // Duplicate layout
-                    qDebug() << "Duplicate layout, ignoring: " << layoutId << " = " << fInfo.absoluteFilePath();
+                    qCDebug(KDENLIVE_LOG) << "Duplicate layout, ignoring: " << layoutId << " = " << fInfo.absoluteFilePath();
                     continue;
                 }
             } else {

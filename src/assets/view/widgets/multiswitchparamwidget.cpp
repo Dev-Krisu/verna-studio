@@ -5,6 +5,7 @@
     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "multiswitchparamwidget.hpp"
 #include "assets/keyframes/model/keyframemodel.hpp"
 #include "assets/model/assetparametermodel.hpp"
@@ -112,8 +113,8 @@ void MultiSwitchParamWidget::slotRefresh()
             max.replace(QLatin1String("-1="), QStringLiteral("%1=").arg(out));
         }
     }
-    qDebug() << "=== GOT FILTER IN ROLE: " << m_model->data(m_index, AssetParameterModel::InRole).toInt()
+    qCDebug(KDENLIVE_LOG) << "GOT FILTER IN ROLE: " << m_model->data(m_index, AssetParameterModel::InRole).toInt()
              << " / OUT: " << m_model->data(m_index, AssetParameterModel::OutRole).toInt();
-    qDebug() << "==== COMPARING MULTISWITCH: " << value << " = " << max;
+    qCDebug(KDENLIVE_LOG) << "COMPARING MULTISWITCH: " << value << " = " << max;
     m_checkBox->setChecked(value == max);
 }

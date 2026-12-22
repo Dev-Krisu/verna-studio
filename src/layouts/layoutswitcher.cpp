@@ -5,6 +5,7 @@ SPDX-FileCopyrightText: 2020 Julius Künzel <julius.kuenzel@kde.org>
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "layouts/layoutswitcher.h"
 #include <QObject>
 #include <QPushButton>
@@ -25,7 +26,7 @@ void LayoutSwitcher::buttonClicked(QAbstractButton *button)
 {
     if (button) {
         m_currentLayoutId = button->property("layoutid").toString();
-        qDebug() << ":::: LAYOUT BUTTON CLICKES: " << m_currentLayoutId;
+        qCDebug(KDENLIVE_LOG) << "LAYOUT BUTTON CLICKES: " << m_currentLayoutId;
         Q_EMIT layoutSelected(m_currentLayoutId);
     }
 }

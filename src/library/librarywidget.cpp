@@ -7,6 +7,7 @@
 
 #include "librarywidget.h"
 #include "core.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "project/projectmanager.h"
 

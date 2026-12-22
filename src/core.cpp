@@ -217,7 +217,7 @@ void Core::buildSplash(bool firstRun, bool showWelcome, bool showCrashRecovery, 
 {
     // Get info for the Welcome Screen
     if (showWelcome) {
-        qDebug() << "::::: SHOWING WELCOME!!!!!!";
+        qCDebug(KDENLIVE_LOG) << "SHOWING WELCOME";
         QMap<int, QString> urls;
         KConfigGroup recent(KSharedConfig::openConfig(), "Recent Files");
         if (recent.exists()) {
@@ -518,7 +518,7 @@ void Core::initGUI(const QString &MltPath, const QUrl &Url, const QStringList &c
             int max = 0;
             int available = FileDesc::checkAvailableFileDescriptors(&max);
             /*int avcache = mlt_service_cache_get_size(nullptr, "producer_avformat");
-            qDebug() << "---------------------\nGOT AVAILABLE DESC: " << available << " / " << max << ", AVCACHE: " << avcache
+            qCDebug(KDENLIVE_LOG) << "GOT AVAILABLE DESC: " << available << " / " << max << ", AVCACHE: " << avcache
                      << "\n------------------------------";*/
             if (max == 0) {
                 // no valid data, disable descriptors check
@@ -598,7 +598,7 @@ void Core::initGUI(const QString &MltPath, const QUrl &Url, const QStringList &c
 
 void Core::cleanRestart(bool cleanAndRestart)
 {
-    qDebug() << "::: STARTING CLEAN RESTART: " << cleanAndRestart;
+    qCDebug(KDENLIVE_LOG) << "STARTING CLEAN RESTART: " << cleanAndRestart;
     delete m_splash;
     m_loop.quit();
     QFile lockFile(QDir::temp().absoluteFilePath(QStringLiteral("kdenlivelock")));
@@ -653,10 +653,10 @@ void Core::startFromGuessedProfile(QString descriptiveString, QString fps, bool 
     ProfileParam guessProfile(width, height, fpsNum, fpsDen, darNum, darDen, sarNum, sarDen, colorSpace, interlaced);
     const QString matchingProfile = ProfileRepository::get()->findMatchingProfile(&guessProfile);
     if (!matchingProfile.isEmpty()) {
-        qDebug() << "=============\n\nFOUND MATCHING PROFILE: " << matchingProfile << "FROM DATA: " << descriptiveString << ", " << fps;
+        qCDebug(KDENLIVE_LOG) << "FOUND MATCHING PROFILE: " << matchingProfile << "FROM DATA: " << descriptiveString << ", " << fps;
         KdenliveSettings::setDefault_profile(matchingProfile);
     } else {
-        qDebug() << "=================\n\nCOULD NOT FIND PROFILE BASED ON STRING: " << descriptiveString << ", FRAME RATE: " << fps
+        qCDebug(KDENLIVE_LOG) << "COULD NOT FIND PROFILE BASED ON STRING: " << descriptiveString << ", FRAME RATE: " << fps
                  << ", INTERLACED: " << interlaced;
     }
 
@@ -756,9 +756,9 @@ bool Core::writeJSONSetupReport(const QString &outputFilename)
         property["name"] = component.name();
         property["version"] = component.version();
         properties.append(property);
-        qDebug() << component.name() << " = " << component.version();
+        qCDebug(KDENLIVE_LOG) << component.name() << " = " << component.version();
     }
-    qDebug() << "Packaging = " << packageName;
+    qCDebug(KDENLIVE_LOG) << "Packaging = " << packageName;
     report["components"] = properties;
     report["packageType"] = packageName;
     QStringList effectIds;
@@ -779,11 +779,11 @@ bool Core::writeJSONSetupReport(const QString &outputFilename)
 
     QFile file(outputFilename);
     if (file.exists()) {
-        qWarning() << "Cannot overwrite existing file " << outputFilename;
+        qCWarning(KDENLIVE_LOG) << "Cannot overwrite existing file " << outputFilename;
         return false;
     }
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qWarning() << "Cannot write into file " << outputFilename;
+        qCWarning(KDENLIVE_LOG) << "Cannot write into file " << outputFilename;
         return false;
     }
     file.write(QJsonDocument(report).toJson());
@@ -823,7 +823,7 @@ QString Core::openExternalApp(QString appPath, QStringList args, ClipType::Produ
             args.prepend(QStringLiteral("org.audacityteam.Audacity"));
             break;
         default:
-            qDebug() << "::: Unhandled clip type";
+            qCDebug(KDENLIVE_LOG) << "Unhandled clip type";
             return QString();
         }
         args.prepend(QStringLiteral("--host"));
@@ -937,7 +937,7 @@ const QString Core::nameForLumaFile(const QString &filename)
 std::unique_ptr<Core> &Core::self()
 {
     if (!m_self) {
-        qWarning() << "Core has not been created";
+        qCWarning(KDENLIVE_LOG) << "Core has not been created";
     }
     return m_self;
 }
@@ -1307,7 +1307,7 @@ int Core::getItemPosition(const ObjectId &id)
         if (currentDoc()->getTimeline(id.uuid)->isClip(id.itemId)) {
             return currentDoc()->getTimeline(id.uuid)->getClipPosition(id.itemId);
         } else {
-            qWarning() << "querying non clip properties";
+            qCWarning(KDENLIVE_LOG) << "querying non clip properties";
         }
         break;
     case KdenliveObjectType::TimelineComposition:
@@ -1319,7 +1319,7 @@ int Core::getItemPosition(const ObjectId &id)
         if (currentDoc()->getTimeline(id.uuid)->isClip(id.itemId)) {
             return currentDoc()->getTimeline(id.uuid)->getMixInOut(id.itemId).first;
         } else {
-            qWarning() << "querying non clip properties";
+            qCWarning(KDENLIVE_LOG) << "querying non clip properties";
         }
         break;
     case KdenliveObjectType::BinClip:
@@ -1327,7 +1327,7 @@ int Core::getItemPosition(const ObjectId &id)
     case KdenliveObjectType::Master:
         return 0;
     default:
-        qWarning() << "unhandled object type";
+        qCWarning(KDENLIVE_LOG) << "unhandled object type";
     }
     return 0;
 }
@@ -1340,7 +1340,7 @@ int Core::getItemIn(const ObjectId &id)
         if (timeline && timeline->isClip(id.itemId)) {
             return currentDoc()->getTimeline(id.uuid)->getClipIn(id.itemId);
         } else {
-            qWarning() << "querying non clip properties";
+            qCWarning(KDENLIVE_LOG) << "querying non clip properties";
         }
         break;
     }
@@ -1351,7 +1351,7 @@ int Core::getItemIn(const ObjectId &id)
     case KdenliveObjectType::Master:
         return 0;
     default:
-        qWarning() << "unhandled object type";
+        qCWarning(KDENLIVE_LOG) << "unhandled object type";
     }
     return 0;
 }
@@ -1363,7 +1363,7 @@ std::pair<PlaylistState::ClipState, ClipType::ProducerType> Core::getItemState(c
         if (currentDoc()->getTimeline(id.uuid)->isClip(id.itemId)) {
             return currentDoc()->getTimeline(id.uuid)->getClipState(id.itemId);
         } else {
-            qWarning() << "querying non clip properties";
+            qCWarning(KDENLIVE_LOG) << "querying non clip properties";
         }
         break;
     case KdenliveObjectType::TimelineComposition:
@@ -1378,7 +1378,7 @@ std::pair<PlaylistState::ClipState, ClipType::ProducerType> Core::getItemState(c
     case KdenliveObjectType::Master:
         return {PlaylistState::Disabled, ClipType::Unknown};
     default:
-        qWarning() << "unhandled object type";
+        qCWarning(KDENLIVE_LOG) << "unhandled object type";
         break;
     }
     return {PlaylistState::Disabled, ClipType::Unknown};
@@ -1391,7 +1391,7 @@ int Core::getItemDuration(const ObjectId &id)
         if (currentDoc()->getTimeline(id.uuid)->isClip(id.itemId)) {
             return currentDoc()->getTimeline(id.uuid)->getClipPlaytime(id.itemId);
         } else {
-            qWarning() << "querying non clip properties";
+            qCWarning(KDENLIVE_LOG) << "querying non clip properties";
         }
         break;
     case KdenliveObjectType::TimelineComposition:
@@ -1409,11 +1409,11 @@ int Core::getItemDuration(const ObjectId &id)
         if (currentDoc()->getTimeline(id.uuid)->isClip(id.itemId)) {
             return currentDoc()->getTimeline(id.uuid)->getMixDuration(id.itemId);
         } else {
-            qWarning() << "querying non clip properties";
+            qCWarning(KDENLIVE_LOG) << "querying non clip properties";
         }
         break;
     default:
-        qWarning() << "unhandled object type: " << (int)id.type;
+        qCWarning(KDENLIVE_LOG) << "unhandled object type: " << (int)id.type;
     }
     return 0;
 }
@@ -1425,7 +1425,7 @@ QSize Core::getItemFrameSize(const ObjectId &id)
         if (currentDoc()->getTimeline(id.uuid)->isClip(id.itemId)) {
             return currentDoc()->getTimeline(id.uuid)->getClipFrameSize(id.itemId);
         } else {
-            qWarning() << "querying non clip properties";
+            qCWarning(KDENLIVE_LOG) << "querying non clip properties";
         }
         break;
     case KdenliveObjectType::BinClip:
@@ -1437,7 +1437,7 @@ QSize Core::getItemFrameSize(const ObjectId &id)
     case KdenliveObjectType::TimelineMix:
         return pCore->getCurrentFrameSize();
     default:
-        qWarning() << "unhandled object type frame size";
+        qCWarning(KDENLIVE_LOG) << "unhandled object type frame size";
     }
     return pCore->getCurrentFrameSize();
 }
@@ -1450,7 +1450,7 @@ int Core::getItemTrack(const ObjectId &id)
     case KdenliveObjectType::TimelineMix:
         return currentDoc()->getTimeline(id.uuid)->getItemTrackId(id.itemId);
     default:
-        qWarning() << "unhandled object type";
+        qCWarning(KDENLIVE_LOG) << "unhandled object type";
     }
     return 0;
 }
@@ -1527,7 +1527,7 @@ void Core::refreshProjectItem(const ObjectId &id)
         }
         break;
     default:
-        qWarning() << "unhandled object type";
+        qCWarning(KDENLIVE_LOG) << "unhandled object type";
     }
 }
 
@@ -1599,7 +1599,7 @@ void Core::displayMessage(const QString &message, MessageType type, int timeout)
             Q_EMIT m_mainWindow->displayMessage(message, type, timeout);
         }
     } else {
-        qDebug() << message;
+        qCDebug(KDENLIVE_LOG) << message;
     }
 }
 
@@ -1766,7 +1766,7 @@ void Core::invalidateItem(ObjectId itemId)
         }
         break;
     default:
-        qWarning() << "::::: INVALIDATING ITEM NOT HANDLED: " << int(itemId.type);
+        qCWarning(KDENLIVE_LOG) << "INVALIDATING ITEM NOT HANDLED: " << int(itemId.type);
         break;
     }
 }
@@ -2134,7 +2134,7 @@ void Core::temporaryUnplug(const QList<int> &clipIds, bool hide)
 
 void Core::transcodeFile(const QString &url)
 {
-    qDebug() << "=== TRANSCODING: " << url;
+    qCDebug(KDENLIVE_LOG) << "TRANSCODING: " << url;
     window()->slotTranscode({url});
 }
 

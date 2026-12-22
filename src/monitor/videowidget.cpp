@@ -12,6 +12,7 @@
     SPDX-License-Identifier: BSD-3-Clause
 */
 
+#include "kdenlive_debug.h"
 #include "videowidget.h"
 #include "bin/model/markersortmodel.h"
 #include "core.h"
@@ -820,7 +821,7 @@ int VideoWidget::reconfigure()
                 }
             }
             if (!m_consumer || !m_consumer->is_valid()) {
-                qWarning() << "no audio backend found";
+                qCWarning(KDENLIVE_LOG) << "no audio backend found";
                 return -1;
             }
             setProperty("mlt_service", serviceName);

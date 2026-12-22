@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "renderserver.h"
 #include "core.h"
 #include "mainwindow.h"
@@ -14,14 +15,14 @@
 RenderServer::RenderServer(QObject *parent)
     : QObject(parent)
 {
-    qWarning() << "Starting render server";
+    qCWarning(KDENLIVE_LOG) << "Starting render server";
     m_server.setSocketOptions(QLocalServer::UserAccessOption);
     QString servername = QStringLiteral("org.kde.kdenlive-%1").arg(QCoreApplication::applicationPid());
     if (m_server.listen(servername)) {
         connect(&m_server, &QLocalServer::newConnection, this, &RenderServer::jobConnected);
     } else {
         pCore->displayMessage(i18n("Can't open communication with render job %1", servername), ErrorMessage);
-        qWarning() << "Render server failed to listen on " << servername;
+        qCWarning(KDENLIVE_LOG) << "Render server failed to listen on " << servername;
     }
     connect(pCore->window(), &MainWindow::abortRenderJob, this, &RenderServer::abortJob, Qt::QueuedConnection);
     connect(pCore->window(), &MainWindow::abortAllRenderJobs, this, &RenderServer::abortAllJobs, Qt::DirectConnection);
@@ -83,7 +84,7 @@ void RenderServer::readMessages(QLocalSocket *socket)
         const QJsonObject json = QJsonDocument::fromJson(message, &error).object();
         if (error.error != QJsonParseError::NoError) {
             pCore->displayMessage(i18n("Communication error with render job"), ErrorMessage);
-            qWarning() << "RenderServer received error: " << error.errorString() << message;
+            qCWarning(KDENLIVE_LOG) << "RenderServer received error: " << error.errorString() << message;
             continue;
         }
         handleJson(json, socket);

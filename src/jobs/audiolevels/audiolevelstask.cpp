@@ -12,6 +12,7 @@
 #include "bin/projectitemmodel.h"
 #include "core.h"
 #include "generators.h"
+#include "kdenlive_debug.h"
 
 #include <KLocalizedString>
 #include <KMessageWidget>
@@ -35,7 +36,7 @@ void AudioLevelsTask::start(const ObjectId &owner, QObject *object, bool force)
 {
     // See if there is already a task for this MLT service and resource.
     if (pCore->taskManager.hasPendingJob(owner, AbstractTask::AUDIOTHUMBJOB)) {
-        qDebug() << "AUDIO LEVELS TASK STARTED TWICE!!!!";
+        qCDebug(KDENLIVE_LOG) << "AUDIO LEVELS TASK STARTED TWICE";
         return;
     }
     AudioLevelsTask *task = new AudioLevelsTask(owner, object);
@@ -68,7 +69,7 @@ void AudioLevelsTask::storeMax(const std::shared_ptr<ProjectClip> &binClip, cons
 
 QVector<int16_t> AudioLevelsTask::getLevelsFromCache(const QString &cachePath)
 {
-    qDebug() << "Loading audio levels from cache" << cachePath;
+    qCDebug(KDENLIVE_LOG) << "Loading audio levels from cache" << cachePath;
     QFile file(cachePath);
     QVector<int16_t> levels;
     if (file.open(QIODevice::ReadOnly)) {
@@ -81,14 +82,14 @@ QVector<int16_t> AudioLevelsTask::getLevelsFromCache(const QString &cachePath)
 
 void AudioLevelsTask::saveLevelsToCache(const QString &cachePath, const QVector<int16_t> &levels)
 {
-    qDebug() << "Saving audio levels to cache" << cachePath;
+    qCDebug(KDENLIVE_LOG) << "Saving audio levels to cache" << cachePath;
     QFile file(cachePath);
     if (file.open(QIODevice::WriteOnly)) {
         QDataStream out(&file);
         out << levels;
         file.close();
     } else {
-        qWarning() << "Could not write to audiothumb file: " << cachePath;
+        qCWarning(KDENLIVE_LOG) << "Could not write to audiothumb file: " << cachePath;
     }
 }
 

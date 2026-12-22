@@ -8,6 +8,7 @@
 #include "core.h"
 #include "doc/kdenlivedoc.h"
 #include "filefilter.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "klocalizedstring.h"
 #include "macros.hpp"
@@ -330,12 +331,12 @@ QDomDocument ClipCreator::getXmlFromUrl(const QString &path, ClipType::ProducerT
 QString ClipCreator::createClipFromFile(const QString &path, const QString &parentFolder, const std::shared_ptr<ProjectItemModel> &model, Fun &undo, Fun &redo,
                                         const std::function<void(const QString &)> &readyCallBack, const bool &updateShouldCheckProfile)
 {
-    qDebug() << "/////////// createClipFromFile" << path << parentFolder;
+    qCDebug(KDENLIVE_LOG) << "createClipFromFile" << path << parentFolder;
     QDomDocument xml = getXmlFromUrl(path);
     if (xml.isNull()) {
         return QStringLiteral("-1");
     }
-    qDebug() << "/////////// final xml" << xml.toString();
+    qCDebug(KDENLIVE_LOG) << "final xml" << xml.toString();
     QString id;
 
     if (updateShouldCheckProfile) {
@@ -453,7 +454,7 @@ const QString ClipCreator::createClipsFromList(const QList<QUrl> &list, bool che
         }
     }
 
-    qDebug() << "/////////// creatclipsfromlist" << cleanList << checkRemovable << parentFolder;
+    qCDebug(KDENLIVE_LOG) << "creatclipsfromlist" << cleanList << checkRemovable << parentFolder;
     QMimeDatabase db;
     QList<QDir> checkedDirectories;
     bool removableProject = checkRemovable ? isOnRemovableDevice(pCore->currentDoc()->projectDataFolder()) : false;
@@ -471,13 +472,13 @@ const QString ClipCreator::createClipsFromList(const QList<QUrl> &list, bool che
         }
         if (model->uuid() != uuid) {
             // Project was closed, abort
-            qDebug() << "/// PROJECT UUID MISMATCH; ABORTING";
+            qCDebug(KDENLIVE_LOG) << "PROJECT UUID MISMATCH; ABORTING";
             pCore->displayMessage(QString(), OperationCompletedMessage, 100);
             return QString();
         }
         QFileInfo info(file.toLocalFile());
         if (!info.exists()) {
-            qDebug() << "/// File does not exist: " << info.absoluteFilePath();
+            qCDebug(KDENLIVE_LOG) << "File does not exist: " << info.absoluteFilePath();
             continue;
         }
         if (urlsCount > 3 && !stopProcess) {
@@ -626,7 +627,7 @@ const QString ClipCreator::createClipsFromList(const QList<QUrl> &list, bool che
             if (model->uuid() != uuid) {
                 // Project was closed, abort
                 pCore->displayMessage(QString(), OperationCompletedMessage, 100);
-                qDebug() << "/// PROJECT UUID MISMATCH; ABORTING";
+                qCDebug(KDENLIVE_LOG) << "PROJECT UUID MISMATCH; ABORTING";
                 return QString();
             }
             const QString clipId = ClipCreator::createClipFromFile(info.absoluteFilePath(), parentFolder, model, undo, redo, callBack);

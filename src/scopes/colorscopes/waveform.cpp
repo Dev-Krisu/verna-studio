@@ -5,6 +5,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "waveform.h"
 #include "waveformgenerator.h"
 // For reading out the project resolution
@@ -192,7 +193,7 @@ QImage Waveform::renderHUD(uint)
     QPainter davinci;
     bool ok = davinci.begin(&hud);
     if (!ok) {
-        qDebug() << "Could not initialise QPainter for Waveform HUD.";
+        qCDebug(KDENLIVE_LOG) << "Could not initialise QPainter for Waveform HUD.";
         return hud;
     }
 

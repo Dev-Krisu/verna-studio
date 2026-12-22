@@ -3,6 +3,7 @@
     SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "xml.hpp"
 #include <QDebug>
 #include <QFile>
@@ -13,7 +14,7 @@ bool Xml::docContentFromFile(QDomDocument &doc, const QString &fileName, bool na
 {
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly)) {
-        qWarning() << "Failed to open file" << file.fileName() << "for reading";
+        qCWarning(KDENLIVE_LOG) << "Failed to open file" << file.fileName() << "for reading";
         return false;
     }
     QDomDocument::ParseOption options = QDomDocument::ParseOption::Default;
@@ -21,7 +22,7 @@ bool Xml::docContentFromFile(QDomDocument &doc, const QString &fileName, bool na
         options = QDomDocument::ParseOption::UseNamespaceProcessing;
     }
     if (!doc.setContent(&file, options)) {
-        qWarning() << "Failed to parse file" << file.fileName() << "to QDomDocument";
+        qCWarning(KDENLIVE_LOG) << "Failed to parse file" << file.fileName() << "to QDomDocument";
         file.close();
         return false;
     }
@@ -33,12 +34,12 @@ bool Xml::docContentToFile(const QDomDocument &doc, const QString &fileName)
 {
     QSaveFile file(fileName);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        qWarning() << "Cannot write to file" << file.fileName();
+        qCWarning(KDENLIVE_LOG) << "Cannot write to file" << file.fileName();
         return false;
     }
     file.write(doc.toString().toUtf8());
     if (!file.commit()) {
-        qWarning() << "Error while writing to file" << file.fileName();
+        qCWarning(KDENLIVE_LOG) << "Error while writing to file" << file.fileName();
         return false;
     }
     return true;
@@ -52,7 +53,7 @@ QString Xml::getSubTagContent(const QDomElement &element, const QString &tagName
             QString str;
             QTextStream stream(&str);
             element.save(stream, 4);
-            qWarning() << str << "provides several " << tagName << ". We keep only first one.";
+            qCWarning(KDENLIVE_LOG) << str << "provides several " << tagName << ". We keep only first one.";
         }
         const QString content = nodeList.first().toElement().text();
         return content;
@@ -68,7 +69,7 @@ std::pair<QString, QString> Xml::getSubTagContentAndContext(const QDomElement &e
             QString str;
             QTextStream stream(&str);
             element.save(stream, 4);
-            qWarning() << str << "provides several " << tagName << ". We keep only first one.";
+            qCWarning(KDENLIVE_LOG) << str << "provides several " << tagName << ". We keep only first one.";
         }
         return {nodeList.first().toElement().text(), nodeList.first().toElement().attribute(QStringLiteral("context"))};
     }
