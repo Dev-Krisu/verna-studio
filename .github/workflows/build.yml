@@ -23,6 +23,10 @@ jobs:
     env:
       CCACHE_DIR: /ccache
       CCACHE_MAXSIZE: 1500M
+      # Without this and -fpch-preprocess, sources using the precompiled header are never cached
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+      # Qt sends messages to the journal otherwise, and they are missing in the logs
+      QT_FORCE_STDERR_LOGGING: 1
     defaults:
       run:
         shell: bash
@@ -35,7 +39,8 @@ jobs:
             kdbusaddons kfilemetadata kguiaddons ki18n kiconthemes kio kitemviews knewstuff knotifications \
             knotifyconfig ktextwidgets kwidgetsaddons kxmlgui purpose solid qqc2-desktop-style breeze-icons \
             qt6-base qt6-declarative qt6-multimedia qt6-networkauth qt6-svg qt6-imageformats qt6-shadertools \
-            fftw libebur128 libsamplerate libxml2 libexif rubberband sox vid.stab ladspa
+            xorg-server-xvfb openbox imagemagick gdb procps-ng \
+            fftw libebur128 libsamplerate libxml2 libexif rubberband sox vid.stab ladspa rnnoise
 
       - uses: actions/checkout@v4
 
@@ -51,15 +56,35 @@ jobs:
           set -o pipefail
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           cmake -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O1" -DCMAKE_C_FLAGS_DEBUG="-O1" \
+            -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O1 -fpch-preprocess" -DCMAKE_C_FLAGS_DEBUG="-O1" \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DBUILD_TESTING=ON -DBUILD_RUN_QMLLINT=OFF 2>&1 | tee configure.log
 
       - name: Build
+        id: build
         run: |
           set -o pipefail
+          ccache --zero-stats
           # Keep going after an error, to report all of them in one run
           cmake --build build -- -k 0 2>&1 | tee build.log
+
+      - name: Check the compiler cache
+        if: always()
+        continue-on-error: true
+        run: |
+          report() { echo "::notice title=$1::$(ccache --show-stats -v | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
+          report "Compiler cache"
+          # Compile the precompiled header and one source again: both must come from the cache
+          objects=src/CMakeFiles/kdenliveLib.dir
+          rm $objects/cmake_pch.hxx.gch $objects/core.cpp.o
+          ccache --zero-stats
+          cmake --build . --target $objects/core.cpp.o
+          report "Compiler cache, compiling again"
+        working-directory: build
+
+      # The tests use the effects and transitions from the installed data
+      - name: Install
+        run: cmake --install build > install.log
 
       - name: Test
         run: |
@@ -68,9 +93,17 @@ jobs:
           mkdir -p -m 700 "$XDG_RUNTIME_DIR"
           dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 600 2>&1 | tee test.log
 
+      - name: Try the program
+        # Also useful when some of the tests fail
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          export XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          dbus-run-session -- python3 .github/try-program.py
+
       - name: Summarize errors
         if: failure()
-        run: python3 .github/summarize-errors.py configure.log build.log test.log
+        run: python3 .github/summarize-errors.py configure.log build.log start-desktop.log start-laptop.log test.log
 
       - name: Save compiler cache
         if: always()
@@ -85,4 +118,12 @@ jobs:
         with:
           name: logs
           path: '*.log'
+          if-no-files-found: ignore
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
           if-no-files-found: ignore

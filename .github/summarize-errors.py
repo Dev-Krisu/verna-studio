@@ -7,12 +7,16 @@ import re
 import sys
 from pathlib import Path
 
+START = r"PROBLEM|^#\d+ |received signal|ASSERT|Error:|TypeError|KXMLGUI"
+
 PATTERNS = {
     "configure.log": r"CMake Error|Could NOT find|not found",
     "build.log": r"error:|undefined reference|FAILED:|ld returned|Error:",
-    "test.log": r"FAILED|\*\*\*|tests passed|SIGSEGV|SIGABRT|ASSERT|Failed\b",
+    "start-desktop.log": START,
+    "start-laptop.log": START,
+    "test.log": r"FAILED|\*\*\*|tests passed|SIGSEGV|SIGABRT|ASSERT|Assertion|terminate called|Failed\b",
 }
-CONTEXT = {"configure.log": 6, "build.log": 3, "test.log": 5}
+CONTEXT = {"configure.log": 6, "build.log": 3, "start-desktop.log": 1, "start-laptop.log": 1, "test.log": 5}
 CHUNK = 3500
 MAX_CHUNKS = 9  # GitHub shows at most 10 annotations of a type per step
 
