@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "abstractscopewidget.h"
+#include "kdenlive_debug.h"
 
 #include <QColor>
 #include <QMouseEvent>
@@ -19,9 +20,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // Uncomment for Scope debugging.
 //#define DEBUG_ASW
 
-#ifdef DEBUG_ASW
-#include "kdenlive_debug.h"
-#endif
 
 const int REALTIME_FPS = 30;
 

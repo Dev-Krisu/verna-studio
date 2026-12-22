@@ -6,13 +6,11 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "abstractaudioscopewidget.h"
+#include "kdenlive_debug.h"
 
 // Uncomment for debugging
 //#define DEBUG_AASW
 
-#ifdef DEBUG_AASW
-#include "kdenlive_debug.h"
-#endif
 
 AbstractAudioScopeWidget::AbstractAudioScopeWidget(bool trackMouse, QWidget *parent)
     : AbstractScopeWidget(trackMouse, parent)

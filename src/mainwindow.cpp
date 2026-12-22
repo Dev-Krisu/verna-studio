@@ -44,7 +44,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QDBusInterface>
 #endif
 
-// #include "kdenlive_debug.h"
+#include "kdenlive_debug.h"
 // #include "kdenlivecore_export.h"
 
 #include "dialogs/markerdialog.h"

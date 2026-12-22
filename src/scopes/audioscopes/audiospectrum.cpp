@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "audiospectrum.h"
+#include "kdenlive_debug.h"
 
 #include <QElapsedTimer>
 #include <QPainter>
@@ -15,9 +16,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <KSharedConfig>
 
 // (defined in the header file)
-#ifdef DEBUG_AUDIOSPEC
-#include "kdenlive_debug.h"
-#endif
 
 // (defined in the header file)
 #ifdef DETECT_OVERMODULATION

@@ -6,13 +6,11 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "colorplaneexport.h"
+#include "kdenlive_debug.h"
 
 #include "KLocalizedString"
 #include <KMessageBox>
 //#define DEBUG_CTE
-#ifdef DEBUG_CTE
-#include "kdenlive_debug.h"
-#endif
 
 ColorPlaneExport::ColorPlaneExport(QWidget *parent)
     : QDialog(parent)

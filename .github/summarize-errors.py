@@ -26,7 +26,8 @@ for name in sys.argv[1:]:
     path = Path(name)
     if not path.exists():
         continue
-    lines = path.read_text(errors="replace").splitlines()
+    # Compiler command lines are huge and not useful here
+    lines = [line for line in path.read_text(errors="replace").splitlines() if not re.match(r"(ccache |: && )", line)]
     pattern = re.compile(PATTERNS[path.name])
     context = CONTEXT[path.name]
     wanted = set()
@@ -35,7 +36,6 @@ for name in sys.argv[1:]:
         if pattern.search(line) and line not in seen:
             seen.add(line)
             wanted.update(range(number, min(number + context, len(lines))))
-    # Compiler command lines are huge and not useful here
     text = "\n".join(lines[i][:300] for i in sorted(wanted))
     chunks += [(path.name, text[i : i + CHUNK]) for i in range(0, len(text), CHUNK)]
 
