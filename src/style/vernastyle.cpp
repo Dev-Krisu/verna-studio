@@ -806,6 +806,15 @@ void VernaStyle::drawComplexControl(ComplexControl control, const QStyleOptionCo
         }
         break;
     case CC_ToolButton:
+        if (const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option);
+            button && button->toolButtonStyle == Qt::ToolButtonIconOnly && !(button->features & QStyleOptionToolButton::MenuButtonPopup) &&
+            (button->features & QStyleOptionToolButton::HasMenu)) {
+            // The arrow would be on top of the icon
+            QStyleOptionToolButton plain(*button);
+            plain.features &= ~QStyleOptionToolButton::HasMenu;
+            drawComplexControl(control, &plain, painter, widget);
+            return;
+        }
         if (isAccented(widget) && (option->state & State_AutoRaise)) {
             // Flat buttons only get a background under the mouse, this one is always filled
             QStyleOptionComplex background(*option);

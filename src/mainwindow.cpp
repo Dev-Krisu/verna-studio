@@ -796,8 +796,7 @@ void MainWindow::finishUiSetup()
 {
     KConfigGroup windowConfig(KSharedConfig::openConfig(), QStringLiteral("MainWindow"));
     const bool firstTopBarStart = !windowConfig.readEntry("SingleTopBar", false);
-    pCore->restoreLayout();
-    Q_EMIT pCore->closeSplash();
+    // This restores the size and state of the window, before it is shown by restoreLayout()
     setAutoSaveSettings();
     if (firstTopBarStart) {
         // The top bar replaces the menu bar and these toolbars, which can still be enabled in the settings menu
@@ -810,6 +809,8 @@ void MainWindow::finishUiSetup()
         windowConfig.writeEntry("SingleTopBar", true);
         setSettingsDirty();
     }
+    pCore->restoreLayout();
+    Q_EMIT pCore->closeSplash();
     QObject::disconnect(pCore.get(), &Core::GUISetupDone, this, nullptr);
     // This should connect only after splash is done
     connect(pCore.get(), &Core::loadingMessageNewStage, this, [&](const QString &message, int max = -1) {
@@ -3072,9 +3073,7 @@ void MainWindow::applyToolMessageStyling()
                                        .arg(scheme.foreground(KColorScheme::PositiveText).color().name()));
         break;
     default:
-        // Use normal window background color for normal edit mode
-        m_trimLabel->setStyleSheet(
-            QStringLiteral("QLabel { padding-left: 2; padding-right: 2; background-color :%1; }").arg(QApplication::palette().window().color().name()));
+        m_trimLabel->setStyleSheet(QStringLiteral("QLabel { padding-left: 2; padding-right: 2; }"));
         break;
     }
 }

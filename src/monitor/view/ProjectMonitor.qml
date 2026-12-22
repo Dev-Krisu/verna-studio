@@ -204,7 +204,7 @@ Item {
                     left: parent.left
                     bottom: parent.bottom
                 }
-                visible: root.showMarkers && root.controller.position == root.controller.zoneIn
+                visible: root.showMarkers && root.controller.position == root.controller.zoneIn && root.controller.zoneIn > 0
                 text: KI18n.i18n("In Point")
                 color: "white"
                 background: Rectangle {

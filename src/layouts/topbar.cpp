@@ -6,6 +6,8 @@
 #include "layouts/topbar.h"
 #include "style/vernastyle.h"
 
+#include <KAcceleratorManager>
+
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
@@ -23,6 +25,8 @@ TopBar::TopBar(QWidget *parent)
     , m_project(new QLabel(this))
 {
     setFixedHeight(BarHeight);
+    // The labels are painted as they are, without marks for keyboard accelerators
+    KAcceleratorManager::setNoAccel(this);
     m_project->setTextFormat(Qt::RichText);
     // The label is elided by hand and must not push the tabs away from the middle
     m_project->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);

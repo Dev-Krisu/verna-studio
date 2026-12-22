@@ -26,6 +26,8 @@ def gdbus(destination, path, method, *arguments):
         ["gdbus", "call", "--session", "--timeout", "60", "--dest", destination, "--object-path", path, "--method", method, *arguments],
         capture_output=True, text=True,
     )
+    if result.returncode != 0 and "ServiceUnknown" not in result.stderr:
+        print("gdbus", method, *arguments, result.stderr.strip())
     return result.stdout if result.returncode == 0 else ""
 
 
@@ -77,7 +79,7 @@ def fill_timeline(service, media):
     else:
         return "the methods to add clips are missing"
     for file in media:
-        gdbus(service, path, f"{interface}.addProjectClip", file, "-1")
+        gdbus(service, path, f"{interface}.addProjectClip", file)
     time.sleep(12)
     for file in media:
         gdbus(service, path, f"{interface}.addTimelineClip", file)
@@ -132,6 +134,12 @@ def try_size(number, label, size, media):
                 if program.poll() is not None or main_window() is None:
                     problems.append(f"no answer after opening the workspace {workspace}")
                     break
+            if label == "laptop":
+                # The side panels start collapsed on small screens
+                activate(service, "workspace_edit")
+                activate(service, "project_bin")
+                time.sleep(3)
+                screenshot(f"{label}-panel", display)
         if program.poll() is None:
             # Close like a user does, to notice crashes on exit
             if service is None:

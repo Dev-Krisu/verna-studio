@@ -6,6 +6,7 @@
 #include "layouts/workspacerail.h"
 #include "style/vernastyle.h"
 
+#include <KAcceleratorManager>
 #include <KLocalizedString>
 
 #include <QFocusEvent>
@@ -103,6 +104,7 @@ WorkspaceRail::WorkspaceRail(Qt::Edge edge, QWidget *parent)
     , m_buttons(new QVBoxLayout)
     , m_footer(new QVBoxLayout)
 {
+    KAcceleratorManager::setNoAccel(this);
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 4, 0, 4);
     layout->setSpacing(0);
