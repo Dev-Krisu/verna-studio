@@ -4,15 +4,18 @@
  */
 
 #include "xml/xml.hpp"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "core.h"
 
 #include <QDir>
 #include <QFile>
+#include <QMutex>
 #include <QStandardPaths>
 #include <QString>
 #include <QTextStream>
 #include <KLocalizedString>
+#include <QtConcurrent>
 
 template <typename AssetType> AbstractAssetsRepository<AssetType>::AbstractAssetsRepository() = default;
 
@@ -30,10 +33,9 @@ template <typename AssetType> void AbstractAssetsRepository<AssetType>::init()
 
     // Retrieve the list of MLT's available assets.
     QScopedPointer<Mlt::Properties> assets(retrieveListFromMlt());
-    QStringList emptyMetaAssets;
+    QSet<QString> emptyMetaAssets;
     int max = assets->count();
     const QString sox = QStringLiteral("sox.");
-    const QString avPrefix = QStringLiteral("avfilter.");
     for (int i = 0; i < max; ++i) {
         Info info;
         QString name = assets->get_name(i);
@@ -52,79 +54,98 @@ template <typename AssetType> void AbstractAssetsRepository<AssetType>::init()
                 }
                 if (info.xml.isNull()) {
                     // Metadata was invalid
-                    emptyMetaAssets << name;
+                    emptyMetaAssets.insert(name);
                 }
                 m_assets[name] = info;
             } else {
-                qWarning() << "Failed to parse" << name;
+                qCWarning(KDENLIVE_LOG) << "Failed to parse" << name;
             }
+        }
+    }
+
+    // Cache the names of all MLT assets (filters and transitions) so that the
+    // dependency check below is an O(1) lookup instead of a full rescan of both
+    // MLT lists for each asset with a dependency
+    m_mltAssetNames.clear();
+    for (int i = 0; i < max; ++i) {
+        m_mltAssetNames.insert(assets->get_name(i));
+    }
+    {
+        QScopedPointer<Mlt::Properties> transitions(pCore->getMltRepository()->transitions());
+        for (int i = 0; i < transitions->count(); ++i) {
+            m_mltAssetNames.insert(transitions->get_name(i));
         }
     }
 
     // We now parse custom effect xml
     // Set the directories to look into for effects.
     QStringList asset_dirs = assetDirs();
-    qDebug() << "Loading asset xml files from the following locations" << asset_dirs;
+    qCDebug(KDENLIVE_LOG) << "Loading asset xml files from the following locations" << asset_dirs;
 
     /* Parsing of custom xml works as follows: we parse all custom files.
        Each of them contains a tag, which is the corresponding mlt asset, and an id that is the name of the asset. Note that several custom files can correspond
        to the same tag, and in that case they must have different ids. We do the parsing in a map from ids to parse info, and then we add them to the asset
        list, while discarding the bare version of each tag (the one with no file associated)
     */
-    std::unordered_map<QString, Info> customAssets;
-    // reverse order to prioritize local install
+    // Collect the custom asset file paths in the same order as the previous
+    // sequential parsing (reverse dir order to prioritize local install,
+    // alphabetical files within a dir)
+    QStringList customAssetFiles;
     QListIterator<QString> dirs_it(asset_dirs);
-    for (dirs_it.toBack(); dirs_it.hasPrevious();) { auto dir=dirs_it.previous();
-        QDir current_dir(dir);
-        QStringList filter {QStringLiteral("*.xml")};
-        QStringList fileList = current_dir.entryList(filter, QDir::Files);
-        for (const auto &file : std::as_const(fileList)) {
-            QString path = current_dir.absoluteFilePath(file);
-            parseCustomAssetFile(path, customAssets);
+    for (dirs_it.toBack(); dirs_it.hasPrevious();) {
+        QDir current_dir(dirs_it.previous());
+        const QStringList fileList = current_dir.entryList(QStringList{QStringLiteral("*.xml")}, QDir::Files);
+        for (const auto &file : fileList) {
+            customAssetFiles << current_dir.absoluteFilePath(file);
         }
     }
 
-    // We add the custom assets
+    // Parse all custom asset files. Parsing is file-IO/CPU bound and completely
+    // independent per file (implementations only read the already populated
+    // m_assets map and the filesystem), so distribute it over the thread pool.
+    // This is one of the main startup bottlenecks: there are hundreds of
+    // description files, previously parsed one by one on the GUI thread.
+    QVector<std::unordered_map<QString, Info>> parsedFiles;
+    if (customAssetFiles.size() > 1) {
+        parsedFiles = QtConcurrent::blockingMapped(customAssetFiles,
+                                                   [this](const QString &path) { return parseCustomAssetFile(path); });
+    } else {
+        for (const auto &path : std::as_const(customAssetFiles)) {
+            parsedFiles.append(parseCustomAssetFile(path));
+        }
+    }
+
+    // Merge the per-file results sequentially in the order collected above, so
+    // that entries from later files (user folders) override earlier ones, same
+    // as with the previous sequential parsing. The xml element is not retained:
+    // with hundreds of files, keeping every parsed QDomDocument alive costs a
+    // lot of memory for xml that is rarely requested; getXml() transparently
+    // reloads it from the source file on first use instead.
     QStringList missingDependency;
-    for (const auto &custom : customAssets) {
-        // Custom assets should override default ones
-        if (emptyMetaAssets.contains(custom.second.mltId)) {
-            // We didn't find MLT's metadata for this assed, but have an xml definition, so validate
-            emptyMetaAssets.removeAll(custom.second.mltId);
-        }
-        m_assets[custom.first] = custom.second;
-        const QString dependency = custom.second.xml.attribute(QStringLiteral("dependency"), QString());
-        if(!dependency.isEmpty()) {
-            bool found = false;
-            QScopedPointer<Mlt::Properties> effects(pCore->getMltRepository()->filters());
-            for(int i = 0; i < effects->count(); ++i) {
-                if(effects->get_name(i) == dependency) {
-                    found = true;
-                    break;
+    for (const auto &fileAssets : std::as_const(parsedFiles)) {
+        for (const auto &custom : fileAssets) {
+            Info assetInfo = custom.second;
+            assetInfo.xml = QDomElement();
+            m_assets[custom.first] = std::move(assetInfo);
+            if (emptyMetaAssets.contains(custom.second.mltId)) {
+                // We didn't find MLT's metadata for this assed, but have an xml definition, so validate
+                emptyMetaAssets.remove(custom.second.mltId);
+            }
+            const QString &dependency = custom.second.dependency;
+            if (!dependency.isEmpty()) {
+                if (!m_mltAssetNames.contains(dependency)) {
+                    // asset depends on another asset that is invalid so remove this asset too
+                    missingDependency << custom.first;
+                    qCDebug(KDENLIVE_LOG) << "Asset" << custom.first << "has invalid dependency" << dependency
+                                          << "and is going to be removed";
                 }
             }
-
-            if(!found) {
-                QScopedPointer<Mlt::Properties> transitions(pCore->getMltRepository()->transitions());
-                for(int i = 0; i < transitions->count(); ++i) {
-                    if(transitions->get_name(i) == dependency) {
-                        found = true;
-                        break;
-                    }
-                }
-            }
-
-            if(!found) {
-                // asset depends on another asset that is invalid so remove this asset too
-                missingDependency << custom.first;
-                qDebug() << "Asset" << custom.first << "has invalid dependency" << dependency << "and is going to be removed";
-            }
         }
-
     }
     // Remove really invalid assets
-    emptyMetaAssets << missingDependency;
-    emptyMetaAssets.removeDuplicates();
+    for (const auto &invalid : std::as_const(missingDependency)) {
+        emptyMetaAssets.insert(invalid);
+    }
     for (const auto &invalid : std::as_const(emptyMetaAssets)) {
         m_assets.erase(invalid);
     }
@@ -313,11 +334,11 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::parseInf
             return true;
         } else {
             res.id = res.mltId = assetId;
-            qWarning() << "Empty metadata for " << assetId;
+            qCWarning(KDENLIVE_LOG) << "Empty metadata for " << assetId;
             return true;
         }
     } else {
-        qWarning() << "Invalid metadata for " << assetId;
+        qCWarning(KDENLIVE_LOG) << "Invalid metadata for " << assetId;
     }
     return false;
 }
@@ -392,7 +413,7 @@ template <typename AssetType> void AbstractAssetsRepository<AssetType>::getAttri
 template <typename AssetType> bool AbstractAssetsRepository<AssetType>::isUnique(const QString &assetId) const
 {
     if (m_assets.count(assetId) > 0) {
-        return m_assets.at(assetId).xml.hasAttribute(QStringLiteral("unique"));
+        return m_assets.at(assetId).uniqueAsset;
     }
     return false;
 }
@@ -419,13 +440,13 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::parseInf
 {
     QString tag = assetXml.attribute(QStringLiteral("tag"), QString());
     QString id = assetXml.attribute(QStringLiteral("id"), QString());
-    qDebug()<<"::: FOUND EFFECT TAG: "<<tag<<" == "<<id;
+    qCDebug(KDENLIVE_LOG)<<"::: FOUND EFFECT TAG: "<<tag<<" == "<<id;
     if (id.isEmpty()) {
         id = tag;
     }
 
     if (!exists(tag)) {
-        qDebug() << "plugin not available:" << tag;
+        qCDebug(KDENLIVE_LOG) << "plugin not available:" << tag;
         return false;
     }
 
@@ -433,7 +454,7 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::parseInf
     if (assetXml.hasAttribute(QStringLiteral("version")) && !m_assets.at(tag).xml.isNull()) {
         // a specific version of the filter is required
         if (m_assets.at(tag).version < int(100 * assetXml.attribute(QStringLiteral("version")).toDouble())) {
-            qDebug() << "plugin version too low:" << tag;
+            qCDebug(KDENLIVE_LOG) << "plugin version too low:" << tag;
             return false;
         }
     }
@@ -442,6 +463,10 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::parseInf
     res.mltId = tag;
     res.version = int(100 * assetXml.attribute(QStringLiteral("version")).toDouble());
     res.xml = assetXml;
+    res.xmlFile.clear();
+    res.isGroupAsset = false;
+    res.uniqueAsset = assetXml.hasAttribute(QStringLiteral("unique"));
+    res.dependency = assetXml.attribute(QStringLiteral("dependency"), QString());
 
     // Update name if the xml provide one
     std::pair<QString, QString> nameAndCtx = Xml::getSubTagContentAndContext(assetXml, QStringLiteral("name"));
@@ -461,11 +486,9 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::parseInf
     setDefaultFeatures(res);
     QDomNode features = assetXml.firstChildElement(QLatin1String("features"));
     if (!features.isNull()) {
-        qDebug()<<"=============\n\nFOUND FEATURES FOR ASSET: "<<res.name;
         QDomNodeList featuresList = features.childNodes();
         for (int i = 0; i < featuresList.count(); i++) {
             const QDomElement &e = featuresList.at(i).toElement();
-            qDebug()<<"=============\n\nFOUND EFFECT FEATURE: "<<e.attribute(QLatin1String("name"))<<"\n\n=================";
             res.features.insert(e.attribute(QLatin1String("name")), e.attribute(QLatin1String("supported")).toLower() == QLatin1String("true"));
         }
     }
@@ -498,13 +521,32 @@ template <typename AssetType> void AbstractAssetsRepository<AssetType>::setDefau
     }
 }
 
-template <typename AssetType> QDomElement AbstractAssetsRepository<AssetType>::getXml(const QString &assetId) const
+template <typename AssetType> void AbstractAssetsRepository<AssetType>::ensureXmlLoaded(typename std::unordered_map<QString, Info>::iterator itr)
 {
-    if (m_assets.count(assetId) == 0) {
-        qWarning() << "Unknown transition" << assetId;
+    Info &info = itr->second;
+    if (!info.xml.isNull() || info.xmlFile.isEmpty()) {
+        return;
+    }
+    // The xml of file-based assets is not kept in memory after startup (there
+    // are hundreds of files); rebuild it from the source file on first use
+    const auto fileAssets = parseCustomAssetFile(info.xmlFile);
+    const auto found = fileAssets.find(info.id);
+    if (found != fileAssets.end() && !found->second.xml.isNull()) {
+        info.xml = found->second.xml;
+    } else {
+        qCWarning(KDENLIVE_LOG) << "Could not reload asset xml for" << info.id << "from" << info.xmlFile;
+    }
+}
+
+template <typename AssetType> QDomElement AbstractAssetsRepository<AssetType>::getXml(const QString &assetId)
+{
+    auto itr = m_assets.find(assetId);
+    if (itr == m_assets.end()) {
+        qCWarning(KDENLIVE_LOG) << "Unknown asset" << assetId;
         return QDomElement();
     }
-    return m_assets.at(assetId).xml.cloneNode().toElement();
+    ensureXmlLoaded(itr);
+    return itr->second.xml.cloneNode().toElement();
 }
 
 template <typename AssetType> QStringList AbstractAssetsRepository<AssetType>::qtDataDir(const QString &assetLocation) const

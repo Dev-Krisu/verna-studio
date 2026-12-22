@@ -14,6 +14,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QMutex>
 #include <QStandardPaths>
 #include <QTextStream>
 
@@ -57,11 +58,12 @@ Mlt::Properties *EffectsRepository::getMetadata(const QString &effectId) const
     return pCore->getMltRepository()->metadata(mlt_service_filter_type, effectId.toLatin1().data());
 }
 
-void EffectsRepository::parseCustomAssetFile(const QString &file_name, std::unordered_map<QString, Info> &customAssets) const
+std::unordered_map<QString, Info> EffectsRepository::parseCustomAssetFile(const QString &file_name) const
 {
+    std::unordered_map<QString, Info> customAssets;
     QDomDocument doc;
     if (!Xml::docContentFromFile(doc, file_name, false)) {
-        return;
+        return customAssets;
     }
 
     QDomElement base = doc.documentElement();
@@ -71,6 +73,9 @@ void EffectsRepository::parseCustomAssetFile(const QString &file_name, std::unor
             // Effect group
             Info result;
             result.xml = base;
+            result.xmlFile = file_name;
+            result.isGroupAsset = true;
+            result.dependency = base.attribute(QStringLiteral("dependency"), QString());
             result.description = Xml::getSubTagContent(base, QStringLiteral("description"));
             // Get group type
             QString type = base.attribute(QStringLiteral("type"), QString());
@@ -111,7 +116,7 @@ void EffectsRepository::parseCustomAssetFile(const QString &file_name, std::unor
                 }
                 if (!exists(currentId) && customAssets.count(currentId) == 0) {
                     qCWarning(KDENLIVE_LOG) << "unsupported effect in group" << currentId << ":" << file_name;
-                    return;
+                    return customAssets;
                 }
             }
             result.id = base.attribute(QStringLiteral("id"), QString());
@@ -136,14 +141,14 @@ void EffectsRepository::parseCustomAssetFile(const QString &file_name, std::unor
                 }
                 customAssets[result.id] = result;
             }
-            return;
+            return customAssets;
         }
     }
     QDomNodeList effects = doc.elementsByTagName(QStringLiteral("effect"));
     int nbr_effect = effects.count();
     if (nbr_effect == 0) {
         qCWarning(KDENLIVE_LOG) << "broken effect:" << file_name;
-        return;
+        return customAssets;
     }
 
     for (int i = 0; i < nbr_effect; ++i) {
@@ -165,9 +170,15 @@ void EffectsRepository::parseCustomAssetFile(const QString &file_name, std::unor
         } else if (type == QLatin1String("hidden")) {
             assetType = AssetListType::AssetType::Hidden;
         } else if (type == QLatin1String("custom")) {
-            // Old type effect, update to customVideo / customAudio
+            // Old type effect, update to customVideo / customAudio.
+            // MLT's repository is not thread-safe and this file may be parsed
+            // concurrently with other asset files at startup, so serialize the
+            // metadata query.
+            static QMutex mltMetadataMutex;
+            QMutexLocker lock(&mltMetadataMutex);
             const QString effectTag = currentEffect.attribute(QStringLiteral("tag"));
             std::unique_ptr<Mlt::Properties> metadata(getMetadata(effectTag));
+            lock.unlock();
             if (metadata && metadata->is_valid()) {
                 Mlt::Properties tags(mlt_properties(metadata->get_data("tags")));
                 if (QString(tags.get(0)) == QLatin1String("Audio")) {
@@ -187,6 +198,7 @@ void EffectsRepository::parseCustomAssetFile(const QString &file_name, std::unor
         if (!ok) {
             continue;
         }
+        result.xmlFile = file_name;
         if (result.type != AssetListType::AssetType::Hidden) {
             result.type = assetType;
         }
@@ -198,6 +210,7 @@ void EffectsRepository::parseCustomAssetFile(const QString &file_name, std::unor
         }
         customAssets[result.id] = result;
     }
+    return customAssets;
 }
 
 std::unique_ptr<EffectsRepository> &EffectsRepository::get()
@@ -265,15 +278,8 @@ std::unique_ptr<Mlt::Filter> EffectsRepository::getEffect(const QString &effectI
 
 bool EffectsRepository::hasInternalEffect(const QString &effectId) const
 {
-    // Retrieve the list of MLT's available assets.
-    QScopedPointer<Mlt::Properties> assets(retrieveListFromMlt());
-    int max = assets->count();
-    for (int i = 0; i < max; ++i) {
-        if (assets->get_name(i) == effectId) {
-            return true;
-        }
-    }
-    return false;
+    // Cached at init() from the MLT repository lists (filters + transitions)
+    return m_mltAssetNames.contains(effectId);
 }
 
 QString EffectsRepository::getCustomPath(const QString &id)
@@ -286,8 +292,7 @@ QString EffectsRepository::getCustomPath(const QString &id)
 
 QPair<QString, QString> EffectsRepository::reloadCustom(const QString &path)
 {
-    std::unordered_map<QString, Info> customAssets;
-    parseCustomAssetFile(path, customAssets);
+    std::unordered_map<QString, Info> customAssets = parseCustomAssetFile(path);
     QPair<QString, QString> result;
     // TODO: handle files with several effects
     for (const auto &custom : customAssets) {
@@ -301,13 +306,7 @@ QPair<QString, QString> EffectsRepository::reloadCustom(const QString &path)
 
 bool EffectsRepository::isGroup(const QString &assetId) const
 {
-    if (m_assets.count(assetId) > 0) {
-        QDomElement xml = m_assets.at(assetId).xml;
-        if (xml.tagName() == QLatin1String("effectgroup")) {
-            return true;
-        }
-    }
-    return false;
+    return m_assets.count(assetId) > 0 && m_assets.at(assetId).isGroupAsset;
 }
 
 QPair<QStringList, QStringList> EffectsRepository::fixDeprecatedEffects()

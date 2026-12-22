@@ -59,7 +59,7 @@ protected:
     /** @brief Retrieves additional info about effects from a custom XML file
        The resulting assets are stored in customAssets
      */
-    void parseCustomAssetFile(const QString &file_name, std::unordered_map<QString, Info> &customAssets) const override;
+    std::unordered_map<QString, Info> parseCustomAssetFile(const QString &file_name) const override;
 
     /** @brief Returns the paths where the custom transitions' descriptions are stored */
     QStringList assetDirs() const override;

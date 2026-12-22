@@ -49,7 +49,7 @@ public:
     int getVersion(const QString &assetId) const;
 
     /** @brief Returns a DomElement representing the asset's properties */
-    QDomElement getXml(const QString &assetId) const;
+    QDomElement getXml(const QString &assetId);
 
 protected:
     struct Info
@@ -61,11 +61,25 @@ protected:
         bool included{false};
         QMap<QString, QVariant> features;
         QDomElement xml;
+        // Path of the custom xml file this asset was loaded from (empty for
+        // assets built purely from MLT metadata). The xml element of file-based
+        // assets is not retained after startup (there are hundreds of them and
+        // most are never used in a session); getXml() transparently reloads it
+        // from this file on first use.
+        QString xmlFile;
+        bool isGroupAsset{false}; // asset is an effect group
+        bool uniqueAsset{false};  // asset xml carries the "unique" attribute
+        QString dependency;       // "dependency" attribute of the custom xml, if any
         AssetType type;
     };
 
     // Reads the asset list from file and populates appropriate structure
     void parseAssetList(const QStringList &filePaths, QSet<QString> &destination);
+
+    /** @brief Lazily (re)load the xml of a file-based asset from its source file if it
+        was not kept in memory. Non-const, fills the stored Info.
+     */
+    void ensureXmlLoaded(typename std::unordered_map<QString, Info>::iterator itr);
 
     void init();
     virtual Mlt::Properties *retrieveListFromMlt() const = 0;
@@ -93,10 +107,13 @@ protected:
     /** @brief Figure what is the type of the asset based on its metadata and store it in res*/
     virtual void parseType(Mlt::Properties *metadata, Info &res) = 0;
 
-    /** @brief Retrieves additional info about asset from a custom XML file
-       The resulting assets are stored in customAssets
+    /** @brief Parses one custom asset file and returns the parsed assets.
+        Safe to call concurrently: it only reads the (already populated) m_assets
+        map and the filesystem. Implementations that query MLT metadata must
+        serialize those calls (see EffectsRepository::parseCustomAssetFile).
+        The returned Info structs carry their xml element and xmlFile path.
      */
-    virtual void parseCustomAssetFile(const QString &file_name, std::unordered_map<QString, Info> &customAssets) const = 0;
+    virtual std::unordered_map<QString, Info> parseCustomAssetFile(const QString &file_name) const = 0;
 
     /** @brief Returns the path to custom XML description of the assets*/
     virtual QStringList assetDirs() const = 0;
@@ -117,6 +134,10 @@ protected:
     QStringList qtDataDir(const QString &assetLocation) const;
 
     std::unordered_map<QString, Info> m_assets;
+
+    /** @brief Names of all MLT filters and transitions, cached at init() so that
+        dependency and availability checks don't rescan the MLT lists each time */
+    QSet<QString> m_mltAssetNames;
 
     QSet<QString> m_hiddenList;
     QSet<QString> m_excludedList;

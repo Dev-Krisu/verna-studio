@@ -62,11 +62,12 @@ void TransitionsRepository::addLuma(const QString &name, const QString &path)
     m_assets[path] = info;
 }
 
-void TransitionsRepository::parseCustomAssetFile(const QString &file_name, std::unordered_map<QString, Info> &customAssets) const
+std::unordered_map<QString, Info> TransitionsRepository::parseCustomAssetFile(const QString &file_name) const
 {
+    std::unordered_map<QString, Info> customAssets;
     QDomDocument doc;
     if (!Xml::docContentFromFile(doc, file_name, false)) {
-        return;
+        return customAssets;
     }
 
     QDomElement base = doc.documentElement();
@@ -75,7 +76,7 @@ void TransitionsRepository::parseCustomAssetFile(const QString &file_name, std::
     int nbr_transition = transitions.count();
     if (nbr_transition == 0) {
         qCWarning(KDENLIVE_LOG) << "broken transition" << file_name;
-        return;
+        return customAssets;
     }
 
     for (int i = 0; i < nbr_transition; ++i) {
@@ -93,6 +94,7 @@ void TransitionsRepository::parseCustomAssetFile(const QString &file_name, std::
         if (!ok) {
             continue;
         }
+        result.xmlFile = file_name;
         QString type = currentNode.toElement().attribute(QStringLiteral("type"), QString());
         if (type == QLatin1String("hidden")) {
             result.type = AssetListType::AssetType::Hidden;
@@ -117,6 +119,7 @@ void TransitionsRepository::parseCustomAssetFile(const QString &file_name, std::
         }
         customAssets[result.id] = result;
     }
+    return customAssets;
 }
 
 std::unique_ptr<TransitionsRepository> &TransitionsRepository::get()
