@@ -31,7 +31,7 @@ QString getCIMltRepositoryPath()
         QString repositoryPath = QDir::cleanPath(qgetenv(varname) + QDir::separator() + QStringLiteral("lib/mlt"));
         if (!QFile::exists(repositoryPath)) {
             qDebug() << repositoryPath << "does not exist ($" << varname << "/lib/mlt)";
-            QString repositoryPath = QDir::cleanPath(qgetenv(varname) + QDir::separator() + QStringLiteral("lib/mlt-7"));
+            repositoryPath = QDir::cleanPath(qgetenv(varname) + QDir::separator() + QStringLiteral("lib/mlt-7"));
         }
         if (!QFile::exists(repositoryPath)) {
             qDebug() << repositoryPath << "does not exist ($" << varname << "/lib/mlt-7)";
