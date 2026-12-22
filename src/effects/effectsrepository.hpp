@@ -55,6 +55,9 @@ protected:
     */
     std::unordered_map<QString, Info> parseCustomAssetFile(const QString &file_name) const override;
 
+    /** @brief Rejects groups using unavailable effects, and effects older than an already collected version */
+    bool acceptCustomAsset(const Info &asset, const std::unordered_map<QString, Info> &collectedAssets) const override;
+
     /** @brief Returns the path to the effects that will be displayed*/
     QStringList assetIncludedPath() const override;
 

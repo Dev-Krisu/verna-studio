@@ -62,7 +62,7 @@ void TransitionsRepository::addLuma(const QString &name, const QString &path)
     m_assets[path] = info;
 }
 
-std::unordered_map<QString, Info> TransitionsRepository::parseCustomAssetFile(const QString &file_name) const
+std::unordered_map<QString, TransitionsRepository::Info> TransitionsRepository::parseCustomAssetFile(const QString &file_name) const
 {
     std::unordered_map<QString, Info> customAssets;
     QDomDocument doc;

@@ -21,6 +21,22 @@ class AbstractTask : public QObject, public QRunnable
     friend class TaskManager;
 
 public:
+    enum JOBTYPE {
+        NOJOBTYPE = 0,
+        PROXYJOB = 1,
+        CUTJOB = 2,
+        STABILIZEJOB = 3,
+        TRANSCODEJOB = 4,
+        FILTERCLIPJOB = 5,
+        THUMBJOB = 6,
+        ANALYSECLIPJOB = 7,
+        LOADJOB = 8,
+        AUDIOTHUMBJOB = 9,
+        SPEEDJOB = 10,
+        CACHEJOB = 11,
+        MASKJOB = 12,
+        MELTJOB = 13
+    };
     /**
      * @brief Lifetime contract for tasks (important, read before adding one):
      *
