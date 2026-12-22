@@ -21,22 +21,24 @@ class AbstractTask : public QObject, public QRunnable
     friend class TaskManager;
 
 public:
-    enum JOBTYPE {
-        NOJOBTYPE = 0,
-        PROXYJOB = 1,
-        CUTJOB = 2,
-        STABILIZEJOB = 3,
-        TRANSCODEJOB = 4,
-        FILTERCLIPJOB = 5,
-        THUMBJOB = 6,
-        ANALYSECLIPJOB = 7,
-        LOADJOB = 8,
-        AUDIOTHUMBJOB = 9,
-        SPEEDJOB = 10,
-        CACHEJOB = 11,
-        MASKJOB = 12,
-        MELTJOB = 13
-    };
+    /**
+     * @brief Lifetime contract for tasks (important, read before adding one):
+     *
+     * - A task receives a raw pointer to its owner object (@p m_object, usually
+     *   a ProjectClip living in the GUI thread) and a ObjectId (@p m_owner).
+     * - The worker thread may only dereference m_object while m_runMutex is
+     *   held, i.e. within run(). TaskManager::discardJobs() blocks the GUI
+     *   thread on m_runMutex before the owner is destroyed, which guarantees
+     *   the owner outlives any concurrent run().
+     * - Consequently: do NOT touch m_object (or pointers derived from it)
+     *   after run() returns, and never block on the GUI thread (for example
+     *   with Qt::BlockingQueuedConnection) while holding m_runMutex — the GUI
+     *   thread might be blocked waiting for that very mutex, which deadlocks.
+     *   Use Qt::QueuedConnection invocations or queued lambdas instead; calls
+     *   queued to the GUI thread keep their relative ordering.
+     * - When possible, prefer re-resolving the owner through pCore (as
+     *   ClipLoadTask does with getClipByBinID) over caching derived pointers.
+     */
     AbstractTask(const ObjectId &owner, JOBTYPE type, QObject* object);
     ~AbstractTask() override;
     static void closeAll();
@@ -46,12 +48,15 @@ public:
 
 protected:
     ObjectId m_owner;
+    /** @brief Owner of the task, see the lifetime contract in the class docs */
     QObject* m_object;
     int m_progress{-1};
     QString m_description;
     bool m_successful;
     QAtomicInt m_isCanceled;
     QAtomicInt m_softDelete;
+    /** @brief Held for the whole duration of run(); TaskManager waits on it
+        before destroying the owner object. See the class lifetime contract. */
     QMutex m_runMutex;
     bool m_isForce;
     bool m_running;

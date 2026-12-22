@@ -4,6 +4,7 @@
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "kdenlive_debug.h"
 #include "proxytask.h"
 #include "bin/bin.h"
 #include "bin/projectclip.h"
@@ -195,7 +196,7 @@ void ProxyTask::run()
             mltParameters << QStringLiteral("video_off=1");
             mltParameters << QStringLiteral("vn=1");
         }
-        qDebug() << "::: STARTING MLT PROXY TASK:\n" << mltParameters << "\n..................................";
+        qCDebug(KDENLIVE_LOG) << "Starting proxy task, params:" << mltParameters;
 
         m_jobProcess = new QProcess();
         QObject::connect(this, &ProxyTask::jobCanceled, m_jobProcess, &QProcess::kill, Qt::DirectConnection);
@@ -317,9 +318,9 @@ void ProxyTask::run()
             /*if (binClip->getProducerIntProperty(QStringLiteral("meta.media.progressive")) == 0) {
                 // Interlaced
                 interlacedSource = true;
-                qDebug() << "::: Interlaced content disabling nvidia codecs";
+                qCDebug(KDENLIVE_LOG) << "Interlaced content, disabling nvidia codecs";
             } else {
-                qDebug() << "::: Found progressive content";
+                qCDebug(KDENLIVE_LOG) << "Found progressive content";
             }*/
             bool vaapi = proxyParams.contains(QStringLiteral("vaapi"));
             if (vaapi && interlacedSource) {
@@ -415,7 +416,7 @@ void ProxyTask::run()
             // Drop unknown streams instead of aborting
             parameters << QStringLiteral("-ignore_unknown");
             parameters << dest;
-            qDebug() << "/// FULL PROXY PARAMS:\n" << parameters << "\n------";
+            qCDebug(KDENLIVE_LOG) << "Proxy params:" << parameters;
         }
         m_jobProcess = new QProcess();
         QObject::connect(m_jobProcess, &QProcess::readyReadStandardError, this, &ProxyTask::processLogInfo);
@@ -440,11 +441,11 @@ void ProxyTask::run()
                                       Q_ARG(int, int(KMessageWidget::Warning)), Q_ARG(QString, m_logDetails));
             if (binClip) {
                 stringMap proxyValue = {{QStringLiteral("kdenlive:proxy"), QStringLiteral("-")}};
-                QMetaObject::invokeMethod(binClip.get(), "setProperties", Qt::BlockingQueuedConnection, Q_ARG(stringMap, proxyValue), Q_ARG(bool, true));
+                QMetaObject::invokeMethod(binClip.get(), "setProperties", Qt::QueuedConnection, Q_ARG(stringMap, proxyValue), Q_ARG(bool, true));
             }
         } else if (binClip) {
             // Job successful
-            QMetaObject::invokeMethod(binClip.get(), "updateProxyProducer", Qt::BlockingQueuedConnection, Q_ARG(QString, dest));
+            QMetaObject::invokeMethod(binClip.get(), "updateProxyProducer", Qt::QueuedConnection, Q_ARG(QString, dest));
         }
     } else {
         // Proxy process crashed of failed
@@ -454,7 +455,7 @@ void ProxyTask::run()
                                       Q_ARG(int, int(KMessageWidget::Warning)), Q_ARG(QString, m_logDetails));
             if (binClip) {
                 stringMap proxyValue = {{QStringLiteral("kdenlive:proxy"), QStringLiteral("-")}};
-                QMetaObject::invokeMethod(binClip.get(), "setProperties", Qt::BlockingQueuedConnection, Q_ARG(stringMap, proxyValue), Q_ARG(bool, true));
+                QMetaObject::invokeMethod(binClip.get(), "setProperties", Qt::QueuedConnection, Q_ARG(stringMap, proxyValue), Q_ARG(bool, true));
             }
         }
     }

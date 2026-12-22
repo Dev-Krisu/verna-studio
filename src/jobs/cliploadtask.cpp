@@ -13,6 +13,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "core.h"
 #include "doc/kdenlivedoc.h"
 #include "doc/kthumb.h"
+#include "kdenlive_debug.h"
 #include "kdenlivesettings.h"
 #include "mltcontroller/clipcontroller.h"
 #include "monitor/monitor.h"
@@ -234,7 +235,7 @@ void ClipLoadTask::generateThumbnail(std::shared_ptr<ProjectClip> binClip, std::
         QImage thumb = ThumbnailCache::get()->getThumbnail(binClip->hashForThumbs(), QString::number(m_owner.itemId), frameNumber);
         if (!thumb.isNull()) {
             // Thumbnail found in cache
-            qDebug() << "=== FOUND THUMB IN CACHE";
+            qCDebug(KDENLIVE_LOG) << "FOUND THUMB IN CACHE";
             QMetaObject::invokeMethod(binClip.get(), "setThumbnail", Qt::QueuedConnection, Q_ARG(QImage, thumb), Q_ARG(int, m_in), Q_ARG(int, m_out),
                                       Q_ARG(bool, true));
         } else {
@@ -268,7 +269,7 @@ void ClipLoadTask::generateThumbnail(std::shared_ptr<ProjectClip> binClip, std::
                     }
                     QImage result = KThumb::getFrame(frame.get(), imageWidth, imageHeight, fullWidth);
                     if (result.isNull() && !m_isCanceled.loadAcquire()) {
-                        qDebug() << "+++++\nINVALID RESULT IMAGE\n++++++++++++++";
+                        qCDebug(KDENLIVE_LOG) << "Thumbnail generation returned an invalid image";
                         result = QImage(fullWidth, imageHeight, QImage::Format_ARGB32_Premultiplied);
                         result.fill(Qt::red);
                         QPainter p(&result);
@@ -278,8 +279,7 @@ void ClipLoadTask::generateThumbnail(std::shared_ptr<ProjectClip> binClip, std::
                                                   Q_ARG(int, m_out), Q_ARG(bool, false));
                     } else if (binClip.get() && !m_isCanceled.loadAcquire()) {
                         // We don't follow m_isCanceled there,
-                        qDebug() << "=== GOT THUMB FOR: " << m_owner.itemId << "; TYPE: " << int(m_owner.type) << ", " << m_in << "x" << m_out
-                                 << ", UUID: " << m_sequenceUuid << "\nXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
+                        qCDebug(KDENLIVE_LOG) << "Got thumbnail for clip:" << m_owner.itemId << "type:" << int(m_owner.type) << "range:" << m_in << "x" << m_out;
                         ThumbnailCache::get()->storeThumbnail(QString::number(m_owner.itemId), frameNumber, result, false);
                         m_progress = 100;
                         if (m_sequenceUuid.isNull()) {
@@ -292,7 +292,7 @@ void ClipLoadTask::generateThumbnail(std::shared_ptr<ProjectClip> binClip, std::
                     }
                 }
             } else {
-                qDebug() << "YYYYYYYYYYYYY\n\nGOT INVALID THUMB PRODUCER FOR CLIP\n\nYYYYYYYYYYYY";
+                qCDebug(KDENLIVE_LOG) << "Invalid thumbnail producer for clip";
             }
         }
     }
@@ -372,7 +372,7 @@ void ClipLoadTask::run()
                 duration = producer->time_to_frames(xmlDuration.toUtf8().constData());
             }
         }
-        qDebug() << "===== GOT PRODUCER DURATION: " << duration << "; PROD: " << producerLength;
+        qCDebug(KDENLIVE_LOG) << "GOT PRODUCER DURATION: " << duration << "; PROD: " << producerLength;
         if (duration <= 0) {
             if (producerLength > 0) {
                 duration = producerLength;
@@ -431,17 +431,17 @@ void ClipLoadTask::run()
                             bool ok = false;
                             int offset = offsetData.toInt(&ok);
                             if (ok) {
-                                qDebug() << " / / / FIXING OFFSET DATA: " << offset;
+                                qCDebug(KDENLIVE_LOG) << " / / / FIXING OFFSET DATA: " << offset;
                                 offset = producer->get_playtime() - offset - 1;
                                 producer->set("out", offset - 1);
                                 producer->set("length", offset);
                                 producer->set("kdenlive:duration", producer->frames_to_time(offset));
                             }
                         } else {
-                            qDebug() << "// NO OFFSET DAT FOUND\n\n";
+                            qCDebug(KDENLIVE_LOG) << "// NO OFFSET DAT FOUND";
                         }
                     } else {
-                        qDebug() << "EMPTY PLAYLIST\n----";
+                        qCDebug(KDENLIVE_LOG) << "EMPTY PLAYLIST";
                     }
                 } else if (resource.endsWith(QLatin1String(".mlt"))) {
                     // Find the last tractor and check if it has a duration
@@ -455,7 +455,7 @@ void ClipLoadTask::run()
                     }
                 }
             } else {
-                qDebug() << "==== CANNOT OPEN FILE: " << resource;
+                qCDebug(KDENLIVE_LOG) << "CANNOT OPEN FILE: " << resource;
             }
         }
         break;
@@ -817,7 +817,13 @@ void ClipLoadTask::run()
             if (transcode) {
                 producer->set("_wait_for_transcode", 1);
             }
-            QMetaObject::invokeMethod(binClip.get(), "setProducer", Qt::BlockingQueuedConnection, Q_ARG(std::shared_ptr<Mlt::Producer>, std::move(producer)),
+            // Queued, not blocking: the worker thread holds m_runMutex for the
+            // whole duration of run(), and TaskManager::discardJobs() on the GUI
+            // side waits for that mutex. Blocking here could deadlock if the GUI
+            // thread discards this job while we wait for it to apply the result.
+            // Queued invocations to a same-thread receiver keep their ordering,
+            // so slotCheckProfile below still runs after setProducer.
+            QMetaObject::invokeMethod(binClip.get(), "setProducer", Qt::QueuedConnection, Q_ARG(std::shared_ptr<Mlt::Producer>, std::move(producer)),
                                       Q_ARG(bool, true));
             if (checkProfile && !isVariableFrameRate && seekable) {
                 pCore->bin()->shouldCheckProfile = false;
@@ -839,19 +845,32 @@ void ClipLoadTask::abort()
     if (pCore->taskManager.isBlocked()) {
         return;
     }
-    if (!m_softDelete && !m_thumbOnly) {
-        auto binClip = pCore->projectItemModel()->getClipByBinID(QString::number(m_owner.itemId));
-        if (binClip) {
-            QMetaObject::invokeMethod(binClip.get(), "setInvalid", Qt::BlockingQueuedConnection);
-            if (!m_isCanceled.loadAcquire() && !binClip->isReloading) {
+    if (m_softDelete || m_thumbOnly) {
+        return;
+    }
+    auto binClip = pCore->projectItemModel()->getClipByBinID(QString::number(m_owner.itemId));
+    if (!binClip) {
+        return;
+    }
+    // Apply the invalidation in the GUI thread. This used to be three
+    // BlockingQueuedConnection calls, which could deadlock if the GUI thread
+    // was blocked in TaskManager::discardJobs() waiting for this task to
+    // release m_runMutex, and it read binClip->isReloading from this worker
+    // thread, racing with the GUI thread. The queued lambda keeps the
+    // original decision logic (including the isReloading check) but evaluates
+    // it in the object's own thread.
+    const bool wasCanceled = m_isCanceled.loadAcquire() == 1;
+    QMetaObject::invokeMethod(
+        binClip.get(),
+        [binClip = std::move(binClip), wasCanceled, itemId = m_owner.itemId]() {
+            binClip->setInvalid();
+            if (!wasCanceled && !binClip->isReloading) {
                 // User tried to add an invalid clip, remove it.
-                QMetaObject::invokeMethod(pCore->projectItemModel().get(), "requestBinClipDeletionById", Qt::BlockingQueuedConnection,
-                                          Q_ARG(QString, QString::number(m_owner.itemId)));
+                pCore->projectItemModel()->requestBinClipDeletionById(QString::number(itemId));
             } else {
                 // An existing clip just became invalid, mark it as missing.
-                QMetaObject::invokeMethod(binClip.get(), "setClipStatus", Qt::BlockingQueuedConnection,
-                                          Q_ARG(FileStatus::ClipStatus, FileStatus::StatusMissing));
+                binClip->setClipStatus(FileStatus::StatusMissing);
             }
-        }
-    }
+        },
+        Qt::QueuedConnection);
 }
