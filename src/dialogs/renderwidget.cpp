@@ -45,11 +45,11 @@
 
 #include "kdenlive_debug.h"
 #ifndef NODBUS
-#include <QDialog>
 #include <QDBusConnectionInterface>
 #endif
 #include <QClipboard>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QDir>
 #include <QDomDocument>
 #include <QFileIconProvider>
