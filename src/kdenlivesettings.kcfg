@@ -1049,8 +1049,8 @@
       <label>Default project format.</label>
       <default></default>
     </entry>
-    <entry name="kdockLayout" type="String">
-      <label>Default project layout.</label>
+    <entry name="workspaceState" type="StringList">
+      <label>Current workspace and arrangement of the panels, as key=value.</label>
       <default></default>
     </entry>
     <entry name="layoutsOrder" type="StringList">
@@ -1257,8 +1257,8 @@
     </entry>
 
     <entry name="showtitlebars" type="Bool">
-      <label>Show dock widget titlebars to allow un/docking.</label>
-      <default>true</default>
+      <label>Always show the title bars of panels, not only when the panels are unlocked.</label>
+      <default>false</default>
     </entry>
 
     <entry name="colorclipcolor" type="Color">

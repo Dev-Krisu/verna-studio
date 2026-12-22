@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!DOCTYPE kpartgui SYSTEM "kpartgui.dtd">
-<kpartgui name="kdenlive" version="254" translationDomain="kdenlive">
+<kpartgui name="kdenlive" version="255" translationDomain="kdenlive">
   <MenuBar>
     <Menu name="file">
       <Action name="file_new"/>
@@ -43,6 +43,9 @@
     <Menu name="view" noMerge="1">
       <text>View</text>
       <Action name="fullscreen"/>
+      <Separator/>
+      <Action name="workspaces"/>
+      <Action name="reset_panels"/>
       <Separator/>
       <Action name="load_layouts"/>
       <Action name="save_layout"/>

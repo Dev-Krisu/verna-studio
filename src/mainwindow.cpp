@@ -35,6 +35,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "kdenlivesettings.h"
 #include "keysequencehandler.h"
 #include "layouts/layoutmanagement.h"
+#include "layouts/workspaceshell.h"
 #include "library/librarywidget.h"
 #include "render/renderserver.h"
 
@@ -116,6 +117,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QMenuBar>
 #include <QProxyStyle>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QScreen>
 #include <QStandardPaths>
 #include <QStatusBar>
@@ -192,7 +194,8 @@ void MainWindow::init()
     KdenliveSettings::setGpu_accel(false);
 
     // m_gpuAllowed = EffectsRepository::get()->hasInternalEffect(QStringLiteral("glsl.manager"));
-    setCentralWidget(mainDockWindow);
+    m_workspaceShell = new WorkspaceShell(mainDockWindow, this);
+    setCentralWidget(m_workspaceShell);
     mainDockWindow->show();
 
     m_shortcutRemoveFocus = new QShortcut(QKeySequence(QStringLiteral("Esc")), this);
@@ -217,8 +220,6 @@ void MainWindow::init()
     ctnLay->addWidget(fr);
     setupActions();
     auto *layoutManager = new LayoutManagement(this);
-    connect(pCore.get(), &Core::loadLayoutById, layoutManager, &LayoutManagement::slotLoadLayoutById, Qt::DirectConnection);
-    connect(pCore.get(), &Core::loadLayoutFromData, layoutManager, &LayoutManagement::slotLoadLayoutFromData, Qt::DirectConnection);
     connect(pCore.get(), &Core::adjustLayoutToDar, layoutManager, &LayoutManagement::adjustLayoutToDar, Qt::DirectConnection);
     pCore->buildDocks();
 
@@ -285,8 +286,7 @@ void MainWindow::init()
 
     connect(pCore.get(), &Core::remapClip, this, [&, dockRemap](int id) {
         if (id > -1) {
-            dockRemap->open();
-            dockRemap->setAsCurrentTab();
+            showDock(dockRemap);
         }
         pCore->timeRemapWidget()->selectedClip(id, pCore->currentTimelineId());
     });
@@ -342,22 +342,14 @@ void MainWindow::init()
     connect(pCore->bin(), &Bin::updateTabName, m_timelineTabs, &TimelineTabs::renameTab);
     connect(m_timelineTabs, &TimelineTabs::showMixModel, this, [&](int cid, std::shared_ptr<AssetParameterModel> model, bool refreshOnly) {
         m_assetPanel->showMix(cid, model, refreshOnly);
-        if (m_effectStackDock->asDockWidgetController()->isTabbed() && m_effectStackDock->parent() == m_timelineDock->parent()) {
-            // Don't raise if tabbed with timeline
-            return;
-        }
         if (KdenliveSettings::raisepropsmixes()) {
-            m_effectStackDock->setAsCurrentTab();
+            raiseEffectStack();
         }
     });
     connect(m_timelineTabs, &TimelineTabs::showTransitionModel, this, [&](int tid, std::shared_ptr<AssetParameterModel> model) {
         m_assetPanel->showTransition(tid, model);
-        if (m_effectStackDock->asDockWidgetController()->isTabbed() && m_effectStackDock->parent() == m_timelineDock->parent()) {
-            // Don't raise if tabbed with timeline
-            return;
-        }
         if (KdenliveSettings::raisepropscompositions()) {
-            m_effectStackDock->setAsCurrentTab();
+            raiseEffectStack();
         }
     });
     connect(m_timelineTabs, &TimelineTabs::showItemEffectStack, this,
@@ -367,14 +359,10 @@ void MainWindow::init()
                     return;
                 }
                 m_assetPanel->showEffectStack(clipName, model, size, showKeyframes);
-                if (m_effectStackDock->asDockWidgetController()->isTabbed() && m_effectStackDock->parent() == m_timelineDock->parent()) {
-                    // Don't raise if tabbed with timeline
-                    return;
-                }
                 bool isClip = model && model->getOwnerId().type == KdenliveObjectType::TimelineClip;
                 bool isTrack = model && model->getOwnerId().type == KdenliveObjectType::TimelineTrack;
                 if ((isClip && KdenliveSettings::raisepropsclips()) || (isTrack && KdenliveSettings::raisepropstracks())) {
-                    m_effectStackDock->setAsCurrentTab();
+                    raiseEffectStack();
                 }
             });
 
@@ -382,8 +370,7 @@ void MainWindow::init()
 
     connect(m_timelineTabs, &TimelineTabs::showSubtitle, this, [&, dockSubs](int id) {
         if (id > -1) {
-            dockSubs->open();
-            dockSubs->setAsCurrentTab();
+            showDock(dockSubs);
         }
         pCore->subtitleWidget()->setActiveSubtitle(id);
     });
@@ -480,15 +467,37 @@ void MainWindow::init()
         if (m_mixerDock->isVisible() && !m_mixerDock->visibleRegion().isEmpty()) {
             m_mixerDock->close();
         } else {
-            m_mixerDock->open();
-            m_mixerDock->setAsCurrentTab();
+            showDock(m_mixerDock);
         }
     });
+
+    // Export. The content is only built when it is needed, see createRenderWidget()
+    auto buildExportDock = [this](const QString &title, const QString &name) {
+        auto *area = new QScrollArea(this);
+        area->setFrameShape(QFrame::NoFrame);
+        area->setWidgetResizable(true);
+        auto *dock = addDock(title, name, area);
+        connect(dock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, [this](bool open) {
+            if (open && !m_renderWidget) {
+                // Wait until the dock is in place
+                QMetaObject::invokeMethod(this, &MainWindow::createRenderWidget, Qt::QueuedConnection);
+            }
+        });
+        dock->close();
+        return dock;
+    };
+    m_exportPresetsDock = buildExportDock(i18n("Export Presets"), QStringLiteral("export_presets"));
+    m_exportDock = buildExportDock(i18n("Export"), QStringLiteral("export"));
 
     // Close non-general docks for the initial layout
     // only show important ones
     m_mixerDock->close();
     m_projectBinDock->setAsCurrentTab();
+
+    m_workspaceShell->setCenter(m_timelineDock, {m_projectMonitorDock, m_clipMonitorDock});
+    connect(m_workspaceShell, &WorkspaceShell::lockedChanged, this, []() { Q_EMIT pCore->hideBars(pCore->titleBarsHidden()); });
+    // Opening a panel can give it the focus. Keep timeline shortcuts working when only switching to another workspace.
+    connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::slotRemoveFocus);
 
     initializeOptions();
 
@@ -720,7 +729,7 @@ void MainWindow::init()
     m_loadingDialog->setAutoReset(false);
     m_loadingDialog->setModal(true);
     m_loadingDialog->close();
-    if (!KdenliveSettings::showtitlebars()) {
+    if (pCore->titleBarsHidden()) {
         Q_EMIT pCore->hideBars(true);
     }
 
@@ -899,8 +908,12 @@ bool MainWindow::queryClose()
         }
     }
     // WARNING: According to KMainWindow::queryClose documentation we are not supposed to close the document here?
-    KDDockWidgets::LayoutSaver dockLayout(KDDockWidgets::RestoreOption_AbsoluteFloatingDockWindows);
-    KdenliveSettings::setKdockLayout(QString(dockLayout.serializeLayout()));
+    QStringList workspaceState;
+    const QMap<QString, QString> state = m_workspaceShell->saveState();
+    for (auto it = state.cbegin(); it != state.cend(); ++it) {
+        workspaceState << it.key() + QLatin1Char('=') + it.value();
+    }
+    KdenliveSettings::setWorkspaceState(workspaceState);
     // setAutoSaveSettings(QStringLiteral("MainWindow"), false);
     if (!pCore->projectManager()->closeCurrentDocument(true, true)) {
         return false;
@@ -1306,11 +1319,11 @@ void MainWindow::updateProjectPath(const QString &path)
     }
 }
 
-void MainWindow::slotRenderProject()
+void MainWindow::createRenderWidget()
 {
     KdenliveDoc *project = pCore->currentDoc();
 
-    if (!m_renderWidget && project) {
+    if (!m_renderWidget && project && getCurrentTimeline()) {
         m_renderWidget = new RenderWidget(project->useProxy(), this);
         connect(m_renderWidget, &RenderWidget::shutdown, this, &MainWindow::slotShutdown);
         connect(m_renderWidget, &RenderWidget::closeAfterRender, this, &MainWindow::slotCloseAfterRender);
@@ -1322,14 +1335,17 @@ void MainWindow::slotRenderProject()
         m_renderWidget->setGuides(project->getGuideModel(getCurrentTimeline()->getUuid()));
         m_renderWidget->updateDocumentPath();
         m_renderWidget->setRenderProfile(project->getRenderProperties());
+        static_cast<QScrollArea *>(m_exportPresetsDock->widget())->setWidget(m_renderWidget->presetsPanel());
+        static_cast<QScrollArea *>(m_exportDock->widget())->setWidget(m_renderWidget);
     }
+}
 
+void MainWindow::slotRenderProject()
+{
+    createRenderWidget();
     slotCheckRenderStatus();
-    if (m_renderWidget) {
-        m_renderWidget->showNormal();
-        m_renderWidget->activateWindow();
-        m_renderWidget->raise();
-    }
+    m_workspaceShell->setWorkspace(QStringLiteral("export"));
+    showDock(m_exportDock);
 
     // What are the following lines supposed to do?
     // m_renderWidget->enableAudio(false);
@@ -1387,7 +1403,9 @@ void MainWindow::scriptRender(const QString &url)
 {
     Q_UNUSED(url)
     slotRenderProject();
-    m_renderWidget->slotPrepareExport(true);
+    if (m_renderWidget) {
+        m_renderWidget->slotPrepareExport(true);
+    }
 }
 
 #ifndef NODBUS
@@ -1475,6 +1493,10 @@ void MainWindow::connectDocument()
     connect(m_clipMonitor, &Monitor::zoneUpdated, project, [project](const QPoint &) { project->setModified(); });
     connect(project, &KdenliveDoc::docModified, this, &MainWindow::slotUpdateDocumentState);
 
+    if (m_exportDock->isOpen() || m_exportPresetsDock->isOpen()) {
+        // The program was closed in the export workspace
+        createRenderWidget();
+    }
     if (m_renderWidget) {
         slotCheckRenderStatus();
         m_renderWidget->setGuides(pCore->currentDoc()->getGuideModel(uuid));
@@ -2033,8 +2055,7 @@ void MainWindow::slotSearchGuide()
 {
     KDDockWidgets::QtWidgets::DockWidget *dock = qobject_cast<KDDockWidgets::QtWidgets::DockWidget *>(pCore->guidesList()->parentWidget());
     if (dock) {
-        dock->open();
-        dock->setAsCurrentTab();
+        showDock(dock);
     }
     pCore->guidesList()->filter_line->setFocus();
 }
@@ -2534,9 +2555,8 @@ void MainWindow::raiseBin(bool unconditionally)
                 }
             }
         }
+        showDock(dock);
         bin->focusBinView();
-        dock->open();
-        dock->setAsCurrentTab();
     }
 }
 
@@ -3012,7 +3032,9 @@ void MainWindow::applyZoomLevelButtonStyling()
 
 void MainWindow::slotRemoveFocus()
 {
-    getCurrentTimeline()->setFocus();
+    if (TimelineWidget *timeline = getCurrentTimeline()) {
+        timeline->setFocus();
+    }
 }
 
 void MainWindow::slotShutdown()
@@ -3124,8 +3146,7 @@ void MainWindow::slotArchiveProject()
 
 void MainWindow::slotDownloadResources()
 {
-    m_onlineResourcesDock->open();
-    m_onlineResourcesDock->setAsCurrentTab();
+    showDock(m_onlineResourcesDock);
 }
 
 void MainWindow::slotProcessImportKeyframes(GraphicsRectItem type, const QString &tag, const QString &keyframes)
@@ -3191,7 +3212,19 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
     dock->setWidget(widget);
     dock->setObjectName(objectName);
     dock->toggleAction()->setData(QStringLiteral("%1#%2").arg(title, objectName));
-    if (area == KDDockWidgets::Location_None) {
+    const bool isPanel = objectName != QLatin1String("timeline") && objectName != QLatin1String("clipmonitor") && objectName != QLatin1String("projectmonitor");
+    if (m_workspaceShell->isArranged()) {
+        // Added later, like secondary bins
+        if (!m_workspaceShell->isManaged()) {
+            // Keep a place for it, but only open it on request
+            if (area == KDDockWidgets::Location_None && otherDockWidget && otherDockWidget->isOpen()) {
+                otherDockWidget->addDockWidgetAsTab(dock, preferredSize);
+            } else {
+                mainDockWindow->addDockWidget(dock, KDDockWidgets::Location_OnLeft);
+            }
+            dock->close();
+        }
+    } else if (area == KDDockWidgets::Location_None) {
         // Add widget as tab
         qCDebug(KDENLIVE_LOG) << "Creating dock: " << objectName;
         Q_ASSERT(otherDockWidget != nullptr);
@@ -3206,8 +3239,11 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
         guiActions = new KActionCategory(i18n("Interface"), actionCollection());
     }
     auto dockAction = dock->toggleAction();
-    connect(dockAction, &QAction::triggered, this, [dock](bool dockVisible) {
-        if (!dockVisible && !KdenliveSettings::showtitlebars()) {
+    if (isPanel) {
+        m_workspaceShell->addPanel(dock);
+    }
+    connect(dockAction, &QAction::triggered, this, [this, dock](bool dockVisible) {
+        if (!dockVisible && !m_workspaceShell->isManaged() && pCore->titleBarsHidden()) {
             // Hack: when titlebar is hidden and a standalone widget is hidden through its
             // menu action, empty space is not automatically reused. So we hack around by
             // showing widget again, then hiding
@@ -3219,14 +3255,48 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
     const QString actionText = KLocalizedString::removeAcceleratorMarker(dockAction->text());
     QAction *action = new QAction(i18n("Raise %1", actionText), this);
     action->setData(QStringLiteral("_raise"));
-    connect(action, &QAction::triggered, this, [dock]() {
-        dock->open();
-        dock->setAsCurrentTab();
+    connect(action, &QAction::triggered, this, [this, dock]() {
+        showDock(dock);
         dock->setFocus(Qt::OtherFocusReason);
     });
     guiActions->addAction("raise_" + dock->objectName(), action);
     kdenliveCategoryMap.insert(QStringLiteral("interface"), guiActions);
     return dock;
+}
+
+WorkspaceShell *MainWindow::workspaceShell() const
+{
+    return m_workspaceShell;
+}
+
+void MainWindow::showDock(KDDockWidgets::QtWidgets::DockWidget *dock)
+{
+    if (dock == m_timelineDock || dock == m_clipMonitorDock || dock == m_projectMonitorDock) {
+        dock->open();
+        dock->setAsCurrentTab();
+    } else {
+        m_workspaceShell->showPanel(dock->uniqueName());
+    }
+}
+
+void MainWindow::raiseEffectStack()
+{
+    if (!m_workspaceShell->isManaged() && m_effectStackDock->asDockWidgetController()->isTabbed() &&
+        m_effectStackDock->parent() == m_timelineDock->parent()) {
+        // Don't raise if tabbed with timeline
+        return;
+    }
+    m_workspaceShell->preferPanel(m_effectStackDock->uniqueName());
+}
+
+void MainWindow::restoreWorkspace()
+{
+    QMap<QString, QString> state;
+    const QStringList workspaceState = KdenliveSettings::workspaceState();
+    for (const QString &entry : workspaceState) {
+        state.insert(entry.section(QLatin1Char('='), 0, 0), entry.section(QLatin1Char('='), 1));
+    }
+    m_workspaceShell->restoreState(state);
 }
 
 bool MainWindow::isMixedTabbed() const
@@ -3270,9 +3340,10 @@ void MainWindow::raiseMixer(bool raise)
 {
     if (m_mixerDock) {
         if (raise) {
-            m_mixerDock->open();
+            showDock(m_mixerDock);
+        } else {
+            m_mixerDock->setAsCurrentTab();
         }
-        m_mixerDock->setAsCurrentTab();
     }
 }
 
@@ -3872,8 +3943,9 @@ void MainWindow::addBin(Bin *bin, const QString &binName, bool updateCount, cons
         }
         connect(bin, &Bin::requestShowClipProperties, getBin(), &Bin::showClipProperties, Qt::QueuedConnection);
         connect(bin, &Bin::requestBinClose, this, [this, binDock]() { Q_EMIT removeBinDock(binDock->objectName()); });
-        binDock->open();
-        binDock->setAsCurrentTab();
+        if (objectName.isEmpty()) {
+            showDock(binDock);
+        }
     }
     if (updateCount) {
         KdenliveSettings::setBinsCount(m_binWidgets.size());

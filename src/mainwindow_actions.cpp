@@ -115,7 +115,7 @@ void MainWindow::setupActions()
     switchAction->setChecked(KdenliveSettings::showtitlebars());
     connect(switchAction, &QAction::triggered, this, [](bool checked) {
         KdenliveSettings::setShowtitlebars(checked);
-        Q_EMIT pCore->hideBars(!checked);
+        Q_EMIT pCore->hideBars(pCore->titleBarsHidden());
     });
     connect(pCore.get(), &Core::switchTitleBars, this, [switchAction]() { switchAction->trigger(); });
 

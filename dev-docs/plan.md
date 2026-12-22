@@ -18,7 +18,8 @@ Rozwijany niezależnie od Kdenlive. Kod pozostaje na licencji GPL-3.0, z zachowa
 | Stare projekty | Import projektów `.kdenlive`, zapis docelowo w nowym formacie |
 | Funkcje wyróżniające | Węzły koloru oraz szablony i animacje |
 | Budowanie i testy | GitHub Actions |
-| Nazwa | Do wyboru |
+| Nazwa | Verna Studio |
+| Kolor akcentu | Bursztynowy |
 
 ## Interfejs
 

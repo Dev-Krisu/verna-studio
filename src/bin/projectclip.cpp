@@ -2874,7 +2874,7 @@ QVector<int16_t> ProjectClip::audioFrameCache(const int streamIdx) const
     return {};
 }
 
-const QPair<QVector<int16_t>, int> ProjectClip::audioFrameCacheRange(const int streamIdx, const int startPoint, const int count) const
+QPair<QVector<int16_t>, int> ProjectClip::audioFrameCacheRange(const int streamIdx, const int startPoint, const int count) const
 {
     const QString key = QStringLiteral("_kdenlive:audio%1").arg(streamIdx);
     if (m_masterProducer->property_exists(key.toUtf8().constData())) {

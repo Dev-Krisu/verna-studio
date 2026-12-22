@@ -4335,8 +4335,7 @@ void Bin::slotSwitchClipProperties(const std::shared_ptr<ProjectClip> &clip)
     } else {
         m_propertiesPanel->setEnabled(true);
         Q_EMIT requestShowClipProperties(clip);
-        m_propertiesDock->open();
-        m_propertiesDock->setAsCurrentTab();
+        pCore->window()->showDock(m_propertiesDock);
     }
 }
 
@@ -6711,8 +6710,7 @@ void Bin::checkProjectAudioTracks(QString clipId, int minimumTracksCount)
                         // Raise panel
                         auto dock = static_cast<KDDockWidgets::QtWidgets::DockWidget *>(w->parentWidget()->parentWidget());
                         if (dock) {
-                            dock->open();
-                            dock->setAsCurrentTab();
+                            pCore->window()->showDock(dock);
                         }
                     }
                     // Show audio tab

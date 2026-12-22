@@ -1915,11 +1915,8 @@ bool KdenliveDoc::loadDocumentProperties()
         name = e.attribute(QStringLiteral("name"));
         if (name.startsWith(QLatin1String("kdenlive:docproperties."))) {
             name = name.section(QLatin1Char('.'), 1);
-            // Restore Layout
+            // Old projects contain a window layout. The arrangement of panels is a user preference, opening a project does not change it.
             if (name == QLatin1String("layout")) {
-                const QString layoutData = e.firstChild().nodeValue();
-                Q_EMIT pCore->loadLayoutFromData(layoutData);
-                // clear layout
                 e.firstChild().clear();
                 continue;
             }

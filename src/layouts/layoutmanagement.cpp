@@ -12,6 +12,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "kdenlivesettings.h"
 #include "layouts/layoutmanagerdialog.h"
 #include "layouts/layoutswitcher.h"
+#include "layouts/workspaceshell.h"
 #include "mainwindow.h"
 
 #include <KMessageBox>
@@ -70,8 +71,6 @@ LayoutManagement::LayoutManagement(QObject *parent)
     MainWindow *main = pCore->window();
     m_container = new QWidget(main);
     m_layoutSwitcher = new LayoutSwitcher(m_container);
-    connect(m_layoutSwitcher, &LayoutSwitcher::layoutSelected, this,
-            static_cast<bool (LayoutManagement::*)(const QString &)>(&LayoutManagement::slotLoadLayoutById));
 
     auto *l1 = new QHBoxLayout;
     l1->addStretch();
@@ -124,7 +123,44 @@ LayoutManagement::LayoutManagement(QObject *parent)
     connect(pCore.get(), &Core::startAutoSave, this, &LayoutManagement::startAutoSave);
 
     // Load layouts and initialize UI
+    setupWorkspaces();
     initializeLayouts();
+}
+
+void LayoutManagement::setupWorkspaces()
+{
+    WorkspaceShell *shell = pCore->window()->workspaceShell();
+    auto *selectWorkspace = new KSelectAction(i18nc("@title:menu", "Workspace"), pCore->window()->actionCollection());
+    pCore->window()->actionCollection()->setShortcutsConfigurable(selectWorkspace, false);
+    m_layoutCategory->addAction(QStringLiteral("workspaces"), selectWorkspace);
+
+    QList<QPair<QString, QString>> tabs;
+    for (const auto &workspace : shell->workspaces()) {
+        tabs.append(qMakePair(workspace.id, workspace.label));
+        auto *action = new QAction(workspace.label, this);
+        action->setCheckable(true);
+        action->setChecked(workspace.id == shell->currentWorkspace());
+        m_layoutCategory->addAction(QStringLiteral("workspace_") + workspace.id, action);
+        selectWorkspace->addAction(action);
+        connect(action, &QAction::triggered, shell, [shell, id = workspace.id]() { shell->setWorkspace(id); });
+        connect(shell, &WorkspaceShell::workspaceChanged, action, [action, id = workspace.id](const QString &current) { action->setChecked(id == current); });
+    }
+    m_layoutSwitcher->setLayouts(tabs, shell->currentWorkspace());
+    connect(m_layoutSwitcher, &LayoutSwitcher::layoutSelected, shell, &WorkspaceShell::setWorkspace);
+    connect(shell, &WorkspaceShell::workspaceChanged, m_layoutSwitcher, &LayoutSwitcher::setCurrentLayout);
+    connect(shell, &WorkspaceShell::managedChanged, this, [this](bool managed) {
+        if (managed) {
+            m_currentLayoutId.clear();
+        }
+    });
+
+    auto *reset = new QAction(QIcon::fromTheme(QStringLiteral("view-restore")), i18nc("@action", "Reset Panels"), this);
+    m_layoutCategory->addAction(QStringLiteral("reset_panels"), reset);
+    connect(reset, &QAction::triggered, shell, [shell]() {
+        shell->resetArrangement(true);
+        shell->setLocked(true);
+        Q_EMIT pCore->hideBars(pCore->titleBarsHidden());
+    });
 }
 
 void LayoutManagement::startAutoSave()
@@ -146,24 +182,12 @@ void LayoutManagement::initializeLayouts()
         return;
     }
 
-    // Get the currently selected layout
-    m_currentLayoutId = m_layoutSwitcher->currentLayout();
     MainWindow *main = pCore->window();
 
     // Load layouts from config
     m_layoutCollection.loadLayouts();
 
-    // Get all layouts and use the first 5 for the switcher
-    QList<LayoutInfo> allLayouts = m_layoutCollection.getAllLayouts();
-    QList<QPair<QString, QString>> switcherLayouts;
-    int maxSwitcher = 5;
-    for (int i = 0; i < allLayouts.size() && i < maxSwitcher; ++i) {
-        const LayoutInfo &layout = allLayouts.at(i);
-        switcherLayouts.append(qMakePair(layout.internalId, layout.displayName));
-    }
-
-    // Update the switcher with the layouts
-    m_layoutSwitcher->setLayouts(switcherLayouts, m_currentLayoutId);
+    const QList<LayoutInfo> allLayouts = m_layoutCollection.getAllLayouts();
 
     // Clear and recreate the menu actions
     m_loadLayout->removeAllActions();
@@ -216,34 +240,25 @@ bool LayoutManagement::slotLoadLayoutById(const QString &layoutId)
     return slotLoadLayout(layout);
 }
 
-bool LayoutManagement::slotLoadLayout(LayoutInfo layout, bool onlyIfNoPrevious)
+bool LayoutManagement::slotLoadLayout(const LayoutInfo &layout)
 {
-    if (!layout.isValid() || (onlyIfNoPrevious && m_firstLayoutLoaded)) {
+    if (!layout.isValid()) {
         // Layout not found or has no data
         return false;
     }
 
-    // Set as current layout
-    m_currentLayoutId = layout.internalId;
-
-    // Parse layout data
-    KDDockWidgets::LayoutSaver dockLayout(KDDockWidgets::RestoreOption_RelativeToMainWindow);
-    bool restore = false;
-    if (pCore->isVertical() && !layout.verticalPath.isEmpty()) {
-        restore = dockLayout.restoreFromFile(layout.verticalPath);
-    } else if (!layout.path.isEmpty()) {
-        restore = dockLayout.restoreFromFile(layout.path);
-    } else {
-        restore = dockLayout.restoreFromFile(layout.verticalPath);
+    QString path = layout.path;
+    if (path.isEmpty() || (pCore->isVertical() && !layout.verticalPath.isEmpty())) {
+        path = layout.verticalPath;
     }
-    if (!restore) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly) || !pCore->window()->workspaceShell()->loadArrangement(file.readAll())) {
         pCore->displayBinMessage(i18n("The layout %1 could not be restored, should be removed and recreated.", layout.displayName), KMessageWidget::Warning);
         return false;
     }
-    m_firstLayoutLoaded = true;
-    m_layoutSwitcher->setCurrentLayout(layout.internalId);
-    if (!KdenliveSettings::showtitlebars()) {
-        Q_EMIT pCore->hideBars(!KdenliveSettings::showtitlebars());
+    m_currentLayoutId = layout.internalId;
+    if (pCore->titleBarsHidden()) {
+        Q_EMIT pCore->hideBars(true);
     }
     return true;
 }
@@ -260,33 +275,10 @@ void LayoutManagement::adjustLayoutToDar()
     }
 }
 
-bool LayoutManagement::slotLoadLayoutFromData(const QString &layoutData, bool onlyIfNoPrevious)
-{
-    if (layoutData.isEmpty() || (onlyIfNoPrevious && m_firstLayoutLoaded)) {
-        // Layout not found or has no data
-        return false;
-    }
-
-    KDDockWidgets::LayoutSaver dockLayout(KDDockWidgets::RestoreOption_RelativeToMainWindow);
-    bool restore = dockLayout.restoreLayout(layoutData.toUtf8());
-    if (!restore) {
-        pCore->displayBinMessage(i18n("The layout from the project file could not be restored."), KMessageWidget::Warning);
-        return false;
-    }
-    // Loaded a layout from Kdenlive settings or document
-    m_currentLayoutId.clear();
-    m_layoutSwitcher->setCurrentLayout(QString());
-    if (!KdenliveSettings::showtitlebars() && m_firstLayoutLoaded) {
-        Q_EMIT pCore->hideBars(!KdenliveSettings::showtitlebars());
-    }
-    m_firstLayoutLoaded = true;
-    return true;
-}
-
 void LayoutManagement::slotSaveLayout()
 {
     // Get a suggested name for the layout
-    QString saveName = m_layoutCollection.getTranslatedName(m_layoutSwitcher->currentLayout());
+    QString saveName = m_layoutCollection.getTranslatedName(m_currentLayoutId);
 
     // Ask user for a name
     saveName = QInputDialog::getText(pCore->window(), i18nc("@title:window", "Save Layout"), i18n("Layout name:"), QLineEdit::Normal, saveName);
@@ -360,16 +352,12 @@ void LayoutManagement::slotSaveLayout()
     } else {
         m_layoutCollection.addLayout(layout);
     }
-    m_layoutSwitcher->setCurrentLayout(m_currentLayoutId);
     initializeLayouts();
 }
 
 void LayoutManagement::slotManageLayouts()
 {
-    QString currentLayoutId = m_layoutSwitcher->currentLayout();
-
-    // Use the new dialog
-    LayoutManagerDialog dlg(pCore->window(), m_layoutCollection, currentLayoutId);
+    LayoutManagerDialog dlg(pCore->window(), m_layoutCollection, m_currentLayoutId);
     dlg.exec();
     dlg.updateOrder();
     initializeLayouts();

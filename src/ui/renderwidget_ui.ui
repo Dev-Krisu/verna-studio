@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: none
 SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  </author>
  <class>RenderWidget_UI</class>
- <widget class="QDialog" name="RenderWidget_UI">
+ <widget class="QWidget" name="RenderWidget_UI">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -42,7 +42,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
       <attribute name="title">
        <string>Render Project</string>
       </attribute>
-      <layout class="QHBoxLayout" name="horizontalLayout1">
+      <layout class="QVBoxLayout" name="horizontalLayout1" stretch="0,1">
        <item>
         <widget class="QFrame" name="baseGroup">
          <layout class="QGridLayout" name="gridLayout_2">
@@ -324,7 +324,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
            </widget>
           </item>
           <item row="3" column="0">
-           <layout class="QHBoxLayout" name="zoneGroup">
+           <layout class="QVBoxLayout" name="zoneGroup">
             <item>
              <widget class="QRadioButton" name="render_full">
               <property name="text">
@@ -436,13 +436,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
               </property>
              </spacer>
             </item>
-            <item>
-             <widget class="QPushButton" name="buttonClose">
-              <property name="text">
-               <string>Close</string>
-              </property>
-             </widget>
-            </item>
            </layout>
           </item>
          </layout>
@@ -457,7 +450,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
           <enum>Qt::ScrollBarPolicy::ScrollBarAsNeeded</enum>
          </property>
          <property name="horizontalScrollBarPolicy">
-          <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
+          <enum>Qt::ScrollBarPolicy::ScrollBarAsNeeded</enum>
          </property>
          <property name="widgetResizable">
           <bool>true</bool>
@@ -983,13 +976,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
          </property>
         </widget>
        </item>
-       <item row="4" column="5">
-        <widget class="QPushButton" name="buttonClose2">
-         <property name="text">
-          <string>Close</string>
-         </property>
-        </widget>
-       </item>
        <item row="0" column="0" colspan="6">
         <widget class="QSplitter" name="splitter">
          <property name="orientation">
@@ -1157,13 +1143,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
          </property>
         </widget>
        </item>
-       <item row="2" column="4">
-        <widget class="QPushButton" name="buttonClose3">
-         <property name="text">
-          <string>Close</string>
-         </property>
-        </widget>
-       </item>
        <item row="1" column="0" colspan="5">
         <widget class="KMessageWidget" name="scriptInfo"/>
        </item>
@@ -1254,7 +1233,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
   <tabstop>advanced_params</tabstop>
   <tabstop>buttonRender</tabstop>
   <tabstop>buttonGenerateScript</tabstop>
-  <tabstop>buttonClose</tabstop>
   <tabstop>running_jobs</tabstop>
   <tabstop>error_log</tabstop>
   <tabstop>hide_log</tabstop>
@@ -1263,12 +1241,10 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
   <tabstop>clean_up</tabstop>
   <tabstop>post_render_action</tabstop>
   <tabstop>shareButton</tabstop>
-  <tabstop>buttonClose2</tabstop>
   <tabstop>scripts_list</tabstop>
   <tabstop>start_script</tabstop>
   <tabstop>delete_script</tabstop>
   <tabstop>copy_script_command</tabstop>
-  <tabstop>buttonClose3</tabstop>
  </tabstops>
  <resources/>
  <connections/>

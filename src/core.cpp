@@ -28,6 +28,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "kdenlivesettings.h"
 #include "library/librarywidget.h"
 #include "localeHandling.h"
+#include "layouts/workspaceshell.h"
 #include "mainwindow.h"
 #include "mltconnection.h"
 #include "mltcontroller/clipcontroller.h"
@@ -71,7 +72,7 @@ Core::Core(KdenlivePackageType packageType, bool debugMode)
 {
     m_hideTimer.setInterval(5000);
     m_hideTimer.setSingleShot(true);
-    connect(&m_hideTimer, &QTimer::timeout, this, [&]() { Q_EMIT hideBars(!KdenliveSettings::showtitlebars()); });
+    connect(&m_hideTimer, &QTimer::timeout, this, [&]() { Q_EMIT hideBars(titleBarsHidden()); });
     connect(m_capture.get(), &MediaCapture::displayMessage, this, &Core::gotAudioDeviceMessage);
 }
 
@@ -90,7 +91,7 @@ void Core::updateHideBarsTimer(bool inhibit)
             m_inhibitHideBarTimer = true;
         }
     } else {
-        if (m_inhibitHideBarTimer && !KdenliveSettings::showtitlebars()) {
+        if (m_inhibitHideBarTimer && titleBarsHidden()) {
             m_hideTimer.start();
         }
         m_inhibitHideBarTimer = false;
@@ -389,6 +390,10 @@ void Core::initGUI(const QString &MltPath, const QUrl &Url, const QStringList &c
         return;
     }
     KDDockWidgets::Config::self().setDragAboutToStartFunc([](KDDockWidgets::Core::Draggable *) -> bool {
+        const WorkspaceShell *shell = pCore->window() ? pCore->window()->workspaceShell() : nullptr;
+        if (shell && shell->isLocked()) {
+            return false;
+        }
         if (!KdenliveSettings::showtitlebars()) {
             pCore->updateHideBarsTimer(true);
         }
@@ -671,16 +676,20 @@ void Core::restoreLayout()
     if (m_mainWindow == nullptr) {
         return;
     }
-    if (KdenliveSettings::kdockLayout().isEmpty() || !KdenliveSettings::kdockLayout().contains(QStringLiteral("KdenliveKDDock"))) {
-        // No existing layout, probably first run
-        Q_EMIT loadLayoutById(QStringLiteral("editing"), true);
-    } else {
-        Q_EMIT loadLayoutFromData(KdenliveSettings::kdockLayout().toUtf8(), true);
-    }
+    m_mainWindow->restoreWorkspace();
     m_mainWindow->show();
-    if (!KdenliveSettings::showtitlebars()) {
+    if (titleBarsHidden()) {
         Q_EMIT pCore->hideBars(true);
     }
+}
+
+bool Core::titleBarsHidden() const
+{
+    if (KdenliveSettings::showtitlebars()) {
+        return false;
+    }
+    const WorkspaceShell *shell = m_mainWindow ? m_mainWindow->workspaceShell() : nullptr;
+    return shell == nullptr || shell->isLocked();
 }
 
 void Core::buildDocks()

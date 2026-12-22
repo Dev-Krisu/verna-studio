@@ -41,11 +41,11 @@
 #include <KNotification>
 #include <KShell>
 #include <KStandardGuiItem>
-#include <KWindowConfig>
 #include <kmemoryinfo.h>
 
 #include "kdenlive_debug.h"
 #ifndef NODBUS
+#include <QDialog>
 #include <QDBusConnectionInterface>
 #endif
 #include <QClipboard>
@@ -63,8 +63,6 @@
 #include <QMenu>
 #include <QMimeDatabase>
 #include <QProcess>
-#include <QScreen>
-#include <QScrollBar>
 #include <QShowEvent>
 #include <QStandardPaths>
 #include <QString>
@@ -312,7 +310,7 @@ const QString RenderJobItem::metadata() const
 }
 
 RenderWidget::RenderWidget(bool enableProxy, QWidget *parent)
-    : QDialog(parent)
+    : QWidget(parent)
     , m_blockProcessing(false)
 {
     m_view.setupUi(this);
@@ -354,7 +352,10 @@ RenderWidget::RenderWidget(bool enableProxy, QWidget *parent)
     });
 
     m_view.optionsGroup->setVisible(m_view.options->isChecked());
-    m_view.optionsGroup->setMinimumWidth(m_view.optionsGroup->width() + m_view.optionsGroup->verticalScrollBar()->width());
+    m_view.optionsGroup->setMinimumHeight(200);
+    // Keep everything at the top when the options are hidden
+    m_view.horizontalLayout1->addStretch();
+    m_view.baseGroup->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     connect(m_view.options, &QAbstractButton::toggled, m_view.optionsGroup, &QWidget::setVisible);
     connect(m_view.out_file, &KUrlRequester::urlSelected, this, &RenderWidget::slotUpdateUrl);
     connect(m_view.out_file->lineEdit(), &KLineEdit::editingFinished, this, &RenderWidget::slotUpdateUrl);
@@ -498,10 +499,6 @@ RenderWidget::RenderWidget(bool enableProxy, QWidget *parent)
     connect(m_view.clean_up, &QAbstractButton::clicked, this, &RenderWidget::slotCleanUpJobs);
     connect(m_view.hide_log, &QAbstractButton::clicked, this, &RenderWidget::slotHideLog);
 
-    connect(m_view.buttonClose, &QAbstractButton::clicked, this, &QWidget::hide);
-    connect(m_view.buttonClose2, &QAbstractButton::clicked, this, &QWidget::hide);
-    connect(m_view.buttonClose3, &QAbstractButton::clicked, this, &QWidget::hide);
-
     m_view.outfileLabel->setBuddy(m_view.out_file);
 
     m_jobsDelegate = new RenderViewDelegate(this);
@@ -583,13 +580,6 @@ RenderWidget::RenderWidget(bool enableProxy, QWidget *parent)
     loadConfig();
     refreshView();
     focusItem();
-    KSharedConfig::Ptr conf = KSharedConfig::openConfig();
-    winId(); // Make sure window gets created before getting the handle
-    QWindow *handle = windowHandle();
-    if ((handle != nullptr) && conf->hasGroup("RenderDialogSize")) {
-        KWindowConfig::restoreWindowSize(handle, conf->group("RenderDialogSize"));
-        resize(handle->size());
-    }
     m_view.embed_subtitles->setToolTip(i18n("Only works for the matroska (mkv) format"));
     connect(this, &RenderWidget::renderStatusChanged, this, &RenderWidget::updatePowerManagement);
     m_view.keep_log_files->setChecked(KdenliveSettings::keepRenderLogFiles());
@@ -619,10 +609,9 @@ void RenderWidget::slotShareActionFinished(const QJsonObject &output, int error,
     }
 }
 
-QSize RenderWidget::sizeHint() const
+QWidget *RenderWidget::presetsPanel() const
 {
-    // Make sure the widget has minimum size on opening
-    return {200, qMax(200, screen()->availableGeometry().height())};
+    return m_view.formatGroup;
 }
 
 RenderWidget::~RenderWidget()
@@ -642,11 +631,6 @@ void RenderWidget::saveConfig()
     KConfigGroup resourceConfig(config, "RenderWidget");
     resourceConfig.writeEntry(QStringLiteral("showoptions"), m_view.options->isChecked());
     resourceConfig.writeEntry(QStringLiteral("addtobin"), m_view.add_to_bin->isChecked());
-    QWindow *handle = windowHandle();
-    KConfigGroup group = config->group("RenderDialogSize");
-    if (handle) {
-        KWindowConfig::saveWindowSize(handle, group);
-    }
     config->sync();
 }
 
@@ -2755,10 +2739,10 @@ void RenderWidget::keyPressEvent(QKeyEvent *e)
                 slotDeleteScript();
             }
         } else {
-            QDialog::keyPressEvent(e);
+            QWidget::keyPressEvent(e);
         }
     } else {
-        QDialog::keyPressEvent(e);
+        QWidget::keyPressEvent(e);
     }
 }
 
@@ -2766,7 +2750,7 @@ void RenderWidget::showEvent(QShowEvent *event)
 {
     // The timeline may have changed since the dialog was last shown
     checkDeinterlacerWarning();
-    QDialog::showEvent(event);
+    QWidget::showEvent(event);
 }
 
 void RenderWidget::checkDeinterlacerWarning()

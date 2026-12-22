@@ -7,6 +7,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "kddocksetup.h"
 #include "core.h"
 #include "kdenlivesettings.h"
+#include "mainwindow.h"
 
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
@@ -97,7 +98,7 @@ public:
 
         connect(this, &QWidget::customContextMenuRequested, []() { Q_EMIT pCore.get()->switchTitleBars(); });
         connect(this, &KDDockWidgets::QtWidgets::TabBar::countChanged, [&]() {
-            if (!KdenliveSettings::showtitlebars()) {
+            if (pCore->titleBarsHidden()) {
                 pCore->startHideBarsTimer();
             }
         });
@@ -108,8 +109,7 @@ public:
                 new DockTabDragHandler(
                     dock, controller, this,
                     [qtDock]() {
-                        qtDock->open();
-                        qtDock->setAsCurrentTab();
+                        pCore->window()->showDock(qtDock);
                         qtDock->setFocus(Qt::OtherFocusReason);
                     },
                     [](const QMimeData *mime) { return mime && (mime->hasFormat("application/x-kdenlive-clip") || mime->hasUrls() || mime->hasText()); }, this);
@@ -167,6 +167,18 @@ public:
             }
             setVisible(!hide);
         });
+    }
+
+    void setVisible(bool visible) override
+    {
+        if (visible && pCore->titleBarsHidden()) {
+            // The docking library shows the title bar each time a dock is moved
+            const auto parentWidget = m_controller->view()->parentView();
+            if (!parentWidget || parentWidget->asFloatingWindowController() == nullptr) {
+                visible = false;
+            }
+        }
+        KDDockWidgets::QtWidgets::TitleBar::setVisible(visible);
     }
 
 private:

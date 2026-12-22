@@ -44277,6 +44277,200 @@ msgctxt "h as hours"
 msgid "%1h"
 msgstr "%1h"
 
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Media"
+msgstr "Media"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Effects"
+msgstr "Efekty"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Transitions"
+msgstr "Przejścia"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Subtitles"
+msgstr "Napisy"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Library"
+msgstr "Biblioteka"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Files"
+msgstr "Pliki"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Online"
+msgstr "Z sieci"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Speech"
+msgstr "Mowa"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Notes"
+msgstr "Notatki"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "History"
+msgstr "Historia"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Waveform"
+msgstr "Przebieg"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Parade"
+msgstr "Parada"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Vectors"
+msgstr "Wektory"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Histogram"
+msgstr "Histogram"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Spectrum"
+msgstr "Widmo"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Presets"
+msgstr "Szablony"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Settings"
+msgstr "Ustawienia"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Clip"
+msgstr "Klip"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Mixer"
+msgstr "Mikser"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Markers"
+msgstr "Znaczniki"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Speed"
+msgstr "Prędkość"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Export"
+msgstr "Eksport"
+
+#, kde-format
+msgctxt "@title:tab Workspace name"
+msgid "Edit"
+msgstr "Montaż"
+
+#, kde-format
+msgctxt "@title:tab Workspace name"
+msgid "Color"
+msgstr "Kolor"
+
+#, kde-format
+msgctxt "@title:tab Workspace name"
+msgid "Audio"
+msgstr "Dźwięk"
+
+#, kde-format
+msgctxt "@title:tab Workspace name"
+msgid "Export"
+msgstr "Eksport"
+
+#, kde-format
+msgctxt "@action:button Opens the list of less used panels"
+msgid "More"
+msgstr "Więcej"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "More panels"
+msgstr "Więcej paneli"
+
+#, kde-format
+msgctxt "@action:button Panels cannot be moved"
+msgid "Locked"
+msgstr "Blokada"
+
+#, kde-format
+msgctxt "@action:button Panels can be moved"
+msgid "Unlocked"
+msgstr "Bez blokady"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Unlock panels to move them"
+msgstr "Odblokuj panele, aby je przestawiać"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Lock panels in place"
+msgstr "Zablokuj położenie paneli"
+
+#, kde-format
+msgctxt "@title:menu"
+msgid "Workspace"
+msgstr "Zakładka"
+
+#, kde-format
+msgctxt "@action"
+msgid "Reset Panels"
+msgstr "Przywróć domyślne panele"
+
+#, kde-format
+msgid "Export Presets"
+msgstr "Szablony eksportu"
+
+#, kde-format
+msgid "Export"
+msgstr "Eksport"
+
+#, kde-format
+msgid "Based on <a href=\"%1\">Kdenlive</a>, developed independently."
+msgstr "Oparty na <a href=\"%1\">Kdenlive</a>, rozwijany niezależnie."
+
+#, kde-format
+msgid "Verna Studio crashed on last start."
+msgstr "Verna Studio uległo awarii przy ostatnim uruchomieniu."
+
+#, kde-format
+msgid "Verna Studio crashed on last start. Reset config and restart?"
+msgstr "Verna Studio uległo awarii przy ostatnim uruchomieniu. Przywrócić ustawienia i uruchomić ponownie?"
+
+#, kde-format
+msgid "<h3>Welcome to Verna Studio</h3>"
+msgstr "<h3>Witaj w Verna Studio</h3>"
+
 #~ msgid "Create an object mask"
 #~ msgstr "Utwórz obiekt maski"
 

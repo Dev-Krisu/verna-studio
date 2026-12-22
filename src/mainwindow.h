@@ -43,6 +43,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "statusbarmessagelabel.h"
 #include "timeline2/view/timelinecontroller.h"
 
+class WorkspaceShell;
 class AssetPanel;
 class AudioGraphSpectrum;
 class EffectBasket;
@@ -142,6 +143,12 @@ public:
 
     /** @brief Returns true if mixer widget is tabbed */
     bool isMixedTabbed() const;
+    /** @brief The panels around the monitor and timeline. */
+    WorkspaceShell *workspaceShell() const;
+    /** @brief Open a dock, on its side of the monitor if it is a panel, and bring it to front. */
+    void showDock(KDDockWidgets::QtWidgets::DockWidget *dock);
+    /** @brief Restore the last used workspace and panels. */
+    void restoreWorkspace();
 
     /** @brief Returns a pointer to the current timeline */
     TimelineWidget *getCurrentTimeline() const;
@@ -265,6 +272,13 @@ private:
     KColorSchemeManager *m_colorschemes;
     ScopeManager *m_scopesManager{nullptr};
     KDDockWidgets::QtWidgets::MainWindow *mainDockWindow;
+    WorkspaceShell *m_workspaceShell{nullptr};
+    KDDockWidgets::QtWidgets::DockWidget *m_exportDock{nullptr};
+    KDDockWidgets::QtWidgets::DockWidget *m_exportPresetsDock{nullptr};
+    /** @brief Build the content of the export panels, if there is a project. */
+    void createRenderWidget();
+    /** @brief Show the effect stack after something was selected in the timeline, if its place is visible. */
+    void raiseEffectStack();
     KDDockWidgets::QtWidgets::DockWidget *m_timelineDock{nullptr};
     KDDockWidgets::QtWidgets::DockWidget *m_projectBinDock{nullptr};
     KDDockWidgets::QtWidgets::DockWidget *m_effectListDock{nullptr};
