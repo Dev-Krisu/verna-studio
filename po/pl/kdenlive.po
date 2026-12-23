@@ -44491,6 +44491,10 @@ msgid "Mark a part of the timeline with the keys I and O to export only this par
 msgstr "Zaznacz fragment osi czasu klawiszami I oraz O, aby wyeksportować tylko ten fragment"
 
 #, kde-format
+msgid "No effects yet. Drag an effect here, or double click it in the list of effects."
+msgstr "Brak efektów. Przeciągnij tu efekt lub kliknij go dwukrotnie na liście efektów."
+
+#, kde-format
 msgid "New track"
 msgstr "Nowa ścieżka"
 

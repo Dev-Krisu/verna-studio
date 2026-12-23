@@ -85,6 +85,10 @@ protected:
     KSqueezedTextLabel *m_assetTitle;
     QToolBar *m_buttonToolbar;
     ProjectOverview *m_overview;
+    QLabel *m_noEffects;
+    std::weak_ptr<EffectStackModel> m_effectsModel;
+    /** @brief Explain how to add effects while there are none */
+    void updateNoEffects();
     /** @brief Without anything to edit, information about the project is shown */
     void setEmpty(bool empty);
     QWidget *m_container;

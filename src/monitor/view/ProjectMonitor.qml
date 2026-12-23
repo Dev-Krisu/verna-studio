@@ -204,7 +204,7 @@ Item {
                     left: parent.left
                     bottom: parent.bottom
                 }
-                visible: root.showMarkers && root.controller.position == root.controller.zoneIn && root.controller.zoneIn > 0
+                visible: root.showMarkers && root.controller.position == root.controller.zoneIn && root.controller.zoneOut > root.controller.zoneIn
                 text: KI18n.i18n("In Point")
                 color: "white"
                 background: Rectangle {
@@ -221,7 +221,7 @@ Item {
                     left: inPoint.visible ? inPoint.right : parent.left
                     bottom: parent.bottom
                 }
-                visible: root.showMarkers && root.controller.position == root.controller.zoneOut
+                visible: root.showMarkers && root.controller.position == root.controller.zoneOut && root.controller.zoneOut > root.controller.zoneIn
                 text: KI18n.i18n("Out Point")
                 color: "white"
                 background: Rectangle {
