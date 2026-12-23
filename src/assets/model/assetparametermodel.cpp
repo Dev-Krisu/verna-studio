@@ -715,6 +715,11 @@ void AssetParameterModel::refreshParameter(const QString &name, QModelIndex para
         paramIndex = index(m_rows.indexOf(name), 0);
     }
     QStringList paramName = {name};
+    const auto param = m_params.find(name);
+    if (param != m_params.end()) {
+        // The keyframe was written directly to the asset. Without its new value, a changed built-in asset would count as default and stay disabled.
+        param->second.value = QString::fromUtf8(m_asset->get(name.toUtf8().constData()));
+    }
     updateBuiltInState();
     bool updateChildRequired = true;
     if (m_assetId.startsWith(QStringLiteral("sox_"))) {

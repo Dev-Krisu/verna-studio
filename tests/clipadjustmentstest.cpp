@@ -104,7 +104,13 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
         auto clip = at(upper, 100);
         REQUIRE(clip.setValue(Setting::Rotation, 10, undo, redo));
         CHECK(isEnabled(stack->getBuiltInEffect("qtblend")));
-        REQUIRE(clip.setValue(Setting::Rotation, 0, undo, redo));
+        Fun undoReturn = []() { return true; };
+        Fun redoReturn = []() { return true; };
+        REQUIRE(clip.setValue(Setting::Rotation, 0, undoReturn, redoReturn));
+        CHECK_FALSE(isEnabled(stack->getBuiltInEffect("qtblend")));
+        REQUIRE(undoReturn());
+        CHECK(isEnabled(stack->getBuiltInEffect("qtblend")));
+        REQUIRE(redoReturn());
         CHECK_FALSE(isEnabled(stack->getBuiltInEffect("qtblend")));
     }
 
@@ -319,6 +325,7 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
         selection.finishChange();
         CHECK(at(lower, 100).rect() == rect);
         CHECK(at(upper, 100).rect() == rect);
+        CHECK(isEnabled(stack->getBuiltInEffect("qtblend")));
         CHECK(undoStack->index() == step + 2);
 
         selection.reset(Section::Picture);

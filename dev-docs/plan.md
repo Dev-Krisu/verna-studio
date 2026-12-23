@@ -31,7 +31,7 @@ Rozwijany niezależnie od Kdenlive. Kod pozostaje na licencji GPL-3.0, z zachowa
   - **Efekty:** lista efektów klikniętego klipu.
 - **Ramka na podglądzie** do przesuwania, skalowania i obracania pojawia się po kliknięciu obrazu i znika po kliknięciu obok.
 - **Panele** są domyślnie zablokowane, a po odblokowaniu można je przestawiać.
-- **Oś czasu** jest klasyczna, a tryb magnetyczny włącza się jednym przyciskiem.
+- **Oś czasu** jest klasyczna, a tryb magnetyczny włącza się jednym przyciskiem. Szczegóły niżej.
 - **Wygląd:** ciemny, neutralne szarości, które nie zakłamują kolorów filmu.
 - **Gęstość:** średnia, rzadsze opcje pod „Więcej”.
 
@@ -56,12 +56,31 @@ Na drugi monitor można przenieść podgląd lub dowolny odblokowany panel.
 | Dźwięk | Efekty dźwiękowe, nagrywanie | Mikser, szyny, pomiar głośności |
 | Eksport | Gotowe ustawienia | Parametry i kolejka |
 
+### Oś czasu
+
+Wygląd:
+
+- **Klip wideo:** miniatury na całej długości, mała nazwa w rogu, wyraźna ramka tylko przy zaznaczeniu.
+- **Obraz i dźwięk** to nadal dwa połączone klipy na osobnych ścieżkach.
+- **Nagłówki ścieżek** są wąskie: same ikony (wycisz, ukryj, zablokuj). Nazwa i reszta po najechaniu lub pod prawym przyciskiem.
+- **Tryb lekki:** klipy bez miniatur i bez fal dźwięku, tylko kolor i nazwa. Na słabszym komputerze włącza się sam, można to zmienić
+  w opcjach osi czasu. Wyłączone miniatury nie są też generowane.
+
+Zachowanie:
+
+- **Kliknięcie klipu** zaznacza go. Głowica przeskakuje tylko wtedy, gdy stoi poza tym klipem.
+- **Tryb klasyczny:** klip upuszczony na zajęte miejsce trafia na sąsiednią lub nową ścieżkę.
+- **Tryb magnetyczny:** ścieżka główna (V1) nie ma dziur. Usunięcie lub skrócenie klipu dosuwa resztę, a upuszczenie między dwa klipy
+  je rozsuwa. Klipy z innych ścieżek jadą razem z klipem głównym, przy którym leżą.
+- **Skróty klawiszowe:** gotowe zestawy do wyboru w ustawieniach: obecny, jak w CapCut, jak w DaVinci Resolve.
+
 ## Etapy
 
 1. **Fundament:** kod się kompiluje, testy przechodzą na GitHubie.
 2. **Szkielet okna:** zakładki, motyw, stałe miejsce podglądu i osi czasu, chowanie paneli.
-3. **Panel właściwości:** jeden panel zależny od zaznaczenia. Zakładka „Klip” jest zrobiona, dalej proste kolory i narastanie.
-4. **Oś czasu:** nowy wygląd, tryb magnetyczny, tworzenie tylko widocznych klipów.
+3. **Panel właściwości:** jeden panel zależny od zaznaczenia. Zakładka „Klip” jest zrobiona. Proste kolory, jeśli powstaną, trafią do zakładki Kolor.
+4. **Oś czasu**, w dwóch częściach, każda sprawdzana osobno: najpierw wygląd (klipy, nagłówki, tryb lekki), potem zachowanie (klikanie,
+   upuszczanie, tryb magnetyczny, skróty). Płynność i tworzenie tylko widocznych klipów na końcu.
 5. **Kolor:** koła, krzywe i wykresy, potem maski ze śledzeniem i węzły.
 6. **Szablony i animacje.**
 7. **Dźwięk:** szyny, automatyka, wtyczki, pomiar głośności.
