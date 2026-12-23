@@ -16,6 +16,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // Required for MacOS definition of MLT_LC_NAME
 #include "lib/localeHandling.h"
 #include "render/renderrequest.h"
+#include "style/vernastyle.h"
 #include <config-kdenlive.h>
 #include <project/projectmanager.h>
 
@@ -61,6 +62,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QResource>
 
 #include <QUndoGroup>
+#include <QtPlugin>
 #include <QUrl> //new
 
 #ifdef Q_OS_WIN
@@ -189,6 +191,8 @@ static void resetConfig()
     }
 }
 
+Q_IMPORT_PLUGIN(VernaStylePlugin)
+
 class Application : public QApplication
 {
 public:
@@ -273,6 +277,7 @@ int main(int argc, char *argv[])
 
     // trigger initialisation of proper application style
     KStyleManager::initStyle();
+    VernaStyle::apply();
 
     // Try to detect package type
     KdenlivePackageType packageType = getPackageType();
@@ -303,11 +308,12 @@ int main(int argc, char *argv[])
     KLocalizedString::setApplicationDomain("kdenlive");
 
     // Create KAboutData
-    QString otherText = i18n("Please report bugs to <a href=\"%1\">%2</a>", QStringLiteral("https://bugs.kde.org/enter_bug.cgi?product=kdenlive"),
-                             QStringLiteral("https://bugs.kde.org/"));
+    QString otherText = i18n("Based on <a href=\"%1\">Kdenlive</a>, developed independently.", QStringLiteral("https://kdenlive.org"));
 
-    KAboutData aboutData(QByteArray("kdenlive"), i18n("Kdenlive"), KDENLIVE_VERSION, i18n("An open source video editor."), KAboutLicense::GPL_V3,
-                         i18n("Copyright © 2007–2025 Kdenlive authors"), otherText, QStringLiteral("https://kdenlive.org"));
+    KAboutData aboutData(QByteArray("kdenlive"), QStringLiteral("Verna Studio"), KDENLIVE_VERSION, i18n("An open source video editor."), KAboutLicense::GPL_V3,
+                         i18n("Copyright © 2007–2025 Kdenlive authors"), otherText, QStringLiteral("https://github.com/Dev-Krisu/kdenlive"));
+    // Problems of this program are not for the Kdenlive developers
+    aboutData.setBugAddress(QByteArray("https://github.com/Dev-Krisu/kdenlive/issues"));
     // main developers (alphabetical)
     aboutData.addAuthor(i18n("Jean-Baptiste Mardelle"), i18n("Core team member, main developer and maintainer, MLT, and KDE SC 4 / KF5 port"), QStringLiteral("jb@kdenlive.org"));
     // active developers with major involvement

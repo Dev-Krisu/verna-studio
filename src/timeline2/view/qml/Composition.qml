@@ -59,7 +59,7 @@ Item {
     property bool selected: false
     property double speed: 1.0
     property color color: displayRect.color
-    property color borderColor: 'black'
+    property color borderColor: Qt.darker(displayRect.color, 1.4)
     readonly property bool trimInProgress: trimInMouseArea.pressed || trimOutMouseArea.pressed
     readonly property bool isUserInteracting: mouseArea.pressed || trimInProgress
     readonly property bool hideCompoViews: !visible || width < minClipWidthForViews
@@ -190,11 +190,12 @@ Item {
         anchors.right: compositionRoot.right
         anchors.left: compositionRoot.left
         anchors.topMargin: compositionRoot.displayHeight - compositionRoot.trackOffset
-        height: compositionRoot.parentTrack.height - compositionRoot.displayHeight
+        height: compositionRoot.parentTrack.height - compositionRoot.displayHeight - compositionRoot.parentTrack.clipInset
         property int handleWidth: Math.max(2, Math.ceil(K.UiUtils.baseSizeMedium / 4))
-        color: Qt.darker('mediumpurple')
+        color: Qt.darker('#2f8f99', 1.25)
         border.color: compositionRoot.grouped ? compositionRoot.timeline.groupColor : mouseArea.containsMouse ? activePalette.highlight : compositionRoot.borderColor
         border.width: compositionRoot.isGrabbed ? 8 : 2
+        radius: Math.min(6, width / 2, height / 2)
         opacity: compositionRoot.clipDragInProgress ? 0.5 : 1.0
 
         states: [
@@ -213,7 +214,7 @@ Item {
                 }
                 PropertyChanges {
                     displayRect.height: parentTrack.height - displayHeight + Math.min(Logic.getTrackHeightByPos(Logic.getTrackIndexFromId(parentTrack.trackInternalId) + 1) / 3, K.UiUtils.baseSizeMedium)
-                    displayRect.color: 'mediumpurple'
+                    displayRect.color: '#2f8f99'
                     displayRect.border.color: compositionRoot.timeline.selectionColor
                 }
             }
@@ -476,7 +477,8 @@ Item {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.leftMargin: compositionRoot.scrollStart > 0 ? (labelRect.width > compositionRoot.width ? 0 : compositionRoot.scrollStart) : 0
-                color: compositionRoot.aTrack > -1 ? 'yellow' : 'lightgray'
+                color: compositionRoot.aTrack > -1 ? activePalette.highlight : '#80000000'
+                radius: 3
                 visible: compositionRoot.width > K.UiUtils.baseSizeMedium
                 width: label.width + 2
                 height: label.height
@@ -490,7 +492,7 @@ Item {
                         topMargin: 1
                         leftMargin: 1
                     }
-                    color: 'black'
+                    color: compositionRoot.aTrack > -1 ? '#141414' : 'white'
                 }
                 states: [
                     State { when: !compositionRoot.hideDecorations

@@ -43,6 +43,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "statusbarmessagelabel.h"
 #include "timeline2/view/timelinecontroller.h"
 
+class WorkspaceShell;
 class AssetPanel;
 class AudioGraphSpectrum;
 class EffectBasket;
@@ -56,6 +57,7 @@ class RenderWidget;
 class ScopeManager;
 class TimelineTabs;
 class TimelineWidget;
+class TimelineBar;
 class TimelineContainer;
 class Transition;
 class TimelineItemModel;
@@ -142,6 +144,12 @@ public:
 
     /** @brief Returns true if mixer widget is tabbed */
     bool isMixedTabbed() const;
+    /** @brief The panels around the monitor and timeline. */
+    WorkspaceShell *workspaceShell() const;
+    /** @brief Open a dock, on its side of the monitor if it is a panel, and bring it to front. */
+    void showDock(KDDockWidgets::QtWidgets::DockWidget *dock);
+    /** @brief Restore the last used workspace and panels. */
+    void restoreWorkspace();
 
     /** @brief Returns a pointer to the current timeline */
     TimelineWidget *getCurrentTimeline() const;
@@ -265,6 +273,13 @@ private:
     KColorSchemeManager *m_colorschemes;
     ScopeManager *m_scopesManager{nullptr};
     KDDockWidgets::QtWidgets::MainWindow *mainDockWindow;
+    WorkspaceShell *m_workspaceShell{nullptr};
+    KDDockWidgets::QtWidgets::DockWidget *m_exportDock{nullptr};
+    KDDockWidgets::QtWidgets::DockWidget *m_exportPresetsDock{nullptr};
+    /** @brief Build the content of the export panels, if there is a project. */
+    void createRenderWidget();
+    /** @brief Show the effect stack after something was selected in the timeline, if its place is visible. */
+    void raiseEffectStack();
     KDDockWidgets::QtWidgets::DockWidget *m_timelineDock{nullptr};
     KDDockWidgets::QtWidgets::DockWidget *m_projectBinDock{nullptr};
     KDDockWidgets::QtWidgets::DockWidget *m_effectListDock{nullptr};
@@ -355,18 +370,24 @@ private:
     QAction *m_buttonSubtitleEditTool;
     QString m_theme;
     KIconLoader *m_iconLoader;
-    KToolBar *m_timelineToolBar;
-    TimelineContainer *m_timelineToolBarContainer;
+    TimelineBar *m_timelineBar;
+    TimelineContainer *m_timelineContainer;
     QLabel *m_trimLabel;
     QActionGroup *m_scaleGroup;
     ToolType::ProjectTool m_activeTool;
     /** @brief Store latest mouse position in timeline. */
-    int m_mousePosition;
+    int m_timelinePosition;
 
     KHamburgerMenu *m_hamburgerMenu;
 
     /** @brief Initialize startup options and defaults. */
     void initializeOptions();
+    /** @brief Fill the bar at the top of the window, once all actions exist. */
+    void setupTopBar();
+    /** @brief Fill the bar above the timeline.
+     *  @param previewProgress shown while the timeline preview is rendered
+     *  @param previewMenu commands of the timeline preview */
+    void setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects);
     void saveOptions();
 
     QStringList m_pluginFileNames;
@@ -448,7 +469,7 @@ public Q_SLOTS:
     /** @brief Deletes item in timeline, project tree or effect stack depending on focus. */
     void slotDeleteItem();
     /** @brief Display current mouse pos */
-    void slotUpdateMousePosition(int pos, int duration = -1);
+    void slotUpdateTimelinePosition(int pos, int duration = -1);
     /** @brief Focus current timeline clip in bin and display its range */
     void slotClipInProjectTree(ObjectId ownerId = ObjectId(), bool seekToStart = false);
     /** @brief Normalize audio channels before displaying them */
@@ -595,14 +616,11 @@ private Q_SLOTS:
     void slotCheckTabPosition();
     /** @brief Toggle automatic timeline preview on/off */
     void slotToggleAutoPreview(bool enable);
-    void showTimelineToolbarMenu(const QPoint &pos);
     /** @brief Open Cached Data management dialog. */
     void slotManageCache();
     void showMenuBar(bool show);
     /** @brief Toggle current project's compositing mode. */
     void slotUpdateCompositing(bool checked);
-    /** @brief Set timeline toolbar icon size. */
-    void setTimelineToolbarIconSize(QAction *a);
     /** @brief Request adjust of timeline track height */
     void resetTimelineTracks();
     /** @brief Set keyboard grabbing on current timeline item */
@@ -637,7 +655,6 @@ Q_SIGNALS:
     void setPreviewProgress(int);
     void setRenderProgress(int);
     void displayMessage(const QString &, MessageType, int);
-    void displaySelectionMessage(const QString &);
     void displayProgressMessage(const QString &, MessageType, int, bool canBeStopped = false);
     /** @brief Project profile changed, update render widget accordingly. */
     void updateRenderWidgetProfile();

@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "fftTools.h"
+#include "kdenlive_debug.h"
 
 #include <cmath>
 
@@ -15,7 +16,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 //#define DEBUG_FFTTOOLS
 
 #ifdef DEBUG_FFTTOOLS
-#include "kdenlive_debug.h"
 #include <QTime>
 #include <fstream>
 #endif

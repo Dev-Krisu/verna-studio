@@ -75,6 +75,10 @@ public:
 
     /** @brief returns the number of clips */
     int getClipsCount();
+    /** @brief Height of a new track, in pixels */
+    static int defaultHeight(bool audioTrack);
+    /** @brief Which images are drawn on the clips: 0 first and last, 1 all along the clip (default), 2 first, 3 none */
+    int thumbsFormat() const;
 
     /** @brief returns the number of compositions */
     int getCompositionsCount() const;

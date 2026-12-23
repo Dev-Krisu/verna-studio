@@ -378,7 +378,8 @@ Item {
                 text: root.controller.zoneIn == root.controller.zoneOut ? KI18n.i18n("In/Out Point") : KI18n.i18n("In Point")
                 color: "white"
                 background: Rectangle {
-                    color: "#228b22"
+                    color: "#cc000000"
+                    radius: 4
                 }
                 padding: 4
                 horizontalAlignment: TextInput.AlignHCenter
@@ -401,7 +402,8 @@ Item {
                 text: KI18n.i18n("Out Point")
                 color: "white"
                 background: Rectangle {
-                    color: "#770000"
+                    color: "#cc000000"
+                    radius: 4
                 }
                 padding: 4
                 horizontalAlignment: TextInput.AlignHCenter

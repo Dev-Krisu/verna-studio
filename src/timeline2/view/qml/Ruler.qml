@@ -41,6 +41,7 @@ Item {
     readonly property int timecodeOffset : timeline.timecodeOffset
     property int labelMod: 1
     property int zoneHeight: Math.ceil(K.UiUtils.baseSizeMedium / 2) + 1
+    readonly property bool hasZone: zone.visible || effectZone.visible
     property bool showZoneLabels: false
     readonly property bool resizeActive: zone.resizeActive || effectZone.resizeActive // Used to decide which mouse cursor we should display
     property bool hoverGuide: false
@@ -569,13 +570,15 @@ Item {
             property bool showText: (tickRepeater.offset + index)%rulerRoot.labelMod == 0
             Rectangle {
                 anchors.bottom: parent.bottom
-                height: parent.showText ? K.UiUtils.baseSizeMedium * 0.8 : 4
+                height: parent.showText ? parent.height : 4
                 width: 1
                 color: rulerRoot.dimmedColor2
+                opacity: parent.showText ? 0.7 : 0.5
             }
             Label {
                 visible: parent.showText
                 anchors.top: parent.top
+                x: 5
                 text: rulerRoot.timeline.timecode(parent.realPos + rulerRoot.timecodeOffset)
                 font: K.UiUtils.smallestReadableFont
                 color: rulerRoot.dimmedColor

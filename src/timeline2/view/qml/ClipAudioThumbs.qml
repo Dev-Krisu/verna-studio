@@ -100,10 +100,10 @@ Row {
             property int aWaveInPoint: Math.round((waveform.parentClip.inPoint + ((index + waveform.offset) * waveform.maxWidth / scaleFactor)) * Math.abs(waveform.parentClip.speed))
             waveInPoint: aWaveInPoint
             waveOutPoint: aWaveInPoint + Math.round(width / scaleFactor * Math.abs(waveform.parentClip.speed))
-            bgColorEven: waveform.parentClip.selected ? waveform.audioColor : waveform.audioColor.darker(1.5) //K.KdenliveSettings.thumbColor1.darker(5)
-            bgColorOdd: waveform.parentClip.selected ? waveform.audioColor : waveform.audioColor.darker(1.5)//K.KdenliveSettings.thumbColor2.darker(5)
-            fgColorEven: waveform.parentClip.selected ? K.KdenliveSettings.thumbColor1 :  K.KdenliveSettings.thumbColor1.darker(1.5)
-            fgColorOdd: waveform.parentClip.selected ? K.KdenliveSettings.thumbColor2 : K.KdenliveSettings.thumbColor2.darker(1.5)
+            bgColorEven: waveform.parentClip.selected ? waveform.audioColor : Qt.darker(waveform.audioColor, 1.25) //K.KdenliveSettings.thumbColor1.darker(5)
+            bgColorOdd: waveform.parentClip.selected ? waveform.audioColor : Qt.darker(waveform.audioColor, 1.25)//K.KdenliveSettings.thumbColor2.darker(5)
+            fgColorEven: waveform.parentClip.selected ? K.KdenliveSettings.thumbColor1 :  Qt.darker(K.KdenliveSettings.thumbColor1, 1.15)
+            fgColorOdd: waveform.parentClip.selected ? K.KdenliveSettings.thumbColor2 : Qt.darker(K.KdenliveSettings.thumbColor2, 1.15)
             drawChannelNames: false //(index + waveform.offset) == 0
         }
     }

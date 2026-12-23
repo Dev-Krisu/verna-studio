@@ -17,8 +17,6 @@ import org.kde.kdenlive as K
 
 Rectangle {
     id: trackHeader
-    border.color: frameColor
-    border.width: 1
 
     required property K.TimelineController timeline
     required property K.TimelineItemModel controller
@@ -29,7 +27,6 @@ Rectangle {
     required property color trackColor
     required property color trackHeaderColor
     required property color selectedTrackColor
-    required property color frameColor
     required property int trackTagWidth
     required property bool isSubtitleTrackVisible
 
@@ -172,8 +169,7 @@ Rectangle {
                 required property int index
                 height: trackHeader.height / subLayerRepeater.count
                 width: subtitleLayerIndicator.width
-                color: subtitleLayerIndicator.bgColor
-                border.color: trackHeader.frameColor
+                color: index % 2 === 0 ? subtitleLayerIndicator.bgColor : Qt.darker(subtitleLayerIndicator.bgColor, 1.15)
                 Text {
                     id: name
                     font: K.UiUtils.smallestReadableFont

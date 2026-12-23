@@ -29,12 +29,11 @@ public:
     explicit LayoutManagement(QObject *parent);
 
 public Q_SLOTS:
-    /** @brief Loads a layout by LayoutInfo. */
-    bool slotLoadLayout(LayoutInfo layout, bool onlyIfNoPrevious = false);
+    /** @brief Loads a layout by LayoutInfo. The panels are not managed by the workspaces anymore, until they are reset. */
+    bool slotLoadLayout(const LayoutInfo &layout);
     /** @brief Load a layout by its name. */
     bool slotLoadLayoutById(const QString &layoutId);
-    bool slotLoadLayoutFromData(const QString &layoutData, bool onlyIfNoPrevious = false);
-    /** @brief Load a layout by its name. */
+    /** @brief Use the vertical or horizontal version of the current layout. */
     void adjustLayoutToDar();
 
 private Q_SLOTS:
@@ -48,17 +47,14 @@ private Q_SLOTS:
     void hideAutoSave();
     /** @brief Show the autosave indicator for 2 seconds. */
     void startAutoSave();
-    /** @brief Update Layout Switcher container palette on palette/theme change. */
-    void slotUpdatePalette();
 
 private:
+    /** @brief Build the workspace tabs and actions. */
+    void setupWorkspaces();
     /** @brief Populates the "load layout" menu. */
     void initializeLayouts();
     /** @brief Updates the autosave icon with highlight color. */
     void updateAutosaveIcon();
-    QWidget *m_container;
-    QWidget *m_autosaveContainer;
-    QWidget *m_switcherContainer;
     LayoutSwitcher *m_layoutSwitcher;
     QLabel *m_autosaveLabel;
     QTimer m_autosaveDisplayTimer;
@@ -67,5 +63,4 @@ private:
     LayoutCollection m_layoutCollection;
     KActionCategory *m_layoutCategory;
     QString m_currentLayoutId;
-    bool m_firstLayoutLoaded{false};
 };

@@ -5,6 +5,7 @@
 */
 
 #include "colortools.h"
+#include "kdenlive_debug.h"
 
 #include <QColor>
 #include <QDebug>
@@ -12,9 +13,6 @@
 #include <cmath>
 
 //#define DEBUG_CT
-#ifdef DEBUG_CT
-#include "kdenlive_debug.h"
-#endif
 
 namespace {
 double preventOverflow(double value)

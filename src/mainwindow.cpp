@@ -35,6 +35,8 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "kdenlivesettings.h"
 #include "keysequencehandler.h"
 #include "layouts/layoutmanagement.h"
+#include "layouts/topbar.h"
+#include "layouts/workspaceshell.h"
 #include "library/librarywidget.h"
 #include "render/renderserver.h"
 
@@ -43,7 +45,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QDBusInterface>
 #endif
 
-// #include "kdenlive_debug.h"
+#include "kdenlive_debug.h"
 // #include "kdenlivecore_export.h"
 
 #include "dialogs/markerdialog.h"
@@ -65,6 +67,8 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "project/dialogs/temporarydata.h"
 #include "project/projectmanager.h"
 #include "scopes/scopemanager.h"
+#include "style/vernastyle.h"
+#include "timeline2/view/timelinebar.h"
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinetabs.hpp"
 #include "timeline2/view/timelinewidget.h"
@@ -116,10 +120,11 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QMenuBar>
 #include <QProxyStyle>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QScreen>
 #include <QStandardPaths>
-#include <QStatusBar>
 #include <QStyleFactory>
+#include <QToolButton>
 #include <QUndoGroup>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
@@ -137,7 +142,7 @@ int m_totalCacheJobs = 0;
 MainWindow::MainWindow(QWidget *parent)
     : KXmlGuiWindow(parent)
     , m_activeTool(ToolType::SelectTool)
-    , m_mousePosition(0)
+    , m_timelinePosition(0)
     , m_effectBasket(nullptr)
 {
     // Init all action categories that are used by other parts of the software
@@ -160,14 +165,14 @@ MainWindow::MainWindow(QWidget *parent)
     KDDockWidgets::Config::self().setFlags(flags);
     KDDockWidgets::Core::FloatingWindow::s_windowFlagsOverride = Qt::Tool;
 
-    // Increase the separator size, just for demo
     KDDockWidgets::Config::self().setViewFactory(new CustomWidgetFactory());
-    KDDockWidgets::Config::self().setLayoutSpacing(0); // SeparatorThickness(3);
+    // Must be set before the first dock is created
+    KDDockWidgets::Config::self().setSeparatorThickness(VernaStyle::CardGap);
     if (KdenliveSettings::tabposition() == 1) {
         KDDockWidgets::Config::self().setTabsAtBottom(true);
     }
     mainDockWindow = new KDDockWidgets::QtWidgets::MainWindow(QStringLiteral("KdenliveKDDock"));
-    mainDockWindow->setCenterWidgetMargins(QMargins(1, 1, 1, 1));
+    mainDockWindow->setCenterWidgetMargins(QMargins());
 }
 
 void MainWindow::init()
@@ -192,33 +197,23 @@ void MainWindow::init()
     KdenliveSettings::setGpu_accel(false);
 
     // m_gpuAllowed = EffectsRepository::get()->hasInternalEffect(QStringLiteral("glsl.manager"));
-    setCentralWidget(mainDockWindow);
+    m_workspaceShell = new WorkspaceShell(mainDockWindow, this);
+    setCentralWidget(m_workspaceShell);
     mainDockWindow->show();
 
     m_shortcutRemoveFocus = new QShortcut(QKeySequence(QStringLiteral("Esc")), this);
     connect(m_shortcutRemoveFocus, &QShortcut::activated, this, &MainWindow::slotRemoveFocus);
 
     /// Add Widgets
-    m_timelineToolBar = toolBar(QStringLiteral("timelineToolBar"));
-    m_timelineToolBarContainer = new TimelineContainer(this);
+    m_timelineContainer = new TimelineContainer(this);
     auto *ctnLay = new QVBoxLayout;
     ctnLay->setSpacing(0);
     ctnLay->setContentsMargins(0, 0, 0, 0);
-    m_timelineToolBarContainer->setLayout(ctnLay);
-    ctnLay->addWidget(m_timelineToolBar);
-    KSharedConfigPtr config = KSharedConfig::openConfig();
-    KConfigGroup mainConfig(config, QStringLiteral("MainWindow"));
-    KConfigGroup tbGroup(&mainConfig, QStringLiteral("Toolbar timelineToolBar"));
-    m_timelineToolBar->applySettings(tbGroup);
-    QFrame *fr = new QFrame(this);
-    fr->setFrameShape(QFrame::HLine);
-    fr->setMaximumHeight(1);
-    fr->setLineWidth(1);
-    ctnLay->addWidget(fr);
+    m_timelineContainer->setLayout(ctnLay);
+    m_timelineBar = new TimelineBar(m_timelineContainer);
+    ctnLay->addWidget(m_timelineBar);
     setupActions();
     auto *layoutManager = new LayoutManagement(this);
-    connect(pCore.get(), &Core::loadLayoutById, layoutManager, &LayoutManagement::slotLoadLayoutById, Qt::DirectConnection);
-    connect(pCore.get(), &Core::loadLayoutFromData, layoutManager, &LayoutManagement::slotLoadLayoutFromData, Qt::DirectConnection);
     connect(pCore.get(), &Core::adjustLayoutToDar, layoutManager, &LayoutManagement::adjustLayoutToDar, Qt::DirectConnection);
     pCore->buildDocks();
 
@@ -266,7 +261,7 @@ void MainWindow::init()
 
     // Timeline dock
     const QSize firstWindowSize = mainDockWindow->size();
-    m_timelineDock = addDock(i18n("Timeline"), QStringLiteral("timeline"), m_timelineToolBarContainer, KDDockWidgets::Location_OnBottom, nullptr);
+    m_timelineDock = addDock(i18n("Timeline"), QStringLiteral("timeline"), m_timelineContainer, KDDockWidgets::Location_OnBottom, nullptr);
 
     // Project bin
     m_projectBinDock = addDock(i18n("Project Bin"), QStringLiteral("project_bin"), pCore->bin(), KDDockWidgets::Location_OnTop, m_timelineDock);
@@ -285,8 +280,7 @@ void MainWindow::init()
 
     connect(pCore.get(), &Core::remapClip, this, [&, dockRemap](int id) {
         if (id > -1) {
-            dockRemap->open();
-            dockRemap->setAsCurrentTab();
+            showDock(dockRemap);
         }
         pCore->timeRemapWidget()->selectedClip(id, pCore->currentTimelineId());
     });
@@ -336,28 +330,21 @@ void MainWindow::init()
         addDock(i18n("Effect/Composition Stack"), QStringLiteral("effect_stack"), m_assetPanel, KDDockWidgets::Location_OnRight, m_timelineDock, stackSize);
     connect(pCore.get(), &Core::requestShowBinEffectStack, m_assetPanel, &AssetPanel::showEffectStack);
     connect(m_assetPanel, &AssetPanel::doSplitEffect, m_projectMonitor, &Monitor::slotSwitchCompare);
+    connect(m_projectMonitor, &Monitor::seekPosition, this, [this](int pos) { slotUpdateTimelinePosition(pos); });
     connect(m_assetPanel, &AssetPanel::doSplitBinEffect, m_clipMonitor, &Monitor::slotSwitchCompare);
     connect(m_assetPanel, &AssetPanel::switchCurrentComposition, this,
             [&](int cid, const QString &compositionId) { getCurrentTimeline()->model()->switchComposition(cid, compositionId); });
     connect(pCore->bin(), &Bin::updateTabName, m_timelineTabs, &TimelineTabs::renameTab);
     connect(m_timelineTabs, &TimelineTabs::showMixModel, this, [&](int cid, std::shared_ptr<AssetParameterModel> model, bool refreshOnly) {
         m_assetPanel->showMix(cid, model, refreshOnly);
-        if (m_effectStackDock->asDockWidgetController()->isTabbed() && m_effectStackDock->parent() == m_timelineDock->parent()) {
-            // Don't raise if tabbed with timeline
-            return;
-        }
         if (KdenliveSettings::raisepropsmixes()) {
-            m_effectStackDock->setAsCurrentTab();
+            raiseEffectStack();
         }
     });
     connect(m_timelineTabs, &TimelineTabs::showTransitionModel, this, [&](int tid, std::shared_ptr<AssetParameterModel> model) {
         m_assetPanel->showTransition(tid, model);
-        if (m_effectStackDock->asDockWidgetController()->isTabbed() && m_effectStackDock->parent() == m_timelineDock->parent()) {
-            // Don't raise if tabbed with timeline
-            return;
-        }
         if (KdenliveSettings::raisepropscompositions()) {
-            m_effectStackDock->setAsCurrentTab();
+            raiseEffectStack();
         }
     });
     connect(m_timelineTabs, &TimelineTabs::showItemEffectStack, this,
@@ -367,14 +354,10 @@ void MainWindow::init()
                     return;
                 }
                 m_assetPanel->showEffectStack(clipName, model, size, showKeyframes);
-                if (m_effectStackDock->asDockWidgetController()->isTabbed() && m_effectStackDock->parent() == m_timelineDock->parent()) {
-                    // Don't raise if tabbed with timeline
-                    return;
-                }
                 bool isClip = model && model->getOwnerId().type == KdenliveObjectType::TimelineClip;
                 bool isTrack = model && model->getOwnerId().type == KdenliveObjectType::TimelineTrack;
                 if ((isClip && KdenliveSettings::raisepropsclips()) || (isTrack && KdenliveSettings::raisepropstracks())) {
-                    m_effectStackDock->setAsCurrentTab();
+                    raiseEffectStack();
                 }
             });
 
@@ -382,8 +365,7 @@ void MainWindow::init()
 
     connect(m_timelineTabs, &TimelineTabs::showSubtitle, this, [&, dockSubs](int id) {
         if (id > -1) {
-            dockSubs->open();
-            dockSubs->setAsCurrentTab();
+            showDock(dockSubs);
         }
         pCore->subtitleWidget()->setActiveSubtitle(id);
     });
@@ -480,15 +462,38 @@ void MainWindow::init()
         if (m_mixerDock->isVisible() && !m_mixerDock->visibleRegion().isEmpty()) {
             m_mixerDock->close();
         } else {
-            m_mixerDock->open();
-            m_mixerDock->setAsCurrentTab();
+            showDock(m_mixerDock);
         }
     });
+
+    // Export. The content is only built when it is needed, see createRenderWidget()
+    auto buildExportDock = [this](const QString &title, const QString &name) {
+        auto *area = new QScrollArea(this);
+        area->setFrameShape(QFrame::NoFrame);
+        area->setWidgetResizable(true);
+        area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        auto *dock = addDock(title, name, area);
+        connect(dock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, [this](bool open) {
+            if (open && !m_renderWidget) {
+                // Wait until the dock is in place
+                QMetaObject::invokeMethod(this, &MainWindow::createRenderWidget, Qt::QueuedConnection);
+            }
+        });
+        dock->close();
+        return dock;
+    };
+    m_exportPresetsDock = buildExportDock(i18n("Export Presets"), QStringLiteral("export_presets"));
+    m_exportDock = buildExportDock(i18n("Export"), QStringLiteral("export"));
 
     // Close non-general docks for the initial layout
     // only show important ones
     m_mixerDock->close();
     m_projectBinDock->setAsCurrentTab();
+
+    m_workspaceShell->setCenter(m_timelineDock, {m_projectMonitorDock, m_clipMonitorDock});
+    connect(m_workspaceShell, &WorkspaceShell::lockedChanged, this, []() { Q_EMIT pCore->hideBars(pCore->titleBarsHidden()); });
+    // Opening a panel can give it the focus. Keep timeline shortcuts working when only switching to another workspace.
+    connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::slotRemoveFocus);
 
     initializeOptions();
 
@@ -552,12 +557,16 @@ void MainWindow::init()
     ProgressButton *timelinePreview = new ProgressButton(i18n("Rendering preview"), 1000, this);
     auto *tlMenu = new QMenu(this);
     timelinePreview->setMenu(tlMenu);
-    connect(this, &MainWindow::setPreviewProgress, timelinePreview, &ProgressButton::setProgress);
-    auto *previewButtonAction = qobject_cast<QWidgetAction *>(actionCollection()->action(QStringLiteral("timeline_preview_button")));
-    previewButtonAction->setDefaultWidget(timelinePreview);
+    timelinePreview->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    timelinePreview->hide();
+    connect(this, &MainWindow::setPreviewProgress, timelinePreview, [timelinePreview](int progress) {
+        timelinePreview->setProgress(progress);
+        // Only useful to follow or stop the work, it is started from the menu
+        timelinePreview->setVisible(progress >= 0 && progress < 1000);
+    });
 
     // Since not all widgets are added yet, don't use the Save flag now
-    setupGUI(KXmlGuiWindow::ToolBar | KXmlGuiWindow::StatusBar | KXmlGuiWindow::Create);
+    setupGUI(KXmlGuiWindow::ToolBar | KXmlGuiWindow::Create);
 
     // Remove secondary cut shortcut conflicting with extract action
     QAction *officialCut = actionCollection()->action(KStandardAction::name(KStandardAction::Cut));
@@ -590,11 +599,6 @@ void MainWindow::init()
 
     LocaleHandling::resetLocale();
 
-    m_timelineToolBar->setToolButtonStyle(Qt::ToolButtonFollowStyle);
-    m_timelineToolBar->setProperty("otherToolbar", true);
-    timelinePreview->setToolButtonStyle(m_timelineToolBar->toolButtonStyle());
-    connect(m_timelineToolBar, &QToolBar::toolButtonStyleChanged, timelinePreview, &ProgressButton::setToolButtonStyle);
-
     timelineRender->setToolButtonStyle(toolBar()->toolButtonStyle());
     /*ScriptingPart* sp = new ScriptingPart(this, QStringList());
     guiFactory()->addClient(sp);*/
@@ -602,8 +606,6 @@ void MainWindow::init()
     loadDockActions();
     loadClipActions();
     loadContainerActions();
-
-    KEditToolBar::setGlobalDefaultToolBar(QStringLiteral("timelineToolBar"));
 
     for (auto &bin : m_binWidgets) {
         bin->setupGeneratorMenu();
@@ -623,12 +625,6 @@ void MainWindow::init()
     m_timelineContextMenu->addAction(actionCollection()->action(KStandardAction::name(KStandardAction::Paste)));
     slotConnectMonitors();
 
-    m_timelineToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    // TODO: let user select timeline toolbar toolbutton style
-    // connect(toolBar(), &QToolBar::iconSizeChanged, m_timelineToolBar, &QToolBar::setToolButtonStyle);
-    m_timelineToolBar->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(m_timelineToolBar, &QWidget::customContextMenuRequested, this, &MainWindow::showTimelineToolbarMenu);
-
     QAction *prevRender = actionCollection()->action(QStringLiteral("prerender_timeline_zone"));
     QAction *stopPrevRender = actionCollection()->action(QStringLiteral("stop_prerender_timeline"));
     tlMenu->addAction(stopPrevRender);
@@ -643,6 +639,7 @@ void MainWindow::init()
     tlMenu->addAction(actionCollection()->action(QStringLiteral("manage_cache")));
     timelinePreview->defineDefaultAction(prevRender, stopPrevRender);
     timelinePreview->setAutoRaise(true);
+    setupTimelineBar(timelinePreview, tlMenu, menu);
 
     QAction *showRender = actionCollection()->action(QStringLiteral("project_render"));
     tlrMenu->addAction(showRender);
@@ -683,6 +680,7 @@ void MainWindow::init()
     m_timelineTabs->populateActions(actionCollection());
     connect(qApp, &QApplication::focusChanged, this, &MainWindow::updateDeleteAction);
     updateDeleteAction();
+    setupTopBar();
     m_scopesManager->slotCheckActiveScopes();
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [&](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive && getCurrentTimeline()) {
@@ -720,7 +718,7 @@ void MainWindow::init()
     m_loadingDialog->setAutoReset(false);
     m_loadingDialog->setModal(true);
     m_loadingDialog->close();
-    if (!KdenliveSettings::showtitlebars()) {
+    if (pCore->titleBarsHidden()) {
         Q_EMIT pCore->hideBars(true);
     }
 
@@ -735,11 +733,131 @@ void MainWindow::init()
     }
 }
 
+void MainWindow::setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects)
+{
+    const auto action = [this](const char *name) { return actionCollection()->action(QLatin1String(name)); };
+    m_timelineBar->setup(actionCollection(), m_timeFormatButton);
+    connect(m_timelineBar, &TimelineBar::volumeRequested, this,
+            [this]() { m_timelineBar->setVolume(getCurrentTimeline()->controller()->selectionVolume()); });
+    connect(m_timelineBar, &TimelineBar::volumeChanged, this,
+            [this](double decibels) { getCurrentTimeline()->controller()->setSelectionVolume(decibels); });
+
+    auto *menu = new QMenu(this);
+    QMenu *tools = menu->addMenu(i18nc("@title:menu Timeline tools", "Tools"));
+    for (const char *name : {"select_tool", "razor_tool", "spacer_tool", "slip_tool", "ripple_tool", "multicam_tool"}) {
+        tools->addAction(action(name));
+    }
+    QMenu *modes = menu->addMenu(i18n("Timeline Edit Mode"));
+    modes->addActions({m_normalEditTool, m_overwriteEditTool, m_insertEditTool});
+    QMenu *zone = menu->addMenu(i18nc("@title:menu Commands for the selected zone of the timeline", "Zone"));
+    zone->addAction(m_useTimelineZone);
+    zone->addSeparator();
+    for (const char *name : {"insert_to_in_point", "overwrite_to_in_point", "remove_extract", "remove_lift"}) {
+        zone->addAction(action(name));
+    }
+    QMenu *view = menu->addMenu(i18nc("@title:menu What the timeline shows", "View"));
+    view->addActions({m_buttonVideoThumbs, m_buttonAudioThumbs});
+    m_audioThumbsMenu->setTitle(i18nc("@title:menu", "Zoom of the audio waveforms"));
+    view->addMenu(m_audioThumbsMenu);
+    view->addSeparator();
+    view->addActions({m_buttonHideClipOverlays, m_buttonShowMarkers, m_buttonTimelineTags});
+    view->addSeparator();
+    view->addAction(m_buttonMouseZoomOnPlayhead);
+    QMenu *tracks = menu->addMenu(i18nc("@title:menu", "Tracks"));
+    tracks->addActions({action("insert_track"), action("delete_track")});
+    tracks->addSeparator();
+    tracks->addActions({m_compositeAction, action("disable_timeline_effects")});
+    tracks->addSeparator();
+    tracks->addActions({action("timeline_mixed_view"), action("timeline_view_split"), action("timeline_view_split_reverse")});
+    menu->addSeparator();
+    menu->addAction(m_buttonSubtitleEditTool);
+    menu->addAction(action("audiomixer_button"));
+    favoriteEffects->setTitle(i18n("Favorite Effects"));
+    menu->addMenu(favoriteEffects);
+    previewMenu->setTitle(i18n("Timeline Preview"));
+    menu->addMenu(previewMenu);
+
+    auto *options = new QToolButton(m_timelineBar);
+    options->setObjectName(QStringLiteral("timeline_options"));
+    options->setIcon(QIcon::fromTheme(QStringLiteral("settings-configure")));
+    options->setToolTip(i18nc("@info:tooltip", "Timeline options"));
+    options->setAccessibleName(options->toolTip());
+    options->setAutoRaise(true);
+    options->setPopupMode(QToolButton::InstantPopup);
+    options->setMenu(menu);
+
+    m_timelineBar->addRight(previewProgress);
+    m_timelineBar->addRight(m_buttonSnap);
+    m_timelineBar->addRight(m_buttonFitZoom);
+    m_timelineBar->addRight(m_zoomOut);
+    m_timelineBar->addRight(m_zoomSlider);
+    m_timelineBar->addRight(m_zoomIn);
+    m_timelineBar->addRight(options);
+}
+
+void MainWindow::setupTopBar()
+{
+    TopBar *topBar = m_workspaceShell->topBar();
+
+    auto *menuButton = new QToolButton(topBar);
+    menuButton->setObjectName(QStringLiteral("main_menu_button"));
+    menuButton->setIcon(QIcon::fromTheme(QStringLiteral("application-menu")));
+    menuButton->setToolTip(i18nc("@info:tooltip", "Menu"));
+    menuButton->setAccessibleName(menuButton->toolTip());
+    menuButton->setAutoRaise(true);
+    menuButton->setPopupMode(QToolButton::InstantPopup);
+    auto *menu = new QMenu(menuButton);
+    connect(menu, &QMenu::aboutToShow, this, [this, menu]() {
+        // The menus change when the toolbars or shortcuts are configured
+        menu->clear();
+        menu->addActions(menuBar()->actions());
+    });
+    menuButton->setMenu(menu);
+    topBar->addLeft(menuButton);
+
+    for (KStandardAction::StandardAction id : {KStandardAction::Undo, KStandardAction::Redo}) {
+        auto *button = new QToolButton(topBar);
+        button->setDefaultAction(actionCollection()->action(KStandardAction::name(id)));
+        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        button->setAutoRaise(true);
+        topBar->addLeft(button);
+    }
+
+    auto *exportButton = new QToolButton(topBar);
+    exportButton->setText(i18nc("@action:button Export the project to a video file", "Export"));
+    exportButton->setToolTip(i18nc("@info:tooltip", "Export the project to a video file"));
+    exportButton->setAutoRaise(true);
+    exportButton->setProperty("accent", true);
+    connect(exportButton, &QToolButton::clicked, actionCollection()->action(QStringLiteral("project_render")), &QAction::trigger);
+    connect(this, &MainWindow::setRenderProgress, exportButton, [exportButton](int progress) {
+        exportButton->setText(progress >= 0 && progress < 100 ? i18nc("@action:button %1 is the progress in percent", "Exporting %1%", progress)
+                                                              : i18nc("@action:button Export the project to a video file", "Export"));
+    });
+    topBar->addRight(exportButton);
+
+    connect(this, &QWidget::windowTitleChanged, topBar, &TopBar::setProject);
+    topBar->setProject(windowTitle());
+}
+
 void MainWindow::finishUiSetup()
 {
+    KConfigGroup windowConfig(KSharedConfig::openConfig(), QStringLiteral("MainWindow"));
+    const bool firstTopBarStart = !windowConfig.readEntry("SingleTopBar", false);
+    // This restores the size and state of the window, before it is shown by restoreLayout()
+    setAutoSaveSettings();
+    if (firstTopBarStart) {
+        // The top bar replaces the menu bar and these toolbars, which can still be enabled in the settings menu
+        menuBar()->hide();
+        actionCollection()->action(KStandardAction::name(KStandardAction::ShowMenubar))->setChecked(false);
+        toolBar()->hide();
+        toolBar(QStringLiteral("extraToolBar"))->hide();
+        // There is no useful default size for the many panels of the window
+        setWindowState(windowState() | Qt::WindowMaximized);
+        windowConfig.writeEntry("SingleTopBar", true);
+        setSettingsDirty();
+    }
     pCore->restoreLayout();
     Q_EMIT pCore->closeSplash();
-    setAutoSaveSettings();
     QObject::disconnect(pCore.get(), &Core::GUISetupDone, this, nullptr);
     // This should connect only after splash is done
     connect(pCore.get(), &Core::loadingMessageNewStage, this, [&](const QString &message, int max = -1) {
@@ -899,8 +1017,12 @@ bool MainWindow::queryClose()
         }
     }
     // WARNING: According to KMainWindow::queryClose documentation we are not supposed to close the document here?
-    KDDockWidgets::LayoutSaver dockLayout(KDDockWidgets::RestoreOption_AbsoluteFloatingDockWindows);
-    KdenliveSettings::setKdockLayout(QString(dockLayout.serializeLayout()));
+    QStringList workspaceState;
+    const QMap<QString, QString> state = m_workspaceShell->saveState();
+    for (auto it = state.cbegin(); it != state.cend(); ++it) {
+        workspaceState << it.key() + QLatin1Char('=') + it.value();
+    }
+    KdenliveSettings::setWorkspaceState(workspaceState);
     // setAutoSaveSettings(QStringLiteral("MainWindow"), false);
     if (!pCore->projectManager()->closeCurrentDocument(true, true)) {
         return false;
@@ -1011,8 +1133,8 @@ void MainWindow::initializeOptions()
         QFont ft = QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont);
         // Height of the icon row
         int baseUnit = qMax(28, qCeil(QFontInfo(ft).pixelSize() * 1.8));
-        int trackHeight = baseUnit + qMax(22, qCeil(QFontInfo(ft).pixelSize() * 2.5) + 6);
-        KdenliveSettings::setTrackheight(trackHeight);
+        // One row for the name, one for the buttons, and some room for the images
+        KdenliveSettings::setTrackheight(3 * baseUnit);
     }
     bool firstRun = false;
     KConfigGroup initialGroup(config, "version");
@@ -1306,11 +1428,11 @@ void MainWindow::updateProjectPath(const QString &path)
     }
 }
 
-void MainWindow::slotRenderProject()
+void MainWindow::createRenderWidget()
 {
     KdenliveDoc *project = pCore->currentDoc();
 
-    if (!m_renderWidget && project) {
+    if (!m_renderWidget && project && getCurrentTimeline()) {
         m_renderWidget = new RenderWidget(project->useProxy(), this);
         connect(m_renderWidget, &RenderWidget::shutdown, this, &MainWindow::slotShutdown);
         connect(m_renderWidget, &RenderWidget::closeAfterRender, this, &MainWindow::slotCloseAfterRender);
@@ -1322,14 +1444,17 @@ void MainWindow::slotRenderProject()
         m_renderWidget->setGuides(project->getGuideModel(getCurrentTimeline()->getUuid()));
         m_renderWidget->updateDocumentPath();
         m_renderWidget->setRenderProfile(project->getRenderProperties());
+        static_cast<QScrollArea *>(m_exportPresetsDock->widget())->setWidget(m_renderWidget->presetsPanel());
+        static_cast<QScrollArea *>(m_exportDock->widget())->setWidget(m_renderWidget);
     }
+}
 
+void MainWindow::slotRenderProject()
+{
+    createRenderWidget();
     slotCheckRenderStatus();
-    if (m_renderWidget) {
-        m_renderWidget->showNormal();
-        m_renderWidget->activateWindow();
-        m_renderWidget->raise();
-    }
+    m_workspaceShell->setWorkspace(QStringLiteral("export"));
+    showDock(m_exportDock);
 
     // What are the following lines supposed to do?
     // m_renderWidget->enableAudio(false);
@@ -1378,7 +1503,8 @@ void MainWindow::addTimelineClip(const QString &url)
         QStringList ids = pCore->projectItemModel()->getClipByUrl(QFileInfo(url));
         if (!ids.isEmpty()) {
             pCore->selectBinClip(ids.constFirst());
-            slotInsertClipInsert();
+            // The clip monitor opens the clip from the event queue. Inserting now would use the previous clip
+            QMetaObject::invokeMethod(this, &MainWindow::slotInsertClipInsert, Qt::QueuedConnection);
         }
     }
 }
@@ -1387,7 +1513,9 @@ void MainWindow::scriptRender(const QString &url)
 {
     Q_UNUSED(url)
     slotRenderProject();
-    m_renderWidget->slotPrepareExport(true);
+    if (m_renderWidget) {
+        m_renderWidget->slotPrepareExport(true);
+    }
 }
 
 #ifndef NODBUS
@@ -1406,31 +1534,32 @@ void MainWindow::slotCleanProject()
     pCore->projectItemModel()->requestCleanupUnused();
 }
 
-void MainWindow::slotUpdateMousePosition(int pos, int duration)
+void MainWindow::slotUpdateTimelinePosition(int pos, int duration)
 {
-    if (!pCore->currentDoc()) {
+    if (!pCore->currentDoc() || !getCurrentTimeline() || !getCurrentTimeline()->model()) {
         return;
     }
     if (duration < 0) {
         duration = getCurrentTimeline()->controller()->duration();
     }
     if (pos >= 0) {
-        m_mousePosition = pos;
+        m_timelinePosition = pos;
     }
     switch (m_timeFormatButton->currentItem()) {
     case 0:
-        m_timeFormatButton->setText(pCore->currentDoc()->timecode().getTimecodeFromFrames(m_mousePosition) + QStringLiteral(" / ") +
+        m_timeFormatButton->setText(pCore->currentDoc()->timecode().getTimecodeFromFrames(m_timelinePosition) + QStringLiteral(" / ") +
                                     pCore->currentDoc()->timecode().getTimecodeFromFrames(duration));
         break;
     default:
-        m_timeFormatButton->setText(QStringLiteral("%1 / %2").arg(m_mousePosition, 6, 10, QLatin1Char('0')).arg(duration, 6, 10, QLatin1Char('0')));
+        m_timeFormatButton->setText(QStringLiteral("%1 / %2").arg(m_timelinePosition, 6, 10, QLatin1Char('0')).arg(duration, 6, 10, QLatin1Char('0')));
     }
 }
 
 void MainWindow::slotUpdateProjectDuration(int duration)
 {
     if (pCore->currentDoc()) {
-        slotUpdateMousePosition(-1, duration);
+        slotUpdateTimelinePosition(-1, duration);
+        m_assetPanel->updateProjectInfo();
     }
     if (m_renderWidget) {
         m_renderWidget->projectDurationChanged(duration);
@@ -1475,6 +1604,10 @@ void MainWindow::connectDocument()
     connect(m_clipMonitor, &Monitor::zoneUpdated, project, [project](const QPoint &) { project->setModified(); });
     connect(project, &KdenliveDoc::docModified, this, &MainWindow::slotUpdateDocumentState);
 
+    if (m_exportDock->isOpen() || m_exportPresetsDock->isOpen()) {
+        // The program was closed in the export workspace
+        createRenderWidget();
+    }
     if (m_renderWidget) {
         slotCheckRenderStatus();
         m_renderWidget->setGuides(pCore->currentDoc()->getGuideModel(uuid));
@@ -2033,8 +2166,7 @@ void MainWindow::slotSearchGuide()
 {
     KDDockWidgets::QtWidgets::DockWidget *dock = qobject_cast<KDDockWidgets::QtWidgets::DockWidget *>(pCore->guidesList()->parentWidget());
     if (dock) {
-        dock->open();
-        dock->setAsCurrentTab();
+        showDock(dock);
     }
     pCore->guidesList()->filter_line->setFocus();
 }
@@ -2100,12 +2232,12 @@ void MainWindow::slotInsertClipInsert()
 
 void MainWindow::slotExtractZone()
 {
-    getCurrentTimeline()->controller()->extractZone(m_clipMonitor->getZoneInfo());
+    getCurrentTimeline()->controller()->extractZone();
 }
 
 void MainWindow::slotLiftZone()
 {
-    getCurrentTimeline()->controller()->extractZone(m_clipMonitor->getZoneInfo(), true);
+    getCurrentTimeline()->controller()->extractZone(true);
 }
 
 void MainWindow::slotAddProjectClip(const QUrl &url, const QString &folderInfo)
@@ -2370,7 +2502,6 @@ void MainWindow::slotSetTool(ToolType::ProjectTool tool)
 void MainWindow::showToolMessage()
 {
     QString message;
-    QString toolLabel;
     if (m_buttonSelectTool->isChecked()) {
 #ifdef Q_OS_WIN
         message = xi18nc("@info:whatsthis", "<shortcut>Shift drag</shortcut> for rubber-band selection, <shortcut>Shift click</shortcut> for multiple "
@@ -2381,32 +2512,24 @@ void MainWindow::showToolMessage()
                                             "selection, <shortcut>Meta + Alt drag</shortcut> to move a grouped clip to another track, <shortcut>Ctrl "
                                             "drag</shortcut> to pan, <shortcut>Shift hover</shortcut> to scrub");
 #endif
-        toolLabel = i18n("Select");
     } else if (m_buttonRazorTool->isChecked()) {
         message = xi18nc("@info:whatsthis", "<shortcut>Shift</shortcut> to preview cut frame");
-        toolLabel = i18n("Razor");
     } else if (m_buttonSpacerTool->isChecked()) {
         message =
             xi18nc("@info:whatsthis",
                    "<shortcut>Ctrl</shortcut> to apply on current track only, <shortcut>Shift</shortcut> to also move guides. You can combine both modifiers.");
-        toolLabel = i18n("Spacer");
     } else if (m_buttonSlipTool->isChecked()) {
         message = xi18nc("@info:whatsthis", "<shortcut>Click</shortcut> on an item to slip, <shortcut>Shift click</shortcut> for multiple selection");
-        toolLabel = i18nc("Timeline Tool", "Slip");
     } /*else if (m_buttonSlideTool->isChecked()) { // TODO implement Slide
-        toolLabel = i18nc("Timeline Tool", "Slide");
     }*/
     else if (m_buttonRippleTool->isChecked()) {
         message = xi18nc("@info:whatsthis", "<shortcut>Shift drag</shortcut> for rubber-band selection, <shortcut>Shift click</shortcut> for multiple "
                                             "selection, <shortcut>Alt click</shortcut> to select an item in a group, <shortcut>Ctrl drag</shortcut> to pan");
-        toolLabel = i18nc("Timeline Tool", "Ripple");
     } /*else if (m_buttonRollTool->isChecked()) { // TODO implement Slide
-        toolLabel = i18nc("Timeline Tool", "Roll");
     }*/
     else if (m_buttonMulticamTool->isChecked()) {
         message =
             xi18nc("@info:whatsthis", "<shortcut>Click</shortcut> on a track view in the project monitor to perform a lift of all tracks except active one");
-        toolLabel = i18n("Multicam");
     }
     TimelineMode::EditMode mode = TimelineMode::NormalEdit;
     if (getCurrentTimeline() && getCurrentTimeline()->model()) {
@@ -2416,31 +2539,23 @@ void MainWindow::showToolMessage()
     // Store the current edit mode for palette updates
     m_currentEditMode = mode;
 
-    if (mode != TimelineMode::NormalEdit) {
-        if (!toolLabel.isEmpty()) {
-            toolLabel.append(QStringLiteral(" | "));
-        }
-        if (mode == TimelineMode::InsertEdit) {
-            toolLabel.append(i18n("Insert"));
-        } else if (mode == TimelineMode::OverwriteEdit) {
-            toolLabel.append(i18n("Overwrite"));
-        }
-    }
+    // The normal mode is not worth a label
+    m_trimLabel->setText(mode == TimelineMode::InsertEdit ? i18n("Insert") : i18n("Overwrite"));
+    m_trimLabel->setVisible(mode != TimelineMode::NormalEdit);
 
     applyToolMessageStyling();
 
-    m_trimLabel->setText(toolLabel);
-    m_messageLabel->setKeyMap(message);
+    m_messageLabel->setHint(message);
 }
 
 void MainWindow::setWidgetKeyBinding(const QString &mess)
 {
-    m_messageLabel->setKeyMap(mess);
+    m_messageLabel->setHint(mess);
 }
 
 void MainWindow::showKeyBinding(const QString &text)
 {
-    m_messageLabel->setTmpKeyMap(text);
+    m_messageLabel->setHint(text);
 }
 
 void MainWindow::slotCopy()
@@ -2534,9 +2649,8 @@ void MainWindow::raiseBin(bool unconditionally)
                 }
             }
         }
+        showDock(dock);
         bin->focusBinView();
-        dock->open();
-        dock->setAsCurrentTab();
     }
 }
 
@@ -2982,18 +3096,16 @@ void MainWindow::applyToolMessageStyling()
     switch (m_currentEditMode) {
     case TimelineMode::InsertEdit:
         // Use a red color from the palette for insert mode
-        m_trimLabel->setStyleSheet(QStringLiteral("QLabel { padding-left: 2; padding-right: 2; background-color :%1; }")
+        m_trimLabel->setStyleSheet(QStringLiteral("QLabel { padding: 2px 6px; border-radius: 4px; color: black; background-color: %1; }")
                                        .arg(scheme.foreground(KColorScheme::NegativeText).color().name()));
         break;
     case TimelineMode::OverwriteEdit:
         // Use a green color from the palette for overwrite mode
-        m_trimLabel->setStyleSheet(QStringLiteral("QLabel { padding-left: 2; padding-right: 2; background-color :%1; }")
+        m_trimLabel->setStyleSheet(QStringLiteral("QLabel { padding: 2px 6px; border-radius: 4px; color: black; background-color: %1; }")
                                        .arg(scheme.foreground(KColorScheme::PositiveText).color().name()));
         break;
     default:
-        // Use normal window background color for normal edit mode
-        m_trimLabel->setStyleSheet(
-            QStringLiteral("QLabel { padding-left: 2; padding-right: 2; background-color :%1; }").arg(QApplication::palette().window().color().name()));
+        m_trimLabel->setStyleSheet(QStringLiteral("QLabel { padding-left: 2; padding-right: 2; }"));
         break;
     }
 }
@@ -3005,14 +3117,16 @@ void MainWindow::applyZoomLevelButtonStyling()
     }
 
     m_statusZoomLevelButton->setStyleSheet(
-        QStringLiteral("QPushButton { padding: 2px; background-color: rgba(255, 0, 0, 0.25); border: none; border-radius: 4px; } "
+        QStringLiteral("QPushButton { padding: 2px; background-color: palette(mid); border: none; border-radius: 4px; } "
                        "QPushButton:hover { border: 1px solid palette(highlight); } "
                        "QPushButton:disabled { color: palette(text); background-color: transparent; }"));
 }
 
 void MainWindow::slotRemoveFocus()
 {
-    getCurrentTimeline()->setFocus();
+    if (TimelineWidget *timeline = getCurrentTimeline()) {
+        timeline->setFocus();
+    }
 }
 
 void MainWindow::slotShutdown()
@@ -3124,8 +3238,7 @@ void MainWindow::slotArchiveProject()
 
 void MainWindow::slotDownloadResources()
 {
-    m_onlineResourcesDock->open();
-    m_onlineResourcesDock->setAsCurrentTab();
+    showDock(m_onlineResourcesDock);
 }
 
 void MainWindow::slotProcessImportKeyframes(GraphicsRectItem type, const QString &tag, const QString &keyframes)
@@ -3191,7 +3304,19 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
     dock->setWidget(widget);
     dock->setObjectName(objectName);
     dock->toggleAction()->setData(QStringLiteral("%1#%2").arg(title, objectName));
-    if (area == KDDockWidgets::Location_None) {
+    const bool isPanel = objectName != QLatin1String("timeline") && objectName != QLatin1String("clipmonitor") && objectName != QLatin1String("projectmonitor");
+    if (m_workspaceShell->isArranged()) {
+        // Added later, like secondary bins
+        if (!m_workspaceShell->isManaged()) {
+            // Keep a place for it, but only open it on request
+            if (area == KDDockWidgets::Location_None && otherDockWidget && otherDockWidget->isOpen()) {
+                otherDockWidget->addDockWidgetAsTab(dock, preferredSize);
+            } else {
+                mainDockWindow->addDockWidget(dock, KDDockWidgets::Location_OnLeft);
+            }
+            dock->close();
+        }
+    } else if (area == KDDockWidgets::Location_None) {
         // Add widget as tab
         qCDebug(KDENLIVE_LOG) << "Creating dock: " << objectName;
         Q_ASSERT(otherDockWidget != nullptr);
@@ -3206,8 +3331,11 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
         guiActions = new KActionCategory(i18n("Interface"), actionCollection());
     }
     auto dockAction = dock->toggleAction();
-    connect(dockAction, &QAction::triggered, this, [dock](bool dockVisible) {
-        if (!dockVisible && !KdenliveSettings::showtitlebars()) {
+    if (isPanel) {
+        m_workspaceShell->addPanel(dock);
+    }
+    connect(dockAction, &QAction::triggered, this, [this, dock](bool dockVisible) {
+        if (!dockVisible && !m_workspaceShell->isManaged() && pCore->titleBarsHidden()) {
             // Hack: when titlebar is hidden and a standalone widget is hidden through its
             // menu action, empty space is not automatically reused. So we hack around by
             // showing widget again, then hiding
@@ -3219,14 +3347,48 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
     const QString actionText = KLocalizedString::removeAcceleratorMarker(dockAction->text());
     QAction *action = new QAction(i18n("Raise %1", actionText), this);
     action->setData(QStringLiteral("_raise"));
-    connect(action, &QAction::triggered, this, [dock]() {
-        dock->open();
-        dock->setAsCurrentTab();
+    connect(action, &QAction::triggered, this, [this, dock]() {
+        showDock(dock);
         dock->setFocus(Qt::OtherFocusReason);
     });
     guiActions->addAction("raise_" + dock->objectName(), action);
     kdenliveCategoryMap.insert(QStringLiteral("interface"), guiActions);
     return dock;
+}
+
+WorkspaceShell *MainWindow::workspaceShell() const
+{
+    return m_workspaceShell;
+}
+
+void MainWindow::showDock(KDDockWidgets::QtWidgets::DockWidget *dock)
+{
+    if (dock == m_timelineDock || dock == m_clipMonitorDock || dock == m_projectMonitorDock) {
+        dock->open();
+        dock->setAsCurrentTab();
+    } else {
+        m_workspaceShell->showPanel(dock->uniqueName());
+    }
+}
+
+void MainWindow::raiseEffectStack()
+{
+    if (!m_workspaceShell->isManaged() && m_effectStackDock->asDockWidgetController()->isTabbed() &&
+        m_effectStackDock->parent() == m_timelineDock->parent()) {
+        // Don't raise if tabbed with timeline
+        return;
+    }
+    m_workspaceShell->preferPanel(m_effectStackDock->uniqueName());
+}
+
+void MainWindow::restoreWorkspace()
+{
+    QMap<QString, QString> state;
+    const QStringList workspaceState = KdenliveSettings::workspaceState();
+    for (const QString &entry : workspaceState) {
+        state.insert(entry.section(QLatin1Char('='), 0, 0), entry.section(QLatin1Char('='), 1));
+    }
+    m_workspaceShell->restoreState(state);
 }
 
 bool MainWindow::isMixedTabbed() const
@@ -3270,9 +3432,10 @@ void MainWindow::raiseMixer(bool raise)
 {
     if (m_mixerDock) {
         if (raise) {
-            m_mixerDock->open();
+            showDock(m_mixerDock);
+        } else {
+            m_mixerDock->setAsCurrentTab();
         }
-        m_mixerDock->setAsCurrentTab();
     }
 }
 
@@ -3282,104 +3445,6 @@ void MainWindow::slotToggleAutoPreview(bool enable)
     if (enable && getCurrentTimeline()) {
         getCurrentTimeline()->controller()->startPreviewRender();
     }
-}
-
-void MainWindow::showTimelineToolbarMenu(const QPoint &pos)
-{
-    QMenu menu;
-    menu.addAction(actionCollection()->action(KStandardAction::name(KStandardAction::ConfigureToolbars)));
-    QMenu *contextSize = new QMenu(i18n("Icon Size"));
-    menu.addMenu(contextSize);
-    auto *sizeGroup = new QActionGroup(contextSize);
-    int currentSize = m_timelineToolBar->iconSize().width();
-    QAction *a = new QAction(i18nc("@item:inmenu Icon size", "Default"), contextSize);
-    a->setData(m_timelineToolBar->iconSizeDefault());
-    a->setCheckable(true);
-    if (m_timelineToolBar->iconSizeDefault() == currentSize) {
-        a->setChecked(true);
-    }
-    a->setActionGroup(sizeGroup);
-    contextSize->addAction(a);
-    KIconTheme *theme = KIconLoader::global()->theme();
-    QList<int> avSizes;
-    if (theme) {
-        avSizes = theme->querySizes(KIconLoader::Toolbar);
-    }
-
-    std::sort(avSizes.begin(), avSizes.end());
-
-    if (avSizes.count() < 10) {
-        // Fixed or threshold type icons
-        for (int it : avSizes) {
-            QString text;
-            if (it < 19) {
-                text = i18n("Small (%1x%2)", it, it);
-            } else if (it < 25) {
-                text = i18n("Medium (%1x%2)", it, it);
-            } else if (it < 35) {
-                text = i18n("Large (%1x%2)", it, it);
-            } else {
-                text = i18n("Huge (%1x%2)", it, it);
-            }
-
-            // save the size in the contextIconSizes map
-            auto *sizeAction = new QAction(text, contextSize);
-            sizeAction->setData(it);
-            sizeAction->setCheckable(true);
-            sizeAction->setActionGroup(sizeGroup);
-            if (it == currentSize) {
-                sizeAction->setChecked(true);
-            }
-            contextSize->addAction(sizeAction);
-        }
-    } else {
-        // Scalable icons.
-        const int progression[] = {16, 22, 32, 48, 64, 96, 128, 192, 256};
-
-        for (int i : progression) {
-            for (int it : avSizes) {
-                if (it >= i) {
-                    QString text;
-                    if (it < 19) {
-                        text = i18n("Small (%1x%2)", it, it);
-                    } else if (it < 25) {
-                        text = i18n("Medium (%1x%2)", it, it);
-                    } else if (it < 35) {
-                        text = i18n("Large (%1x%2)", it, it);
-                    } else {
-                        text = i18n("Huge (%1x%2)", it, it);
-                    }
-
-                    // save the size in the contextIconSizes map
-                    auto *sizeAction = new QAction(text, contextSize);
-                    sizeAction->setData(it);
-                    sizeAction->setCheckable(true);
-                    sizeAction->setActionGroup(sizeGroup);
-                    if (it == currentSize) {
-                        sizeAction->setChecked(true);
-                    }
-                    contextSize->addAction(sizeAction);
-                    break;
-                }
-            }
-        }
-    }
-    connect(contextSize, &QMenu::triggered, this, &MainWindow::setTimelineToolbarIconSize);
-    menu.exec(m_timelineToolBar->mapToGlobal(pos));
-    contextSize->deleteLater();
-}
-
-void MainWindow::setTimelineToolbarIconSize(QAction *a)
-{
-    if (!a) {
-        return;
-    }
-    int size = a->data().toInt();
-    m_timelineToolBar->setIconDimensions(size);
-    KSharedConfigPtr config = KSharedConfig::openConfig();
-    KConfigGroup mainConfig(config, QStringLiteral("MainWindow"));
-    KConfigGroup tbGroup(&mainConfig, QStringLiteral("Toolbar timelineToolBar"));
-    m_timelineToolBar->saveSettings(tbGroup);
 }
 
 void MainWindow::slotManageCache()
@@ -3402,10 +3467,7 @@ void MainWindow::slotUpdateCompositeAction(bool enable)
 
 void MainWindow::showMenuBar(bool show)
 {
-    if (!show && toolBar()->isHidden()) {
-        KMessageBox::information(this, i18n("This will hide the menu bar completely. You can show it again by typing Ctrl+M."), i18n("Hide menu bar"),
-                                 QStringLiteral("show-menubar-warning"));
-    }
+    // The same menus are always available in the top bar
     menuBar()->setVisible(show);
 }
 
@@ -3872,8 +3934,9 @@ void MainWindow::addBin(Bin *bin, const QString &binName, bool updateCount, cons
         }
         connect(bin, &Bin::requestShowClipProperties, getBin(), &Bin::showClipProperties, Qt::QueuedConnection);
         connect(bin, &Bin::requestBinClose, this, [this, binDock]() { Q_EMIT removeBinDock(binDock->objectName()); });
-        binDock->open();
-        binDock->setAsCurrentTab();
+        if (objectName.isEmpty()) {
+            showDock(binDock);
+        }
     }
     if (updateCount) {
         KdenliveSettings::setBinsCount(m_binWidgets.size());
@@ -4176,7 +4239,6 @@ void MainWindow::connectTimelineApplication(TimelineWidget *timeline)
     connect(timeline, &TimelineWidget::zoomOut, this, &MainWindow::slotZoomOut);
     connect(timeline, &TimelineWidget::processingDrag, this, &MainWindow::enableUndo);
     connect(timeline, &TimelineWidget::markerActivated, pCore->guidesList(), &GuidesList::markerActivated);
-    connect(timeline, &TimelineWidget::updateTimelineMousePos, this, &MainWindow::slotUpdateMousePosition);
 }
 
 void MainWindow::connectTimeline()

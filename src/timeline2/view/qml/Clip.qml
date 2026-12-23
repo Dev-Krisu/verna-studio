@@ -106,7 +106,11 @@ Rectangle {
     property int draggedX: x
     property double xIntegerOffset: 0
     readonly property bool isLocked: parentTrack && parentTrack.isLocked === true
-    property color borderColor: "#000000"
+    // What is behind the clip, shown at its rounded corners
+    required property color trackBackground
+    readonly property real cornerRadius: 6
+    // The images cover the whole clip, so the border shows its kind
+    property color borderColor: clipRoot.isLocked ? Qt.darker(clipRoot.color, 1.4) : getColor()
     property bool isComposition: false
     property int beforeTrimDuration: clipDuration
     readonly property int slipOffset: boundValue(outPoint - maxDuration + 1, trimmingOffset, inPoint)
@@ -240,11 +244,12 @@ Rectangle {
                 // Clip is parented to a track, reparent to allow moving outside of the track
                 clipRoot.parent = dragContainer
             }
-            clipRoot.y = Logic.getTrackById(clipRoot.fakeTid).y
-            clipRoot.height = Logic.getTrackById(clipRoot.fakeTid).height
+            const fakeTrack = Logic.getTrackById(clipRoot.fakeTid)
+            clipRoot.y = fakeTrack.y + fakeTrack.clipInset
+            clipRoot.height = fakeTrack.height - 2 * fakeTrack.clipInset
         } else if (parentTrack) {
             clipRoot.height = Qt.binding(function () {
-                return parentTrack.height
+                return parentTrack.height - 2 * parentTrack.clipInset
             })
         }
     }
@@ -516,6 +521,7 @@ Rectangle {
             id: itemBorder
             property int handleWidth: Math.max(2, Math.ceil(K.UiUtils.baseSizeMedium / 4))
             anchors.fill: parent
+            radius: Math.min(clipRoot.cornerRadius, width / 2, height / 2)
             border.color: {
                 let placeholder = (clipRoot.clipStatus === K.FileStatus.StatusMissing
                                    || clipRoot.clipStatus === K.FileStatus.StatusWaiting
@@ -526,10 +532,6 @@ Rectangle {
 
                 if (clipRoot.selected) {
                     return clipRoot.timeline.selectionColor
-                }
-
-                if (clipRoot.grouped) {
-                    return clipRoot.timeline.groupColor
                 }
 
                 return clipRoot.borderColor
@@ -1457,9 +1459,9 @@ Rectangle {
             }
 
             K.TimelineTriangle {
-                // Green fade in triangle
+                // Darkens the clip while it fades in
                 id: fadeInTriangle
-                color: 'green'
+                color: 'black'
                 curveType: clipRoot.fadeInMethod
                 width: Math.min(clipRoot.fadeIn * clipRoot.timeScale, container.width)
                 height: parent.height
@@ -1470,9 +1472,9 @@ Rectangle {
             }
 
             K.TimelineTriangle {
-                // Red fade out triangle
+                // Darkens the clip while it fades out
                 id: fadeOutCanvas
-                color: 'red'
+                color: 'black'
                 curveType: clipRoot.fadeOutMethod
                 width: Math.min(clipRoot.fadeOut * clipRoot.timeScale, container.width)
                 height: parent.height
@@ -1526,23 +1528,24 @@ Rectangle {
                 Rectangle {
                     // Clip name background
                     id: labelRect
-                    color: clipRoot.selected ? (clipRoot.isMainItem ? '#FFCC0000' : '#FF800000') : '#66000000'
-                    width: label.width + (2 * itemBorder.border.width)
+                    color: '#A6000000'
+                    radius: 4
+                    width: label.width + 8
                     height: label.height
-                    visible: clipRoot.width > K.UiUtils.baseSizeMedium
+                    visible: clipRoot.width > 3 * K.UiUtils.baseSizeMedium
+                    anchors.top: parent.top
+                    anchors.topMargin: 2
                     anchors.left: debugCidRect.visible ? debugCidRect.right : parent.left
-                    anchors.leftMargin: clipRoot.timeremap ? labelRect.height : 0
-                    Text {
-                        // Clip name text
+                    anchors.leftMargin: clipRoot.timeremap ? labelRect.height + 4 : 2
+                    Label {
+                        // Clip name text. A Label has the same size as the names of the tracks
                         id: label
                         property string clipNameString: (clipRoot.isAudio && clipRoot.multiStream) ? ((clipRoot.audioStream > 10000 ? 'Merged' : clipRoot.aStreamIndex) + '|' + clipRoot.clipName ) : clipRoot.clipName
                         text: (clipRoot.speed != 1.0 ? ('[' + Math.round(clipRoot.speed*100) + '%] ') : '') + clipNameString
                         font: K.UiUtils.smallestReadableFont
-                        topPadding: -2
-                        bottomPadding: -1
                         anchors {
                             left: labelRect.left
-                            leftMargin: itemBorder.border.width
+                            leftMargin: 4
                         }
                         color: "#FFFFFF"
                         //style: Text.Outline
@@ -1595,10 +1598,11 @@ Rectangle {
                 Rectangle {
                     // effect names background
                     id: effectsRect
-                    color: '#555555'
+                    color: '#A6000000'
                     width: effectLabel.width + effectsToggle.width + 4
                     height: effectLabel.height
                     anchors.top: labelRect.bottom
+                    anchors.topMargin: 2
                     anchors.left: labelRect.left
                     visible: labelRect.visible && clipRoot.effectNames != '' && container.showDetails
                     Rectangle {
@@ -1652,11 +1656,13 @@ Rectangle {
                Rectangle{
                     //proxy 
                     id: proxyRect
-                    color: '#fdbc4b'
+                    color: '#e8b765'
+                    radius: 4
                     width: labelRect.height
                     height: labelRect.height
                     anchors.top: labelRect.top
                     anchors.left: labelRect.right
+                    anchors.leftMargin: 2
                     visible: !clipRoot.isAudio && clipRoot.clipStatus === K.FileStatus.StatusProxy || clipRoot.clipStatus === K.FileStatus.StatusProxyOnly
                     Text {
                         // Proxy P
@@ -1677,7 +1683,8 @@ Rectangle {
                 Rectangle{
                     //remap
                     id:remapRect
-                    color: '#cc0033'
+                    color: '#b8485c'
+                    radius: 4
                     width: labelRect.height
                     height: labelRect.height
                     anchors.top: labelRect.top
@@ -1820,7 +1827,7 @@ Rectangle {
                 name: 'normal'
                 when: clipRoot.selected === false
                 PropertyChanges {
-                    clipRoot.color: Qt.darker(getColor(), 1.5)
+                    clipRoot.color: Qt.darker(getColor(), 1.25)
                     clipRoot.z: 0
                 }
             },
@@ -1833,6 +1840,14 @@ Rectangle {
                 }
             }
         ]
+
+        K.TimelineCorners {
+            anchors.fill: parent
+            color: clipRoot.trackBackground
+            radius: clipRoot.cornerRadius
+            // The start of a mix is on top of the previous clip
+            roundLeft: clipRoot.mixDuration <= 0
+        }
 
         MouseArea {
             // Add start composition area
@@ -1868,9 +1883,9 @@ Rectangle {
                 height: width
                 radius: width / 2
                 visible: clipRoot.width > 4 * parent.width && mouseArea.containsMouse && !clipRoot.clipDragInProgress
-                color: Qt.darker('mediumpurple')
+                color: Qt.darker('#2f8f99')
                 border.width: 3
-                border.color: 'mediumpurple'
+                border.color: '#2f8f99'
                 Behavior on width { NumberAnimation { duration: 100 } }
             }
         }
@@ -1909,9 +1924,9 @@ Rectangle {
                 height: width
                 radius: width / 2
                 visible: clipRoot.width > 4 * parent.width && mouseArea.containsMouse && !clipRoot.clipDragInProgress
-                color: Qt.darker('mediumpurple')
+                color: Qt.darker('#2f8f99')
                 border.width: 3
-                border.color: 'mediumpurple'
+                border.color: '#2f8f99'
                 Behavior on width { NumberAnimation { duration: 100 } }
             }
         }

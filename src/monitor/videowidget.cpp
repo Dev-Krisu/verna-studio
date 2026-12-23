@@ -25,6 +25,7 @@
 
 #include <QApplication>
 #include <QFontDatabase>
+#include <QLibrary>
 #include <QOpenGLContext>
 #if QT_CONFIG(opengles2)
 #include <QOpenGLFunctions_ES2>
@@ -1294,6 +1295,23 @@ bool VideoWidget::playZone(int in, int out, bool startFromIn, bool loop, bool zo
     return true;
 }
 
+/** Make SDL use its driver for computers without sound hardware.
+ *  After failing to open a device, MLT leaves SDL fixed to the last driver it tried. That choice
+ *  is stronger than the environment variable set by the audio_driver property, and only SDL can change it. */
+static void useSilentAudioDriver()
+{
+    // The library is already loaded by MLT, there is no need to link to it
+    using AudioInit = int (*)(const char *);
+#ifdef Q_OS_WIN
+    const auto audioInit = reinterpret_cast<AudioInit>(QLibrary::resolve(QStringLiteral("SDL2"), "SDL_AudioInit"));
+#else
+    const auto audioInit = reinterpret_cast<AudioInit>(QLibrary::resolve(QStringLiteral("SDL2-2.0"), 0, "SDL_AudioInit"));
+#endif
+    if (audioInit == nullptr || audioInit("dummy") != 0) {
+        qCWarning(KDENLIVE_LOG) << "Cannot use the silent audio driver";
+    }
+}
+
 bool VideoWidget::restartConsumer()
 {
     int result = 0;
@@ -1302,6 +1320,17 @@ bool VideoWidget::restartConsumer()
         int cWidth = m_consumer->get_int("width");
         int cHeigth = m_consumer->get_int("height");
         result = m_consumer->start();
+        if (result == -1 && QString::fromUtf8(m_consumer->get("mlt_service")).startsWith(QLatin1String("sdl"))) {
+            // There is no working sound output. Play without sound, instead of having no picture either
+            m_consumer->set("audio_driver", "dummy");
+            useSilentAudioDriver();
+            result = m_consumer->start();
+            static bool warned = false;
+            if (result != -1 && !warned) {
+                warned = true;
+                pCore->displayMessage(i18n("No sound output found, the preview is silent"), InformationMessage);
+            }
+        }
         if (cWidth > 0) {
             m_consumer->set("width", cWidth);
             m_consumer->set("height", cHeigth);
@@ -1360,7 +1389,7 @@ void VideoWidget::startConsumer()
         // ARGH CONSUMER BROKEN!!!!
         KMessageBox::error(
             qApp->activeWindow(),
-            i18n("Could not create the video preview window.\nThere is something wrong with your Kdenlive install or your driver settings, please fix it."));
+            i18n("Could not start the video preview.\nCheck the graphics driver and the sound settings of your computer."));
         m_displayEvent.reset();
         m_consumer.reset();
         return;

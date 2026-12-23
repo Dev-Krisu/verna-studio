@@ -24,7 +24,6 @@
 #include "profiles/profilemodel.hpp"
 #include "snapmodel.hpp"
 #include "timeline2/view/previewmanager.h"
-#include "timeline2/view/dialogs/autotrackcreationdialog.h"
 #include "timelinefunctions.hpp"
 
 #include "monitor/monitormanager.h"
@@ -1977,7 +1976,7 @@ bool TimelineModel::requestClipCreation(const QString &binClipId, int &id, Playl
     return true;
 }
 
-int TimelineModel::promptAudioTrackCreation(int missingTracks, int streamCount, int &trackId, bool useTargets, bool effectiveFinalMove,
+int TimelineModel::promptAudioTrackCreation(int missingTracks, int /*streamCount*/, int &trackId, bool useTargets, bool effectiveFinalMove,
                                             QVector<int> &allowedTracks, Fun &undo, Fun &redo, const QList<int> &streamsToCreate)
 {
     if (!effectiveFinalMove) {
@@ -2013,10 +2012,8 @@ int TimelineModel::promptAudioTrackCreation(int missingTracks, int streamCount, 
         }
     }
 
-    int tracksToCreate = AutoTrackCreationDialog::getTracksToCreate(qApp->activeWindow(), missingTracks, tracksToInsertBeforeMirror, streamCount);
-    if (tracksToCreate < 0) {
-        return -1;
-    }
+    // The tracks follow the clips, no need to ask
+    const int tracksToCreate = missingTracks + tracksToInsertBeforeMirror;
 
     if (!isTrack(trackId)) {
         pCore->displayMessage(i18n("No available track for insert operation"), ErrorMessage);
@@ -2648,6 +2645,13 @@ bool TimelineModel::requestItemDeletion(int itemId, bool logUndo)
 {
     QWriteLocker locker(&m_lock);
     TRACE(itemId, logUndo);
+    const bool res = deleteItems(itemId, logUndo, false);
+    TRACE_RES(res);
+    return res;
+}
+
+bool TimelineModel::deleteItems(int itemId, bool logUndo, bool removeEmptyTracks)
+{
     Q_ASSERT(isItem(itemId));
     QString actionLabel;
     bool singleSelectOperation = m_singleSelectionMode && m_currentSelection.find(itemId) != m_currentSelection.end();
@@ -2665,6 +2669,10 @@ bool TimelineModel::requestItemDeletion(int itemId, bool logUndo)
     Fun undo = []() { return true; };
     Fun redo = []() { return true; };
     bool res = true;
+    std::unordered_set<int> sourceTracks;
+    if (removeEmptyTracks) {
+        sourceTracks = tracksOfItems(singleSelectOperation ? m_currentSelection : m_groups->getLeaves(m_groups->getRootId(itemId)));
+    }
     if (singleSelectOperation) {
         // Ungroup all items first
         const auto selection = m_currentSelection;
@@ -2678,13 +2686,13 @@ bool TimelineModel::requestItemDeletion(int itemId, bool logUndo)
     } else {
         res = requestItemDeletion(itemId, undo, redo, logUndo);
     }
+    res = res && requestAbandonedTracksDeletion(sourceTracks, undo, redo);
     if (!res) {
         bool undone = undo();
         Q_ASSERT(undone);
     } else if (logUndo) {
         PUSH_UNDO(undo, redo, actionLabel);
     }
-    TRACE_RES(res);
     return res;
 }
 
@@ -3110,6 +3118,17 @@ bool TimelineModel::requestGroupMove(int itemId, int groupId, int delta_track, i
     TRACE(itemId, groupId, delta_track, delta_pos, updateView, logUndo);
     std::function<bool(void)> undo = []() { return true; };
     std::function<bool(void)> redo = []() { return true; };
+    const bool res = requestSelectionMove(itemId, groupId, delta_track, delta_pos, moveMirrorTracks, updateView, logUndo, revertMove, undo, redo);
+    if (res && logUndo) {
+        PUSH_UNDO(undo, redo, i18n("Move group"));
+    }
+    TRACE_RES(res);
+    return res;
+}
+
+bool TimelineModel::requestSelectionMove(int itemId, int groupId, int delta_track, int delta_pos, bool moveMirrorTracks, bool updateView, bool finalMove,
+                                         bool revertMove, Fun &undo, Fun &redo)
+{
     bool res = false;
 
     if (m_singleSelectionMode) {
@@ -3123,7 +3142,7 @@ bool TimelineModel::requestGroupMove(int itemId, int groupId, int delta_track, i
         Fun local_redo = extract_redo;
         // Group concerned items in a temporary group and move it
         int grp = m_groups->groupItems(m_currentSelection, local_undo, local_redo);
-        res = grp > -1 && requestGroupMove(itemId, grp, delta_track, delta_pos, updateView, logUndo, local_undo, local_redo, revertMove, moveMirrorTracks);
+        res = grp > -1 && requestGroupMove(itemId, grp, delta_track, delta_pos, updateView, finalMove, local_undo, local_redo, revertMove, moveMirrorTracks);
         // Delete the temporary group and move items back in their respective groups
         res = res && m_groups->ungroupItem(grp, local_undo, local_redo);
         if (res && extract_undo()) {
@@ -3135,12 +3154,8 @@ bool TimelineModel::requestGroupMove(int itemId, int groupId, int delta_track, i
             res = false;
         }
     } else {
-        res = requestGroupMove(itemId, groupId, delta_track, delta_pos, updateView, logUndo, undo, redo, revertMove, moveMirrorTracks);
+        res = requestGroupMove(itemId, groupId, delta_track, delta_pos, updateView, finalMove, undo, redo, revertMove, moveMirrorTracks);
     }
-    if (res && logUndo) {
-        PUSH_UNDO(undo, redo, i18n("Move group"));
-    }
-    TRACE_RES(res);
     return res;
 }
 
@@ -3274,7 +3289,13 @@ bool TimelineModel::requestGroupMove(int itemId, int groupId, int delta_track, i
     int audio_delta, video_delta;
     audio_delta = video_delta = delta_track;
     bool masterIsAudio = delta_track != 0 ? getTrackById_const(getItemTrackId(itemId))->isAudioTrack() : false;
-    if (delta_track < 0) {
+    // Only the tracks of the same kind as the dragged item change, the other half of the clips keeps its tracks
+    const bool mirrorsStay = delta_track != 0 && moveMirrorTracks && !m_mirrorTracksFollow;
+    if (mirrorsStay) {
+        if (!revertMove && !canMoveWithoutMirrors(all_items, masterIsAudio, delta_track, delta_pos)) {
+            delta_track = 0;
+        }
+    } else if (delta_track < 0) {
         if (!masterIsAudio) {
             // Case 1, dragging a video clip down
             bool lowerTrackIsAudio = getTrackById_const(getTrackIndexFromPosition(lowerTrack))->isAudioTrack();
@@ -3321,7 +3342,7 @@ bool TimelineModel::requestGroupMove(int itemId, int groupId, int delta_track, i
             }
         }
     }
-    if (delta_track != 0 && !revertMove) {
+    if (delta_track != 0 && !revertMove && !mirrorsStay) {
         // Ensure destination tracks are empty
         for (const std::pair<int, int> &item : sorted_clips) {
             int currentTrack = getClipTrackId(item.first);
@@ -3462,9 +3483,9 @@ bool TimelineModel::requestGroupMove(int itemId, int groupId, int delta_track, i
         }
         if (masterIsAudio) {
             // Master clip is audio, so reverse delta for video clips
-            video_delta = -delta_track;
+            video_delta = mirrorsStay ? 0 : -delta_track;
         } else {
-            audio_delta = -delta_track;
+            audio_delta = mirrorsStay ? 0 : -delta_track;
         }
     }
 
@@ -5238,6 +5259,451 @@ bool TimelineModel::requestTrackDeletion(int trackId, Fun &undo, Fun &redo)
     }
     local_undo();
     return false;
+}
+
+void TimelineModel::setMirrorTracksFollow(bool follow)
+{
+    m_mirrorTracksFollow = follow;
+}
+
+bool TimelineModel::canMoveWithoutMirrors(const std::unordered_set<int> &items, bool audioMaster, int delta_track, int delta_pos) const
+{
+    QVector<int> movedClips;
+    for (int id : items) {
+        if (isClip(id)) {
+            movedClips << id;
+        }
+    }
+    for (int id : items) {
+        if (isSubTitle(id)) {
+            continue;
+        }
+        const int currentTrack = getItemTrackId(id);
+        if (!isTrack(currentTrack)) {
+            return false;
+        }
+        const bool isAudio = getTrackById_const(currentTrack)->isAudioTrack();
+        const int targetPosition = getTrackPosition(currentTrack) + (isAudio == audioMaster ? delta_track : 0);
+        if (targetPosition < 0 || targetPosition >= getTracksCount()) {
+            return false;
+        }
+        const int targetTrack = getTrackIndexFromPosition(targetPosition);
+        if (getTrackById_const(targetTrack)->isAudioTrack() != isAudio || getTrackById_const(targetTrack)->isLocked()) {
+            return false;
+        }
+        if (isClip(id) && !getTrackById_const(targetTrack)->isAvailableWithExceptions(getClipPosition(id) + delta_pos, getClipPlaytime(id), movedClips)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::unordered_set<int> TimelineModel::itemsMovedWith(int itemId, bool moveMirrorTracks) const
+{
+    if (m_singleSelectionMode) {
+        if (m_currentSelection.size() > 1 && m_currentSelection.count(itemId) > 0) {
+            return m_currentSelection;
+        }
+        return {itemId};
+    }
+    if (moveMirrorTracks && m_groups->isInGroup(itemId)) {
+        return m_groups->getLeaves(m_groups->getRootId(itemId));
+    }
+    return {itemId};
+}
+
+std::unordered_set<int> TimelineModel::tracksOfItems(const std::unordered_set<int> &items) const
+{
+    std::unordered_set<int> tracks;
+    for (int id : items) {
+        if (isClip(id) || isComposition(id)) {
+            const int tid = getItemTrackId(id);
+            if (isTrack(tid)) {
+                tracks.insert(tid);
+            }
+        }
+    }
+    return tracks;
+}
+
+bool TimelineModel::isTrackUntouched(int trackId) const
+{
+    READ_LOCK();
+    const std::shared_ptr<TrackModel> track = getTrackById_const(trackId);
+    if (track->getClipsCount() > 0 || track->getCompositionsCount() > 0 || !track->effectNames().isEmpty() || track->isLocked() || !track->isTimelineActive()) {
+        return false;
+    }
+    if (!track->getProperty(QStringLiteral("kdenlive:track_name")).toString().isEmpty() ||
+        track->getProperty(QStringLiteral("kdenlive:audio_rec")).toInt() == 1) {
+        return false;
+    }
+    // Audio tracks always hide the video, and the other way around
+    if (track->isAudioTrack() ? track->isMute() : track->isHidden()) {
+        return false;
+    }
+    // The volume and balance of the mixer are filters that are not in the effect stack
+    Mlt::Tractor *service = track->getTrackService();
+    for (int i = 0; i < service->filter_count(); ++i) {
+        std::unique_ptr<Mlt::Filter> filter(service->filter(i));
+        if (filter && filter->is_valid() && filter->property_exists("internal_added") && filter->get_int("disable") == 0 &&
+            qstrcmp(filter->get("mlt_service"), "audiolevel") != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool TimelineModel::requestAbandonedTracksDeletion(const std::unordered_set<int> &trackIds, Fun &undo, Fun &redo)
+{
+    QWriteLocker locker(&m_lock);
+    // Follow the order of the tracks, so that the result does not depend on the order of the set
+    QList<int> ordered;
+    for (const auto &track : m_allTracks) {
+        if (trackIds.count(track->getId()) > 0) {
+            ordered << track->getId();
+        }
+    }
+    for (int tid : std::as_const(ordered)) {
+        if (getTracksIds(isAudioTrack(tid)).count() < 2 || !isTrackUntouched(tid)) {
+            continue;
+        }
+        if (!requestTrackDeletion(tid, undo, redo)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool TimelineModel::canMoveIfMirrorsMakeRoom(int itemId, int trackId, int position, bool moveMirrorTracks) const
+{
+    READ_LOCK();
+    if (!isClip(itemId) || !isTrack(trackId) || !isTrack(getClipTrackId(itemId)) || position < 0) {
+        return false;
+    }
+    const bool audio = isAudioTrack(getClipTrackId(itemId));
+    std::unordered_set<int> sameKind;
+    bool hasMirrors = false;
+    const std::unordered_set<int> items = itemsMovedWith(itemId, moveMirrorTracks);
+    const int delta_pos = position - getClipPosition(itemId);
+    for (int id : items) {
+        if (isSubTitle(id)) {
+            return false;
+        }
+        if (getItemPosition(id) + delta_pos < 0) {
+            return false;
+        }
+        if (isAudioTrack(getItemTrackId(id)) == audio) {
+            sameKind.insert(id);
+        } else {
+            hasMirrors = true;
+        }
+    }
+    return hasMirrors && canMoveWithoutMirrors(sameKind, audio, getTrackPosition(trackId) - getTrackPosition(getClipTrackId(itemId)), delta_pos);
+}
+
+bool TimelineModel::makeRoomForMirrors(const std::unordered_set<int> &items, bool audioMaster, int delta_pos, Fun &undo, Fun &redo)
+{
+    QMap<int, QList<int>> clipsByTrack;
+    QVector<int> movedClips;
+    for (int id : items) {
+        if (isClip(id)) {
+            movedClips << id;
+            const int tid = getClipTrackId(id);
+            if (isTrack(tid) && isAudioTrack(tid) != audioMaster) {
+                clipsByTrack[tid] << id;
+            }
+        }
+    }
+    auto fits = [this, &movedClips](int tid, const QList<int> &clips, int offset) {
+        const std::shared_ptr<TrackModel> track = getTrackById_const(tid);
+        return !track->isLocked() && std::all_of(clips.cbegin(), clips.cend(), [&](int id) {
+            return track->isAvailableWithExceptions(getClipPosition(id) + offset, getClipPlaytime(id), movedClips);
+        });
+    };
+    for (auto it = clipsByTrack.cbegin(); it != clipsByTrack.cend(); ++it) {
+        const int source = it.key();
+        const QList<int> &clips = it.value();
+        if (fits(source, clips, delta_pos)) {
+            continue;
+        }
+        for (int id : clips) {
+            const std::pair<MixInfo, MixInfo> mixes = getTrackById_const(source)->getMixInfo(id);
+            if (mixes.first.firstClipId > -1 || mixes.second.firstClipId > -1) {
+                // The mixes would be lost
+                return false;
+            }
+        }
+        // The clips change track where they are, then move with the others. Other moved clips are still there in between
+        int target = -1;
+        const QList<int> candidates = getTracksIds(!audioMaster);
+        for (int tid : candidates) {
+            const bool free = tid != source && std::all_of(clips.cbegin(), clips.cend(), [this, tid](int id) {
+                                  return getTrackById_const(tid)->isAvailable(getClipPosition(id), getClipPlaytime(id), -1);
+                              });
+            if (free && fits(tid, clips, delta_pos)) {
+                target = tid;
+                break;
+            }
+        }
+        // New audio goes below all tracks, new video just above its previous track
+        if (target == -1 && !requestTrackInsertion(audioMaster ? getTrackPosition(source) + 1 : 0, target, QString(), !audioMaster, undo, redo)) {
+            return false;
+        }
+        for (int id : clips) {
+            if (requestClipMove(id, target, getClipPosition(id), false, true, true, true, undo, redo) != TimelineModel::MoveSuccess) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool TimelineModel::requestItemMoveAndCleanup(int itemId, int trackId, int newTrackPosition, int position, bool moveMirrorTracks)
+{
+    QWriteLocker locker(&m_lock);
+    if (!isClip(itemId)) {
+        return false;
+    }
+    const std::unordered_set<int> movedItems = itemsMovedWith(itemId, moveMirrorTracks);
+    const std::unordered_set<int> sourceTracks = tracksOfItems(movedItems);
+    const int currentTrack = getClipTrackId(itemId);
+    Fun undo = []() { return true; };
+    Fun redo = []() { return true; };
+    if (newTrackPosition > -1) {
+        if (!canMoveToNewTrack(itemId, moveMirrorTracks) ||
+            !requestTrackInsertion(newTrackPosition, trackId, QString(), getTrackById_const(currentTrack)->isAudioTrack(), undo, redo)) {
+            return false;
+        }
+    }
+    if (!isTrack(trackId) || (trackId == currentTrack && position == getClipPosition(itemId))) {
+        undo();
+        return false;
+    }
+    bool res;
+    if (movedItems.size() > 1) {
+        const int delta_pos = position - getClipPosition(itemId);
+        res = m_mirrorTracksFollow || !moveMirrorTracks || makeRoomForMirrors(movedItems, isAudioTrack(currentTrack), delta_pos, undo, redo);
+        // This can have added a track
+        const int delta_track = getTrackPosition(trackId) - getTrackPosition(currentTrack);
+        res = res && requestSelectionMove(itemId, m_groups->getRootId(itemId), delta_track, delta_pos, moveMirrorTracks, true, true, false, undo, redo);
+        // A group that has no room on the requested track is moved on its own tracks
+        res = res && getClipTrackId(itemId) == trackId;
+    } else {
+        res = requestClipMove(itemId, trackId, position, moveMirrorTracks, true, true, true, undo, redo) == TimelineModel::MoveSuccess;
+    }
+    if (!res) {
+        undo();
+        return false;
+    }
+    if (!requestAbandonedTracksDeletion(sourceTracks, undo, redo)) {
+        undo();
+        return false;
+    }
+    PUSH_UNDO(undo, redo, movedItems.size() > 1 ? i18n("Move group") : i18n("Move clip"));
+    return true;
+}
+
+bool TimelineModel::canMoveToNewTrack(int itemId, bool moveMirrorTracks) const
+{
+    READ_LOCK();
+    if (!isClip(itemId) || !isTrack(getClipTrackId(itemId))) {
+        return false;
+    }
+    // All the clips that would go to the new track have to come from the same one
+    const int trackId = getClipTrackId(itemId);
+    const bool audio = isAudioTrack(trackId);
+    const std::unordered_set<int> items = itemsMovedWith(itemId, moveMirrorTracks);
+    for (int id : items) {
+        if (isSubTitle(id)) {
+            continue;
+        }
+        const int tid = getItemTrackId(id);
+        if (!isTrack(tid) || (tid != trackId && isAudioTrack(tid) == audio)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool TimelineModel::isAlreadyAt(int itemId, int sourceTrack, int newTrackPosition) const
+{
+    READ_LOCK();
+    if (!isItem(itemId) || !isTrack(sourceTrack)) {
+        return false;
+    }
+    const int position = getTrackPosition(sourceTrack);
+    if (newTrackPosition != position && newTrackPosition != position + 1) {
+        return false;
+    }
+    // While it is dragged, the item can be on another track
+    const int items = getTrackById_const(sourceTrack)->getClipsCount() + getTrackById_const(sourceTrack)->getCompositionsCount();
+    return items == (getItemTrackId(itemId) == sourceTrack ? 1 : 0);
+}
+
+bool TimelineModel::requestItemDeletionAndCleanup(int itemId)
+{
+    QWriteLocker locker(&m_lock);
+    return isItem(itemId) && deleteItems(itemId, true, true);
+}
+
+TimelineModel::BinContent TimelineModel::binClipContent(const QString &binClipId) const
+{
+    // The id looks like A2/10/50: only the audio of clip 2, from frame 10 to 50
+    BinContent content;
+    content.binId = binClipId.section(QLatin1Char('/'), 0, 0);
+    const bool audioOnly = content.binId.startsWith(QLatin1Char('A'));
+    const bool videoOnly = content.binId.startsWith(QLatin1Char('V'));
+    if (audioOnly || videoOnly) {
+        content.binId.remove(0, 1);
+    }
+    const std::shared_ptr<ProjectClip> clip = pCore->projectItemModel()->getClipByBinID(content.binId);
+    if (!clip) {
+        return content;
+    }
+    content.zone = binClipId.section(QLatin1Char('/'), 1, -1);
+    const bool isSound = clip->clipType() == ClipType::Audio;
+    content.video = !audioOnly && !isSound;
+    content.audio = !videoOnly && (isSound || clip->hasAudioAndVideo());
+    content.streams = content.audio ? qMax(1, int(clip->activeStreams().count())) : 0;
+    if (content.zone.count(QLatin1Char('/')) == 1) {
+        content.duration = content.zone.section(QLatin1Char('/'), 1, 1).toInt() - content.zone.section(QLatin1Char('/'), 0, 0).toInt() + 1;
+    } else {
+        content.duration = clip->getFramePlaytime();
+    }
+    return content;
+}
+
+int TimelineModel::newTrackKind(const QString &binIds) const
+{
+    int kind = -1;
+    const QStringList ids = binIds.split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    for (const QString &id : ids) {
+        const BinContent content = binClipContent(id);
+        if (content.video) {
+            return 0;
+        }
+        if (content.audio) {
+            kind = 1;
+        }
+    }
+    return kind;
+}
+
+int TimelineModel::binClipsDuration(const QString &binIds) const
+{
+    int duration = 0;
+    const QStringList ids = binIds.split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    for (const QString &id : ids) {
+        duration += binClipContent(id).duration;
+    }
+    return duration;
+}
+
+bool TimelineModel::hasRoom(int trackId, int position, int duration) const
+{
+    READ_LOCK();
+    return isTrack(trackId) && position >= 0 && duration > 0 && !getTrackById_const(trackId)->isLocked() &&
+           getTrackById_const(trackId)->isAvailable(position, duration, -1);
+}
+
+bool TimelineModel::hasRoomForAudio(int trackId, int streams, int position, int duration) const
+{
+    if (!isTrack(trackId) || !isAudioTrack(trackId)) {
+        return false;
+    }
+    // The other streams go to the tracks below
+    QList<int> tracks = {trackId};
+    tracks << getLowerTracksId(trackId, TrackType::AudioTrack).mid(0, streams - 1);
+    if (tracks.count() < streams) {
+        return false;
+    }
+    return std::all_of(tracks.cbegin(), tracks.cend(), [this, position, duration](int tid) {
+        return !getTrackById_const(tid)->isLocked() && getTrackById_const(tid)->isAvailable(position, duration, -1);
+    });
+}
+
+bool TimelineModel::requestClipsPlacement(const QStringList &binIds, int trackId, int newTrackPosition, int position, QList<int> &clipIds)
+{
+    QWriteLocker locker(&m_lock);
+    clipIds.clear();
+    Fun undo = []() { return true; };
+    Fun redo = []() { return true; };
+    const bool audioOnly = newTrackKind(binIds.join(QLatin1Char(';'))) == 1;
+    if (newTrackPosition > -1 && !requestTrackInsertion(newTrackPosition, trackId, QString(), audioOnly, undo, redo)) {
+        return false;
+    }
+    if (!isTrack(trackId)) {
+        return false;
+    }
+    int createdAudioTrack = -1;
+    for (const QString &id : binIds) {
+        const BinContent content = binClipContent(id);
+        const QString zone = content.zone.isEmpty() ? QString() : QLatin1Char('/') + content.zone;
+        std::unordered_set<int> parts;
+        bool res = content.video || content.audio;
+        if (res && content.video) {
+            int videoId = -1;
+            const QString data = (content.audio ? QStringLiteral("V") : QString()) + content.binId + zone;
+            res = !isAudioTrack(trackId) && requestClipInsertion(data, trackId, position, videoId, true, true, false, undo, redo);
+            if (res) {
+                parts.insert(videoId);
+                position = getClipPosition(videoId);
+            }
+        }
+        if (res && content.audio) {
+            int audioTrack = -1;
+            if (audioOnly) {
+                audioTrack = trackId;
+            } else {
+                QList<int> candidates = {createdAudioTrack, getMirrorAudioTrackId(trackId)};
+                for (auto it = m_allTracks.crbegin(); it != m_allTracks.crend(); ++it) {
+                    if ((*it)->isAudioTrack()) {
+                        candidates << (*it)->getId();
+                    }
+                }
+                for (int tid : std::as_const(candidates)) {
+                    if (hasRoomForAudio(tid, content.streams, position, content.duration)) {
+                        audioTrack = tid;
+                        break;
+                    }
+                }
+            }
+            if (!hasRoomForAudio(audioTrack, content.streams, position, content.duration)) {
+                // Add tracks at the bottom, one for each stream. The first one ends above the others
+                for (int i = 0; res && i < content.streams; ++i) {
+                    int newId = -1;
+                    res = requestTrackInsertion(0, newId, QString(), true, undo, redo);
+                    if (i == 0) {
+                        audioTrack = newId;
+                        createdAudioTrack = newId;
+                    }
+                }
+            }
+            int audioId = -1;
+            const QString data = QStringLiteral("A") + content.binId + zone;
+            res = res && requestClipInsertion(data, audioTrack, position, audioId, true, true, false, undo, redo);
+            if (res) {
+                parts.insert(audioId);
+            }
+        }
+        if (res && parts.size() > 1) {
+            res = requestClipsGroup(parts, undo, redo, GroupType::AVSplit) > -1;
+        }
+        if (!res) {
+            undo();
+            clipIds.clear();
+            return false;
+        }
+        for (int part : parts) {
+            if (parts.size() == 1 || isAudioTrack(getClipTrackId(part)) == audioOnly) {
+                clipIds << part;
+                break;
+            }
+        }
+        position += content.duration;
+    }
+    PUSH_UNDO(undo, redo, i18np("Insert Clip", "Insert Clips", int(binIds.count())));
+    return true;
 }
 
 bool TimelineModel::requestTrackMove(const std::shared_ptr<TimelineItemModel> &timeline, int trackId, bool up, bool logUndo)

@@ -189,10 +189,7 @@ void NotesPlugin::setProject(KdenliveDoc *document)
 
 void NotesPlugin::showDock()
 {
-    m_notesDock->open();
-    if (m_notesDock->asDockWidgetController()->isTabbed()) {
-        m_notesDock->setAsCurrentTab();
-    }
+    pCore->window()->showDock(m_notesDock);
 }
 
 void NotesPlugin::checkSelection()

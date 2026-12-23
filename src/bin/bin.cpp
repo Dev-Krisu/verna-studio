@@ -82,6 +82,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QHelpEvent>
 #include <QMenu>
 #include <QMimeData>
+#include <QPainterPath>
 #include <QPersistentModelIndex>
 #include <QScrollBar>
 #include <QSlider>
@@ -927,212 +928,252 @@ public:
         return QStyledItemDelegate::helpEvent(event, view, option, index);
     }
 
-    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    void updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option, const QModelIndex &index) const override
     {
-        if (!index.data().isNull()) {
-            painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
-            QStyleOptionViewItem opt(option);
-            initStyleOption(&opt, index);
-            QStyle *style = opt.widget ? opt.widget->style() : QApplication::style();
-            style->drawPrimitive(QStyle::PE_PanelItemViewItem, &opt, painter, opt.widget);
-            QRect r = style->subElementRect(QStyle::SE_ItemViewItemDecoration, &opt, opt.widget);
-            int type = index.data(AbstractProjectItem::ItemTypeRole).toInt();
-            bool isFolder = type == AbstractProjectItem::FolderItem;
-            bool isSequenceFolder = index.data(AbstractProjectItem::SequenceFolder).toBool();
-            if (isFolder) {
-                r = opt.rect;
-                r.setHeight(r.width() / pCore->getCurrentDar());
-            }
-            QPixmap pix = isFolder ? (isSequenceFolder ? m_sequenceFolderIcon.pixmap(m_sequenceFolderIcon.actualSize(r.size()))
-                                                       : m_folderIcon.pixmap(m_folderIcon.actualSize(r.size())))
-                                   : opt.icon.pixmap(opt.icon.actualSize(r.size()));
-            if (!pix.isNull()) {
-                // Draw icon
-                painter->drawPixmap(r.adjusted(2, 1, -2, 1), pix, QRect(0, 0, pix.width(), pix.height()));
-            }
-            m_thumbRect = r;
-            QRect textRect = style->subElementRect(QStyle::SE_ItemViewItemText, &opt, opt.widget);
-            if (isFolder) {
-                const int textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin) + 1;
-                textRect.adjust(0, m_thumbRect.height() + textMargin, 0, 0);
-            }
-            QRectF bounding;
-            QString itemText = index.data(AbstractProjectItem::DataName).toString();
-            // Draw usage counter
-            const QString usage = isFolder ? QString() : index.data(AbstractProjectItem::UsageCount).toString();
-            if (!usage.isEmpty()) {
-                int usageWidth = option.fontMetrics.horizontalAdvance(QStringLiteral(" [%1]").arg(usage));
-                int availableWidth = textRect.width() - usageWidth;
-                if (option.fontMetrics.horizontalAdvance(itemText) > availableWidth) {
-                    itemText = option.fontMetrics.elidedText(itemText, Qt::ElideRight, availableWidth);
-                }
-                itemText.append(QStringLiteral(" [%1]").arg(usage));
-            } else {
-                if (option.fontMetrics.horizontalAdvance(itemText) > textRect.width()) {
-                    itemText = option.fontMetrics.elidedText(itemText, Qt::ElideRight, textRect.width());
-                }
-            }
-            painter->drawText(textRect, Qt::AlignCenter, itemText, &bounding);
-
-            if (isFolder) {
-                return;
-            }
-
-            // Tags
-            QString tags = index.data(AbstractProjectItem::DataTag).toString();
-            if (!tags.isEmpty()) {
-                QStringList t = tags.split(QLatin1Char(';'));
-                QRectF tagRect = m_thumbRect.adjusted(2, 2, 0, 2);
-                tagRect.setWidth(m_thumbRect.height() / 5);
-                tagRect.setHeight(tagRect.width());
-                painter->save();
-                for (const QString &color : std::as_const(t)) {
-                    painter->setBrush(QColor(color));
-                    painter->drawRoundedRect(tagRect, tagRect.height() / 2, tagRect.height() / 2);
-                    tagRect.moveTop(tagRect.bottom() + tagRect.height() / 4);
-                }
-                painter->restore();
-            }
-            // Add child items indicator
-            int logicalIconSize = style->pixelMetric(QStyle::PM_SmallIconSize);
-            if (index.model()->hasChildren(index)) {
-                QRect thumbRect = m_thumbRect;
-                thumbRect.translate(1, 1);
-                thumbRect.setSize(QSize(logicalIconSize + 4, logicalIconSize + 4));
-                QColor bgColor = option.palette.window().color();
-                bgColor.setAlphaF(.7);
-                painter->fillRect(thumbRect, bgColor);
-                thumbRect.translate(2, 2);
-                painter->drawImage(thumbRect.topLeft(), m_subClipIcon);
-            }
-
-            // Add audio/video icons for selective drag
-            int cType = index.data(AbstractProjectItem::ClipType).toInt();
-            bool hasAudioAndVideo = index.data(AbstractProjectItem::ClipHasAudioAndVideo).toBool();
-            if (hasAudioAndVideo && (cType == ClipType::AV || cType == ClipType::Playlist || cType == ClipType::Timeline) &&
-                m_thumbRect.height() > 2.5 * logicalIconSize) {
-                QRect thumbRect = m_thumbRect;
-                thumbRect.setLeft(opt.rect.right() - logicalIconSize - 6);
-                if (opt.state & QStyle::State_MouseOver || !usage.isEmpty()) {
-                    QColor bgColor = option.palette.window().color();
-                    bgColor.setAlphaF(.7);
-                    painter->fillRect(thumbRect, bgColor);
-                }
-                thumbRect.setSize(QSize(logicalIconSize, logicalIconSize));
-                thumbRect.translate(3, 2);
-                QRect videoThumbRect = thumbRect;
-                videoThumbRect.moveTop(thumbRect.bottom() + 2);
-                if (opt.state & QStyle::State_MouseOver) {
-                    m_audioDragRect = thumbRect;
-                    m_videoDragRect = videoThumbRect;
-                    painter->drawImage(m_audioDragRect.topLeft(), m_audioIcon);
-                    painter->drawImage(m_videoDragRect.topLeft(), m_videoIcon);
-                } else if (!usage.isEmpty()) {
-                    if (index.data(AbstractProjectItem::AudioUsed).toBool()) {
-                        painter->drawImage(thumbRect.topLeft(), m_audioUsedIcon);
-                    }
-                    if (index.data(AbstractProjectItem::VideoUsed).toBool()) {
-                        painter->drawImage(videoThumbRect.topLeft(), m_videoUsedIcon);
-                    }
-                }
-            }
-            // Draw frame in case of missing source
-            FileStatus::ClipStatus clipStatus = FileStatus::ClipStatus(index.data(AbstractProjectItem::ClipStatus).toInt());
-            if (clipStatus == FileStatus::StatusMissing || clipStatus == FileStatus::StatusProxyOnly) {
-                painter->save();
-                painter->setPen(QPen(clipStatus == FileStatus::StatusProxyOnly ? Qt::yellow : Qt::red, 3));
-                painter->drawRect(m_thumbRect);
-                painter->restore();
-            } else if (cType == ClipType::Image || cType == ClipType::SlideShow) {
-                // Draw 'photo' frame to identify image clips
-                painter->save();
-                int penWidth = m_thumbRect.height() / 14;
-                penWidth += penWidth % 2;
-                painter->setPen(QPen(QColor(255, 255, 255, 160), penWidth));
-                penWidth /= 2;
-                painter->drawRoundedRect(m_thumbRect.adjusted(penWidth, penWidth, -penWidth - 1, -penWidth + 1), 4, 4);
-                painter->setPen(QPen(Qt::black, 1));
-                painter->drawRoundedRect(m_thumbRect.adjusted(0, 0, -1, 1), 4, 4);
-                painter->restore();
-            }
-            // Overlay icon if necessary
-            QVariant v = index.data(AbstractProjectItem::IconOverlay);
-            if (!v.isNull()) {
-                QRect r = m_thumbRect;
-                QIcon reload = QIcon::fromTheme(v.toString());
-                r.setTop(r.bottom() - (opt.rect.height() - r.height()));
-                r.setWidth(r.height());
-                reload.paint(painter, r);
-            }
-            if (type == AbstractProjectItem::ClipItem) {
-                if (clipStatus == FileStatus::StatusProxy || clipStatus == FileStatus::StatusProxyOnly) {
-                    // Overlay proxy icon
-                    painter->save();
-                    int rectSize = qMin(m_thumbRect.height() / 2.5, logicalIconSize * 1.5);
-                    const QRect proxyRect(m_thumbRect.x(), m_thumbRect.y(), rectSize, rectSize);
-                    painter->fillRect(proxyRect, QColor(220, 220, 10, 200));
-                    QFont font = painter->font();
-                    font.setPixelSize(proxyRect.height());
-                    font.setBold(true);
-                    painter->setFont(font);
-                    painter->setPen(Qt::black);
-                    painter->drawText(proxyRect, Qt::AlignCenter, i18nc("@label The first letter of Proxy, used as abbreviation", "P"));
-                    painter->restore();
-                }
-            }
-            int jobProgress = index.data(AbstractProjectItem::JobProgress).toInt();
-            auto status = index.data(AbstractProjectItem::JobStatus).value<TaskManagerStatus>();
-            if (jobProgress < 100 && (status == TaskManagerStatus::Pending || status == TaskManagerStatus::Running)) {
-                // Draw job progress bar
-                int progressHeight = option.fontMetrics.ascent() / 4;
-                QRect thumbRect = m_thumbRect.adjusted(2, 2, -2, -2);
-                QRect progress(thumbRect.x(), thumbRect.bottom() - progressHeight - 2, thumbRect.width(), progressHeight);
-                painter->setPen(Qt::NoPen);
-                painter->setBrush(Qt::darkGray);
-                if (status == TaskManagerStatus::Running) {
-                    painter->drawRoundedRect(progress, 2, 2);
-                    painter->setBrush((option.state & static_cast<int>((QStyle::State_Selected) != 0)) != 0 ? option.palette.text()
-                                                                                                            : option.palette.highlight());
-                    progress.setWidth((thumbRect.width() - 2) * jobProgress / 100);
-                    painter->drawRoundedRect(progress, 2, 2);
-                } else {
-                    // Draw kind of a pause icon
-                    progress.setWidth(3);
-                    painter->drawRect(progress);
-                    progress.moveLeft(progress.right() + 3);
-                    painter->drawRect(progress);
-                }
-            }
-            bool jobsucceeded = index.data(AbstractProjectItem::JobSuccess).toBool();
-            if (!jobsucceeded) {
-                QIcon warning = QIcon::fromTheme(QStringLiteral("process-stop"));
-                QRect thumbRect = m_thumbRect.adjusted(2, 2, 2, 2);
-                warning.paint(painter, thumbRect);
-            }
-        }
+        Q_UNUSED(index)
+        const QRect name = nameRect(option.rect, option.fontMetrics);
+        const int height = qMax(name.height(), editor->sizeHint().height());
+        editor->setGeometry(QRect(name.x(), name.bottom() + 1 - height, name.width(), height));
     }
 
-    int getFrame(const QModelIndex &index, QPoint pos)
+    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        if (index.data().isNull()) {
+            return;
+        }
+        QStyleOptionViewItem opt(option);
+        initStyleOption(&opt, index);
+        const QStyle *style = opt.widget ? opt.widget->style() : QApplication::style();
+        const int iconSize = style->pixelMetric(QStyle::PM_SmallIconSize);
+        const int type = index.data(AbstractProjectItem::ItemTypeRole).toInt();
+        const bool isFolder = type == AbstractProjectItem::FolderItem;
+        const bool selected = opt.state & QStyle::State_Selected;
+        const bool hovered = opt.state & QStyle::State_MouseOver;
+        const QRect thumb = thumbRect(opt.rect);
+
+        painter->save();
+        painter->setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+
+        // Picture, on a dark background if it has another aspect ratio
+        QPainterPath frame;
+        frame.addRoundedRect(thumb, TileRadius, TileRadius);
+        painter->fillPath(frame, opt.palette.color(isFolder ? QPalette::AlternateBase : QPalette::Base));
+        painter->setClipPath(frame, Qt::IntersectClip);
+        if (isFolder) {
+            const QIcon &icon = index.data(AbstractProjectItem::SequenceFolder).toBool() ? m_sequenceFolderIcon : m_folderIcon;
+            const int size = thumb.height() * 3 / 5;
+            QRect iconRect(0, 0, size, size);
+            iconRect.moveCenter(thumb.center());
+            icon.paint(painter, iconRect);
+        } else {
+            const QPixmap pix = opt.icon.pixmap(thumb.size(), painter->device()->devicePixelRatioF());
+            if (!pix.isNull()) {
+                QRect target(QPoint(), pix.size().scaled(thumb.size(), Qt::KeepAspectRatio));
+                target.moveCenter(thumb.center());
+                painter->drawPixmap(target, pix);
+            }
+        }
+
+        if (!isFolder) {
+            paintBadges(painter, opt, index, thumb, iconSize, hovered);
+        }
+        painter->restore();
+
+        // Border
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        const FileStatus::ClipStatus clipStatus = FileStatus::ClipStatus(index.data(AbstractProjectItem::ClipStatus).toInt());
+        QColor border = opt.palette.color(QPalette::WindowText);
+        border.setAlphaF(hovered ? 0.35f : 0.1f);
+        int width = 1;
+        if (!isFolder && clipStatus == FileStatus::StatusMissing) {
+            border = Qt::red;
+            width = 2;
+        } else if (!isFolder && clipStatus == FileStatus::StatusProxyOnly) {
+            border = Qt::yellow;
+            width = 2;
+        }
+        if (selected) {
+            border = opt.palette.color(QPalette::Highlight);
+            width = 2;
+        }
+        painter->setPen(QPen(border, width));
+        painter->setBrush(Qt::NoBrush);
+        const qreal inset = width / 2.;
+        painter->drawRoundedRect(QRectF(thumb).adjusted(inset, inset, -inset, -inset), TileRadius, TileRadius);
+        painter->restore();
+
+        // Name, with the number of uses in the timeline
+        const QRect textRect = nameRect(opt.rect, opt.fontMetrics);
+        const QString usage = isFolder ? QString() : index.data(AbstractProjectItem::UsageCount).toString();
+        const QString suffix = usage.isEmpty() ? QString() : QStringLiteral(" [%1]").arg(usage);
+        const int available = textRect.width() - opt.fontMetrics.horizontalAdvance(suffix);
+        const QString name = opt.fontMetrics.elidedText(index.data(AbstractProjectItem::DataName).toString(), Qt::ElideRight, available) + suffix;
+        painter->save();
+        QColor textColor = opt.palette.color(QPalette::Text);
+        if (!selected && !hovered) {
+            textColor.setAlphaF(0.8f);
+        }
+        painter->setPen(textColor);
+        painter->setFont(opt.font);
+        painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, name);
+        painter->restore();
+    }
+
+    int getFrame(const QModelIndex &index, QPoint pos, const QRect &itemRect)
     {
         int type = index.data(AbstractProjectItem::ItemTypeRole).toInt();
+        const QRect thumb = thumbRect(itemRect);
         if ((type != AbstractProjectItem::ClipItem && type != AbstractProjectItem::SubClipItem && type != AbstractProjectItem::SubSequenceItem) ||
-            !m_thumbRect.contains(pos)) {
+            !thumb.contains(pos)) {
             return 0;
         }
-        return 100 * (pos.x() - m_thumbRect.x()) / m_thumbRect.width();
+        return 100 * (pos.x() - thumb.x()) / thumb.width();
     }
 
     QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &) const override
     {
-        int textHeight = int(option.fontMetrics.height() * 1.5);
-        return (QSize(m_iconSize.width(), m_iconSize.height() + textHeight));
+        const auto *view = qobject_cast<const QListView *>(option.widget);
+        return view && view->gridSize().isValid() ? view->gridSize() : tileSize(m_iconSize.width(), option.fontMetrics);
+    }
+
+    /** @brief Size of a tile with the picture and the name, including the space around it. */
+    static QSize tileSize(int width, const QFontMetrics &metrics)
+    {
+        return QSize(width, (width - 2 * TileMargin) * 9 / 16 + metrics.height() + 2 * TileMargin + 6);
     }
 
 private:
+    static constexpr int TileMargin = 5;
+    static constexpr int TileRadius = 6;
+
+    static QRect thumbRect(const QRect &tile)
+    {
+        const int width = tile.width() - 2 * TileMargin;
+        return QRect(tile.x() + TileMargin, tile.y() + TileMargin, width, width * 9 / 16);
+    }
+
+    static QRect nameRect(const QRect &tile, const QFontMetrics &metrics)
+    {
+        const QRect thumb = thumbRect(tile);
+        return QRect(thumb.x() + 1, thumb.bottom() + 3, thumb.width() - 2, metrics.height() + 2);
+    }
+
+    /** @brief Hours are only shown if there are some, frames are not useful in this place. */
+    static QString shortDuration(const QString &duration)
+    {
+        static const QRegularExpression separator(QStringLiteral("[:;]"));
+        QStringList parts = duration.split(separator);
+        if (parts.size() != 4) {
+            return duration;
+        }
+        parts.removeLast();
+        if (parts.first().toInt() == 0) {
+            parts.removeFirst();
+        }
+        return parts.join(QLatin1Char(':'));
+    }
+
+    /** @brief All information shown over the picture. */
+    void paintBadges(QPainter *painter, const QStyleOptionViewItem &opt, const QModelIndex &index, const QRect &thumb, int iconSize, bool hovered) const
+    {
+        const QColor badgeColor(0, 0, 0, 170);
+        const int gap = 4;
+        painter->setPen(Qt::NoPen);
+
+        // Tags and child items, in the top left corner
+        int left = thumb.x() + gap;
+        if (index.model()->hasChildren(index)) {
+            const QRect badge(left, thumb.y() + gap, iconSize + 4, iconSize + 4);
+            painter->setBrush(badgeColor);
+            painter->drawRoundedRect(badge, 4, 4);
+            painter->drawImage(badge.topLeft() + QPoint(2, 2), m_subClipIcon);
+            left = badge.right() + gap;
+        }
+        const QStringList tags = index.data(AbstractProjectItem::DataTag).toString().split(QLatin1Char(';'), Qt::SkipEmptyParts);
+        for (const QString &color : tags) {
+            painter->setBrush(QColor(color));
+            painter->drawEllipse(QRect(left, thumb.y() + gap, 10, 10));
+            left += 10 + gap;
+        }
+
+        // Audio and video, in the top right corner: they can be dragged alone, or show what is used in the timeline
+        const int clipType = index.data(AbstractProjectItem::ClipType).toInt();
+        const bool canSplit = index.data(AbstractProjectItem::ClipHasAudioAndVideo).toBool() &&
+                              (clipType == ClipType::AV || clipType == ClipType::Playlist || clipType == ClipType::Timeline);
+        if (canSplit && thumb.height() > 2.5 * iconSize) {
+            const bool audioUsed = index.data(AbstractProjectItem::AudioUsed).toBool();
+            const bool videoUsed = index.data(AbstractProjectItem::VideoUsed).toBool();
+            QRect badge(thumb.right() - gap - iconSize - 3, thumb.y() + gap, iconSize + 4, iconSize + 4);
+            if (hovered) {
+                m_audioDragRect = badge;
+                m_videoDragRect = badge.translated(0, badge.height() + 2);
+            }
+            painter->setBrush(badgeColor);
+            if (hovered || audioUsed) {
+                painter->drawRoundedRect(badge, 4, 4);
+                painter->drawImage(badge.topLeft() + QPoint(2, 2), hovered ? m_audioIcon : m_audioUsedIcon);
+                badge.translate(0, badge.height() + 2);
+            }
+            if (hovered || videoUsed) {
+                painter->drawRoundedRect(badge, 4, 4);
+                painter->drawImage(badge.topLeft() + QPoint(2, 2), hovered ? m_videoIcon : m_videoUsedIcon);
+            }
+        } else if (hovered) {
+            m_audioDragRect = QRect();
+            m_videoDragRect = QRect();
+        }
+
+        // Duration, in the bottom right corner
+        QFont font = opt.font;
+        font.setPointSizeF(font.pointSizeF() * 0.85);
+        painter->setFont(font);
+        const QFontMetrics metrics(font);
+        auto drawLabel = [&](const QString &text, bool alignRight, const QColor &background, const QColor &color) {
+            QRect badge(0, 0, metrics.horizontalAdvance(text) + 8, metrics.height() + 2);
+            badge.moveBottom(thumb.bottom() - gap);
+            if (alignRight) {
+                badge.moveRight(thumb.right() - gap);
+            } else {
+                badge.moveLeft(thumb.x() + gap);
+            }
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(background);
+            painter->drawRoundedRect(badge, 4, 4);
+            painter->setPen(color);
+            painter->drawText(badge, Qt::AlignCenter, text);
+        };
+        const QString duration = shortDuration(index.data(AbstractProjectItem::DataDuration).toString());
+        if (!duration.isEmpty()) {
+            drawLabel(duration, true, badgeColor, Qt::white);
+        }
+        const FileStatus::ClipStatus clipStatus = FileStatus::ClipStatus(index.data(AbstractProjectItem::ClipStatus).toInt());
+        if (clipStatus == FileStatus::StatusProxy || clipStatus == FileStatus::StatusProxyOnly) {
+            drawLabel(i18nc("@label The first letter of Proxy, used as abbreviation", "P"), false, QColor(220, 220, 10, 200), Qt::black);
+        }
+
+        const QVariant overlay = index.data(AbstractProjectItem::IconOverlay);
+        const bool jobFailed = !index.data(AbstractProjectItem::JobSuccess).toBool();
+        if (!overlay.isNull() || jobFailed) {
+            QRect iconRect(0, 0, 2 * iconSize, 2 * iconSize);
+            iconRect.moveCenter(thumb.center());
+            QIcon::fromTheme(jobFailed ? QStringLiteral("process-stop") : overlay.toString()).paint(painter, iconRect);
+        }
+
+        // Progress of a job, along the bottom
+        const int progress = index.data(AbstractProjectItem::JobProgress).toInt();
+        const auto status = index.data(AbstractProjectItem::JobStatus).value<TaskManagerStatus>();
+        if (progress < 100 && (status == TaskManagerStatus::Pending || status == TaskManagerStatus::Running)) {
+            QRect bar(thumb.x(), thumb.bottom() - 3, thumb.width(), 4);
+            painter->fillRect(bar, badgeColor);
+            bar.setWidth(status == TaskManagerStatus::Running ? bar.width() * progress / 100 : 0);
+            painter->fillRect(bar, opt.palette.highlight());
+        }
+    }
+
     mutable bool m_editorOpen{false};
     mutable QRect m_audioDragRect;
     mutable QRect m_videoDragRect;
-    mutable QRect m_thumbRect;
 
 public:
     PlaylistState::ClipState dragType{PlaylistState::Disabled};
@@ -1151,6 +1192,30 @@ MyListView::MyListView(QWidget *parent)
     setAcceptDrops(true);
     // setDropIndicatorShown(true);
     viewport()->setAcceptDrops(true);
+}
+
+void MyListView::setTileWidth(int width)
+{
+    m_tileWidth = width;
+    updateGrid();
+}
+
+void MyListView::updateGrid()
+{
+    // Always leave the space for the scroll bar, otherwise it could come and go endlessly
+    const int width = qMax(1, contentsRect().width() - verticalScrollBar()->sizeHint().width() - 1);
+    const int columns = qMax(1, qRound(double(width) / qMax(1, m_tileWidth)));
+    const QSize size = BinListItemDelegate::tileSize(width / columns, fontMetrics());
+    if (size != gridSize()) {
+        setIconSize(size);
+        setGridSize(size);
+    }
+}
+
+void MyListView::resizeEvent(QResizeEvent *event)
+{
+    updateGrid();
+    QListView::resizeEvent(event);
 }
 
 void MyListView::focusInEvent(QFocusEvent *event)
@@ -1262,7 +1327,7 @@ void MyListView::mouseMoveEvent(QMouseEvent *event)
                         }
                         m_lastHoveredItem = index;
                     }
-                    int frame = delegate->getFrame(index, event->pos());
+                    int frame = delegate->getFrame(index, event->pos(), vRect);
                     Q_EMIT displayBinFrame(index, frame, event->modifiers() & Qt::ShiftModifier);
                 } else if (m_lastHoveredItem == index) {
                     Q_EMIT displayBinFrame(m_lastHoveredItem, -1);
@@ -1971,6 +2036,16 @@ Bin::Bin(std::shared_ptr<ProjectItemModel> model, QWidget *parent, bool isMainBi
 
     m_listTypeAction->setToolBarMode(KSelectAction::MenuMode);
     connect(m_listTypeAction, &KSelectAction::actionTriggered, this, &Bin::slotInitView);
+    m_viewToggle = new QAction(this);
+    connect(m_viewToggle, &QAction::triggered, this, [this]() {
+        const QList<QAction *> views = m_listTypeAction->actions();
+        for (QAction *view : views) {
+            if (view->data().toInt() != m_listType) {
+                view->trigger();
+                break;
+            }
+        }
+    });
 
     // Settings menu
     auto *settingsAction = new KActionMenu(QIcon::fromTheme(QStringLiteral("application-menu")), i18n("Options"), this);
@@ -2061,8 +2136,7 @@ Bin::Bin(std::shared_ptr<ProjectItemModel> model, QWidget *parent, bool isMainBi
         slotApplyFilters(false);
     });
 
-    m_tagAction->setCheckable(true);
-    m_toolbar->addAction(m_tagAction);
+    m_toolbar->addAction(m_viewToggle);
     m_toolbar->addAction(settingsAction);
 
     if (!m_isMainBin) {
@@ -2142,8 +2216,6 @@ Bin::Bin(std::shared_ptr<ProjectItemModel> model, QWidget *parent, bool isMainBi
     m_infoMessage->hide();
     connect(this, &Bin::requesteInvalidRemoval, this, &Bin::slotQueryRemoval);
     connect(pCore.get(), &Core::updatePalette, this, &Bin::slotUpdatePalette);
-    connect(m_itemModel.get(), &QAbstractItemModel::rowsInserted, this, &Bin::updateClipsCount);
-    connect(m_itemModel.get(), &QAbstractItemModel::rowsRemoved, this, &Bin::updateClipsCount);
     connect(this, &Bin::displayBinMessage, this, &Bin::doDisplaySimpleMessage);
     wheelAccumulatedDelta = 0;
     setupMenu();
@@ -3738,7 +3810,6 @@ void Bin::selectProxyModel(const QModelIndex &id)
 
             m_deleteAction->setEnabled(true);
             m_renameAction->setEnabled(true);
-            updateClipsCount();
             if (isFolder) {
                 clearMonitor();
             }
@@ -3763,7 +3834,6 @@ void Bin::selectProxyModel(const QModelIndex &id)
     m_openAction->setEnabled(false);
     m_deleteAction->setEnabled(false);
     m_renameAction->setEnabled(false);
-    updateClipsCount();
 }
 
 void Bin::clearMonitor()
@@ -4040,8 +4110,6 @@ void Bin::slotInitView(QAction *action)
         m_itemView->setItemDelegate(m_binListViewDelegate);
         auto *view = static_cast<MyListView *>(m_itemView);
         connect(view, &MyListView::updateDragMode, m_itemModel.get(), &ProjectItemModel::setDragType, Qt::DirectConnection);
-        int textHeight = int(QFontInfo(font()).pixelSize() * 1.5);
-        view->setGridSize(QSize(m_iconSize.width() + 2, m_iconSize.height() + textHeight));
         connect(view, &MyListView::focusView, this, &Bin::slotGotFocus);
         connect(view, &MyListView::displayBinFrame, this, &Bin::showBinFrame);
         if (currentRootFolder.isEmpty() && !rootFolder.isEmpty()) {
@@ -4085,6 +4153,14 @@ void Bin::slotInitView(QAction *action)
     m_itemView->setDragDropMode(QAbstractItemView::DragDrop);
     m_itemView->setAlternatingRowColors(true);
     m_itemView->setFocus();
+    updateViewToggle();
+}
+
+void Bin::updateViewToggle()
+{
+    const bool tiles = m_listType == BinIconView;
+    m_viewToggle->setIcon(QIcon::fromTheme(tiles ? QStringLiteral("view-list-tree") : QStringLiteral("view-list-icons")));
+    m_viewToggle->setText(tiles ? i18n("Show as List") : i18n("Show as Tiles"));
 }
 
 void Bin::adjustHeaderSize()
@@ -4113,11 +4189,11 @@ void Bin::slotSetIconSize(int size)
     } else {
         m_iconSize = m_baseIconSize * ((m_listType == BinIconView ? qMax(1, size) : size) / 4.0);
     }
-    m_itemView->setIconSize(m_iconSize);
-    if (m_listType == BinIconView) {
+    if (m_listType == BinTreeView) {
+        m_itemView->setIconSize(m_iconSize);
+    } else {
         auto *view = static_cast<MyListView *>(m_itemView);
-        int textHeight = int(QFontInfo(font()).pixelSize() * 1.5);
-        view->setGridSize(QSize(m_iconSize.width() + 2, m_iconSize.height() + textHeight));
+        view->setTileWidth(m_iconSize.width());
     }
     QPixmap pix(m_iconSize);
     pix.fill(Qt::lightGray);
@@ -4335,8 +4411,7 @@ void Bin::slotSwitchClipProperties(const std::shared_ptr<ProjectClip> &clip)
     } else {
         m_propertiesPanel->setEnabled(true);
         Q_EMIT requestShowClipProperties(clip);
-        m_propertiesDock->open();
-        m_propertiesDock->setAsCurrentTab();
+        pCore->window()->showDock(m_propertiesDock);
     }
 }
 
@@ -4697,7 +4772,17 @@ void Bin::setupGeneratorMenu()
 
 void Bin::openClipInMonitor(std::shared_ptr<ProjectClip> clip, int in, int out, const QUuid &uuid, int seekFrame)
 {
-    if (pCore->getMonitor(Kdenlive::ClipMonitor)->slotOpenClip(clip, in, out, uuid) && clip) {
+    // This is called from the event queue, and the monitor can show a question: the clip may be removed from the project in the meantime
+    const auto isRemoved = [this, &clip]() { return clip && m_itemModel->getClipByBinID(clip->clipId()) != clip; };
+    if (isRemoved()) {
+        clip.reset();
+    }
+    const bool opened = pCore->getMonitor(Kdenlive::ClipMonitor)->slotOpenClip(clip, in, out, uuid);
+    if (isRemoved()) {
+        clip.reset();
+        pCore->getMonitor(Kdenlive::ClipMonitor)->slotOpenClip(nullptr);
+    }
+    if (opened && clip) {
         Q_EMIT pCore->requestShowBinEffectStack(clip->clipName(), clip->m_effectStack, clip->getFrameSize(), false);
         if (clip->hasLimitedDuration()) {
             clip->refreshBounds();
@@ -6711,8 +6796,7 @@ void Bin::checkProjectAudioTracks(QString clipId, int minimumTracksCount)
                         // Raise panel
                         auto dock = static_cast<KDDockWidgets::QtWidgets::DockWidget *>(w->parentWidget()->parentWidget());
                         if (dock) {
-                            dock->open();
-                            dock->setAsCurrentTab();
+                            pCore->window()->showDock(dock);
                         }
                     }
                     // Show audio tab
@@ -7090,42 +7174,12 @@ bool Bin::addProjectClipInFolder(const QString &path, const QString &sourceClipI
     return ok;
 }
 
-void Bin::updateClipsCount()
-{
-    int count = m_itemModel->clipsCount();
-    if (count < 2) {
-        m_clipsCountMessage = QString();
-    } else if (m_proxyModel) {
-        int selected = 0;
-        const QModelIndexList indexes = m_proxyModel->selectionModel()->selection().indexes();
-        for (const QModelIndex &ix : indexes) {
-            if (ix.isValid() && ix.column() == BinColumns::Name) {
-                std::shared_ptr<AbstractProjectItem> item = m_itemModel->getBinItemByIndex(m_proxyModel->mapToSource(ix));
-                if (item->itemType() == AbstractProjectItem::ClipItem) {
-                    selected++;
-                }
-            }
-        }
-        if (selected == 0) {
-            m_clipsCountMessage = i18n("<b>%1</b> clips | ", count);
-        } else {
-            m_clipsCountMessage = i18n("<b>%1</b> clips (%2 selected) | ", count, selected);
-        }
-    }
-    showBinInfo();
-}
-
 void Bin::updateKeyBinding(const QString &bindingMessage)
 {
     if (bindingMessage != m_keyBindingMessage) {
         m_keyBindingMessage = bindingMessage;
-        showBinInfo();
+        pCore->window()->showKeyBinding(m_keyBindingMessage);
     }
-}
-
-void Bin::showBinInfo()
-{
-    pCore->window()->showKeyBinding(QStringLiteral("%1%2").arg(m_clipsCountMessage, m_keyBindingMessage));
 }
 
 bool Bin::containsId(const QString &clipId) const

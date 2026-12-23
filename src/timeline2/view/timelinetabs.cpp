@@ -443,6 +443,12 @@ void TimelineTabs::populateActions(KActionCollection *actions)
     bind(QStringLiteral("expand_timeline_clip"), [](TimelineController *controller) { controller->expandActiveClip(); });
     bind(QStringLiteral("duplicate_timeline_clip"), [](TimelineController *controller) { controller->duplicateClip(); });
     bind(QStringLiteral("cut_timeline_clip"), [](TimelineController *controller) { controller->cutClipUnderCursor(); });
+    bind(QStringLiteral("edit_title_clip"), [this](TimelineController *controller) {
+        const auto selection = m_activeTimeline->model()->getCurrentSelection();
+        if (selection.size() == 1) {
+            controller->editTitleClip(*selection.begin());
+        }
+    });
     bind(QStringLiteral("replace_timeline_clip"), [](TimelineController *controller) { controller->replaceClip(); });
     bind(QStringLiteral("cut_timeline_all_clips"), [](TimelineController *controller) { controller->cutAllClipsUnderCursor(); });
     bind(QStringLiteral("clip_split"), [](TimelineController *controller) { controller->splitAV(); });

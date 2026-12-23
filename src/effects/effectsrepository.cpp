@@ -58,7 +58,7 @@ Mlt::Properties *EffectsRepository::getMetadata(const QString &effectId) const
     return pCore->getMltRepository()->metadata(mlt_service_filter_type, effectId.toLatin1().data());
 }
 
-std::unordered_map<QString, Info> EffectsRepository::parseCustomAssetFile(const QString &file_name) const
+std::unordered_map<QString, EffectsRepository::Info> EffectsRepository::parseCustomAssetFile(const QString &file_name) const
 {
     std::unordered_map<QString, Info> customAssets;
     QDomDocument doc;
@@ -114,10 +114,9 @@ std::unordered_map<QString, Info> EffectsRepository::parseCustomAssetFile(const 
                 if (currentId.isEmpty()) {
                     currentId = currentEffect.attribute(QStringLiteral("tag"), QString());
                 }
-                if (!exists(currentId) && customAssets.count(currentId) == 0) {
-                    qCWarning(KDENLIVE_LOG) << "unsupported effect in group" << currentId << ":" << file_name;
-                    return customAssets;
-                }
+                // The availability of the effects is checked in acceptCustomAsset(),
+                // because they can be defined in other files
+                result.groupEffects << currentId;
             }
             result.id = base.attribute(QStringLiteral("id"), QString());
             if (result.id.isEmpty()) {
@@ -213,6 +212,22 @@ std::unordered_map<QString, Info> EffectsRepository::parseCustomAssetFile(const 
     return customAssets;
 }
 
+bool EffectsRepository::acceptCustomAsset(const Info &asset, const std::unordered_map<QString, Info> &collectedAssets) const
+{
+    if (asset.isGroupAsset) {
+        for (const QString &effectId : asset.groupEffects) {
+            if (!exists(effectId) && collectedAssets.count(effectId) == 0) {
+                qCWarning(KDENLIVE_LOG) << "unsupported effect in group" << effectId << ":" << asset.xmlFile;
+                return false;
+            }
+        }
+        return true;
+    }
+    // Keep the most recent version if an effect is defined in several files
+    const auto existing = collectedAssets.find(asset.id);
+    return existing == collectedAssets.end() || asset.version >= existing->second.version;
+}
+
 std::unique_ptr<EffectsRepository> &EffectsRepository::get()
 {
     std::call_once(m_onceFlag, [] { instance.reset(new EffectsRepository()); });
@@ -296,6 +311,9 @@ QPair<QString, QString> EffectsRepository::reloadCustom(const QString &path)
     QPair<QString, QString> result;
     // TODO: handle files with several effects
     for (const auto &custom : customAssets) {
+        if (!acceptCustomAsset(custom.second, customAssets)) {
+            continue;
+        }
         // Custom assets should override default ones
         m_assets[custom.first] = custom.second;
         result.first = custom.first;

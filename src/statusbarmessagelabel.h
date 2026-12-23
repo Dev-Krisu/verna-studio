@@ -14,6 +14,7 @@
 #include <QLabel>
 #include <QList>
 #include <QSemaphore>
+#include <QSet>
 #include <QTimer>
 #include <QWidget>
 #include <definitions.h>
@@ -25,6 +26,7 @@ class QPaintEvent;
 class QResizeEvent;
 class QProgressBar;
 
+/** @brief Rounded background of the messages, its color is animated to get attention */
 class FlashLabel : public QWidget
 {
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged)
@@ -34,8 +36,17 @@ public:
     ~FlashLabel() override;
     QColor color() const;
     void setColor(const QColor &);
+    /** @brief The color without a warning */
+    static QColor defaultColor(const QPalette &palette);
+
 Q_SIGNALS:
     void colorChanged();
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+
+private:
+    QColor m_color;
 };
 
 /**
@@ -63,12 +74,10 @@ struct StatusBarMessageItem
 };
 
 /**
- * @brief Represents a message text label as part of the status bar.
+ * @brief Shows messages for a short time in a bubble above the bottom of its parent.
  *
- * Dependent from the given type automatically a corresponding icon
- * is shown in front of the text. For message texts having the type
- * DolphinStatusBar::Error a dynamic color blending is done to get the
- * attention from the user.
+ * Depending on the type a corresponding icon is shown in front of the text. The background is colored for errors.
+ * The bubble is hidden as soon as there is nothing to say.
  */
 class StatusBarMessageLabel : public QWidget
 {
@@ -79,21 +88,18 @@ public:
     ~StatusBarMessageLabel() override;
 
 protected:
-    // void paintEvent(QPaintEvent* event);
     void mousePressEvent(QMouseEvent *) override;
-
-    /** @see QWidget::resizeEvent() */
-    void resizeEvent(QResizeEvent *event) override;
+    /** @brief Stay in place when the size of the parent changes */
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void changeEvent(QEvent *event) override;
 
 public Q_SLOTS:
     void setProgressMessage(const QString &text, MessageType type = ProcessingJobMessage, int progress = 100, bool allowInterrupt = false);
     void setMessage(const QString &text, MessageType type = DefaultMessage, int timeoutMS = 0);
-    void setSelectionMessage(const QString &text);
-    /** @brief Display a key binding info in status bar */
-    void setKeyMap(const QString &text);
-    /** @brief Display a temporary key binding info in status bar, revert to default one if text is empty */
-    void setTmpKeyMap(const QString &text);
+    /** @brief Explain how to use what is below the mouse. Every hint is only shown once, if the mouse stays there for a while */
+    void setHint(const QString &text);
+    /** @brief Information about the item below the mouse. It follows immediately while dragging */
+    void setToolTipMessage(const QString &text);
 
 private Q_SLOTS:
 
@@ -111,17 +117,21 @@ private Q_SLOTS:
     void slotShowJobLog(const QString &text);
 
 private:
-    enum { GeometryTimeout = 100 };
-    enum { BorderGap = 2 };
+    /** @brief Update size, position and visibility */
+    void updateBubble();
+    /** @brief A hint or information about an item changed. Real messages are more important */
+    void updateDetails();
+    void switchDetails();
+    QString detailsText() const;
 
-    int m_minTextHeight;
     FlashLabel *m_container;
-    QLabel *m_selectionLabel;
     QLabel *m_pixmap;
     QLabel *m_label;
-    QLabel *m_keyMap;
-    QString m_keymapText;
-    QString m_tooltipText;
+    QString m_hint;
+    QString m_toolTip;
+    QSet<QString> m_shownHints;
+    QTimer m_detailsTimer;
+    bool m_detailsShown{false};
     QProgressBar *m_progress;
     QTimerWithTime m_queueTimer;
     QSemaphore m_queueSemaphore;

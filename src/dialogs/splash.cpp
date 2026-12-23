@@ -173,7 +173,7 @@ void Splash::setReady()
 
 void Splash::switchPalette(bool dark)
 {
-    KColorSchemeManager::instance()->activateSchemeId(dark ? QStringLiteral("BreezeDark") : QString());
+    KColorSchemeManager::instance()->activateSchemeId(dark ? QStringLiteral("VernaDark") : QString());
 }
 
 void Splash::showProgressMessage(const QString &message, int)

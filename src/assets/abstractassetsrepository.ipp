@@ -55,6 +55,8 @@ template <typename AssetType> void AbstractAssetsRepository<AssetType>::init()
                 if (info.xml.isNull()) {
                     // Metadata was invalid
                     emptyMetaAssets.insert(name);
+                } else {
+                    m_mltAssetVersions.insert(name, info.version);
                 }
                 m_assets[name] = info;
             } else {
@@ -117,29 +119,34 @@ template <typename AssetType> void AbstractAssetsRepository<AssetType>::init()
 
     // Merge the per-file results sequentially in the order collected above, so
     // that entries from later files (user folders) override earlier ones, same
-    // as with the previous sequential parsing. The xml element is not retained:
-    // with hundreds of files, keeping every parsed QDomDocument alive costs a
-    // lot of memory for xml that is rarely requested; getXml() transparently
-    // reloads it from the source file on first use instead.
-    QStringList missingDependency;
+    // as with the previous sequential parsing. Checks involving assets from
+    // other files (effect groups, versions) are done by acceptCustomAsset().
+    std::unordered_map<QString, Info> customAssets;
     for (const auto &fileAssets : std::as_const(parsedFiles)) {
         for (const auto &custom : fileAssets) {
-            Info assetInfo = custom.second;
-            assetInfo.xml = QDomElement();
-            m_assets[custom.first] = std::move(assetInfo);
-            if (emptyMetaAssets.contains(custom.second.mltId)) {
-                // We didn't find MLT's metadata for this assed, but have an xml definition, so validate
-                emptyMetaAssets.remove(custom.second.mltId);
+            if (acceptCustomAsset(custom.second, customAssets)) {
+                customAssets[custom.first] = custom.second;
             }
-            const QString &dependency = custom.second.dependency;
-            if (!dependency.isEmpty()) {
-                if (!m_mltAssetNames.contains(dependency)) {
-                    // asset depends on another asset that is invalid so remove this asset too
-                    missingDependency << custom.first;
-                    qCDebug(KDENLIVE_LOG) << "Asset" << custom.first << "has invalid dependency" << dependency
-                                          << "and is going to be removed";
-                }
-            }
+        }
+    }
+
+    // We add the custom assets. The xml element is not retained: with hundreds
+    // of files, keeping every parsed QDomDocument alive costs a lot of memory
+    // for xml that is rarely requested; getXml() transparently reloads it from
+    // the source file on first use instead.
+    QStringList missingDependency;
+    for (const auto &custom : customAssets) {
+        // Custom assets should override default ones
+        Info assetInfo = custom.second;
+        assetInfo.xml = QDomElement();
+        m_assets[custom.first] = std::move(assetInfo);
+        // If we didn't find MLT's metadata for this asset, but have an xml definition, validate it
+        emptyMetaAssets.remove(custom.second.mltId);
+        const QString &dependency = custom.second.dependency;
+        if (!dependency.isEmpty() && !m_mltAssetNames.contains(dependency)) {
+            // asset depends on another asset that is invalid so remove this asset too
+            missingDependency << custom.first;
+            qCDebug(KDENLIVE_LOG) << "Asset" << custom.first << "has invalid dependency" << dependency << "and is going to be removed";
         }
     }
     // Remove really invalid assets
@@ -451,9 +458,10 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::parseInf
     }
 
     // Check if there is a maximal version set
-    if (assetXml.hasAttribute(QStringLiteral("version")) && !m_assets.at(tag).xml.isNull()) {
+    const auto mltVersion = m_mltAssetVersions.constFind(tag);
+    if (assetXml.hasAttribute(QStringLiteral("version")) && mltVersion != m_mltAssetVersions.constEnd()) {
         // a specific version of the filter is required
-        if (m_assets.at(tag).version < int(100 * assetXml.attribute(QStringLiteral("version")).toDouble())) {
+        if (mltVersion.value() < int(100 * assetXml.attribute(QStringLiteral("version")).toDouble())) {
             qCDebug(KDENLIVE_LOG) << "plugin version too low:" << tag;
             return false;
         }
@@ -465,6 +473,7 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::parseInf
     res.xml = assetXml;
     res.xmlFile.clear();
     res.isGroupAsset = false;
+    res.groupEffects.clear();
     res.uniqueAsset = assetXml.hasAttribute(QStringLiteral("unique"));
     res.dependency = assetXml.attribute(QStringLiteral("dependency"), QString());
 

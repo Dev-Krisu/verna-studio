@@ -16,6 +16,7 @@ set(KdenliveTest_SOURCES
     compositiontest.cpp
     dataqueuetest.cpp
     documenttest.cpp
+    dynamictrackstest.cpp
     effectstest.cpp
     effectsgrouptest.cpp
     ffttoolstest.cpp

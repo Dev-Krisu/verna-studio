@@ -197,9 +197,14 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/.git)
   # Probably a Git workspace; determine the revision.
   find_package(Git QUIET)
   if(GIT_FOUND)
-    exec_program(${GIT_EXECUTABLE} ${CMAKE_SOURCE_DIR}
-	  ARGS "log -n 1 --pretty=format:\"%h\""
-      OUTPUT_VARIABLE KDENLIVE_GIT_REVISION)
+    execute_process(COMMAND ${GIT_EXECUTABLE} log -n 1 --pretty=format:%h
+      WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+      OUTPUT_VARIABLE KDENLIVE_GIT_REVISION
+      RESULT_VARIABLE KDENLIVE_GIT_RESULT
+      OUTPUT_STRIP_TRAILING_WHITESPACE)
+  endif()
+  # Git can fail, for example when the checkout belongs to another user
+  if(GIT_FOUND AND KDENLIVE_GIT_RESULT EQUAL 0)
     message(STATUS "Kdenlive Git revision: ${KDENLIVE_GIT_REVISION}")
     set(KDENLIVE_FULL_VERSION_STRING "${KDENLIVE_VERSION} - rev. ${KDENLIVE_GIT_REVISION}")
   else()

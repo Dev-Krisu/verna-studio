@@ -214,8 +214,6 @@ public:
         Note that if you class permits and requires it, you should use the macro PUSH_UNDO instead*/
     void pushUndo(const Fun &undo, const Fun &redo, const QString &text);
     void pushUndo(QUndoCommand *command);
-    /** @brief display timeline selection info in statusbar */
-    void displaySelectionMessage(const QString &message);
     /** @brief Clear asset view if itemId is displayed. */
     void clearAssetPanel(int itemId);
     /** @brief Returns the effectstack of a given bin clip. */
@@ -328,6 +326,8 @@ public:
     void buildDocks();
     /** @brief Restore the default app layout */
     void restoreLayout();
+    /** @brief Title bars are only useful to move panels, so they can be hidden while the panels are locked. */
+    bool titleBarsHidden() const;
     /** @brief Get the frame size of the clip above a composition */
     const QSize getCompositionSizeOnTrack(const ObjectId &id);
     void loadTimelinePreview(const QUuid uuid, const QString &chunks, const QString &dirty, bool enablePreview, Mlt::Playlist &playlist);
@@ -592,11 +592,9 @@ Q_SIGNALS:
     void updateRenderOffset();
     void hideBars(bool);
     void switchTitleBars();
-    void loadLayoutById(QString layoutId, bool onlyIfNoPrevious = false);
     void mainWindowReady();
     /** @brief disable or re-enable file watchers (used to monitor filesystem changes) to save resources on low available file descriptors */
     void disableFileWatchers(bool disable);
-    void loadLayoutFromData(const QString layout, bool onlyIfNoPrevious = false);
     /** The project profile changed, check if we have a more appropriate layout (horizontal/vertical) */
     void adjustLayoutToDar();
     /** Should be called when the mainwindow has been constructed and before any dialog is shown to hide the splash screen */

@@ -28,6 +28,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "profiles/profilerepository.hpp"
 #include "timeline2/model/builders/meltBuilder.hpp"
 #include "timeline2/model/timelineitemmodel.hpp"
+#include "timeline2/model/trackmodel.hpp"
 #include "titler/titlewidget.h"
 #include "transitions/transitionsrepository.hpp"
 #include "ui_proxywarn_ui.h"
@@ -538,7 +539,7 @@ QDomDocument KdenliveDoc::createEmptyDocument(const QList<TrackInfo> &tracks, bo
         Mlt::Tractor track(*docProfile.get());
         track.set("kdenlive:track_name", tracks.at(i).trackName.toUtf8().constData());
         track.set("kdenlive:timeline_active", 1);
-        track.set("kdenlive:trackheight", KdenliveSettings::trackheight());
+        track.set("kdenlive:trackheight", TrackModel::defaultHeight(tracks.at(i).type == AudioTrack));
         if (tracks.at(i).type == AudioTrack) {
             track.set("kdenlive:audio_track", 1);
         }
@@ -1915,11 +1916,8 @@ bool KdenliveDoc::loadDocumentProperties()
         name = e.attribute(QStringLiteral("name"));
         if (name.startsWith(QLatin1String("kdenlive:docproperties."))) {
             name = name.section(QLatin1Char('.'), 1);
-            // Restore Layout
+            // Old projects contain a window layout. The arrangement of panels is a user preference, opening a project does not change it.
             if (name == QLatin1String("layout")) {
-                const QString layoutData = e.firstChild().nodeValue();
-                Q_EMIT pCore->loadLayoutFromData(layoutData);
-                // clear layout
                 e.firstChild().clear();
                 continue;
             }

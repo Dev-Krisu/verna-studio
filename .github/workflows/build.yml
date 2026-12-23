@@ -1,0 +1,166 @@
+# SPDX-FileCopyrightText: none
+# SPDX-License-Identifier: CC0-1.0
+name: Build and test
+
+on:
+  push:
+    paths-ignore: ['**.md', 'po/**']
+  workflow_dispatch:
+    inputs:
+      try_program:
+        description: Try the program and take screenshots
+        type: boolean
+        default: true
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    outputs:
+      screenshots: ${{ steps.screenshots.outputs.artifact-id }}
+    # Arch ships Qt, KDE Frameworks and MLT recent enough to build the project
+    container: archlinux:base-devel
+    env:
+      # Trying the program takes minutes, so it only runs on demand: when the workflow is started by hand,
+      # or when the message of the last pushed commit contains [try]
+      TRY_PROGRAM: ${{ inputs.try_program || contains(github.event.head_commit.message, '[try]') }}
+      CCACHE_DIR: /ccache
+      CCACHE_MAXSIZE: 1500M
+      # Without this and -fpch-preprocess, sources using the precompiled header are never cached
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+      # Qt sends messages to the journal otherwise, and they are missing in the logs
+      QT_FORCE_STDERR_LOGGING: 1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git cmake ninja ccache python dbus ttf-dejavu \
+            extra-cmake-modules imath kdoctools ffmpeg frei0r-plugins mlt opentimelineio kddockwidgets \
+            karchive kbookmarks kcodecs kcolorscheme kcompletion kconfig kconfigwidgets kcoreaddons kcrash \
+            kdbusaddons kfilemetadata kguiaddons ki18n kiconthemes kio kitemviews knewstuff knotifications \
+            knotifyconfig ktextwidgets kwidgetsaddons kxmlgui purpose solid qqc2-desktop-style breeze-icons \
+            qt6-base qt6-declarative qt6-multimedia qt6-networkauth qt6-svg qt6-imageformats qt6-shadertools \
+            xorg-server-xvfb openbox imagemagick gdb procps-ng xdotool \
+            fftw libebur128 libsamplerate libxml2 libexif rubberband sox vid.stab ladspa rnnoise
+
+      - uses: actions/checkout@v4
+
+      # A branch can only read its own caches and those of the default branch. New branches start with
+      # the cache of the default branch, so it has to be built there too.
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /ccache
+          key: ccache-linux-${{ github.run_id }}
+          restore-keys: ccache-linux-
+
+      - name: Configure
+        run: |
+          set -o pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cmake -B build -G Ninja \
+            -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O1 -fpch-preprocess" -DCMAKE_C_FLAGS_DEBUG="-O1" \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DBUILD_TESTING=ON -DBUILD_RUN_QMLLINT=OFF 2>&1 | tee configure.log
+
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          ccache --zero-stats
+          # Keep going after an error, to report all of them in one run
+          cmake --build build -- -k 0 2>&1 | tee build.log
+
+      - name: Check the compiler cache
+        if: always()
+        continue-on-error: true
+        run: |
+          report() { echo "::notice title=$1::$(ccache --show-stats -v | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
+          report "Compiler cache"
+          # Compile the precompiled header and one source again: both must come from the cache
+          objects=src/CMakeFiles/kdenliveLib.dir
+          rm $objects/cmake_pch.hxx.gch $objects/core.cpp.o
+          ccache --zero-stats
+          cmake --build . --target $objects/core.cpp.o
+          report "Compiler cache, compiling again"
+        working-directory: build
+
+      # The tests use the effects and transitions from the installed data
+      - name: Install
+        run: cmake --install build > install.log
+
+      - name: Test
+        run: |
+          set -o pipefail
+          export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 600 2>&1 | tee test.log
+
+      - name: Try the program
+        # Also useful when some of the tests fail
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.TRY_PROGRAM == 'true' }}
+        run: |
+          export XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          dbus-run-session -- python3 .github/try-program.py
+
+      - name: Summarize errors
+        if: failure()
+        run: python3 .github/summarize-errors.py configure.log build.log start-desktop.log start-laptop.log test.log
+
+      - name: Save compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /ccache
+          key: ccache-linux-${{ github.run_id }}
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: '*.log'
+          if-no-files-found: ignore
+
+      - name: Upload screenshots
+        id: screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
+
+  # The files of a run can only be downloaded in the browser. This also keeps the screenshots as loose git objects,
+  # without any commit or branch, so that they can be read with the GitHub API.
+  screenshots:
+    needs: linux
+    # Each job is billed as a whole minute at least
+    if: ${{ !cancelled() && needs.linux.outputs.screenshots }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          list=
+          for file in screenshots/*.png; do
+            sha=$(base64 -w0 "$file" | jq -Rs '{content: ., encoding: "base64"}' | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+            list+="$(basename "$file") $sha%0A"
+          done
+          echo "::notice title=Screenshots::$list"

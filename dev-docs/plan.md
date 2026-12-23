@@ -1,0 +1,68 @@
+<!--
+SPDX-FileCopyrightText: none
+SPDX-License-Identifier: CC0-1.0
+-->
+# Plan przebudowy
+
+Samodzielny edytor wideo wywodzący się z Kdenlive: **możliwości DaVinci Resolve, prostota CapCuta**.
+Rozwijany niezależnie od Kdenlive. Kod pozostaje na licencji GPL-3.0, z zachowaniem informacji o autorach.
+
+## Ustalenia
+
+| Temat | Decyzja |
+|---|---|
+| Odbiorcy | Półprofesjonaliści i profesjonaliści, ale z prostą obsługą |
+| Systemy | Linux i Windows |
+| Sposób pracy | Stopniowo, program działa po każdym kroku |
+| Priorytet | Najpierw nowy wygląd i obsługa |
+| Stare projekty | Import projektów `.kdenlive`, zapis docelowo w nowym formacie |
+| Funkcje wyróżniające | Węzły koloru oraz szablony i animacje |
+| Budowanie i testy | GitHub Actions |
+| Nazwa | Verna Studio |
+| Kolor akcentu | Bursztynowy |
+
+## Interfejs
+
+- **Cztery zakładki:** Montaż, Kolor, Dźwięk, Eksport.
+- **Podgląd i oś czasu nie zmieniają miejsca** przy przełączaniu zakładek. Zmieniają się tylko narzędzia wokół nich.
+- **Właściwości klipu** w stałym panelu po prawej: podstawowe na górze, zaawansowane po rozwinięciu.
+- **Panele** są domyślnie zablokowane, a po odblokowaniu można je przestawiać.
+- **Oś czasu** jest klasyczna, a tryb magnetyczny włącza się jednym przyciskiem.
+- **Wygląd:** ciemny, neutralne szarości, które nie zakłamują kolorów filmu.
+- **Gęstość:** średnia, rzadsze opcje pod „Więcej”.
+
+### Dopasowanie do ekranu
+
+Decyduje szerokość okna, a nie monitora. Progi są wstępne, do sprawdzenia na działającym programie.
+
+| Szerokość okna | Panele boczne |
+|---|---|
+| do 1500 px (laptop) | Zwinięte do ikon, wysuwane po kliknięciu |
+| 1500-2400 px | Oba otwarte |
+| powyżej 2400 px | Oba otwarte, z miejscem na dodatkowy panel |
+
+Na drugi monitor można przenieść podgląd lub dowolny odblokowany panel.
+
+### Zawartość zakładek
+
+| Zakładka | Lewa strona | Prawa strona |
+|---|---|---|
+| Montaż | Media, efekty, przejścia, tytuły, szablony | Właściwości klipu |
+| Kolor | Węzły koloru, zapisane style | Koła, krzywe, maski, wykresy |
+| Dźwięk | Efekty dźwiękowe, nagrywanie | Mikser, szyny, pomiar głośności |
+| Eksport | Gotowe ustawienia | Parametry i kolejka |
+
+## Etapy
+
+1. **Fundament:** kod się kompiluje, testy przechodzą na GitHubie.
+2. **Szkielet okna:** zakładki, motyw, stałe miejsce podglądu i osi czasu, chowanie paneli.
+3. **Panel właściwości:** jeden panel zależny od zaznaczenia.
+4. **Oś czasu:** nowy wygląd, tryb magnetyczny, tworzenie tylko widocznych klipów.
+5. **Kolor:** koła, krzywe i wykresy, potem maski ze śledzeniem i węzły.
+6. **Szablony i animacje.**
+7. **Dźwięk:** szyny, automatyka, wtyczki, pomiar głośności.
+8. **Nowy format projektu** z importem `.kdenlive`.
+
+Równolegle, przy okazji każdego etapu: rozbijanie `pCore` i największych plików oraz pomiary wydajności.
+
+Paczka dla Windows powstaje przed końcem etapu 2, żeby nowy interfejs od początku był sprawdzany na obu systemach.

@@ -7,9 +7,12 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "kddocksetup.h"
 #include "core.h"
 #include "kdenlivesettings.h"
+#include "mainwindow.h"
+#include "style/vernastyle.h"
 
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
+#include <QLayout>
 #include <QMimeData>
 #include <QObject>
 #include <QTabBar>
@@ -97,7 +100,7 @@ public:
 
         connect(this, &QWidget::customContextMenuRequested, []() { Q_EMIT pCore.get()->switchTitleBars(); });
         connect(this, &KDDockWidgets::QtWidgets::TabBar::countChanged, [&]() {
-            if (!KdenliveSettings::showtitlebars()) {
+            if (pCore->titleBarsHidden()) {
                 pCore->startHideBarsTimer();
             }
         });
@@ -108,8 +111,7 @@ public:
                 new DockTabDragHandler(
                     dock, controller, this,
                     [qtDock]() {
-                        qtDock->open();
-                        qtDock->setAsCurrentTab();
+                        pCore->window()->showDock(qtDock);
                         qtDock->setFocus(Qt::OtherFocusReason);
                     },
                     [](const QMimeData *mime) { return mime && (mime->hasFormat("application/x-kdenlive-clip") || mime->hasUrls() || mime->hasText()); }, this);
@@ -118,6 +120,7 @@ public:
     }
 };
 
+/** Each group of docks is a rounded card on the darker canvas of the main window */
 class KdenliveDockGroup : public KDDockWidgets::QtWidgets::Group
 {
 public:
@@ -125,7 +128,24 @@ public:
         : KDDockWidgets::QtWidgets::Group(controller, KDDockWidgets::QtCommon::View_qt::asQWidget(parent))
     {
     }
-    void paintEvent(QPaintEvent *) override {}
+
+    void init() override
+    {
+        KDDockWidgets::QtWidgets::Group::init();
+        QWidget::layout()->setContentsMargins(VernaStyle::CardInset, VernaStyle::CardInset, VernaStyle::CardInset, VernaStyle::CardInset);
+    }
+
+    int nonContentsHeight() const override { return KDDockWidgets::QtWidgets::Group::nonContentsHeight() + 2 * VernaStyle::CardInset; }
+
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.fillRect(QWidget::rect(), VernaStyle::canvasColor(palette()));
+        p.setPen(Qt::NoPen);
+        p.setBrush(palette().color(QPalette::Window));
+        p.drawRoundedRect(QWidget::rect(), VernaStyle::CardRadius, VernaStyle::CardRadius);
+    }
 };
 
 class KdenliveDockStack : public KDDockWidgets::QtWidgets::Stack
@@ -169,6 +189,18 @@ public:
         });
     }
 
+    void setVisible(bool visible) override
+    {
+        if (visible && pCore->titleBarsHidden()) {
+            // The docking library shows the title bar each time a dock is moved
+            const auto parentWidget = m_controller->view()->parentView();
+            if (!parentWidget || parentWidget->asFloatingWindowController() == nullptr) {
+                visible = false;
+            }
+        }
+        KDDockWidgets::QtWidgets::TitleBar::setVisible(visible);
+    }
+
 private:
     KDDockWidgets::Core::TitleBar *const m_controller;
 };
@@ -200,25 +232,16 @@ public:
 
     void paintEvent(QPaintEvent *) override
     {
+        // The gap between two cards, with a grip under the mouse
         QPainter p(this);
-        QColor separatorColor = hovered ? palette().highlight().color() : palette().midlight().color();
+        p.fillRect(QWidget::rect(), VernaStyle::canvasColor(palette()));
         if (hovered) {
-            separatorColor.setAlpha(128);
-        }
-        QPen pen(separatorColor);
-        pen.setWidth(2);
-        if (m_controller->isVertical()) {
-            // Vertical rect
-            p.fillRect(QWidget::rect(), palette().window());
-            p.setPen(pen);
-            p.drawLine(QWidget::rect().x(), QWidget::rect().y() + QWidget::rect().height() / 2, QWidget::rect().right(),
-                       QWidget::rect().y() + QWidget::rect().height() / 2);
-        } else {
-            // Horizontal rect
-            p.fillRect(QWidget::rect(), palette().window());
-            p.setPen(pen);
-            p.drawLine(QWidget::rect().x() + QWidget::rect().width() / 2, QWidget::rect().top(), QWidget::rect().x() + QWidget::rect().width() / 2,
-                       QWidget::rect().bottom());
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(Qt::NoPen);
+            p.setBrush(palette().highlight());
+            const QPointF center = QRectF(QWidget::rect()).center();
+            const QSizeF size = m_controller->isVertical() ? QSizeF(48, 3) : QSizeF(3, 48);
+            p.drawRoundedRect(QRectF(center.x() - size.width() / 2, center.y() - size.height() / 2, size.width(), size.height()), 1.5, 1.5);
         }
     }
 

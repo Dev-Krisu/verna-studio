@@ -46,6 +46,7 @@ class TimelineController : public QObject
     Q_PROPERTY(int workingPreview READ workingPreview NOTIFY workingPreviewChanged)
     Q_PROPERTY(bool useRuler READ useRuler NOTIFY useRulerChanged)
     Q_PROPERTY(int activeTrack READ activeTrack WRITE setActiveTrack NOTIFY activeTrackChanged)
+    Q_PROPERTY(QList<int> soloTracks READ soloTracks NOTIFY soloTracksChanged)
     Q_PROPERTY(QString audioZoomText READ audioZoomText NOTIFY audioZoomTextChanged)
     Q_PROPERTY(int activeSubLayer READ activeSubLayer WRITE setActiveSubLayer NOTIFY activeSubLayerChanged)
     Q_PROPERTY(QVariantList subtitlesList READ subtitlesList NOTIFY subtitlesListChanged)
@@ -118,6 +119,10 @@ public:
     /** @brief Edit an item's in/out points with a dialog
      */
     Q_INVOKABLE void editItemDuration();
+    /** @brief Volume of the first selected audio clip in decibels, of its first keyframe if it changes over time */
+    double selectionVolume() const;
+    /** @brief Set the volume of all selected audio clips. All keyframes of a clip are moved by the same amount. */
+    void setSelectionVolume(double decibels);
     /** @brief Edit a title clip with a title widget
      */
     Q_INVOKABLE void editTitleClip(int itemId = -1);
@@ -274,6 +279,14 @@ public:
      * @return the ids of the inserted clips
      */
     Q_INVOKABLE QList<int> insertClips(int tid, int position, const QStringList &binIds, bool logUndo, bool refreshView);
+    /** @brief Insert dropped bin clips, on an existing track or on a new one. See TimelineModel::requestClipsPlacement
+       @param binIds bin clip ids separated by semicolons
+    */
+    Q_INVOKABLE bool placeClips(const QString &binIds, int trackId, int newTrackPosition, int position);
+    /** @brief Listen to this audio track only, or to all of them again */
+    Q_INVOKABLE void switchSolo(int trackId);
+    QList<int> soloTracks() const;
+    int activeTrackThumbsFormat() const;
     Q_INVOKABLE int copyItem();
     void cutItem();
     std::pair<int, QString> getCopyItemData();
@@ -703,7 +716,7 @@ public:
     /** @brief Delete selected zone and fill gap by moving following clips
      *  @param lift if true, the zone will simply be deleted but clips won't be moved
      */
-    void extractZone(QPoint zone, bool liftOnly = false);
+    void extractZone(bool liftOnly = false);
     /** @brief Insert clip monitor into timeline
      *  @returns the zone end position or -1 on fail
      */
@@ -857,7 +870,6 @@ public:
     int multicamIn;
     /** @brief Set the in point for a multicam operation and trigger necessary signals */
     void setMulticamIn(int pos);
-    int timelineMouseOffset() { return m_timelineMouseOffset; };
 
 private:
     SelectionState selectionState(const std::unordered_set<int> &selectedItems) const;
@@ -926,8 +938,8 @@ Q_SIGNALS:
     void lastAudioTargetChanged();
     void autoScrollChanged();
     void lastVideoTargetChanged();
-    void timelineMouseOffsetChanged(int);
     void activeTrackChanged();
+    void soloTracksChanged();
     void activeSubLayerChanged();
     void colorsChanged();
     void trimmingMainClipChanged();

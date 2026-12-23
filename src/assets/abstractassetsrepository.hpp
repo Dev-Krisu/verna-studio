@@ -6,6 +6,7 @@
 #pragma once
 
 #include "definitions.h"
+#include <QHash>
 #include <QSet>
 #include <memory>
 #include <mlt++/Mlt.h>
@@ -70,6 +71,7 @@ protected:
         bool isGroupAsset{false}; // asset is an effect group
         bool uniqueAsset{false};  // asset xml carries the "unique" attribute
         QString dependency;       // "dependency" attribute of the custom xml, if any
+        QStringList groupEffects; // ids of the effects used by an effect group
         AssetType type;
     };
 
@@ -115,6 +117,17 @@ protected:
      */
     virtual std::unordered_map<QString, Info> parseCustomAssetFile(const QString &file_name) const = 0;
 
+    /** @brief Decides if an asset parsed from a custom file should be added to the
+        assets collected from the previously processed files. Checks that depend on other
+        files must be done here, since parseCustomAssetFile only knows about its own file.
+     */
+    virtual bool acceptCustomAsset(const Info &asset, const std::unordered_map<QString, Info> &collectedAssets) const
+    {
+        Q_UNUSED(asset)
+        Q_UNUSED(collectedAssets)
+        return true;
+    }
+
     /** @brief Returns the path to custom XML description of the assets*/
     virtual QStringList assetDirs() const = 0;
 
@@ -138,6 +151,11 @@ protected:
     /** @brief Names of all MLT filters and transitions, cached at init() so that
         dependency and availability checks don't rescan the MLT lists each time */
     QSet<QString> m_mltAssetNames;
+
+    /** @brief Versions of the installed MLT services with valid metadata, cached at init().
+        Custom assets replace the MLT entries in m_assets, so this is needed to select the
+        matching version when a custom xml file is parsed again after startup */
+    QHash<QString, int> m_mltAssetVersions;
 
     QSet<QString> m_hiddenList;
     QSet<QString> m_excludedList;

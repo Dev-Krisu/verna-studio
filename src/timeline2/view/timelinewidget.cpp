@@ -225,6 +225,7 @@ void TimelineWidget::populateActions(KActionCollection *actions)
     m_timelineRulerMenu->addMenu(m_guideMenu);
     m_timelineRulerMenu->addAction(actions->action(QStringLiteral("mark_in")));
     m_timelineRulerMenu->addAction(actions->action(QStringLiteral("mark_out")));
+    m_timelineRulerMenu->addAction(actions->action(QStringLiteral("clear_zone")));
     m_timelineRulerMenu->addAction(actions->action(QStringLiteral("select_timeline_zone")));
     m_timelineRulerMenu->addAction(actions->action(QStringLiteral("create_marker_from_zone")));
     m_timelineRulerMenu->addAction(actions->action(QStringLiteral("create_marker_from_zone_quick")));
@@ -266,7 +267,7 @@ void TimelineWidget::populateActions(KActionCollection *actions)
     QAction *thumbsToAllTracks = m_thumbsMenu->addAction(i18n("Apply to All Video Tracks"));
     thumbsToAllTracks->setToolTip(i18n("Use the thumbnails display of this track on all video tracks"));
     connect(thumbsToAllTracks, &QAction::triggered, this, [this]() {
-        const QString format = QString::number(timelineController.getActiveTrackProperty(QStringLiteral("kdenlive:thumbs_format")).toInt());
+        const QString format = QString::number(timelineController.activeTrackThumbsFormat());
         auto model = timelineController.getModel();
         const QList<int> videoTracks = model->getTracksIds(false);
         for (int tid : videoTracks) {
@@ -328,7 +329,6 @@ void TimelineWidget::setModel(const std::shared_ptr<TimelineItemModel> &model, M
 {
     loading = true;
     Q_ASSERT(model != nullptr);
-    connect(&timelineController, &TimelineController::timelineMouseOffsetChanged, this, &TimelineWidget::emitMousePos, Qt::QueuedConnection);
     m_sortModel->setSourceModel(model.get());
     m_sortModel->setSortRole(TimelineItemModel::SortRole);
     m_sortModel->sort(0, Qt::DescendingOrder);
@@ -354,16 +354,10 @@ void TimelineWidget::setModel(const std::shared_ptr<TimelineItemModel> &model, M
     connect(rootObject(), SIGNAL(showTargetMenu(int)), this, SLOT(showTargetMenu(int)));
     connect(rootObject(), SIGNAL(showSubtitleClipMenu()), this, SLOT(showSubtitleClipMenu()));
     connect(rootObject(), SIGNAL(markerActivated(int)), this, SIGNAL(markerActivated(int)));
-    connect(rootObject(), SIGNAL(updateTimelineMousePos(int, int)), this, SIGNAL(updateTimelineMousePos(int, int)));
     timelineController.setRoot(rootObject());
     setVisible(true);
     loading = false;
     timelineController.checkDuration();
-}
-
-void TimelineWidget::emitMousePos(int offset)
-{
-    Q_EMIT updateTimelineMousePos(int((offset + mapFromGlobal(QCursor::pos()).x()) / timelineController.scaleFactor()), timelineController.duration());
 }
 
 void TimelineWidget::mousePressEvent(QMouseEvent *event)
@@ -371,14 +365,6 @@ void TimelineWidget::mousePressEvent(QMouseEvent *event)
     Q_EMIT focusProjectMonitor();
     m_clickPos = event->globalPosition().toPoint();
     QQuickWidget::mousePressEvent(event);
-}
-
-void TimelineWidget::mouseMoveEvent(QMouseEvent *event)
-{
-    if (isEnabled()) {
-        emitMousePos(timelineController.timelineMouseOffset());
-    }
-    QQuickWidget::mouseMoveEvent(event);
 }
 
 void TimelineWidget::hideEvent(QHideEvent *event)
@@ -453,7 +439,7 @@ void TimelineWidget::showHeaderMenu()
     }
     if (!isAudio) {
         // Video track
-        int currentThumbs = timelineController.getActiveTrackProperty(QStringLiteral("kdenlive:thumbs_format")).toInt();
+        int currentThumbs = timelineController.activeTrackThumbsFormat();
         QList<QAction *> actions = m_thumbsMenu->actions();
         for (QAction *ac : std::as_const(actions)) {
             if (ac->isCheckable() && ac->data().toInt() == currentThumbs) {

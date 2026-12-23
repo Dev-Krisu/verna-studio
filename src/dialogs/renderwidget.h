@@ -63,7 +63,7 @@ private:
     QString m_data;
 };
 
-class RenderWidget : public QDialog
+class RenderWidget : public QWidget
 {
     Q_OBJECT
 
@@ -92,6 +92,8 @@ public:
     ~RenderWidget() override;
     void saveConfig();
     void loadConfig();
+    /** @brief The list of presets. It is displayed in its own panel, on the other side of the monitor. */
+    QWidget *presetsPanel() const;
     void setGuides(std::weak_ptr<MarkerListModel> guidesModel);
     void focusItem(const QString &profile = QString());
     void setRenderProgress(const QString &dest, int progress = 0, int frame = 0, int totalFrames = 0);
@@ -112,13 +114,14 @@ public:
     void projectDurationChanged(int duration);
     /** @brief Update the render duration info when zone changes. */
     void zoneDurationChanged();
+    /** @brief The zone can only be exported if there is one. */
+    void checkZone();
     /** @brief Update the render duration info. */
     void showRenderDuration(int projectLength = -1);
     /** @brief True if a rendering is in progress. */
     bool isRendering() const;
 
 protected:
-    QSize sizeHint() const override;
     void keyPressEvent(QKeyEvent *e) override;
     void showEvent(QShowEvent *event) override;
     void parseProfile(QDomElement profile, QTreeWidgetItem *childitem, QString groupName, QString extension = QString(),

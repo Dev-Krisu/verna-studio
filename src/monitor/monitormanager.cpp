@@ -703,6 +703,14 @@ void MonitorManager::setupActions()
     QAction *markOut = new QAction(QIcon::fromTheme(QStringLiteral("zone-out")), i18n("Set Zone Out"), this);
     connect(markOut, &QAction::triggered, this, &MonitorManager::slotSetOutPoint);
     pCore->window()->addAction(QStringLiteral("mark_out"), markOut, Qt::Key_O);
+
+    QAction *clearZone = new QAction(QIcon::fromTheme(QStringLiteral("edit-clear")), i18n("Remove Zone"), this);
+    connect(clearZone, &QAction::triggered, this, []() {
+        if (TimelineWidget *timeline = pCore->window()->getCurrentTimeline()) {
+            timeline->controller()->setZone(QPoint(), true);
+        }
+    });
+    pCore->window()->addAction(QStringLiteral("clear_zone"), clearZone);
 }
 
 void MonitorManager::refreshIcons()

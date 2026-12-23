@@ -11,7 +11,10 @@
 #include "monitor/monitor.h"
 #include "monitor/monitormanager.h"
 #include "project/projectmanager.h"
+#include "style/vernastyle.h"
+#include "timeline2/view/timelinebar.h"
 #include "timeline2/view/timelinecontroller.h"
+#include "timeline2/view/timelinetabs.hpp"
 #include "timeline2/view/timelinewidget.h"
 #include "transitions/transitionsrepository.hpp"
 
@@ -30,7 +33,6 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QSlider>
-#include <QStatusBar>
 #include <QStyleFactory>
 #include <QToolButton>
 #include <QUndoGroup>
@@ -96,6 +98,10 @@ void MainWindow::setupActions()
             }
         }
     }
+    if (auto *stylesMenu = qobject_cast<KActionMenu *>(stylesAction)) {
+        // The default of KStyleManager is Breeze, ours is another one
+        connect(stylesMenu->menu(), &QMenu::triggered, this, []() { VernaStyle::apply(); }, Qt::QueuedConnection);
+    }
     addAction(QStringLiteral("styles_menu"), stylesAction);
 
     QAction *cleanHistory = addAction(QStringLiteral("clear_undo_history"), i18n("Clear Undo History"), QIcon::fromTheme(QStringLiteral("edit-clear-history")));
@@ -115,7 +121,7 @@ void MainWindow::setupActions()
     switchAction->setChecked(KdenliveSettings::showtitlebars());
     connect(switchAction, &QAction::triggered, this, [](bool checked) {
         KdenliveSettings::setShowtitlebars(checked);
-        Q_EMIT pCore->hideBars(!checked);
+        Q_EMIT pCore->hideBars(pCore->titleBarsHidden());
     });
     connect(pCore.get(), &Core::switchTitleBars, this, [switchAction]() { switchAction->trigger(); });
 
@@ -132,10 +138,6 @@ void MainWindow::setupActions()
     renderButton->setText(i18nc("@intoolbar the name of the action to place an export/render button in a toolbar", "Render Button"));
     renderButton->setIcon(QIcon::fromTheme(QStringLiteral("run-build")));
     addAction(QStringLiteral("project_render_button"), renderButton);
-    auto *previewButton = new QWidgetAction(this);
-    previewButton->setText(i18n("Timeline Preview"));
-    previewButton->setIcon(QIcon::fromTheme(QStringLiteral("preview-render-on")));
-    addAction(QStringLiteral("timeline_preview_button"), previewButton);
 
     // Stable active-timeline commands; TimelineTabs binds them after initialization.
     addAction(QStringLiteral("delete_timeline_selection"), i18n("Delete Timeline Selection"), QIcon::fromTheme(QStringLiteral("edit-delete")))
@@ -387,12 +389,6 @@ void MainWindow::setupActions()
     m_buttonAudioThumbs->setChecked(KdenliveSettings::audiothumbnails());
     connect(m_buttonAudioThumbs, &QAction::triggered, this, &MainWindow::slotSwitchAudioThumbs);
 
-    // Create split button for audio thumbnails with zoom controls
-    auto *audioThumbsButton = new QToolButton(this);
-    audioThumbsButton->setDefaultAction(m_buttonAudioThumbs);
-    audioThumbsButton->setPopupMode(QToolButton::MenuButtonPopup);
-    audioThumbsButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-
     // Set initial icon colorization based on current zoom level
     updateAudioWaveformActionIcon();
 
@@ -468,14 +464,6 @@ void MainWindow::setupActions()
         updateAudioWaveformActionIcon();
     });
 
-    audioThumbsButton->setMenu(m_audioThumbsMenu);
-
-    // Create widget action for the split button
-    auto *audioThumbsButtonAction = new QWidgetAction(this);
-    audioThumbsButtonAction->setDefaultWidget(audioThumbsButton);
-    audioThumbsButtonAction->setText(i18n("Audio Thumbnails"));
-    audioThumbsButtonAction->setIcon(QIcon::fromTheme(waveformIconName));
-
     m_buttonShowMarkers = new QAction(QIcon::fromTheme(QStringLiteral("kdenlive-show-markers")), i18n("Show Markers Comments"), this);
 
     m_buttonShowMarkers->setCheckable(true);
@@ -529,51 +517,28 @@ void MainWindow::setupActions()
     connect(m_zoomSlider, &QAbstractSlider::sliderMoved, this, &MainWindow::slotShowZoomSliderToolTip);
     connect(m_buttonFitZoom, &QAction::triggered, this, &MainWindow::slotFitZoom);
 
-    KToolBar *toolbar = new KToolBar(QStringLiteral("statusToolBar"), this, Qt::BottomToolBarArea);
-    toolbar->setMovable(false);
-    toolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    // The keyboard stays in the timeline after a click
+    m_zoomSlider->setFocusPolicy(Qt::TabFocus);
 
     if (KdenliveSettings::gpu_accel()) {
         QLabel *warnLabel = new QLabel(i18n("Experimental GPU processing enabled - not for production"), this);
         warnLabel->setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
         warnLabel->setAlignment(Qt::AlignHCenter);
         warnLabel->setStyleSheet(QStringLiteral("QLabel { background-color :red; color:black;padding-left:2px;padding-right:2px}"));
-        toolbar->addWidget(warnLabel);
+        m_timelineBar->addRight(warnLabel);
     }
 
     m_trimLabel = new QLabel(QString(), this);
     m_trimLabel->setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
     m_trimLabel->setAlignment(Qt::AlignHCenter);
-    m_trimLabel->setMinimumWidth(m_trimLabel->fontMetrics().boundingRect(i18n("Multicam")).width() + 8);
-    m_trimLabel->setToolTip(i18n("Active tool and editing mode"));
+    m_trimLabel->setToolTip(i18n("Timeline Edit Mode"));
 
-    toolbar->addWidget(m_trimLabel);
-    toolbar->addSeparator();
-    toolbar->addAction(m_buttonMouseZoomOnPlayhead);
-    toolbar->addAction(m_buttonTimelineTags);
-    toolbar->addAction(m_buttonVideoThumbs);
-    toolbar->addAction(audioThumbsButtonAction);
-    toolbar->addAction(m_buttonShowMarkers);
-    toolbar->addAction(m_buttonHideClipOverlays);
-    toolbar->addAction(m_buttonSnap);
-    toolbar->addSeparator();
-    toolbar->addAction(m_buttonFitZoom);
-    toolbar->addAction(m_zoomOut);
-    toolbar->addWidget(m_zoomSlider);
-    toolbar->addAction(m_zoomIn);
-
-    int small = style()->pixelMetric(QStyle::PM_SmallIconSize);
-    statusBar()->setMaximumHeight(2 * small);
-    m_messageLabel = new StatusBarMessageLabel(this);
-    m_messageLabel->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::MinimumExpanding);
+    // Messages are shown above the timeline, which is always visible
+    m_messageLabel = new StatusBarMessageLabel(m_timelineContainer);
     connect(this, &MainWindow::displayMessage, m_messageLabel, &StatusBarMessageLabel::setMessage);
-    connect(this, &MainWindow::displaySelectionMessage, m_messageLabel, &StatusBarMessageLabel::setSelectionMessage);
     connect(this, &MainWindow::displayProgressMessage, m_messageLabel, &StatusBarMessageLabel::setProgressMessage);
-    statusBar()->addWidget(m_messageLabel, 10);
-    statusBar()->addPermanentWidget(toolbar);
-    toolbar->setIconSize(QSize(small, small));
-    toolbar->layout()->setContentsMargins(0, 0, 0, 0);
-    statusBar()->setContentsMargins(0, 0, 0, 0);
+    m_timelineBar->addRight(m_trimLabel);
+    m_trimLabel->hide();
 
     addAction(QStringLiteral("normal_mode"), m_normalEditTool);
     addAction(QStringLiteral("overwrite_mode"), m_overwriteEditTool);
@@ -963,6 +928,8 @@ void MainWindow::setupActions()
 
     addAction(QStringLiteral("cut_timeline_clip"), i18n("Cut Clip"), QIcon::fromTheme(QStringLiteral("edit-cut")), Qt::SHIFT | Qt::Key_R);
 
+    addAction(QStringLiteral("edit_title_clip"), i18n("Edit Text"), QIcon::fromTheme(QStringLiteral("draw-text")));
+
     addAction(QStringLiteral("replace_timeline_clip"), i18n("Replace with Bin Selection"), QIcon::fromTheme(QStringLiteral("edit-find-replace")),
               QKeySequence());
 
@@ -1171,26 +1138,6 @@ void MainWindow::setupActions()
     disableEffects->setCheckable(true);
     disableEffects->setChecked(false);
 
-    // Timeline hamburger menu
-    auto tlsettings = new QMenu(this);
-    tlsettings->setIcon(QIcon::fromTheme(QStringLiteral("application-menu")));
-    tlsettings->addAction(m_compositeAction);
-    tlsettings->addAction(disableEffects);
-    tlsettings->addSeparator();
-    tlsettings->addAction(mixedView);
-    tlsettings->addAction(splitView);
-    tlsettings->addAction(splitView2);
-
-    auto *timelineSett = new QToolButton(this);
-    timelineSett->setPopupMode(QToolButton::InstantPopup);
-    timelineSett->setMenu(tlsettings);
-    timelineSett->setIcon(QIcon::fromTheme(QStringLiteral("application-menu")));
-    auto *tlButtonAction = new QWidgetAction(this);
-    tlButtonAction->setDefaultWidget(timelineSett);
-    tlButtonAction->setText(i18n("Track menu"));
-    addAction(QStringLiteral("timeline_settings"), tlButtonAction);
-    // end of new place for the TL hmbg menu
-
     addAction(QStringLiteral("switch_track_disabled"), i18n("Toggle Track Disabled"), pCore->projectManager(), SLOT(slotSwitchTrackDisabled()), QIcon(),
               Qt::SHIFT | Qt::Key_H, timelineActions);
     addAction(QStringLiteral("switch_all_track_disabled"), i18n("Toggle All Tracks Disabled"), pCore->projectManager(), SLOT(slotSwitchAllTrackDisabled()),
@@ -1295,4 +1242,5 @@ void MainWindow::updateTimelineSelectionActions(const TimelineController::Select
     actionCollection()->action(QStringLiteral("copy_to_sequence"))->setEnabled(itemCount > 1);
     actionCollection()->action(QStringLiteral("edit_cut"))->setEnabled(itemCount > 0);
     actionCollection()->action(QStringLiteral("edit_copy"))->setEnabled(itemCount > 0);
+    m_timelineBar->setSelection(state);
 }

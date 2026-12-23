@@ -26,7 +26,9 @@ class EffectStackView;
 class TransitionStackView;
 class MaskManager;
 class MixStackView;
+class ProjectOverview;
 class QLabel;
+class QToolBar;
 
 /** @class AssetPanel
     @brief This class is the widget that provides interaction with the asset currently selected.
@@ -49,6 +51,9 @@ public:
 
     /** @brief Clear the panel so that it doesn't display anything */
     void clear();
+
+    /** @brief The settings or the length of the project changed */
+    void updateProjectInfo();
 
     /** @brief Returns the object type / id of effectstack owner */
     ObjectId effectStackOwner();
@@ -78,6 +83,10 @@ public Q_SLOTS:
 protected:
     QVBoxLayout *m_lay;
     KSqueezedTextLabel *m_assetTitle;
+    QToolBar *m_buttonToolbar;
+    ProjectOverview *m_overview;
+    /** @brief Without anything to edit, information about the project is shown */
+    void setEmpty(bool empty);
     QWidget *m_container;
     TransitionStackView *m_transitionWidget{nullptr};
     MixStackView *m_mixWidget{nullptr};

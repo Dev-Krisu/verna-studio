@@ -877,8 +877,12 @@ void ClipLoadTask::abort()
     // original decision logic (including the isReloading check) but evaluates
     // it in the object's own thread.
     const bool wasCanceled = m_isCanceled.loadAcquire() == 1;
+    // Fetch the context object first: the evaluation order of function arguments
+    // is unspecified, so binClip could already be moved into the lambda (null)
+    // when binClip.get() is evaluated in the same call.
+    ProjectClip *clipContext = binClip.get();
     QMetaObject::invokeMethod(
-        binClip.get(),
+        clipContext,
         [binClip = std::move(binClip), wasCanceled, itemId = m_owner.itemId]() {
             binClip->setInvalid();
             if (!wasCanceled && !binClip->isReloading) {

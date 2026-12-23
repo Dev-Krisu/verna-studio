@@ -1226,7 +1226,7 @@ void KdenliveSettingsDialog::updateSettings()
         QFont ft = QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont);
         // Default unit for timeline.qml objects size
         int baseUnit = qMax(28, qRound(QFontInfo(ft).pixelSize() * 1.8));
-        int trackHeight = qMax(50, int(2.2 * baseUnit + 6));
+        int trackHeight = 3 * baseUnit;
         m_configTimeline.kcfg_trackheight->setValue(trackHeight);
     } else if (m_configTimeline.kcfg_trackheight->value() != KdenliveSettings::trackheight()) {
         QFont ft = QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont);

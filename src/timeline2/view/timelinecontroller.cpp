@@ -51,6 +51,7 @@
 #include <KRecentDirs>
 #include <KStandardGuiItem>
 #include <KUrlRequesterDialog>
+#include <QRegularExpression>
 #include <QClipboard>
 #include <QFontDatabase>
 #include <QJsonArray>
@@ -68,7 +69,6 @@ TimelineController::TimelineController(QObject *parent)
     , m_root(nullptr)
     , m_usePreview(false)
     , m_audioRef(-1)
-    , m_zone(-1, -1)
     , m_activeTrack(-1)
     , m_scale(QFontMetrics(QApplication::font()).maxWidth() / 250)
     , m_ready(false)
@@ -114,13 +114,15 @@ void TimelineController::prepareClose()
 
 void TimelineController::setModel(std::shared_ptr<TimelineItemModel> model, bool previewEnabled)
 {
-    m_zone = QPoint(-1, -1);
+    m_zone = QPoint();
     m_hasAudioTarget = 0;
     m_lastVideoTarget = -1;
     m_lastAudioTarget.clear();
     m_usePreview = false;
     m_resizePreviewUndo = nullptr;
     m_model = model;
+    // There can be fewer audio tracks than video tracks, so the audio of a clip stays where it is
+    m_model->setMirrorTracksFollow(false);
     m_previewDisabled = !previewEnabled;
     m_activeSnaps.clear();
     connect(m_model.get(), &TimelineItemModel::requestClearAssetView, pCore.get(), &Core::clearAssetPanel);
@@ -166,6 +168,9 @@ void TimelineController::setModel(std::shared_ptr<TimelineItemModel> model, bool
     connect(m_model.get(), &TimelineItemModel::subtitleModelInitialized, this, &TimelineController::loadSubtitleIndex);
     connect(m_model.get(), &TimelineItemModel::subtitlesListChanged, this, &TimelineController::subtitlesListChanged);
     connect(m_model.get(), &TimelineItemModel::maxSubLayerChanged, this, &TimelineController::maxSubLayerChanged);
+    if (pCore->mixer()) {
+        connect(pCore->mixer(), &MixerManager::soloTracksChanged, this, &TimelineController::soloTracksChanged, Qt::UniqueConnection);
+    }
 }
 
 void TimelineController::loadSubtitleIndex()
@@ -556,6 +561,36 @@ QList<int> TimelineController::insertClips(int tid, int position, const QStringL
     return clipIds;
 }
 
+bool TimelineController::placeClips(const QString &binIds, int trackId, int newTrackPosition, int position)
+{
+    QList<int> clipIds;
+    if (!m_model->requestClipsPlacement(binIds.split(QLatin1Char(';'), Qt::SkipEmptyParts), trackId, newTrackPosition, qMax(0, position), clipIds)) {
+        pCore->displayMessage(i18n("Cannot insert the clip here"), ErrorMessage, 500);
+        return false;
+    }
+    if (!clipIds.isEmpty()) {
+        setActiveTrack(m_model->getItemTrackId(clipIds.constFirst()));
+    }
+    return true;
+}
+
+void TimelineController::switchSolo(int trackId)
+{
+    if (pCore->mixer()) {
+        pCore->mixer()->slotSwitchSoloMode(trackId);
+    }
+}
+
+QList<int> TimelineController::soloTracks() const
+{
+    return pCore->mixer() ? pCore->mixer()->soloTracks() : QList<int>();
+}
+
+int TimelineController::activeTrackThumbsFormat() const
+{
+    return m_model->isTrack(m_activeTrack) ? m_model->getTrackById_const(m_activeTrack)->thumbsFormat() : 1;
+}
+
 void TimelineController::insertNewMix(int tid, int position, const QString &transitionId)
 {
     int clipId = m_model->getTrackById_const(tid)->getClipByPosition(position);
@@ -852,11 +887,11 @@ void TimelineController::deleteSelectedClips()
                 extract(*clipIt);
             } else {
                 // No clip in selection, perform simple deletion
-                m_model->requestItemDeletion(*sel.begin());
+                m_model->requestItemDeletionAndCleanup(*sel.begin());
             }
         }
     } else {
-        m_model->requestItemDeletion(*sel.begin());
+        m_model->requestItemDeletionAndCleanup(*sel.begin());
     }
 }
 
@@ -1168,8 +1203,22 @@ void TimelineController::checkTrackDeletion(int selectedTrackIx)
 {
     if (m_activeTrack == selectedTrackIx) {
         // Make sure we don't keep an index on a deleted track
+        const bool audio = m_model->isAudioTrack(selectedTrackIx);
         m_activeTrack = -1;
         Q_EMIT activeTrackChanged();
+        // Continue on the nearest track, once this one is gone
+        QMetaObject::invokeMethod(
+            this,
+            [this, audio]() {
+                if (m_activeTrack != -1 || !m_model) {
+                    return;
+                }
+                const QList<int> tracks = m_model->getTracksIds(audio);
+                if (!tracks.isEmpty()) {
+                    setActiveTrack(audio ? tracks.constFirst() : tracks.constLast());
+                }
+            },
+            Qt::QueuedConnection);
     }
     if (m_model->m_audioTarget.contains(selectedTrackIx)) {
         QMap<int, int> selection = m_model->m_audioTarget;
@@ -1200,8 +1249,10 @@ void TimelineController::gotoNextSnap()
         m_snapStackIndex = pCore->undoIndex();
         m_activeSnaps.clear();
         m_activeSnaps = m_model->getGuideModel()->getSnapPoints();
-        m_activeSnaps.push_back(m_zone.x());
-        m_activeSnaps.push_back(m_zone.y() - 1);
+        if (m_zone.y() > m_zone.x()) {
+            m_activeSnaps.push_back(m_zone.x());
+            m_activeSnaps.push_back(m_zone.y() - 1);
+        }
     }
     std::vector<int> canceled = m_model->getFilteredGuideModel()->getIgnoredSnapPoints();
     int nextSnap = m_model->getNextSnapPos(pCore->getMonitorPosition(), m_activeSnaps, canceled);
@@ -1217,8 +1268,10 @@ void TimelineController::gotoPreviousSnap()
             m_snapStackIndex = pCore->undoIndex();
             m_activeSnaps.clear();
             m_activeSnaps = m_model->getGuideModel()->getSnapPoints();
-            m_activeSnaps.push_back(m_zone.x());
-            m_activeSnaps.push_back(m_zone.y() - 1);
+            if (m_zone.y() > m_zone.x()) {
+                m_activeSnaps.push_back(m_zone.x());
+                m_activeSnaps.push_back(m_zone.y() - 1);
+            }
         }
         std::vector<int> canceled = m_model->getFilteredGuideModel()->getIgnoredSnapPoints();
         setPosition(m_model->getPreviousSnapPos(pCore->getMonitorPosition(), m_activeSnaps, canceled));
@@ -2015,7 +2068,7 @@ void TimelineController::collapseAllTrackHeight(int trackId, bool collapse, int 
 void TimelineController::defaultTrackHeight(int trackId)
 {
     if (trackId > -1) {
-        m_model->getTrackById(trackId)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(KdenliveSettings::trackheight()));
+        m_model->getTrackById(trackId)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(TrackModel::defaultHeight(m_model->isAudioTrack(trackId))));
         QModelIndex modelStart = m_model->makeTrackIndexFromID(trackId);
         Q_EMIT m_model->dataChanged(modelStart, modelStart, {TimelineModel::HeightRole});
         return;
@@ -2023,7 +2076,8 @@ void TimelineController::defaultTrackHeight(int trackId)
     auto it = m_model->m_allTracks.cbegin();
     while (it != m_model->m_allTracks.cend()) {
         int target_track = (*it)->getId();
-        m_model->getTrackById(target_track)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(KdenliveSettings::trackheight()));
+        m_model->getTrackById(target_track)->setProperty(QStringLiteral("kdenlive:trackheight"),
+                                                         QString::number(TrackModel::defaultHeight((*it)->isAudioTrack())));
         ++it;
     }
     int tracksCount = m_model->getTracksCount();
@@ -3004,7 +3058,8 @@ void TimelineController::requestEndTrimmingMode()
 
 void TimelineController::addPreviewRange(bool add)
 {
-    if (m_zone.isNull()) {
+    if (m_zone.y() <= m_zone.x()) {
+        pCore->displayMessage(i18n("No valid zone defined. Please set in/out points first."), ErrorMessage);
         return;
     }
     if (!m_model->hasTimelinePreview()) {
@@ -3525,8 +3580,13 @@ void TimelineController::switchCompositing(bool enable)
     pCore->refreshProjectMonitorOnce();
 }
 
-void TimelineController::extractZone(QPoint zone, bool liftOnly)
+void TimelineController::extractZone(bool liftOnly)
 {
+    const QPoint zone = m_zone;
+    if (zone.y() <= zone.x()) {
+        pCore->displayMessage(i18n("No valid zone defined. Please set in/out points first."), ErrorMessage);
+        return;
+    }
     QVector<int> tracks;
     auto it = m_model->m_allTracks.cbegin();
     while (it != m_model->m_allTracks.cend()) {
@@ -3540,13 +3600,6 @@ void TimelineController::extractZone(QPoint zone, bool liftOnly)
         pCore->displayMessage(i18n("Please activate a track for this operation by clicking on its label"), ErrorMessage);
     }
     bool moveGuides = KdenliveSettings::lockedGuides() == false && (uint)tracks.count() == m_model->m_allTracks.size();
-    if (m_zone.isNull()) {
-        // Use current timeline position and clip zone length
-        zone.setY(pCore->getMonitorPosition() + zone.y() - zone.x());
-        zone.setX(pCore->getMonitorPosition());
-    } else {
-        zone = m_zone;
-    }
     std::function<bool(void)> undo = []() { return true; };
     std::function<bool(void)> redo = []() { return true; };
     bool res = TimelineFunctions::extractZoneWithUndo(m_model, tracks, zone, liftOnly, -1, {}, undo, redo);
@@ -3564,8 +3617,8 @@ void TimelineController::extractZone(QPoint zone, bool liftOnly)
             }
         }
         pCore->pushUndo(undo, redo, liftOnly ? i18n("Lift zone") : i18n("Extract zone"));
-        if (!liftOnly && !m_zone.isNull()) {
-            setPosition(m_zone.x());
+        if (!liftOnly) {
+            setPosition(zone.x());
         }
     }
 }
@@ -3790,7 +3843,7 @@ int TimelineController::insertZone(const QString &binId, QPoint zone, bool overw
 
     int insertPoint;
     QPoint sourceZone;
-    if (useRuler() && m_zone != QPoint()) {
+    if (useRuler() && m_zone.y() > m_zone.x()) {
         // We want to use timeline zone for in/out insert points
         insertPoint = m_zone.x();
         sourceZone = QPoint(zone.x(), zone.x() + m_zone.y() - m_zone.x());
@@ -4315,7 +4368,8 @@ void TimelineController::resetTrackHeight()
     int tracksCount = m_model->getTracksCount();
     for (int track = tracksCount - 1; track >= 0; track--) {
         int trackIx = m_model->getTrackIndexFromPosition(track);
-        m_model->getTrackById(trackIx)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(KdenliveSettings::trackheight()));
+        m_model->getTrackById(trackIx)->setProperty(QStringLiteral("kdenlive:trackheight"),
+                                                    QString::number(TrackModel::defaultHeight(m_model->isAudioTrack(trackIx))));
     }
     QModelIndex modelStart = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(0));
     QModelIndex modelEnd = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(tracksCount - 1));
@@ -4525,6 +4579,87 @@ void TimelineController::focusTimelineSequence(int id)
     }
 }
 
+namespace {
+const QString VolumeEffect = QStringLiteral("volume");
+const QString VolumeParameter = QStringLiteral("level");
+
+/** The volume is a number or a list of keyframes: position=value;position=value */
+const QRegularExpression &volumeValue()
+{
+    static const QRegularExpression expression(QStringLiteral("(?<=^|=)-?\\d+(?:\\.\\d+)?(?:e-?\\d+)?(?=;|$)"));
+    return expression;
+}
+
+double firstVolume(const QString &keyframes)
+{
+    return volumeValue().match(keyframes).captured().toDouble();
+}
+
+QString shiftedVolume(const QString &keyframes, double difference)
+{
+    QString result;
+    qsizetype end = 0;
+    QRegularExpressionMatchIterator matches = volumeValue().globalMatch(keyframes);
+    while (matches.hasNext()) {
+        const QRegularExpressionMatch match = matches.next();
+        result += QStringView(keyframes).mid(end, match.capturedStart() - end);
+        result += QString::number(match.captured().toDouble() + difference);
+        end = match.capturedEnd();
+    }
+    result += QStringView(keyframes).mid(end);
+    return result;
+}
+} // namespace
+
+double TimelineController::selectionVolume() const
+{
+    int first = -1;
+    for (int id : m_model->getCurrentSelection()) {
+        if (m_model->isClip(id) && m_model->isAudioTrack(m_model->getClipTrackId(id)) &&
+            (first == -1 || m_model->getClipPosition(id) < m_model->getClipPosition(first))) {
+            first = id;
+        }
+    }
+    if (first == -1) {
+        return 0;
+    }
+    const auto volume = m_model->getClipEffectStackModel(first)->getAssetModelById(VolumeEffect);
+    return volume ? firstVolume(volume->getParamFromName(VolumeParameter).toString()) : 0;
+}
+
+void TimelineController::setSelectionVolume(double decibels)
+{
+    Fun undo = []() { return true; };
+    Fun redo = []() { return true; };
+    bool changed = false;
+    for (int id : m_model->getCurrentSelection()) {
+        if (!m_model->isClip(id) || !m_model->isAudioTrack(m_model->getClipTrackId(id))) {
+            continue;
+        }
+        const auto stack = m_model->getClipEffectStackModel(id);
+        if (!stack->hasFilter(VolumeEffect) && !stack->appendEffectWithUndo(VolumeEffect, undo, redo).first) {
+            continue;
+        }
+        // The effect is found again by its name, since it might have been deleted and added again in between
+        const auto setLevel = [stack](const QString &level) {
+            if (const auto volume = stack->getAssetModelById(VolumeEffect)) {
+                volume->setParameters(paramVector{qMakePair(VolumeParameter, QVariant(level))});
+            }
+            return true;
+        };
+        const QString oldLevel = stack->getAssetModelById(VolumeEffect)->getParamFromName(VolumeParameter).toString();
+        const QString newLevel = shiftedVolume(oldLevel, decibels - firstVolume(oldLevel));
+        Fun local_undo = [setLevel, oldLevel]() { return setLevel(oldLevel); };
+        Fun local_redo = [setLevel, newLevel]() { return setLevel(newLevel); };
+        local_redo();
+        UPDATE_UNDO_REDO_NOLOCK(local_redo, local_undo, undo, redo);
+        changed = true;
+    }
+    if (changed) {
+        pCore->pushUndo(undo, redo, i18n("Change clip volume"));
+    }
+}
+
 void TimelineController::editTitleClip(int id)
 {
     if (id == -1) {
@@ -4607,34 +4742,17 @@ void TimelineController::handleSelectionChange()
             remapWidget->selectedClip(-1, QUuid());
         }
         Q_EMIT showSubtitle(-1);
-        pCore->displaySelectionMessage(QString());
         return;
     }
     std::shared_ptr<ClipModel> clip(nullptr);
     int item = *selectedItems.begin();
-    int selectionSize = selectedItems.size();
-    if (selectionSize == 1) {
+    if (selectedItems.size() == 1) {
         if (m_model->isClip(item) || m_model->isComposition(item)) {
             showAsset(item);
             Q_EMIT showSubtitle(-1);
         } else if (m_model->isSubTitle(item)) {
             Q_EMIT showSubtitle(item);
         }
-        pCore->displaySelectionMessage(QString());
-    } else {
-        int min = -1;
-        int max = -1;
-        for (const auto &id : selectedItems) {
-            int itemPos = m_model->getItemPosition(id);
-            int itemOut = itemPos + m_model->getItemPlaytime(id);
-            if (min == -1 || itemPos < min) {
-                min = itemPos;
-            }
-            if (max == -1 || itemOut > max) {
-                max = itemOut;
-            }
-        }
-        pCore->displaySelectionMessage(i18n("%1 items selected (%2) |", selectionSize, simplifiedTC(max - min)));
     }
     if (m_model->isClip(item)) {
         clip = m_model->getClipPtr(item);
@@ -5432,71 +5550,37 @@ bool TimelineController::hasKeyframeAt(int cid, int frame)
 
 QColor TimelineController::videoColor() const
 {
-    if (KdenliveSettings::videoColor().alpha() > 0) {
-        return KdenliveSettings::videoColor();
-    }
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    return scheme.foreground(KColorScheme::LinkText).color();
+    return getTimelineClipColor(ClipType::Video);
 }
 
 QColor TimelineController::targetColor() const
 {
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    QColor base = scheme.foreground(KColorScheme::PositiveText).color();
-    QColor high = QApplication::palette().highlightedText().color();
-    double factor = 0.3;
-    QColor res = QColor(qBound(0, base.red() + int(factor * (high.red() - 128)), 255), qBound(0, base.green() + int(factor * (high.green() - 128)), 255),
-                        qBound(0, base.blue() + int(factor * (high.blue() - 128)), 255), 255);
-    return res;
+    return QApplication::palette().highlight().color();
 }
 
 QColor TimelineController::targetTextColor() const
 {
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    return scheme.background(KColorScheme::PositiveBackground).color();
+    return qGray(targetColor().rgb()) > 128 ? QColor(20, 20, 20) : QColor(Qt::white);
 }
 
 QColor TimelineController::audioColor() const
 {
-    if (KdenliveSettings::audioColor().alpha() > 0) {
-        return KdenliveSettings::audioColor();
-    }
-    return KdenliveSettings::thumbColor1().darker(150);
+    return getTimelineClipColor(ClipType::Audio);
 }
 
 QColor TimelineController::titleColor() const
 {
-    if (KdenliveSettings::titleColor().alpha() > 0) {
-        return KdenliveSettings::titleColor();
-    }
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    QColor base = scheme.foreground(KColorScheme::LinkText).color();
-    QColor high = scheme.foreground(KColorScheme::NegativeText).color();
-    QColor title = QColor(qBound(0, base.red() + int(high.red() - 128), 255), qBound(0, base.green() + int(high.green() - 128), 255),
-                          qBound(0, base.blue() + int(high.blue() - 128), 255), 255);
-    return title;
+    return getTimelineClipColor(ClipType::Text);
 }
 
 QColor TimelineController::imageColor() const
 {
-    if (KdenliveSettings::imageColor().alpha() > 0) {
-        return KdenliveSettings::imageColor();
-    }
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    return scheme.foreground(KColorScheme::NeutralText).color();
+    return getTimelineClipColor(ClipType::Image);
 }
 
 QColor TimelineController::slideshowColor() const
 {
-    if (KdenliveSettings::slideshowColor().alpha() > 0) {
-        return KdenliveSettings::slideshowColor();
-    }
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
-    QColor base = scheme.foreground(KColorScheme::LinkText).color();
-    QColor high = scheme.foreground(KColorScheme::NeutralText).color();
-    QColor slide = QColor(qBound(0, base.red() + int(high.red() - 128), 255), qBound(0, base.green() + int(high.green() - 128), 255),
-                          qBound(0, base.blue() + int(high.blue() - 128), 255), 255);
-    return slide;
+    return getTimelineClipColor(ClipType::SlideShow);
 }
 
 QColor TimelineController::lockedColor() const
@@ -5513,34 +5597,19 @@ QColor TimelineController::groupColor() const
 
 QColor TimelineController::getDefaultClipColor(ClipType::ProducerType type) const
 {
-    KColorScheme scheme(QApplication::palette().currentColorGroup());
+    // Fixed colors, each kind of clip has to be recognizable with every color scheme
     switch (type) {
-    case ClipType::Video:
-    case ClipType::AV:
-        return scheme.foreground(KColorScheme::LinkText).color();
     case ClipType::Audio:
-        return KdenliveSettings::thumbColor1().darker(150);
+        return QColor(0x2f, 0x8f, 0x6e);
     case ClipType::Text:
     case ClipType::TextTemplate:
-    {
-        QColor base = scheme.foreground(KColorScheme::LinkText).color();
-        QColor high = scheme.foreground(KColorScheme::NegativeText).color();
-        return QColor(qBound(0, base.red() + int(high.red() - 128), 255),
-                      qBound(0, base.green() + int(high.green() - 128), 255),
-                      qBound(0, base.blue() + int(high.blue() - 128), 255), 255);
-    }
+        return QColor(0x8a, 0x63, 0xd2);
     case ClipType::Image:
-        return scheme.foreground(KColorScheme::NeutralText).color();
+        return QColor(0xd0, 0x66, 0x48);
     case ClipType::SlideShow:
-    {
-        QColor base = scheme.foreground(KColorScheme::LinkText).color();
-        QColor high = scheme.foreground(KColorScheme::NeutralText).color();
-        return QColor(qBound(0, base.red() + int(high.red() - 128), 255),
-                      qBound(0, base.green() + int(high.green() - 128), 255),
-                      qBound(0, base.blue() + int(high.blue() - 128), 255), 255);
-    }
+        return QColor(0xbf, 0x5a, 0x8e);
     default:
-        return scheme.foreground(KColorScheme::LinkText).color();
+        return QColor(0x3f, 0x7f, 0xc8);
     }
 }
 
@@ -6218,30 +6287,25 @@ void TimelineController::checkClipPosition(const QModelIndex &topLeft, const QMo
 
 void TimelineController::autofitTrackHeight(int timelineHeight, int collapsedHeight)
 {
-    int tracksCount = m_model->getTracksCount();
-    if (tracksCount < 1) {
+    const int tracksCount = m_model->getTracksCount();
+    // Share the space left by the collapsed tracks, the audio tracks stay lower than the video ones
+    int totalWeight = 0;
+    for (const auto &track : m_model->m_allTracks) {
+        if (track->getProperty(QStringLiteral("kdenlive:collapsed")).toInt() > 0) {
+            timelineHeight -= collapsedHeight;
+        } else {
+            totalWeight += TrackModel::defaultHeight(track->isAudioTrack());
+        }
+    }
+    if (totalWeight == 0) {
+        // No track, or all of them are collapsed
         return;
     }
-    // Check how many collapsed tracks we have
-    int collapsed = 0;
-    auto it = m_model->m_allTracks.cbegin();
-    while (it != m_model->m_allTracks.cend()) {
-        if ((*it)->getProperty(QStringLiteral("kdenlive:collapsed")).toInt() > 0) {
-            collapsed++;
+    for (const auto &track : m_model->m_allTracks) {
+        if (track->getProperty(QStringLiteral("kdenlive:collapsed")).toInt() == 0) {
+            const int height = qMax(collapsedHeight, timelineHeight * TrackModel::defaultHeight(track->isAudioTrack()) / totalWeight);
+            track->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(height));
         }
-        ++it;
-    }
-    if (collapsed == tracksCount) {
-        // All tracks are collapsed, do nothing
-        return;
-    }
-    int trackHeight = qMax(collapsedHeight, (timelineHeight - (collapsed * collapsedHeight)) / (tracksCount - collapsed));
-    it = m_model->m_allTracks.cbegin();
-    while (it != m_model->m_allTracks.cend()) {
-        if ((*it)->getProperty(QStringLiteral("kdenlive:collapsed")).toInt() == 0) {
-            (*it)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(trackHeight));
-        }
-        ++it;
     }
     // m_model->setTrackProperty(trackId, "kdenlive:collapsed", QStringLiteral("0"));
     QModelIndex modelStart = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(0));
@@ -6484,7 +6548,6 @@ void TimelineController::showSubtitleManager(int page)
 void TimelineController::setTimelineMouseOffset(int offset)
 {
     m_timelineMouseOffset = offset;
-    Q_EMIT timelineMouseOffsetChanged(offset);
 }
 
 void TimelineController::setTimecodeOffset(int offset)
@@ -6569,7 +6632,7 @@ bool TimelineController::createRangeMarkerFromZone(const QString &comment, int t
     bool success = guideModel->addRangeMarker(startPos, duration, markerComment, type);
     if (success) {
         pCore->displayMessage(i18n("Range marker created from zone"), InformationMessage);
-        setZone(QPoint(-1, -1), false);
+        setZone(QPoint(), false);
     } else {
         pCore->displayMessage(i18n("Failed to create range marker from zone"), ErrorMessage);
     }

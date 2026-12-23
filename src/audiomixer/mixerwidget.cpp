@@ -431,7 +431,7 @@ void MixerWidget::setupConnections()
             double dbValue = toDB(value / 100.0);
             m_volumeSpin->setValue(dbValue);
             m_levelFilter->set("level", dbValue);
-            if (value == 60) {
+            if (value == m_volumeSlider->neutralPosition()) {
                 m_levelFilter->set("disable", 1);
             } else {
                 m_levelFilter->clear("disable");
@@ -523,10 +523,10 @@ void MixerWidget::updateTrackLabelStyle()
     bool isDarkTheme = palette().color(QPalette::Window).lightness() < palette().color(QPalette::WindowText).lightness();
     QColor borderColor = isDarkTheme ? palette().color(QPalette::Light).lighter(120) : palette().color(QPalette::Dark).darker(120);
 
-    // Default: neutral background, normal text, underline in text color
+    // Default: neutral background, normal text
     QString bg = QString("background-color: %1;").arg(palette().color(QPalette::Window).name(QColor::HexArgb));
     QString text = QString("color: %1;").arg(palette().color(QPalette::WindowText).name(QColor::HexArgb));
-    QString underline = QString("border-bottom: 3px solid %1;").arg(palette().color(QPalette::WindowText).name(QColor::HexArgb));
+    QString underline = QString("border-bottom: 2px solid %1;").arg(borderColor.name(QColor::HexArgb));
 
     QString colorCode;
     if (m_recording) {
@@ -541,10 +541,10 @@ void MixerWidget::updateTrackLabelStyle()
 
     if (!colorCode.isEmpty()) {
         text = QString("color: %1;").arg(colorCode);
-        underline = QString("border-bottom: 3px solid %1;").arg(colorCode);
+        underline = QString("border-bottom: 2px solid %1;").arg(colorCode);
     }
 
-    style = QString("%1 %2 padding: 2px; margin: 0; border: 1px solid %3; %4").arg(bg).arg(text).arg(borderColor.name(QColor::HexArgb)).arg(underline);
+    style = QString("%1 %2 padding: 2px; margin: 0; border: none; %3").arg(bg, text, underline);
     m_trackLabel->setStyleSheet(style);
 }
 

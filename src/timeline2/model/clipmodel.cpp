@@ -9,8 +9,8 @@
 #include "core.h"
 #include "effects/effectstack/model/effectitemmodel.hpp"
 #include "effects/effectstack/model/effectstackmodel.hpp"
-#ifdef CRASH_AUTO_TEST
 #include "kdenlive_debug.h"
+#ifdef CRASH_AUTO_TEST
 #include "logger.hpp"
 #else
 #define TRACE_CONSTR(...)

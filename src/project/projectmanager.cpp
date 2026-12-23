@@ -49,7 +49,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <KNotification>
 #include <KRecentDirs>
 #include <kddockwidgets/DockWidget.h>
-#include <kddockwidgets/LayoutSaver.h>
 
 #include "kdenlive_debug.h"
 #include <QAction>
@@ -1536,8 +1535,6 @@ void ProjectManager::prepareSave()
     pCore->projectItemModel()->saveProperty(QStringLiteral("kdenlive:documentnotesversion"), QStringLiteral("2"));
     pCore->projectItemModel()->saveProperty(QStringLiteral("kdenlive:docproperties.opensequences"), pCore->window()->openedSequences().join(QLatin1Char(';')));
     pCore->projectItemModel()->saveProperty(QStringLiteral("kdenlive:docproperties.activetimeline"), m_activeTimelineModel->uuid().toString());
-    KDDockWidgets::LayoutSaver dockLayout(KDDockWidgets::RestoreOption_AbsoluteFloatingDockWindows);
-    pCore->projectItemModel()->saveProperty(QStringLiteral("kdenlive:docproperties.layout"), QString(dockLayout.serializeLayout()));
 }
 
 void ProjectManager::slotResetProfiles(bool reloadThumbs)
@@ -2168,7 +2165,7 @@ void ProjectManager::initSequenceProperties(const QUuid &uuid, std::pair<int, in
     m_project->setSequenceProperty(uuid, QStringLiteral("zoom"), 8);
     m_project->setSequenceProperty(uuid, QStringLiteral("verticalzoom"), 1);
     m_project->setSequenceProperty(uuid, QStringLiteral("zonein"), 0);
-    m_project->setSequenceProperty(uuid, QStringLiteral("zoneout"), 75);
+    m_project->setSequenceProperty(uuid, QStringLiteral("zoneout"), 0);
     m_project->setSequenceProperty(uuid, QStringLiteral("tracks"), tracks.first + tracks.second);
     m_project->setSequenceProperty(uuid, QStringLiteral("hasAudio"), tracks.first > 0 ? 1 : 0);
     m_project->setSequenceProperty(uuid, QStringLiteral("hasVideo"), tracks.second > 0 ? 1 : 0);

@@ -24,6 +24,8 @@
 #include <QScreen>
 #include <QScrollArea>
 
+#include <utility>
+
 constexpr QMargins kMarginAroundMixer = QMargins(6, 6, 6, 6);
 constexpr QMargins kNoMargin = QMargins(0, 0, 0, 0);
 
@@ -68,6 +70,11 @@ MixerManager::MixerManager(QWidget *parent)
 bool MixerManager::isMasterMute() const
 {
     return m_masterMixer ? m_masterMixer->isMute() : false;
+}
+
+QList<int> MixerManager::soloTracks() const
+{
+    return m_soloTracks;
 }
 
 void MixerManager::monitorAudio(int tid, bool monitor)
@@ -209,6 +216,7 @@ void MixerManager::registerTrack(int tid, Mlt::Tractor *service, const QString &
             }
             m_soloTracks << trid;
         }
+        Q_EMIT soloTracksChanged();
     });
 
     if (mixerCount > 0) {
@@ -241,6 +249,19 @@ void MixerManager::slotSwitchSoloMode(int tid)
         }
         m_soloMuted.clear();
     } else {
+        // Another track was solo, bring back the ones it silenced
+        for (int id : std::as_const(m_soloTracks)) {
+            if (m_mixers.count(id) > 0) {
+                m_mixers[id]->enforceSolo(false);
+            }
+        }
+        for (int id : std::as_const(m_soloMuted)) {
+            if (m_mixers.count(id) > 0) {
+                m_model->setTrackProperty(id, "hide", QStringLiteral("1"));
+            }
+        }
+        m_soloTracks.clear();
+        m_soloMuted.clear();
         // make track solo
         if (m_mixers.count(tid) > 0) {
             m_model->setTrackProperty(tid, "hide", QStringLiteral("1"));
@@ -256,6 +277,7 @@ void MixerManager::slotSwitchSoloMode(int tid)
         }
         m_soloTracks << tid;
     }
+    Q_EMIT soloTracksChanged();
 }
 
 void MixerManager::deregisterTrack(int tid)
@@ -276,9 +298,25 @@ void MixerManager::deregisterTrack(int tid)
         m_separators.erase(tid);
     }
 
-    m_soloTracks.removeAll(tid);
+    const bool wasSolo = m_soloTracks.removeAll(tid) > 0;
     m_soloMuted.removeAll(tid);
     m_mixers.erase(tid);
+    if (wasSolo) {
+        Q_EMIT soloTracksChanged();
+        if (m_soloTracks.isEmpty()) {
+            // The tracks silenced by this one must be heard again, but not while the track is being removed
+            QMetaObject::invokeMethod(
+                this,
+                [this, silenced = std::exchange(m_soloMuted, {})]() {
+                    for (int id : silenced) {
+                        if (m_model && m_mixers.count(id) > 0) {
+                            m_model->setTrackProperty(id, "hide", QStringLiteral("1"));
+                        }
+                    }
+                },
+                Qt::QueuedConnection);
+        }
+    }
 
     // Update background colors of remaining tracks to maintain alternating pattern
     int index = 0;

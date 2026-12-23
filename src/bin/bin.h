@@ -71,8 +71,11 @@ class MyListView : public QListView
     Q_OBJECT
 public:
     explicit MyListView(QWidget *parent = nullptr);
+    /** @brief The tiles are about this wide, they are adjusted to fill the whole line. */
+    void setTileWidth(int width);
 
 protected:
+    void resizeEvent(QResizeEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
@@ -89,6 +92,9 @@ Q_SIGNALS:
     void performDrag(const QModelIndexList indexes);
 
 private:
+    void updateGrid();
+
+    int m_tileWidth{160};
     QPoint m_startPos;
     PlaylistState::ClipState m_dragType;
     QModelIndex m_lastHoveredItem;
@@ -491,8 +497,6 @@ private Q_SLOTS:
     /** @brief Switch a tag on  a clip list
      */
     void editTags(const QList<QString> &allClips, const QString &tag, bool add);
-    /** @brief Update the string description of the clips count, like: 123 clips (3 selected). */
-    void updateClipsCount();
     /** @brief Update the menu entry listing the occurrences of a clip in timeline. */
     void updateTimelineOccurrences();
     /** @brief Set (or unset) the default folder for newly created sequence clips. */
@@ -594,6 +598,9 @@ private:
     QLineEdit *m_searchLine;
     QToolButton *m_addButton;
     KSelectAction *m_listTypeAction{nullptr};
+    /** @brief Switches between tiles and a list. */
+    QAction *m_viewToggle{nullptr};
+    void updateViewToggle();
     QMenu *m_extractAudioAction{nullptr};
     QAction *m_transcodeAction{nullptr};
     QMenu *m_clipsActionsMenu{nullptr};
@@ -682,10 +689,7 @@ private:
     void updateSortingAction(int ix);
     int wheelAccumulatedDelta;
     QString m_keyBindingMessage;
-    QString m_clipsCountMessage;
     ClipZoneInfo m_activateClipZoneInfo;
-    /** @brief Show the clip count and key binfing info in status bar. */
-    void showBinInfo();
     /** @brief Find all clip Ids that have a specific tag. */
     const QList<QString> getAllClipsWithTag(const QString &tag);
     /** @brief Paste effect on a list of clips. */

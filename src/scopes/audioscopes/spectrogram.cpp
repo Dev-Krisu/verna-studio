@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "spectrogram.h"
+#include "kdenlive_debug.h"
 
 #include <QDebug>
 #include <QElapsedTimer>
@@ -24,9 +25,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 // Uncomment for debugging
 //#define DEBUG_SPECTROGRAM
 
-#ifdef DEBUG_SPECTROGRAM
-#include "kdenlive_debug.h"
-#endif
 
 #define MIN_DB_VALUE -120
 #define MAX_FREQ_VALUE 96000
