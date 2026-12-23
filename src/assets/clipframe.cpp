@@ -23,7 +23,8 @@ void ClipFrame::setMonitor(Monitor *monitor)
     m_monitor = monitor;
     connect(m_monitor, &Monitor::seekPosition, this, &ClipFrame::refresh);
     connect(m_monitor, &Monitor::playbackChanged, this, &ClipFrame::refresh);
-    connect(m_monitor, &Monitor::sceneChanged, this, &ClipFrame::refresh);
+    // Queued because the monitor doesn't accept all properties before the change of the scene is complete
+    connect(m_monitor, &Monitor::sceneChanged, this, &ClipFrame::refresh, Qt::QueuedConnection);
     connect(m_monitor, &Monitor::pictureDoubleClicked, this, [this]() {
         hide();
         m_monitor->slotSwitchFullScreen();

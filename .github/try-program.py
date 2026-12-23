@@ -183,6 +183,10 @@ def try_size(number, label, size, media):
                 subprocess.run(["xdotool", "mouseup", "1"], env=environment, check=False)
                 time.sleep(3)
                 screenshot(f"{label}-moved", display)
+                # A clip with picture and sound has the most settings
+                subprocess.run(["xdotool", "mousemove", "1555", "890", "click", "1"], env=environment, check=False)
+                time.sleep(3)
+                screenshot(f"{label}-video", display)
             if label == "laptop":
                 # The side panels start collapsed on small screens
                 activate(service, "workspace_edit")

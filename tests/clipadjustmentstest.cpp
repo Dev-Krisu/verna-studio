@@ -35,9 +35,12 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
     int lower = -1;
     int upper = -1;
     int sound = -1;
-    REQUIRE(timeline->requestClipInsertion(colorId, lowerTrack, 100, lower));
+    // The lower clip has sound, which goes to the audio track
+    REQUIRE(timeline->requestClipInsertion(soundId, lowerTrack, 100, lower, true, true, false));
     REQUIRE(timeline->requestClipInsertion(colorId, upperTrack, 100, upper));
-    REQUIRE(timeline->requestClipInsertion("A" + soundId, audioTrack, 100, sound));
+    sound = timeline->getClipSplitPartner(lower);
+    REQUIRE(sound != -1);
+    REQUIRE(timeline->getClipTrackId(sound) == audioTrack);
 
     const QSize frame = pCore->getCurrentFrameSize();
     const auto stack = timeline->getClipEffectStackModel(upper);
