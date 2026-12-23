@@ -601,6 +601,8 @@ private:
     /** @brief Switches between tiles and a list. */
     QAction *m_viewToggle{nullptr};
     void updateViewToggle();
+    /** @brief The button to leave a folder, only shown inside of a folder. */
+    void showUp(bool show);
     QMenu *m_extractAudioAction{nullptr};
     QAction *m_transcodeAction{nullptr};
     QMenu *m_clipsActionsMenu{nullptr};

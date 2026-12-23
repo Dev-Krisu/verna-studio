@@ -161,6 +161,14 @@ def try_size(number, label, size, media):
                 if program.poll() is not None or main_window() is None:
                     problems.append(f"no answer after opening the workspace {workspace}")
                     break
+            if label == "desktop":
+                # Nothing to cut at the end, so a message is shown above the timeline
+                activate(service, "workspace_edit")
+                activate(service, "seek_end")
+                time.sleep(3)
+                activate(service, "cut_timeline_clip")
+                time.sleep(0.3)
+                screenshot(f"{label}-message", display)
             if label == "laptop":
                 # The side panels start collapsed on small screens
                 activate(service, "workspace_edit")

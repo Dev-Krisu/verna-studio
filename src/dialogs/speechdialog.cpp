@@ -68,6 +68,14 @@ SpeechDialog::SpeechDialog(std::shared_ptr<TimelineItemModel> timeline, QPoint z
     buttonBox->button(QDialogButtonBox::Apply)->setText(i18n("Process"));
     adjustSize();
 
+    const bool hasZone = zone.y() > zone.x();
+    if (!hasZone) {
+        // Nothing is marked in the timeline, use all of it
+        zone = QPoint(0, pCore->projectDuration() - 1);
+        m_zone = zone;
+        timeline_zone->hide();
+    }
+
     m_buttonGroup = new QButtonGroup(this);
     m_buttonGroup->addButton(timeline_full, 1);
     m_buttonGroup->addButton(timeline_zone, 2);
@@ -141,7 +149,9 @@ SpeechDialog::SpeechDialog(std::shared_ptr<TimelineItemModel> timeline, QPoint z
                     m_zone = sourceZone;
                 }
             });
-    QAbstractButton *button = m_buttonGroup->button(KdenliveSettings::subtitleMode());
+    QAbstractButton *button = hasZone || KdenliveSettings::subtitleMode() != m_buttonGroup->id(timeline_zone)
+                                  ? m_buttonGroup->button(KdenliveSettings::subtitleMode())
+                                  : timeline_full;
     if (button) {
         button->setChecked(true);
         Q_EMIT m_buttonGroup->buttonClicked(button);

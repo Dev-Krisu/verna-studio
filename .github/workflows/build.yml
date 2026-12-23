@@ -4,7 +4,7 @@ name: Build and test
 
 on:
   push:
-    paths-ignore: ['**.md', 'po/**']
+    paths-ignore: ['**.md', 'po/**', '.devcontainer/**']
   workflow_dispatch:
     inputs:
       try_program:

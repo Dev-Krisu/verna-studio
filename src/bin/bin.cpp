@@ -104,6 +104,7 @@ static QImage m_audioUsedIcon;
 static QImage m_videoUsedIcon;
 static QImage m_effectIcon;
 static QImage m_subClipIcon;
+constexpr int DefaultTileWidth = 150;
 static QSize m_iconSize;
 static QIcon m_folderIcon;
 static QIcon m_sequenceFolderIcon;
@@ -2087,7 +2088,7 @@ Bin::Bin(std::shared_ptr<ProjectItemModel> model, QWidget *parent, bool isMainBi
     // Show tags panel
     m_tagAction = new QAction(QIcon::fromTheme(QStringLiteral("tag")), i18n("Tags Panel"), this);
     m_tagAction->setCheckable(true);
-    m_toolbar->addAction(m_tagAction);
+    settingsAction->addAction(m_tagAction);
     connect(m_tagAction, &QAction::triggered, this, [&](bool triggered) {
         if (triggered) {
             m_tagsWidget->setVisible(true);
@@ -3370,8 +3371,7 @@ const QString Bin::setDocument(KdenliveDoc *project, const QString &id)
             folderName = item->name();
 
             const bool showUpAction = m_listType == BinIconView;
-            m_upAction->setEnabled(showUpAction);
-            m_upAction->setVisible(showUpAction);
+            showUp(showUpAction);
         }
     }
 
@@ -3943,7 +3943,7 @@ void Bin::slotInitView(QAction *action)
             m_showDesc->setEnabled(true);
             m_showRating->setEnabled(true);
             m_showFPS->setEnabled(true);
-            m_upAction->setEnabled(false);
+            showUp(false);
         }
         m_listType = static_cast<BinViewType>(viewType);
     }
@@ -3964,7 +3964,6 @@ void Bin::slotInitView(QAction *action)
         m_showDesc->setEnabled(false);
         m_showRating->setEnabled(false);
         m_showFPS->setEnabled(false);
-        m_upAction->setVisible(true);
         connect(lv, &MyListView::performDrag, this, &Bin::performDrag, Qt::QueuedConnection);
         break;
     }
@@ -3976,7 +3975,7 @@ void Bin::slotInitView(QAction *action)
         m_showDesc->setEnabled(true);
         m_showRating->setEnabled(true);
         m_showFPS->setEnabled(true);
-        m_upAction->setVisible(false);
+        showUp(false);
         connect(tv, &MyTreeView::performDrag, this, &Bin::performDrag, Qt::QueuedConnection);
         break;
     }
@@ -4118,7 +4117,7 @@ void Bin::slotInitView(QAction *action)
             if (folder) {
                 auto parentIx = m_itemModel->getIndexFromItem(folder);
                 m_itemView->setRootIndex(m_proxyModel->mapFromSource(parentIx));
-                m_upAction->setEnabled(rootFolder != QLatin1String("-1"));
+                showUp(rootFolder != QLatin1String("-1"));
             }
         }
     }
@@ -4130,7 +4129,7 @@ void Bin::slotInitView(QAction *action)
             const QModelIndex sourceRootIndex = m_itemModel->getIndexFromItem(folder);
             m_itemView->setRootIndex(m_proxyModel->mapFromSource(sourceRootIndex));
             if (m_listType == BinIconView) {
-                m_upAction->setEnabled(currentRootFolder != QLatin1String("-1"));
+                showUp(currentRootFolder != QLatin1String("-1"));
             }
         }
     }
@@ -4154,6 +4153,12 @@ void Bin::slotInitView(QAction *action)
     m_itemView->setAlternatingRowColors(true);
     m_itemView->setFocus();
     updateViewToggle();
+}
+
+void Bin::showUp(bool show)
+{
+    m_upAction->setVisible(show);
+    m_upAction->setEnabled(show);
 }
 
 void Bin::updateViewToggle()
@@ -4193,7 +4198,8 @@ void Bin::slotSetIconSize(int size)
         m_itemView->setIconSize(m_iconSize);
     } else {
         auto *view = static_cast<MyListView *>(m_itemView);
-        view->setTileWidth(m_iconSize.width());
+        // Two tiles side by side in a panel of the usual size
+        view->setTileWidth(DefaultTileWidth * qMax(1, size) / 4);
     }
     QPixmap pix(m_iconSize);
     pix.fill(Qt::lightGray);
@@ -4265,8 +4271,7 @@ void Bin::slotItemDoubleClicked(const QModelIndex &ix, const QPoint &pos, uint m
         if (item->childCount() > 0 || item->itemType() == AbstractProjectItem::FolderItem) {
             m_itemView->setRootIndex(ix);
             parentWidget()->setWindowTitle(item->name());
-            m_upAction->setVisible(true);
-            m_upAction->setEnabled(true);
+            showUp(true);
             // If item is a sequence, we still want to trigger the open sequence action
             if (item->clipType() != ClipType::Timeline) {
                 return;
@@ -4276,8 +4281,7 @@ void Bin::slotItemDoubleClicked(const QModelIndex &ix, const QPoint &pos, uint m
                 // Double click a folder in secondary bin will set it as bin root
                 m_itemView->setRootIndex(ix);
                 parentWidget()->setWindowTitle(item->name());
-                m_upAction->setVisible(true);
-                m_upAction->setEnabled(true);
+                showUp(true);
                 return;
             }
             if (ix.column() == BinColumns::Name && item->childCount() > 0) {
@@ -4636,7 +4640,7 @@ void Bin::selectClip(const std::shared_ptr<ProjectClip> &clip)
     } else {
         // Ensure parent folder is currently opened
         m_itemView->setRootIndex(m_proxyModel->mapFromSource(ix.parent()));
-        m_upAction->setEnabled(!ix.parent().data(AbstractProjectItem::DataId).toString().isEmpty());
+        showUp(!ix.parent().data(AbstractProjectItem::DataId).toString().isEmpty());
         if (id.isValid()) {
             m_proxyModel->selectionModel()->select(m_proxyModel->mapFromSource(id), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Current);
         }
@@ -4926,6 +4930,7 @@ void Bin::setupMenu()
     connect(m_createFolderAction, &QAction::triggered, this, &Bin::slotAddFolder);
 
     m_upAction = KStandardAction::up(this, SLOT(slotBack()), pCore->window()->actionCollection());
+    showUp(false);
 
     // Setup actions
     QAction *first = m_toolbar->actions().at(0);
@@ -6767,7 +6772,7 @@ void Bin::slotBack()
         }
     } else {
         m_itemView->setRootIndex(QModelIndex());
-        m_upAction->setEnabled(false);
+        showUp(false);
         parentWidget()->setWindowTitle(i18nc("@title:window", "Project Bin"));
     }
 }

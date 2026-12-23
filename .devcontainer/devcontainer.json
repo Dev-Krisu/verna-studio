@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: none
+// SPDX-License-Identifier: CC0-1.0
+{
+    "name": "Verna Studio",
+    "build": { "dockerfile": "Dockerfile" },
+    // Compiling takes twice as long on the smallest machine
+    "hostRequirements": { "cpus": 4 },
+    // Collects processes that ended, the desktop runs in the background
+    "init": true,
+    // Only the owner of the codespace can open the port
+    "forwardPorts": [6080],
+    "portsAttributes": { "6080": { "label": "Desktop", "onAutoForward": "notify" } },
+    "otherPortsAttributes": { "onAutoForward": "ignore" },
+    // A link, so that changes of the script do not need a new container
+    "postCreateCommand": "ln -sf \"$PWD/.devcontainer/verna\" /usr/local/bin/verna",
+    "postStartCommand": ".devcontainer/desktop"
+}

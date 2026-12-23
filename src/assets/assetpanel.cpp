@@ -15,6 +15,7 @@
 #include "projectoverview.h"
 #include "model/assetparametermodel.hpp"
 #include "monitor/monitor.h"
+#include "style/vernastyle.h"
 #include "transitions/transitionsrepository.hpp"
 #include "transitions/view/mixstackview.hpp"
 #include "transitions/view/transitionstackview.hpp"
@@ -32,6 +33,7 @@
 #include <QComboBox>
 #include <QFontDatabase>
 #include <QFormLayout>
+#include <QLabel>
 #include <QMenu>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -155,6 +157,14 @@ AssetPanel::AssetPanel(QWidget *parent)
     lay->setContentsMargins(0, 0, 0, 0);
     lay->addWidget(m_transitionWidget);
     lay->addWidget(m_mixWidget);
+    m_noEffects = new QLabel(i18n("No effects yet. Drag an effect here, or double click it in the list of effects."), this);
+    m_noEffects->setWordWrap(true);
+    QPalette hintColors = palette();
+    hintColors.setColor(QPalette::WindowText, VernaStyle::dimmedTextColor(hintColors));
+    m_noEffects->setPalette(hintColors);
+    m_noEffects->setMargin(16);
+    m_noEffects->hide();
+    lay->addWidget(m_noEffects);
     lay->addWidget(m_effectStackWidget);
     lay->addWidget(m_maskManager);
     m_overview = new ProjectOverview(this);
@@ -361,12 +371,23 @@ void AssetPanel::showEffectStack(const QString &itemName, const std::shared_ptr<
     m_timelineButton->setVisible(enableKeyframes);
     m_timelineButton->setActive(showKeyframes);
     m_effectStackWidget->setModel(effectsModel, frameSize);
+    m_effectsModel = effectsModel;
+    for (auto change : {&QAbstractItemModel::rowsInserted, &QAbstractItemModel::rowsRemoved}) {
+        connect(effectsModel.get(), change, this, &AssetPanel::updateNoEffects, Qt::UniqueConnection);
+    }
     m_maskManager->setOwner(id);
     if (m_showMaskPanel->isChecked()) {
         m_maskManager->setVisible(true);
     } else {
         m_effectStackWidget->setVisible(true);
     }
+    updateNoEffects();
+}
+
+void AssetPanel::updateNoEffects()
+{
+    const auto model = m_effectsModel.lock();
+    m_noEffects->setVisible(model && model->rowCount() == 0 && !m_maskManager->isVisibleTo(m_container));
 }
 
 void AssetPanel::clearAssetPanel(int itemId)
@@ -419,6 +440,11 @@ void AssetPanel::clear()
     m_timelineButton->setVisible(false);
     m_enableStackButton->setVisible(false);
     m_applyEffectGroups->menuAction()->setVisible(false);
+    if (const auto model = m_effectsModel.lock()) {
+        disconnect(model.get(), nullptr, this, nullptr);
+    }
+    m_effectsModel.reset();
+    updateNoEffects();
     m_effectStackWidget->unsetModel();
     m_maskManager->setOwner(ObjectId(KdenliveObjectType::NoItem, {}));
     m_assetTitle->clear();
@@ -628,6 +654,7 @@ void AssetPanel::slotShowMaskPanel()
         m_transitionWidget->setVisible(false);
         m_maskManager->setVisible(false);
     }
+    updateNoEffects();
 }
 
 bool AssetPanel::hasRunningTask() const
