@@ -15,6 +15,7 @@ Rectangle {
     property string handleType: "TOP_LEFT"
     property alias cursorShape: mouseArea.cursorShape
     property bool showHandle: true
+    property color frameColor: "#ff0000"
     property bool otherResizeHandleInUse: false
     
     // Frame properties passed from parent
@@ -35,7 +36,7 @@ Rectangle {
     width: K.UiUtils.baseSizeMedium
     height: width
     color: "#99ffffff"
-    border.color: "#ff0000"
+    border.color: frameColor
     visible: showHandle
     opacity: otherResizeHandleInUse ? 0 : isKeyframe ? 1 : 0.4
 

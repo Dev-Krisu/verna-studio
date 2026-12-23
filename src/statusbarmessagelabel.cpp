@@ -189,6 +189,8 @@ void StatusBarMessageLabel::updateBubble()
     if (visible) {
         const QSize available = parentWidget()->size() - QSize(2 * BubbleMargin, 2 * BubbleMargin);
         m_label->setWordWrap(false);
+        // Starting with the inner layout, otherwise the size could still be the one of the previous text
+        m_container->layout()->activate();
         layout()->activate();
         QSize size = sizeHint();
         if (size.width() > available.width()) {

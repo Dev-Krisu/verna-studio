@@ -399,6 +399,10 @@ public:
      */
     Q_INVOKABLE std::shared_ptr<KeyframeModelList> getKeyframeModel();
 
+    /** @brief Keep a built-in asset enabled with default parameters, because another effect relies on it */
+    void setKeptEnabled(bool keep);
+    bool isKeptEnabled() const;
+
     /** @brief Must be called before using the keyframes of this model */
     void prepareKeyframes(int in = -1, int out = -1);
     void resetAsset(std::unique_ptr<Mlt::Properties> asset);
@@ -451,6 +455,9 @@ protected:
 
     /** @brief Check if all parameters for this asset are set to the default */
     bool isDefault() const;
+
+    /** @brief A built-in asset is disabled as long as it doesn't change anything */
+    void updateBuiltInState();
 
     struct ParamRow
     {

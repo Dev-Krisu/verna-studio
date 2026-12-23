@@ -6,6 +6,8 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
 #include "mainwindow.h"
 #include "assets/assetpanel.hpp"
+#include "assets/clipframe.h"
+#include "assets/clipselection.h"
 #include "audiomixer/mixermanager.hpp"
 #include "bin/clipcreator.hpp"
 #include "bin/generators/generators.h"
@@ -329,6 +331,10 @@ void MainWindow::init()
     m_effectStackDock =
         addDock(i18n("Effect/Composition Stack"), QStringLiteral("effect_stack"), m_assetPanel, KDDockWidgets::Location_OnRight, m_timelineDock, stackSize);
     connect(pCore.get(), &Core::requestShowBinEffectStack, m_assetPanel, &AssetPanel::showEffectStack);
+    m_assetPanel->setProjectMonitor(m_projectMonitor);
+    connect(m_commandStack, &QUndoGroup::indexChanged, m_assetPanel->clipSelection(), &ClipSelection::changed);
+    connect(m_projectMonitor, &Monitor::pictureClicked, this, &MainWindow::selectPicture);
+    connect(m_assetPanel, &AssetPanel::effectDropped, this, &MainWindow::addEffectToSelection);
     connect(m_assetPanel, &AssetPanel::doSplitEffect, m_projectMonitor, &Monitor::slotSwitchCompare);
     connect(m_projectMonitor, &Monitor::seekPosition, this, [this](int pos) { slotUpdateTimelinePosition(pos); });
     connect(m_assetPanel, &AssetPanel::doSplitBinEffect, m_clipMonitor, &Monitor::slotSwitchCompare);
@@ -353,6 +359,7 @@ void MainWindow::init()
                     // Effect stask is currently displaying a bin clip, do nothing
                     return;
                 }
+                updateSelectedClips();
                 m_assetPanel->showEffectStack(clipName, model, size, showKeyframes);
                 bool isClip = model && model->getOwnerId().type == KdenliveObjectType::TimelineClip;
                 bool isTrack = model && model->getOwnerId().type == KdenliveObjectType::TimelineTrack;
@@ -1890,7 +1897,7 @@ QAction *MainWindow::focusedDeleteAction() const
             return editor->deleteAction;
         }
         for (QWidget *widget = focus; widget != nullptr && widget != this; widget = widget->parentWidget()) {
-            if (widget == m_effectStackDock) {
+            if (widget == m_effectStackDock && !m_assetPanel->showsClipSettings()) {
                 // This command has no shared action presentation.
                 return nullptr;
             }
@@ -2293,11 +2300,16 @@ void MainWindow::addEffect(const QString &effectId)
             pCore->displayMessage(i18n("Cannot add effect to active item"), ErrorMessage);
         }
     } else {
-        // Add effect to the current timeline selection
-        QVariantMap effectData;
-        effectData.insert(QStringLiteral("kdenlive/effect"), effectId);
-        getCurrentTimeline()->controller()->addAsset(effectData);
+        addEffectToSelection(effectId);
     }
+}
+
+void MainWindow::addEffectToSelection(const QString &effectId)
+{
+    QVariantMap effectData;
+    effectData.insert(QStringLiteral("kdenlive/effect"), effectId);
+    getCurrentTimeline()->controller()->addAsset(effectData);
+    m_assetPanel->showClipEffects();
 }
 
 void MainWindow::slotZoomIn(bool zoomOnMouse)
@@ -2562,7 +2574,7 @@ void MainWindow::slotCopy()
 {
     QWidget *widget = QApplication::focusWidget();
     while ((widget != nullptr) && widget != this) {
-        if (widget == m_effectStackDock) {
+        if (widget == m_effectStackDock && !m_assetPanel->showsClipSettings()) {
             m_assetPanel->sendStandardCommand(KStandardAction::Copy);
             return;
         } else if (widget == m_effectList2 && m_effectList2->infoPanelIsFocused()) {
@@ -2581,7 +2593,7 @@ void MainWindow::slotCut()
 {
     QWidget *widget = QApplication::focusWidget();
     while ((widget != nullptr) && widget != this) {
-        if (widget == m_effectStackDock) {
+        if (widget == m_effectStackDock && !m_assetPanel->showsClipSettings()) {
             // Todo: cut effect?
             // m_assetPanel->sendStandardCommand(KStandardAction::Copy);
             return;
@@ -2595,7 +2607,7 @@ void MainWindow::slotPaste()
 {
     QWidget *widget = QApplication::focusWidget();
     while ((widget != nullptr) && widget != this) {
-        if (widget == m_effectStackDock) {
+        if (widget == m_effectStackDock && !m_assetPanel->showsClipSettings()) {
             m_assetPanel->sendStandardCommand(KStandardAction::Paste);
             return;
         }
@@ -4408,6 +4420,47 @@ void MainWindow::appHelpActivated()
     } else {
         QDesktopServices::openUrl(QUrl(helpUrl));
     }
+}
+
+void MainWindow::updateSelectedClips()
+{
+    TimelineWidget *timeline = getCurrentTimeline();
+    const std::shared_ptr<TimelineItemModel> model = timeline ? timeline->model() : nullptr;
+    QList<int> clips;
+    if (model) {
+        const std::unordered_set<int> selection = model->getCurrentSelection();
+        std::copy_if(selection.cbegin(), selection.cend(), std::back_inserter(clips), [&model](int item) { return model->isClip(item); });
+        const auto order = [&model](int clip) { return std::pair(model->getClipPosition(clip), clip); };
+        std::sort(clips.begin(), clips.end(), [&order](int first, int second) { return order(first) < order(second); });
+    }
+    m_assetPanel->setSelectedClips(model, clips);
+}
+
+void MainWindow::selectPicture(const QPointF &position)
+{
+    TimelineWidget *timeline = getCurrentTimeline();
+    const std::shared_ptr<TimelineItemModel> model = timeline ? timeline->model() : nullptr;
+    if (!model) {
+        return;
+    }
+    const int clip = ClipAdjustments::clipAt(model, pCore->getMonitorPosition(), position);
+    ClipFrame *frame = m_assetPanel->clipFrame();
+    if (frame->isShown()) {
+        if (clip != frame->clip()) {
+            frame->hide();
+        }
+        return;
+    }
+    if (clip == -1) {
+        return;
+    }
+    if (!model->getCurrentSelection().contains(clip)) {
+        model->requestAddToSelection(clip, true);
+    }
+    timeline->controller()->showAsset(clip);
+    m_assetPanel->showClipSettings();
+    // The panel gets the selected clip in the event loop, and what it showed before can still reset the scene of the monitor
+    QMetaObject::invokeMethod(frame, [frame, clip]() { frame->show(clip); }, Qt::QueuedConnection);
 }
 
 ObjectId MainWindow::effectStackOwner()

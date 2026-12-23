@@ -27,12 +27,19 @@ class TransitionStackView;
 class MaskManager;
 class MixStackView;
 class ProjectOverview;
+class ClipFrame;
+class ClipPanel;
+class ClipSelection;
+class TimelineItemModel;
 class QLabel;
+class QTabBar;
 class QToolBar;
+class Monitor;
 
 /** @class AssetPanel
     @brief This class is the widget that provides interaction with the asset currently selected.
-    That is, it either displays an effectStack or the parameters of a transition
+    That is, it either displays an effectStack or the parameters of a transition.
+    Clips in the timeline have two tabs, one for the basic settings and one for the effects.
  */
 class AssetPanel : public QWidget
 {
@@ -48,6 +55,19 @@ public:
 
     /** @brief Shows the parameters of the given effect stack model */
     void showEffectStack(const QString &itemName, const std::shared_ptr<EffectStackModel> &effectsModel, QSize frameSize, bool showKeyframes);
+
+    /** @brief The selection in the timeline changed */
+    void setSelectedClips(const std::shared_ptr<TimelineItemModel> &timeline, const QList<int> &clips);
+    /** @brief Settings that apply to all selected clips */
+    ClipSelection *clipSelection() const;
+    /** @brief The frame around the picture of a clip in the project monitor */
+    ClipFrame *clipFrame() const;
+    void setProjectMonitor(Monitor *monitor);
+    /** @brief Switch between the tabs for the settings and the effects of a clip */
+    void showClipSettings();
+    void showClipEffects();
+    /** @brief Whether the basic settings of clips are displayed instead of effects */
+    bool showsClipSettings() const;
 
     /** @brief Clear the panel so that it doesn't display anything */
     void clear();
@@ -86,7 +106,14 @@ protected:
     QToolBar *m_buttonToolbar;
     ProjectOverview *m_overview;
     QLabel *m_noEffects;
+    QTabBar *m_clipTabs;
+    ClipPanel *m_clipPanel;
+    /** @brief The current effect stack, also while the settings of the clip are displayed instead */
     std::weak_ptr<EffectStackModel> m_effectsModel;
+    QSize m_effectsFrameSize;
+    ObjectId currentStackOwner() const;
+    /** @brief Display the clip settings, effects or masks, depending on what is selected */
+    void updateContent();
     /** @brief Explain how to add effects while there are none */
     void updateNoEffects();
     /** @brief Without anything to edit, information about the project is shown */
@@ -136,4 +163,5 @@ Q_SIGNALS:
     void switchCurrentComposition(int tid, const QString &compoId);
     void slotSaveStack();
     void slotSwitchCollapseAll();
+    void effectDropped(const QString &effectId);
 };

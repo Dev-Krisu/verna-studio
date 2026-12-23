@@ -581,6 +581,11 @@ private Q_SLOTS:
     void applyZoomLevelButtonStyling();
 
     void updateTimelineSelectionActions(const TimelineController::SelectionState &state);
+    /** @brief Tell the asset panel which clips are selected. */
+    void updateSelectedClips();
+    void addEffectToSelection(const QString &effectId);
+    /** @brief Select the clip at a point of the picture and show the frame to adjust it. */
+    void selectPicture(const QPointF &position);
 
     /** @brief Removes the focus of anything. */
     void slotRemoveFocus();

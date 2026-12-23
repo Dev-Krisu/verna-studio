@@ -305,19 +305,7 @@ void AssetParameterModel::setParameter(const QString &name, int value, bool upda
         previousOut = m_asset->get_int("out");
     }
     m_asset->set(name.toLatin1().constData(), value);
-    if (m_builtIn) {
-        bool isDisabled = m_asset->get_int("disable") == 1;
-        if (!isDisabled) {
-            if (isDefault()) {
-                m_asset->set("disable", 1);
-            }
-        } else {
-            // Asset disabled
-            if (!isDefault()) {
-                m_asset->clear("disable");
-            }
-        }
-    }
+    updateBuiltInState();
     if (m_fixedParams.count(name) == 0) {
         m_params[name].value = value;
     } else {
@@ -674,18 +662,8 @@ void AssetParameterModel::setParameter(const QString &name, const QString &param
     }
     internalSetParameter(name, paramValue, paramIndex);
     QStringList paramName = {name};
-    if (m_builtIn && !groupedCommand) {
-        bool isDisabled = m_asset->get_int("disable") == 1;
-        if (!isDisabled) {
-            if (isDefault()) {
-                m_asset->set("disable", 1);
-            }
-        } else {
-            // Asset disabled
-            if (!isDefault()) {
-                m_asset->clear("disable");
-            }
-        }
+    if (!groupedCommand) {
+        updateBuiltInState();
     }
     bool updateChildRequired = true;
     if (m_assetId.startsWith(QStringLiteral("sox_"))) {
@@ -737,19 +715,12 @@ void AssetParameterModel::refreshParameter(const QString &name, QModelIndex para
         paramIndex = index(m_rows.indexOf(name), 0);
     }
     QStringList paramName = {name};
-    if (m_builtIn) {
-        bool isDisabled = m_asset->get_int("disable") == 1;
-        if (!isDisabled) {
-            if (isDefault()) {
-                m_asset->set("disable", 1);
-            }
-        } else {
-            // Asset disabled
-            if (!isDefault()) {
-                m_asset->clear("disable");
-            }
-        }
+    const auto param = m_params.find(name);
+    if (param != m_params.end()) {
+        // The keyframe was written directly to the asset. Without its new value, a changed built-in asset would count as default and stay disabled.
+        param->second.value = QString::fromUtf8(m_asset->get(name.toUtf8().constData()));
     }
+    updateBuiltInState();
     bool updateChildRequired = true;
     if (m_assetId.startsWith(QStringLiteral("sox_"))) {
         // Warning, SOX effect, need unplug/replug
@@ -1950,7 +1921,7 @@ void AssetParameterModel::setParameters(const paramVector &params, bool update)
             }
         }
     }
-    if (m_builtIn && !isDisabled && isDefault()) {
+    if (m_builtIn && !isDisabled && isDefault() && !isKeptEnabled()) {
         m_asset->set("disable", 1);
     }
     if (!update) {
@@ -2026,6 +1997,33 @@ const QVariant AssetParameterModel::getParamFromName(const QString &paramName)
 const QModelIndex AssetParameterModel::getParamIndexFromName(const QString &paramName)
 {
     return index(m_rows.indexOf(paramName), 0);
+}
+
+void AssetParameterModel::updateBuiltInState()
+{
+    if (!m_builtIn) {
+        return;
+    }
+    if (isDefault() && !isKeptEnabled()) {
+        m_asset->set("disable", 1);
+    } else {
+        m_asset->clear("disable");
+    }
+}
+
+bool AssetParameterModel::isKeptEnabled() const
+{
+    return m_asset->get_int("kdenlive:keepenabled") == 1;
+}
+
+void AssetParameterModel::setKeptEnabled(bool keep)
+{
+    if (keep) {
+        m_asset->set("kdenlive:keepenabled", 1);
+    } else {
+        m_asset->clear("kdenlive:keepenabled");
+    }
+    updateBuiltInState();
 }
 
 bool AssetParameterModel::isDefault() const

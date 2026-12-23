@@ -339,7 +339,8 @@ QDomElement EffectStackModel::toXml(QDomDocument &document)
             sub.setAttribute(QStringLiteral("out"), filterOut);
         }
         QStringList passProps{QStringLiteral("disable"), QStringLiteral("kdenlive:collapsed"), QStringLiteral("kdenlive:builtin"),
-                              QStringLiteral("kdenlive:hiddenbuiltin"), QStringLiteral("kdenlive:kfrhidden")};
+                              QStringLiteral("kdenlive:hiddenbuiltin"), QStringLiteral("kdenlive:keepenabled"),
+                              QStringLiteral("kdenlive:kfrhidden")};
         for (const QString &param : passProps) {
             int paramVal = sourceEffect->filter().get_int(param.toUtf8().constData());
             if (paramVal > 0) {
@@ -516,6 +517,9 @@ bool EffectStackModel::fromXml(const QDomElement &effectsXml, Fun &undo, Fun &re
             if (Xml::hasXmlProperty(node, QLatin1String("kdenlive:hiddenbuiltin"))) {
                 effect->filter().set("kdenlive:hiddenbuiltin", Xml::getXmlProperty(node, QLatin1String("kdenlive:hiddenbuiltin")).toInt());
             }
+            if (Xml::hasXmlProperty(node, QLatin1String("kdenlive:keepenabled"))) {
+                effect->setKeptEnabled(true);
+            }
         }
         effect->setParameters(parameters);
         Fun local_undo = removeItem_lambda(effect->getId());
@@ -629,6 +633,9 @@ bool EffectStackModel::copyEffectWithUndo(const std::shared_ptr<AbstractEffectIt
         if (destEffect) {
             // Effect already exists, pass parameters
             destEffect->setParameters(sourceEffect->getAllParameters());
+            if (sourceEffect->isKeptEnabled()) {
+                destEffect->setKeptEnabled(true);
+            }
             if (!enabled) {
                 destEffect->filter().set("disable", 1);
             }
@@ -655,6 +662,9 @@ bool EffectStackModel::copyEffectWithUndo(const std::shared_ptr<AbstractEffectIt
         effect->setBuiltIn();
         if (sourceEffect->filter().property_exists("kdenlive:hiddenbuiltin")) {
             effect->filter().set("kdenlive:hiddenbuiltin", sourceEffect->filter().get_int("kdenlive:hiddenbuiltin"));
+        }
+        if (sourceEffect->isKeptEnabled()) {
+            effect->setKeptEnabled(true);
         }
     }
     if (!enabled) {
@@ -720,9 +730,9 @@ bool EffectStackModel::copyEffect(const std::shared_ptr<AbstractEffectItem> &sou
     return res;
 }
 
-std::pair<bool, bool> EffectStackModel::appendEffectWithUndo(const QString &effectId, Fun &undo, Fun &redo)
+std::pair<bool, bool> EffectStackModel::appendEffectWithUndo(const QString &effectId, Fun &undo, Fun &redo, bool makeCurrent, const stringMap &params)
 {
-    return doAppendEffect(effectId, true, {}, undo, redo);
+    return doAppendEffect(effectId, makeCurrent, params, undo, redo);
 }
 
 bool EffectStackModel::appendEffect(const QString &effectId, bool makeCurrent, stringMap params)
@@ -2287,6 +2297,17 @@ Fun EffectStackModel::checkLambdaOrder(const std::shared_ptr<EffectItemModel> &e
             if (effect->getAssetId().contains(QLatin1String("flip"))) {
                 // Flip effect, must go on top
                 sub = moveItem_lambda(effect->getId(), 0, false);
+                return sub;
+            } else if (effect->getAssetId() == QLatin1String("qtcrop")) {
+                // Crop cuts what flip shows, and the transform moves the result
+                int i = 0;
+                while (i < row && std::static_pointer_cast<EffectItemModel>(getEffectStackRow(i))->isBuiltIn() &&
+                       std::static_pointer_cast<EffectItemModel>(getEffectStackRow(i))->getAssetId().contains(QLatin1String("flip"))) {
+                    i++;
+                }
+                if (i < row) {
+                    sub = moveItem_lambda(effect->getId(), i, false);
+                }
                 return sub;
             } else {
                 int i = 0;

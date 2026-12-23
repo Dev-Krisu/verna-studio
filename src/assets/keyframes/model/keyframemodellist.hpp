@@ -47,7 +47,14 @@ public:
     /** @brief Removes the keyframe at the given position. */
     Q_INVOKABLE bool removeKeyframe(int frame);
     bool removeKeyframe(GenTime pos);
-    bool removeKeyframeWithUndo(GenTime pos, Fun &undo, Fun &redo);
+    /** @param withGroup if the setting to apply changes to grouped clips is enabled, also remove the keyframe there */
+    bool removeKeyframeWithUndo(GenTime pos, Fun &undo, Fun &redo, bool withGroup = true);
+
+    /** @brief Change the values of parameters at a position, adding a keyframe if there is none.
+       Other clips in the group are never changed.
+       @param values are the new values by parameter name, all other parameters keep their value
+     */
+    bool setValuesWithUndo(GenTime pos, const QMap<QString, QVariant> &values, Fun &undo, Fun &redo);
 
     /** @brief Duplicate a keyframe at the given position. */
     bool duplicateKeyframeWithUndo(GenTime srcPos, GenTime destPos, Fun &undo, Fun &redo);

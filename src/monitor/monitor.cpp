@@ -429,7 +429,16 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
     m_playAction = new KDualAction(i18n("Play"), i18n("Pause"), this);
     m_playAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start")));
     m_playAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause")));
-    connect(m_glMonitor, &VideoWidget::monitorPlay, m_playAction, &QAction::trigger);
+    connect(m_glMonitor, &VideoWidget::clicked, this, [this](const QPointF &position) {
+        if (m_id == Kdenlive::ProjectMonitor && !isPlaying() && !m_glWidget->isFullScreen()) {
+            slotActivateMonitor();
+            Q_EMIT pictureClicked(m_glMonitor->toFramePosition(position));
+        } else if (KdenliveSettings::play_monitor_on_click()) {
+            m_playAction->trigger();
+        } else {
+            slotActivateMonitor();
+        }
+    });
     static const QRegularExpression tooltipRegexp(QStringLiteral("\\s\\(.*\\)"));
     QString strippedTooltip = m_playAction->toolTip().remove(tooltipRegexp);
     // append shortcut if it exists for action
@@ -1289,7 +1298,11 @@ void Monitor::createFullscreenMirror()
 #endif
 
     connect(m_monitorMirror, &VideoWidget::switchFullScreen, this, &Monitor::slotSwitchFullScreen);
-    connect(m_monitorMirror, &VideoWidget::monitorPlay, m_playAction, &QAction::trigger);
+    connect(m_monitorMirror, &VideoWidget::clicked, this, [this]() {
+        if (KdenliveSettings::play_monitor_on_click()) {
+            m_playAction->trigger();
+        }
+    });
     connect(this, &Monitor::profileUpdated, m_monitorMirror, &VideoWidget::resetAspect, Qt::QueuedConnection);
 
     connect(m_monitorMirror, &VideoWidget::passKeyEvent, this, [this](QKeyEvent *event) {

@@ -24,6 +24,9 @@ This needs nothing but a browser. The folder `.devcontainer` describes a machine
 2. Run `verna` in the terminal. It compiles what has changed, installs it and starts the program.
 3. Open the link that it prints, the desktop is on port 6080.
 
+To see changes that were pushed to the branch, run `git pull` and `verna` again.
+`verna test` runs all tests, `verna test clipadjustmentstest` only one of them.
+
 Codespaces stops after 30 minutes without activity. Only the editor and the terminal count as activity, using the desktop does not, so save your project.
 There is no sound. The log of the desktop is `/tmp/desktop.log`.
 

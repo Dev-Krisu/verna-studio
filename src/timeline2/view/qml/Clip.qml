@@ -391,6 +391,7 @@ Rectangle {
             if (mouse.button == Qt.RightButton) {
                 if (clipRoot.timeline.selection.indexOf(clipRoot.clipId) === -1) {
                     clipRoot.controller.requestAddToSelection(clipRoot.clipId, true)
+                    clipRoot.timeline.showAsset(clipRoot.clipId)
                 }
                 clipRoot.showClipMenu(clipRoot.clipId, Math.round(mouse.x / clipRoot.timeScale))
             }
@@ -1200,6 +1201,10 @@ Rectangle {
                         } else if (shiftTrim) {
                             clipRoot.controller.requestRemoveFromSelection(clipRoot.clipId)
                         }
+                        if (!shiftTrim && K.Core.activeTool !== K.ToolType.RippleTool) {
+                            // Like a click on the middle of the clip
+                            clipRoot.timeline.showAsset(clipRoot.clipId)
+                        }
                         clipRoot.clearGroupTrimData()
                     }
                 }
@@ -1377,6 +1382,10 @@ Rectangle {
                             clipRoot.controller.requestAddToSelection(clipRoot.clipId, shiftTrim ? false : true)
                         } else if (shiftTrim) {
                             clipRoot.controller.requestRemoveFromSelection(clipRoot.clipId)
+                        }
+                        if (!shiftTrim && K.Core.activeTool !== K.ToolType.RippleTool) {
+                            // Like a click on the middle of the clip
+                            clipRoot.timeline.showAsset(clipRoot.clipId)
                         }
                         clipRoot.clearGroupTrimData()
                     }

@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: CC0-1.0
 
 # Compiles what has changed, and starts the program on the desktop in the browser
+# "verna test" runs the tests instead, "verna test NAME" only one of them
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 
@@ -16,6 +17,17 @@ fi
 cmake --build build
 # The program reads its effects and layouts from the installed files
 cmake --install build > build/install.log
+
+if [[ ${1:-} == test ]]; then
+    # Each test is a program of its own, so usually they are not built
+    trap 'cmake -B build -DBUILD_TESTING=OFF > /dev/null' EXIT
+    cmake -B build -DBUILD_TESTING=ON > /dev/null
+    cmake --build build ${2:+--target "$2"}
+    export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
+    mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+    dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 600 ${2:+-R "^$2\$"}
+    exit
+fi
 
 .devcontainer/desktop
 if [[ -n ${CODESPACE_NAME:-} ]]; then

@@ -298,13 +298,34 @@ bool KeyframeModelList::removeKeyframe(GenTime pos)
     }
 }
 
-bool KeyframeModelList::removeKeyframeWithUndo(GenTime pos, Fun &undo, Fun &redo)
+bool KeyframeModelList::setValuesWithUndo(GenTime pos, const QMap<QString, QVariant> &values, Fun &undo, Fun &redo)
+{
+    QWriteLocker locker(&m_lock);
+    const auto model = m_model.lock();
+    if (!model) {
+        return false;
+    }
+    const auto type = KeyframeType::KeyframeEnum(KdenliveSettings::defaultkeyframeinterp());
+    bool result = true;
+    for (const auto &[index, param] : m_parameters) {
+        const auto value = values.constFind(model->data(index, AssetParameterModel::NameRole).toString());
+        const bool changed = value != values.constEnd();
+        if (param->hasKeyframe(pos)) {
+            result = result && (!changed || param->updateKeyframe(pos, *value, true, undo, redo));
+        } else {
+            result = result && param->addKeyframe(pos, type, changed ? *value : param->getInterpolatedValue(pos), true, undo, redo);
+        }
+    }
+    return result;
+}
+
+bool KeyframeModelList::removeKeyframeWithUndo(GenTime pos, Fun &undo, Fun &redo, bool withGroup)
 {
     bool result = true;
     for (const auto &param : m_parameters) {
         result = result && param.second->removeKeyframe(pos, undo, redo);
     }
-    if (result && KdenliveSettings::applyEffectParamsToGroup()) {
+    if (result && withGroup && KdenliveSettings::applyEffectParamsToGroup()) {
         ObjectId id = getOwnerId();
         double fps = pCore->getCurrentFps();
         GenTime offset = pos - GenTime(pCore->getItemIn(id), fps);
