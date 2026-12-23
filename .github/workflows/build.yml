@@ -6,6 +6,11 @@ on:
   push:
     paths-ignore: ['**.md', 'po/**']
   workflow_dispatch:
+    inputs:
+      try_program:
+        description: Try the program and take screenshots
+        type: boolean
+        default: true
 
 concurrency:
   group: build-${{ github.ref }}
@@ -18,9 +23,14 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    outputs:
+      screenshots: ${{ steps.screenshots.outputs.artifact-id }}
     # Arch ships Qt, KDE Frameworks and MLT recent enough to build the project
     container: archlinux:base-devel
     env:
+      # Trying the program takes minutes, so it only runs on demand: when the workflow is started by hand,
+      # or when the message of the last pushed commit contains [try]
+      TRY_PROGRAM: ${{ inputs.try_program || contains(github.event.head_commit.message, '[try]') }}
       CCACHE_DIR: /ccache
       CCACHE_MAXSIZE: 1500M
       # Without this and -fpch-preprocess, sources using the precompiled header are never cached
@@ -44,6 +54,8 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      # A branch can only read its own caches and those of the default branch. New branches start with
+      # the cache of the default branch, so it has to be built there too.
       - name: Restore compiler cache
         uses: actions/cache/restore@v4
         with:
@@ -95,7 +107,7 @@ jobs:
 
       - name: Try the program
         # Also useful when some of the tests fail
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.TRY_PROGRAM == 'true' }}
         run: |
           export XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
           mkdir -p -m 700 "$XDG_RUNTIME_DIR"
@@ -121,6 +133,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload screenshots
+        id: screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -132,7 +145,8 @@ jobs:
   # without any commit or branch, so that they can be read with the GitHub API.
   screenshots:
     needs: linux
-    if: ${{ !cancelled() }}
+    # Each job is billed as a whole minute at least
+    if: ${{ !cancelled() && needs.linux.outputs.screenshots }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
