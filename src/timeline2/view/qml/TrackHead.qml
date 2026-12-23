@@ -40,8 +40,8 @@ Item {
     required property int inset
     readonly property int resizeInProgress: trimInMouseArea.pressed
     readonly property int rowHeight: collapsedHeight - 2 * inset
-    // The buttons are below the name if there is enough room, beside it otherwise
-    readonly property bool twoRows: !showAudioRecord && height >= 2 * rowHeight + 2 * inset
+    // The buttons are always beside the name on audio tracks, and below it on video tracks with enough room
+    readonly property bool twoRows: !isAudio && height >= 2 * rowHeight + 2 * inset
 
     signal showHeaderMenu()
     signal showTargetMenu(int ix)
@@ -282,6 +282,7 @@ Item {
 
         ToolButton {
             id: expandButton
+            visible: !trackHeadRoot.isAudio || trackHeadRoot.collapsed
             anchors.right: parent.right
             y: trackHeadColumn.firstRow
             width: trackHeadRoot.rowHeight
@@ -334,7 +335,8 @@ Item {
 
         Row {
             id: buttonsRow
-            x: trackHeadRoot.twoRows ? 0 : expandButton.x - width
+            // Low tracks need the whole width for the name
+            x: trackHeadRoot.twoRows ? 0 : (expandButton.visible ? expandButton.x : parent.width) - width
             y: trackHeadRoot.twoRows ? trackHeadColumn.firstRow + trackHeadRoot.rowHeight : trackHeadColumn.firstRow
             height: trackHeadRoot.rowHeight
             spacing: 3
@@ -436,7 +438,7 @@ Item {
             ToolButton {
                 // Choose the audio stream that goes to this track
                 id: streamButton
-                visible: trackHeadRoot.isAudio && trackHeadRoot.twoRows && trackTarget.hasSource && trackHeadRoot.timeline.clipTargets > 1
+                visible: trackHeadRoot.isAudio && trackTarget.hasSource && trackHeadRoot.timeline.clipTargets > 1
                 focusPolicy: Qt.NoFocus
                 width: trackHeadRoot.rowHeight
                 height: trackHeadRoot.rowHeight
@@ -447,97 +449,6 @@ Item {
                     visible: streamButton.hovered
                     font: K.UiUtils.smallestReadableFont
                     text: K.Core.actionText("switch_target_stream")
-                }
-            }
-        }
-
-        Item {
-            id: volumeSlider
-            // Position on the scale of the mixer, where 0.6 leaves the volume unchanged
-            readonly property real neutral: 0.6
-            property real volume: neutral
-            visible: trackHeadRoot.isAudio && trackHeadRoot.twoRows && width > 2 * K.UiUtils.baseSizeMedium
-            anchors.left: buttonsRow.right
-            anchors.leftMargin: 6
-            anchors.right: parent.right
-            anchors.rightMargin: 2
-            anchors.verticalCenter: buttonsRow.verticalCenter
-            height: trackHeadRoot.rowHeight
-
-            function refresh() {
-                if (trackHeadRoot.isAudio) {
-                    volume = trackHeadRoot.timeline.trackVolume(trackHeadRoot.trackId)
-                }
-            }
-
-            function change(newVolume) {
-                trackHeadRoot.timeline.setTrackVolume(trackHeadRoot.trackId, Math.max(0, Math.min(1, newVolume)))
-            }
-
-            Component.onCompleted: refresh()
-            Connections {
-                target: trackHeadRoot.timeline
-                function onTrackVolumeChanged(trackId) {
-                    if (trackId === trackHeadRoot.trackId) {
-                        volumeSlider.refresh()
-                    }
-                }
-            }
-
-            Rectangle {
-                id: groove
-                anchors.verticalCenter: parent.verticalCenter
-                x: 5
-                width: parent.width - 10
-                height: 3
-                radius: 1.5
-                color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.18)
-                Rectangle {
-                    width: groove.width * volumeSlider.volume
-                    height: parent.height
-                    radius: parent.radius
-                    color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.55)
-                }
-                Rectangle {
-                    // Unchanged volume
-                    x: Math.round(groove.width * volumeSlider.neutral)
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 1
-                    height: 9
-                    color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.35)
-                }
-                Rectangle {
-                    x: Math.round(groove.width * volumeSlider.volume - width / 2)
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 10
-                    height: 10
-                    radius: 5
-                    color: volumeArea.pressed ? activePalette.highlight : activePalette.windowText
-                }
-            }
-            MouseArea {
-                id: volumeArea
-                anchors.fill: parent
-                hoverEnabled: true
-                preventStealing: true
-                function moveTo(x) {
-                    const newVolume = (x - groove.x) / groove.width
-                    // Easy to put back in place
-                    volumeSlider.change(Math.abs(newVolume - volumeSlider.neutral) < 0.03 ? volumeSlider.neutral : newVolume)
-                }
-                onPressed: mouse => moveTo(mouse.x)
-                onPositionChanged: mouse => {
-                    if (pressed) {
-                        moveTo(mouse.x)
-                    }
-                }
-                onDoubleClicked: volumeSlider.change(volumeSlider.neutral)
-                onWheel: wheel => volumeSlider.change(volumeSlider.volume + (wheel.angleDelta.y > 0 ? 0.02 : -0.02))
-                ToolTip {
-                    delay: 700
-                    visible: volumeArea.containsMouse && !volumeArea.pressed
-                    font: K.UiUtils.smallestReadableFont
-                    text: KI18n.i18n("Track volume. Double click to reset")
                 }
             }
         }

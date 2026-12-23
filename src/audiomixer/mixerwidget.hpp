@@ -47,9 +47,6 @@ public:
     /** @brief Returns true if track is muted
      * */
     bool isMute() const;
-    /** @brief Position of the volume slider, between 0 and 1 */
-    double volume() const;
-    void setVolume(double volume);
     /** @brief Uncheck or check the solo button
      * */
     void enforceSolo(bool enforce);
@@ -133,5 +130,4 @@ Q_SIGNALS:
     void gotLevels(QPair<double, double>);
     void muteTrack(int tid, bool mute);
     void toggleSolo(int tid, bool toggled);
-    void volumeChanged(int tid);
 };

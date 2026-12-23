@@ -107,7 +107,6 @@ Rectangle {
     signal zoomOut(bool onMouse)
     signal processingDrag(bool dragging)
     signal showSubtitleClipMenu()
-    signal updateTimelineMousePos(int frame, int duration)
 
     FontMetrics {
         id: fontMetrics
@@ -617,7 +616,6 @@ function getTrackColor(audio, header) {
     readonly property color selectedTrackColor: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.1)
     // The other tracks are still visible on the background
     readonly property color trackTint: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.035)
-    readonly property color frameColor: Qt.rgba(activePalette.shadow.r, activePalette.shadow.g, activePalette.shadow.b, 0.5)
     property int headerWidth: Math.max(minHeaderWidth, root.timeline.headerWidth())
     property bool blockAutoScroll: false
     property int duration: root.timeline.duration
@@ -874,7 +872,6 @@ function getTrackColor(audio, header) {
         }
         onPositionChanged: drag => {
             let frame = Math.floor((drag.x + scrollView.contentX) / root.timeScale)
-            root.updateTimelineMousePos(frame, root.timeline.duration)
             if (lastYPos == -1) {
                 lastYPos = drag.y
             } else if (drag.y <= lastYPos) {
@@ -1117,7 +1114,6 @@ function getTrackColor(audio, header) {
                 if (clipDropArea.containsDrag) {
                     root.regainFocus(clipDropArea.mapToItem(root, drag.x, drag.y))
                 }
-                //root.updateTimelineMousePos(frame, root.timeline.duration)
             }
         }
         onEntered: drag => {
@@ -1207,7 +1203,6 @@ function getTrackColor(audio, header) {
                 lastYPos = drag.y
                 upMove = 0
             }
-            root.updateTimelineMousePos(frame, root.timeline.duration)
             if (previewed) {
                 updatePreview(drag.x, drag.y)
                 root.continuousScrolling(drag.x + scrollView.contentX, drag.y + scrollView.contentY, upMove)
@@ -1293,7 +1288,6 @@ function getTrackColor(audio, header) {
         }
         onPositionChanged: drag => {
             const frame = Math.floor((drag.x + scrollView.contentX) / root.timeScale)
-            root.updateTimelineMousePos(frame, root.timeline.duration)
             if (root.clipBeingMovedId == -1) {
                 const track = Logic.getTrackIndexFromPos(root.trackPos(drag.y))
                 if (track >= 0  && track < tracksRepeater.count) {
@@ -1955,8 +1949,9 @@ function getTrackColor(audio, header) {
                     visible: ruler.guideLabelHeight > 0
                 }
 
-                // monitor zone
+                // Separates the zone from the ruler, only when there is a zone
                 Rectangle {
+                    visible: ruler.hasZone
                     anchors.left: parent.left
                     anchors.right: parent.right
                     height: 1
@@ -2053,14 +2048,18 @@ function getTrackColor(audio, header) {
                         topPadding: -scrollView.contentY
                         Repeater {
                             model: root.maxSubLayer + 1
-                            Rectangle {
+                            Item {
+                                id: subtitleBase
                                 required property int index
                                 width: scrollView.width
-                                border.width: 1
-                                border.color: root.frameColor
                                 height: subtitleTrack.height / (root.maxSubLayer + 1)
-                                color: (root.controller && root.controller.isSubtitleTrack(root.timeline.activeTrack) && (root.timeline.activeSubLayer == index))
-                                       ? Qt.tint(root.getTrackColor(false, false), root.selectedTrackColor) : root.getTrackColor(false, false)
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.topMargin: root.trackInset
+                                    anchors.bottomMargin: root.trackInset
+                                    color: (root.controller && root.controller.isSubtitleTrack(root.timeline.activeTrack) && (root.timeline.activeSubLayer == subtitleBase.index))
+                                           ? Qt.tint(root.getTrackColor(false, false), root.selectedTrackColor) : root.getTrackColor(false, false)
+                                }
                             }
                         }
                     }

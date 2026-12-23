@@ -72,20 +72,6 @@ bool MixerManager::isMasterMute() const
     return m_masterMixer ? m_masterMixer->isMute() : false;
 }
 
-double MixerManager::trackVolume(int tid) const
-{
-    const auto mixer = m_mixers.find(tid);
-    return mixer == m_mixers.end() ? 0. : mixer->second->volume();
-}
-
-void MixerManager::setTrackVolume(int tid, double volume)
-{
-    const auto mixer = m_mixers.find(tid);
-    if (mixer != m_mixers.end()) {
-        mixer->second->setVolume(volume);
-    }
-}
-
 QList<int> MixerManager::soloTracks() const
 {
     return m_soloTracks;
@@ -232,7 +218,6 @@ void MixerManager::registerTrack(int tid, Mlt::Tractor *service, const QString &
         }
         Q_EMIT soloTracksChanged();
     });
-    connect(mixer.get(), &MixerWidget::volumeChanged, this, &MixerManager::trackVolumeChanged);
 
     if (mixerCount > 0) {
         QWidget *separator = new MixerSeparator(this);
@@ -246,7 +231,6 @@ void MixerManager::registerTrack(int tid, Mlt::Tractor *service, const QString &
     if (!KdenliveSettings::mixerCollapse()) {
         m_channelsBox->setMinimumWidth(m_recommendedWidth);
     }
-    Q_EMIT trackVolumeChanged(tid);
 }
 
 void MixerManager::slotSwitchSoloMode(int tid)

@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!DOCTYPE kpartgui SYSTEM "kpartgui.dtd">
-<kpartgui name="kdenlive" version="256" translationDomain="kdenlive">
+<kpartgui name="kdenlive" version="257" translationDomain="kdenlive">
   <MenuBar>
     <Menu name="file">
       <Action name="file_new"/>
@@ -277,6 +277,7 @@
       <Separator/>
       <Action name="mark_in"/>
       <Action name="mark_out"/>
+      <Action name="clear_zone"/>
       <Action name="insert_project_tree"/>
       <Separator/>
       <Action name="monitor_fullscreen"/>

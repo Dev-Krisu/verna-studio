@@ -50,7 +50,6 @@ public:
 
 protected:
     void mousePressEvent(QMouseEvent *event) override;
-    void mouseMoveEvent(QMouseEvent *event) override;
     void hideEvent(QHideEvent *event) override;
 
 public Q_SLOTS:
@@ -86,7 +85,6 @@ private Q_SLOTS:
     void showRulerMenu();
     void showHeaderMenu();
     void showSubtitleClipMenu();
-    void emitMousePos(int);
 
 private:
     TimelineController timelineController;
@@ -126,5 +124,4 @@ Q_SIGNALS:
     /** @brief Whether undo is allowed during a drag interaction (false while dragging). */
     void processingDrag(bool enableUndo);
     void markerActivated(int frame);
-    void updateTimelineMousePos(int position, int duration);
 };

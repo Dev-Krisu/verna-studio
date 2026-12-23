@@ -2165,7 +2165,7 @@ void ProjectManager::initSequenceProperties(const QUuid &uuid, std::pair<int, in
     m_project->setSequenceProperty(uuid, QStringLiteral("zoom"), 8);
     m_project->setSequenceProperty(uuid, QStringLiteral("verticalzoom"), 1);
     m_project->setSequenceProperty(uuid, QStringLiteral("zonein"), 0);
-    m_project->setSequenceProperty(uuid, QStringLiteral("zoneout"), 75);
+    m_project->setSequenceProperty(uuid, QStringLiteral("zoneout"), 0);
     m_project->setSequenceProperty(uuid, QStringLiteral("tracks"), tracks.first + tracks.second);
     m_project->setSequenceProperty(uuid, QStringLiteral("hasAudio"), tracks.first > 0 ? 1 : 0);
     m_project->setSequenceProperty(uuid, QStringLiteral("hasVideo"), tracks.second > 0 ? 1 : 0);

@@ -283,9 +283,6 @@ public:
        @param binIds bin clip ids separated by semicolons
     */
     Q_INVOKABLE bool placeClips(const QString &binIds, int trackId, int newTrackPosition, int position);
-    /** @brief Volume of an audio track on the scale of the mixer slider: 0 is silent, 0.6 is neutral, 1 is the maximum */
-    Q_INVOKABLE double trackVolume(int trackId) const;
-    Q_INVOKABLE void setTrackVolume(int trackId, double volume);
     /** @brief Listen to this audio track only, or to all of them again */
     Q_INVOKABLE void switchSolo(int trackId);
     QList<int> soloTracks() const;
@@ -719,7 +716,7 @@ public:
     /** @brief Delete selected zone and fill gap by moving following clips
      *  @param lift if true, the zone will simply be deleted but clips won't be moved
      */
-    void extractZone(QPoint zone, bool liftOnly = false);
+    void extractZone(bool liftOnly = false);
     /** @brief Insert clip monitor into timeline
      *  @returns the zone end position or -1 on fail
      */
@@ -873,7 +870,6 @@ public:
     int multicamIn;
     /** @brief Set the in point for a multicam operation and trigger necessary signals */
     void setMulticamIn(int pos);
-    int timelineMouseOffset() { return m_timelineMouseOffset; };
 
 private:
     SelectionState selectionState(const std::unordered_set<int> &selectedItems) const;
@@ -942,10 +938,8 @@ Q_SIGNALS:
     void lastAudioTargetChanged();
     void autoScrollChanged();
     void lastVideoTargetChanged();
-    void timelineMouseOffsetChanged(int);
     void activeTrackChanged();
     void soloTracksChanged();
-    void trackVolumeChanged(int trackId);
     void activeSubLayerChanged();
     void colorsChanged();
     void trimmingMainClipChanged();

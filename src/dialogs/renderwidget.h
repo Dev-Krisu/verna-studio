@@ -114,6 +114,8 @@ public:
     void projectDurationChanged(int duration);
     /** @brief Update the render duration info when zone changes. */
     void zoneDurationChanged();
+    /** @brief The zone can only be exported if there is one. */
+    void checkZone();
     /** @brief Update the render duration info. */
     void showRenderDuration(int projectLength = -1);
     /** @brief True if a rendering is in progress. */

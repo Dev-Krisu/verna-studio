@@ -2283,6 +2283,7 @@ void RenderWidget::setRenderProfile(const QMap<QString, QString> &props)
     } else {
         m_view.render_full->setChecked(true);
     }
+    checkZone();
     slotRenderModeChanged();
 
     QString url = props.value(QStringLiteral("renderurl"));
@@ -2466,8 +2467,21 @@ void RenderWidget::projectDurationChanged(int duration)
     showRenderDuration(duration + 1);
 }
 
+void RenderWidget::checkZone()
+{
+    Monitor *monitor = pCore->getMonitor(Kdenlive::ProjectMonitor);
+    const bool hasZone = monitor->getZoneEnd() > monitor->getZoneStart();
+    m_view.render_zone->setEnabled(hasZone);
+    m_view.render_zone->setToolTip(hasZone ? QString() : i18n("Mark a part of the timeline with the keys I and O to export only this part"));
+    if (!hasZone && m_view.render_zone->isChecked()) {
+        m_view.render_full->setChecked(true);
+        slotRenderModeChanged();
+    }
+}
+
 void RenderWidget::zoneDurationChanged()
 {
+    checkZone();
     showRenderDuration();
 }
 

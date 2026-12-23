@@ -45,7 +45,7 @@ TimecodeButton::TimecodeButton(KSelectAction *action, QWidget *parent)
     setAutoRaise(true);
     setPopupMode(QToolButton::InstantPopup);
     setFocusPolicy(Qt::TabFocus);
-    setToolTip(i18nc("@info:tooltip", "Position of the mouse and duration, click to change the time format"));
+    setToolTip(i18nc("@info:tooltip", "Playhead position and duration, click to change the time format"));
     auto *menu = new QMenu(this);
     menu->addActions(action->actions());
     setMenu(menu);

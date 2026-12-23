@@ -123,7 +123,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QScrollArea>
 #include <QScreen>
 #include <QStandardPaths>
-#include <QStatusBar>
 #include <QStyleFactory>
 #include <QToolButton>
 #include <QUndoGroup>
@@ -143,7 +142,7 @@ int m_totalCacheJobs = 0;
 MainWindow::MainWindow(QWidget *parent)
     : KXmlGuiWindow(parent)
     , m_activeTool(ToolType::SelectTool)
-    , m_mousePosition(0)
+    , m_timelinePosition(0)
     , m_effectBasket(nullptr)
 {
     // Init all action categories that are used by other parts of the software
@@ -331,6 +330,7 @@ void MainWindow::init()
         addDock(i18n("Effect/Composition Stack"), QStringLiteral("effect_stack"), m_assetPanel, KDDockWidgets::Location_OnRight, m_timelineDock, stackSize);
     connect(pCore.get(), &Core::requestShowBinEffectStack, m_assetPanel, &AssetPanel::showEffectStack);
     connect(m_assetPanel, &AssetPanel::doSplitEffect, m_projectMonitor, &Monitor::slotSwitchCompare);
+    connect(m_projectMonitor, &Monitor::seekPosition, this, [this](int pos) { slotUpdateTimelinePosition(pos); });
     connect(m_assetPanel, &AssetPanel::doSplitBinEffect, m_clipMonitor, &Monitor::slotSwitchCompare);
     connect(m_assetPanel, &AssetPanel::switchCurrentComposition, this,
             [&](int cid, const QString &compositionId) { getCurrentTimeline()->model()->switchComposition(cid, compositionId); });
@@ -471,6 +471,7 @@ void MainWindow::init()
         auto *area = new QScrollArea(this);
         area->setFrameShape(QFrame::NoFrame);
         area->setWidgetResizable(true);
+        area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         auto *dock = addDock(title, name, area);
         connect(dock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, [this](bool open) {
             if (open && !m_renderWidget) {
@@ -565,7 +566,7 @@ void MainWindow::init()
     });
 
     // Since not all widgets are added yet, don't use the Save flag now
-    setupGUI(KXmlGuiWindow::ToolBar | KXmlGuiWindow::StatusBar | KXmlGuiWindow::Create);
+    setupGUI(KXmlGuiWindow::ToolBar | KXmlGuiWindow::Create);
 
     // Remove secondary cut shortcut conflicting with extract action
     QAction *officialCut = actionCollection()->action(KStandardAction::name(KStandardAction::Cut));
@@ -1533,31 +1534,32 @@ void MainWindow::slotCleanProject()
     pCore->projectItemModel()->requestCleanupUnused();
 }
 
-void MainWindow::slotUpdateMousePosition(int pos, int duration)
+void MainWindow::slotUpdateTimelinePosition(int pos, int duration)
 {
-    if (!pCore->currentDoc()) {
+    if (!pCore->currentDoc() || !getCurrentTimeline() || !getCurrentTimeline()->model()) {
         return;
     }
     if (duration < 0) {
         duration = getCurrentTimeline()->controller()->duration();
     }
     if (pos >= 0) {
-        m_mousePosition = pos;
+        m_timelinePosition = pos;
     }
     switch (m_timeFormatButton->currentItem()) {
     case 0:
-        m_timeFormatButton->setText(pCore->currentDoc()->timecode().getTimecodeFromFrames(m_mousePosition) + QStringLiteral(" / ") +
+        m_timeFormatButton->setText(pCore->currentDoc()->timecode().getTimecodeFromFrames(m_timelinePosition) + QStringLiteral(" / ") +
                                     pCore->currentDoc()->timecode().getTimecodeFromFrames(duration));
         break;
     default:
-        m_timeFormatButton->setText(QStringLiteral("%1 / %2").arg(m_mousePosition, 6, 10, QLatin1Char('0')).arg(duration, 6, 10, QLatin1Char('0')));
+        m_timeFormatButton->setText(QStringLiteral("%1 / %2").arg(m_timelinePosition, 6, 10, QLatin1Char('0')).arg(duration, 6, 10, QLatin1Char('0')));
     }
 }
 
 void MainWindow::slotUpdateProjectDuration(int duration)
 {
     if (pCore->currentDoc()) {
-        slotUpdateMousePosition(-1, duration);
+        slotUpdateTimelinePosition(-1, duration);
+        m_assetPanel->updateProjectInfo();
     }
     if (m_renderWidget) {
         m_renderWidget->projectDurationChanged(duration);
@@ -2230,12 +2232,12 @@ void MainWindow::slotInsertClipInsert()
 
 void MainWindow::slotExtractZone()
 {
-    getCurrentTimeline()->controller()->extractZone(m_clipMonitor->getZoneInfo());
+    getCurrentTimeline()->controller()->extractZone();
 }
 
 void MainWindow::slotLiftZone()
 {
-    getCurrentTimeline()->controller()->extractZone(m_clipMonitor->getZoneInfo(), true);
+    getCurrentTimeline()->controller()->extractZone(true);
 }
 
 void MainWindow::slotAddProjectClip(const QUrl &url, const QString &folderInfo)
@@ -2500,7 +2502,6 @@ void MainWindow::slotSetTool(ToolType::ProjectTool tool)
 void MainWindow::showToolMessage()
 {
     QString message;
-    QString toolLabel;
     if (m_buttonSelectTool->isChecked()) {
 #ifdef Q_OS_WIN
         message = xi18nc("@info:whatsthis", "<shortcut>Shift drag</shortcut> for rubber-band selection, <shortcut>Shift click</shortcut> for multiple "
@@ -2511,32 +2512,24 @@ void MainWindow::showToolMessage()
                                             "selection, <shortcut>Meta + Alt drag</shortcut> to move a grouped clip to another track, <shortcut>Ctrl "
                                             "drag</shortcut> to pan, <shortcut>Shift hover</shortcut> to scrub");
 #endif
-        toolLabel = i18n("Select");
     } else if (m_buttonRazorTool->isChecked()) {
         message = xi18nc("@info:whatsthis", "<shortcut>Shift</shortcut> to preview cut frame");
-        toolLabel = i18n("Razor");
     } else if (m_buttonSpacerTool->isChecked()) {
         message =
             xi18nc("@info:whatsthis",
                    "<shortcut>Ctrl</shortcut> to apply on current track only, <shortcut>Shift</shortcut> to also move guides. You can combine both modifiers.");
-        toolLabel = i18n("Spacer");
     } else if (m_buttonSlipTool->isChecked()) {
         message = xi18nc("@info:whatsthis", "<shortcut>Click</shortcut> on an item to slip, <shortcut>Shift click</shortcut> for multiple selection");
-        toolLabel = i18nc("Timeline Tool", "Slip");
     } /*else if (m_buttonSlideTool->isChecked()) { // TODO implement Slide
-        toolLabel = i18nc("Timeline Tool", "Slide");
     }*/
     else if (m_buttonRippleTool->isChecked()) {
         message = xi18nc("@info:whatsthis", "<shortcut>Shift drag</shortcut> for rubber-band selection, <shortcut>Shift click</shortcut> for multiple "
                                             "selection, <shortcut>Alt click</shortcut> to select an item in a group, <shortcut>Ctrl drag</shortcut> to pan");
-        toolLabel = i18nc("Timeline Tool", "Ripple");
     } /*else if (m_buttonRollTool->isChecked()) { // TODO implement Slide
-        toolLabel = i18nc("Timeline Tool", "Roll");
     }*/
     else if (m_buttonMulticamTool->isChecked()) {
         message =
             xi18nc("@info:whatsthis", "<shortcut>Click</shortcut> on a track view in the project monitor to perform a lift of all tracks except active one");
-        toolLabel = i18n("Multicam");
     }
     TimelineMode::EditMode mode = TimelineMode::NormalEdit;
     if (getCurrentTimeline() && getCurrentTimeline()->model()) {
@@ -2546,31 +2539,23 @@ void MainWindow::showToolMessage()
     // Store the current edit mode for palette updates
     m_currentEditMode = mode;
 
-    if (mode != TimelineMode::NormalEdit) {
-        if (!toolLabel.isEmpty()) {
-            toolLabel.append(QStringLiteral(" | "));
-        }
-        if (mode == TimelineMode::InsertEdit) {
-            toolLabel.append(i18n("Insert"));
-        } else if (mode == TimelineMode::OverwriteEdit) {
-            toolLabel.append(i18n("Overwrite"));
-        }
-    }
+    // The normal mode is not worth a label
+    m_trimLabel->setText(mode == TimelineMode::InsertEdit ? i18n("Insert") : i18n("Overwrite"));
+    m_trimLabel->setVisible(mode != TimelineMode::NormalEdit);
 
     applyToolMessageStyling();
 
-    m_trimLabel->setText(toolLabel);
-    m_messageLabel->setKeyMap(message);
+    m_messageLabel->setHint(message);
 }
 
 void MainWindow::setWidgetKeyBinding(const QString &mess)
 {
-    m_messageLabel->setKeyMap(mess);
+    m_messageLabel->setHint(mess);
 }
 
 void MainWindow::showKeyBinding(const QString &text)
 {
-    m_messageLabel->setTmpKeyMap(text);
+    m_messageLabel->setHint(text);
 }
 
 void MainWindow::slotCopy()
@@ -4254,7 +4239,6 @@ void MainWindow::connectTimelineApplication(TimelineWidget *timeline)
     connect(timeline, &TimelineWidget::zoomOut, this, &MainWindow::slotZoomOut);
     connect(timeline, &TimelineWidget::processingDrag, this, &MainWindow::enableUndo);
     connect(timeline, &TimelineWidget::markerActivated, pCore->guidesList(), &GuidesList::markerActivated);
-    connect(timeline, &TimelineWidget::updateTimelineMousePos, this, &MainWindow::slotUpdateMousePosition);
 }
 
 void MainWindow::connectTimeline()

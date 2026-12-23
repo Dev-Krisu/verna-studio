@@ -376,7 +376,7 @@ private:
     QActionGroup *m_scaleGroup;
     ToolType::ProjectTool m_activeTool;
     /** @brief Store latest mouse position in timeline. */
-    int m_mousePosition;
+    int m_timelinePosition;
 
     KHamburgerMenu *m_hamburgerMenu;
 
@@ -469,7 +469,7 @@ public Q_SLOTS:
     /** @brief Deletes item in timeline, project tree or effect stack depending on focus. */
     void slotDeleteItem();
     /** @brief Display current mouse pos */
-    void slotUpdateMousePosition(int pos, int duration = -1);
+    void slotUpdateTimelinePosition(int pos, int duration = -1);
     /** @brief Focus current timeline clip in bin and display its range */
     void slotClipInProjectTree(ObjectId ownerId = ObjectId(), bool seekToStart = false);
     /** @brief Normalize audio channels before displaying them */
@@ -655,7 +655,6 @@ Q_SIGNALS:
     void setPreviewProgress(int);
     void setRenderProgress(int);
     void displayMessage(const QString &, MessageType, int);
-    void displaySelectionMessage(const QString &);
     void displayProgressMessage(const QString &, MessageType, int, bool canBeStopped = false);
     /** @brief Project profile changed, update render widget accordingly. */
     void updateRenderWidgetProfile();

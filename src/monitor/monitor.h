@@ -24,8 +24,8 @@ class SnapModel;
 class ProjectClip;
 class MonitorManager;
 class MonitorProxy;
+class QHBoxLayout;
 class QSlider;
-class QToolButton;
 class KActionMenu;
 class KDualAction;
 class KSelectAction;
@@ -251,13 +251,15 @@ private:
     QMenu *m_playMenu;
     KActionMenu *m_markerMenu;
     QMenu *m_audioChannels;
-    QToolButton *m_streamsButton;
     QAction *m_streamAction;
     /** true if selected clip is transition, false = selected clip is clip.
      *  Necessary because sometimes we get two signals, e.g. we get a clip and we get selected transition = nullptr. */
     bool m_loopClipTransition;
     GenTime getSnapForPos(bool previous);
-    QToolBar *m_toolbar;
+    /** @brief The bar with the controls below the picture */
+    QWidget *m_toolbar;
+    /** @brief The picture and the audio levels */
+    QHBoxLayout *m_videoLayout;
     QToolBar *m_trimmingbar;
     QAction *m_oneLess;
     QAction *m_oneMore;

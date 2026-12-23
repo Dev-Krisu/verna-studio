@@ -32,7 +32,6 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QSlider>
-#include <QStatusBar>
 #include <QStyleFactory>
 #include <QToolButton>
 #include <QUndoGroup>
@@ -525,25 +524,20 @@ void MainWindow::setupActions()
         warnLabel->setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
         warnLabel->setAlignment(Qt::AlignHCenter);
         warnLabel->setStyleSheet(QStringLiteral("QLabel { background-color :red; color:black;padding-left:2px;padding-right:2px}"));
-        statusBar()->addPermanentWidget(warnLabel);
+        m_timelineBar->addRight(warnLabel);
     }
 
     m_trimLabel = new QLabel(QString(), this);
     m_trimLabel->setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
     m_trimLabel->setAlignment(Qt::AlignHCenter);
-    m_trimLabel->setMinimumWidth(m_trimLabel->fontMetrics().boundingRect(i18n("Multicam")).width() + 8);
-    m_trimLabel->setToolTip(i18n("Active tool and editing mode"));
+    m_trimLabel->setToolTip(i18n("Timeline Edit Mode"));
 
-    int small = style()->pixelMetric(QStyle::PM_SmallIconSize);
-    statusBar()->setMaximumHeight(2 * small);
-    m_messageLabel = new StatusBarMessageLabel(this);
-    m_messageLabel->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::MinimumExpanding);
+    // Messages are shown above the timeline, which is always visible
+    m_messageLabel = new StatusBarMessageLabel(m_timelineContainer);
     connect(this, &MainWindow::displayMessage, m_messageLabel, &StatusBarMessageLabel::setMessage);
-    connect(this, &MainWindow::displaySelectionMessage, m_messageLabel, &StatusBarMessageLabel::setSelectionMessage);
     connect(this, &MainWindow::displayProgressMessage, m_messageLabel, &StatusBarMessageLabel::setProgressMessage);
-    statusBar()->addWidget(m_messageLabel, 10);
-    statusBar()->addPermanentWidget(m_trimLabel);
-    statusBar()->setContentsMargins(0, 0, 0, 0);
+    m_timelineBar->addRight(m_trimLabel);
+    m_trimLabel->hide();
 
     addAction(QStringLiteral("normal_mode"), m_normalEditTool);
     addAction(QStringLiteral("overwrite_mode"), m_overwriteEditTool);

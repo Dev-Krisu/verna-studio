@@ -60,6 +60,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QDomDocument>
 #include <QDrag>
 #include <QFontDatabase>
+#include <QHBoxLayout>
 #include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -215,14 +216,49 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
     connect(m_glMonitor, &VideoWidget::gpuNotSupported, this, &Monitor::gpuError);
 
     m_glWidget->setMinimumSize(QSize(320, 180));
-    layout->addWidget(m_glWidget, 10);
+    // The audio levels are beside the picture
+    m_videoLayout = new QHBoxLayout;
+    m_videoLayout->setContentsMargins(0, 0, 0, 0);
+    m_videoLayout->setSpacing(0);
+    m_videoLayout->addWidget(m_glWidget, 10);
+    m_audioMeterWidget = new MonitorAudioLevel(this);
+    m_videoLayout->addWidget(m_audioMeterWidget);
+    layout->addLayout(m_videoLayout, 10);
     layout->addStretch();
 
-    // Tool bar buttons
-    m_toolbar = new QToolBar(this);
+    // The bar below the picture: time on the left, playback in the middle, quality, options and full screen on the right.
+    // Both sides have the same width, so the play button is always in the center.
+    m_toolbar = new QWidget(this);
+    auto *barLayout = new QHBoxLayout(m_toolbar);
+    barLayout->setContentsMargins(6, 3, 6, 3);
+    barLayout->setSpacing(0);
+    auto *leftLayout = new QHBoxLayout;
+    auto *centerLayout = new QHBoxLayout;
+    auto *rightLayout = new QHBoxLayout;
+    for (QHBoxLayout *part : {leftLayout, centerLayout, rightLayout}) {
+        part->setSpacing(2);
+        barLayout->addLayout(part, part == centerLayout ? 0 : 1);
+    }
+    rightLayout->addStretch();
     int size = style()->pixelMetric(QStyle::PM_SmallIconSize);
     QSize iconSize(size, size);
-    m_toolbar->setIconSize(iconSize);
+    auto createButton = [this](QAction *action, int buttonSize) {
+        auto *button = new QToolButton(m_toolbar);
+        button->setDefaultAction(action);
+        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        button->setAutoRaise(true);
+        button->setIconSize(QSize(buttonSize * 5 / 8, buttonSize * 5 / 8));
+        button->setFixedSize(buttonSize, buttonSize);
+        // The keyboard stays in the monitor after a click
+        button->setFocusPolicy(Qt::TabFocus);
+        return button;
+    };
+
+    // Everything else is in the menu
+    m_configMenuAction = new KActionMenu(QIcon::fromTheme(QStringLiteral("overflow-menu")), i18n("More Options…"), this);
+    m_configMenuAction->setWhatsThis(xi18nc("@info:whatsthis", "Opens the list of project/clip monitor options (e.g. audio volume, monitor size)."));
+    m_configMenuAction->setPopupMode(QToolButton::InstantPopup);
+    connect(m_configMenuAction->menu(), &QMenu::aboutToShow, this, &Monitor::updateMarkers);
 
     auto *scalingAction = new QComboBox(this);
     scalingAction->setToolTip(i18n("Preview resolution - lower resolution means faster preview"));
@@ -282,8 +318,8 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
     });
     scalingAction->setFrame(false);
     scalingAction->setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
-    m_toolbar->addWidget(scalingAction);
-    m_toolbar->addSeparator();
+    scalingAction->setFocusPolicy(Qt::TabFocus);
+    rightLayout->addWidget(scalingAction);
 
     if (id == Kdenlive::ClipMonitor) {
         connect(m_glMonitor, &VideoWidget::startDrag, this, &Monitor::slotStartDrag);
@@ -295,15 +331,11 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
             }
         });
 
-        m_toolbar->addAction(manager->getAction(QStringLiteral("insert_project_tree")));
-        m_toolbar->addSeparator();
-        m_streamsButton = new QToolButton(this);
-        m_streamsButton->setPopupMode(QToolButton::InstantPopup);
-        m_streamsButton->setIcon(QIcon::fromTheme(QStringLiteral("speaker")));
-        m_streamsButton->setToolTip(i18n("Audio streams"));
-        m_streamAction = m_toolbar->addWidget(m_streamsButton);
-        m_audioChannels = new QMenu(this);
-        m_streamsButton->setMenu(m_audioChannels);
+        m_configMenuAction->addAction(manager->getAction(QStringLiteral("insert_project_tree")));
+        m_audioChannels = new QMenu(i18n("Audio streams"), this);
+        m_audioChannels->setIcon(QIcon::fromTheme(QStringLiteral("speaker")));
+        m_streamAction = m_audioChannels->menuAction();
+        m_configMenuAction->addAction(m_streamAction);
         m_streamAction->setVisible(false);
 
         // Connect job data
@@ -372,8 +404,12 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
 
     m_markIn = new QAction(QIcon::fromTheme(QStringLiteral("zone-in")), i18n("Set Zone In"), this);
     m_markOut = new QAction(QIcon::fromTheme(QStringLiteral("zone-out")), i18n("Set Zone Out"), this);
-    m_toolbar->addAction(m_markIn);
-    m_toolbar->addAction(m_markOut);
+    m_configMenuAction->addAction(m_markIn);
+    m_configMenuAction->addAction(m_markOut);
+    if (id == Kdenlive::ProjectMonitor) {
+        m_configMenuAction->addAction(manager->getAction(QStringLiteral("clear_zone")));
+    }
+    m_configMenuAction->addAction(manager->getAction(QStringLiteral("monitor_editmode")));
     connect(m_markIn, &QAction::triggered, this, [&, manager]() {
         m_monitorManager->activateMonitor(m_id);
         manager->getAction(QStringLiteral("mark_in"))->trigger();
@@ -384,10 +420,9 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
     });
     // Per monitor rewind action
     QAction *rewind = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-backward")), i18n("Rewind"), this);
-    m_toolbar->addAction(rewind);
+    centerLayout->addWidget(createButton(rewind, 28));
     connect(rewind, &QAction::triggered, this, [&]() { Monitor::slotRewind(); });
 
-    auto *playButton = new QToolButton(m_toolbar);
     m_playMenu = new QMenu(i18n("Play"), this);
     connect(m_playMenu, &QMenu::aboutToShow, this, &Monitor::slotActivateMonitor);
     QAction *originalPlayAction = static_cast<KDualAction *>(manager->getAction(QStringLiteral("monitor_play")));
@@ -406,21 +441,15 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
     m_playMenu->addAction(m_playAction);
     connect(m_playAction, &QAction::triggered, this, &Monitor::slotSwitchPlay);
 
-    playButton->setMenu(m_playMenu);
-    playButton->setPopupMode(QToolButton::MenuButtonPopup);
-    m_toolbar->addWidget(playButton);
+    centerLayout->addWidget(createButton(m_playAction, 32));
+    m_configMenuAction->addMenu(m_playMenu);
+    m_configMenuAction->addSeparator();
 
     // Per monitor forward action
     QAction *forward = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-forward")), i18n("Forward"), this);
-    m_toolbar->addAction(forward);
+    centerLayout->addWidget(createButton(forward, 28));
     connect(forward, &QAction::triggered, this, [this]() { Monitor::slotForward(); });
 
-    m_configMenuAction = new KActionMenu(QIcon::fromTheme(QStringLiteral("application-menu")), i18n("More Options…"), m_toolbar);
-    m_configMenuAction->setWhatsThis(xi18nc("@info:whatsthis", "Opens the list of project/clip monitor options (e.g. audio volume, monitor size)."));
-    m_configMenuAction->setPopupMode(QToolButton::InstantPopup);
-    connect(m_configMenuAction->menu(), &QMenu::aboutToShow, this, &Monitor::updateMarkers);
-
-    playButton->setDefaultAction(m_playAction);
     auto *volumeAction = new VolumeAction(this);
     connect(volumeAction, &VolumeAction::volumeChanged, this, &Monitor::slotSetVolume);
     m_configMenuAction->addAction(volumeAction);
@@ -491,14 +520,17 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
     connect(m_glMonitor->getControllerProxy(), &MonitorProxy::addRemoveKeyframe, this, &Monitor::addRemoveKeyframe);
     connect(m_glMonitor->getControllerProxy(), &MonitorProxy::seekToKeyframe, this, &Monitor::seekToKeyframe);
 
-    m_toolbar->addAction(manager->getAction(QStringLiteral("monitor_editmode")));
-
-    m_toolbar->addSeparator();
-    m_toolbar->addWidget(m_timePos);
-    m_toolbar->addAction(m_configMenuAction);
-    m_toolbar->addSeparator();
-    m_audioMeterWidget = new MonitorAudioLevel(this);
-    m_toolbar->addWidget(m_audioMeterWidget);
+    leftLayout->addWidget(m_timePos);
+    leftLayout->addStretch();
+    QToolButton *moreButton = createButton(m_configMenuAction, 28);
+    moreButton->setPopupMode(QToolButton::InstantPopup);
+    rightLayout->addWidget(moreButton);
+    QAction *fullScreen = new QAction(QIcon::fromTheme(QStringLiteral("view-fullscreen")), i18n("Switch Monitor Fullscreen"), this);
+    connect(fullScreen, &QAction::triggered, this, [this]() {
+        slotActivateMonitor();
+        slotSwitchFullScreen();
+    });
+    rightLayout->addWidget(createButton(fullScreen, 28));
     if (!m_audioMeterWidget->isValid) {
         KdenliveSettings::setMonitoraudio(0x01);
         m_audioMeterWidget->setVisibility(false);
@@ -955,7 +987,10 @@ void Monitor::slotSetZoneStart()
     QPoint oldZone = m_glMonitor->getControllerProxy()->zone();
     int currentIn = m_glMonitor->getCurrentPos();
     int updatedZoneOut = -1;
-    if (currentIn > oldZone.y()) {
+    if (oldZone.y() <= oldZone.x()) {
+        // No zone yet, use everything after the cursor
+        updatedZoneOut = qMax(currentIn + 1, m_glMonitor->duration());
+    } else if (currentIn > oldZone.y()) {
         updatedZoneOut = qMin(m_glMonitor->duration() - 1, currentIn + (oldZone.y() - oldZone.x()));
     }
 
@@ -991,7 +1026,10 @@ void Monitor::slotSetZoneEnd()
     QPoint oldZone = m_glMonitor->getControllerProxy()->zone();
     int currentOut = m_glMonitor->getCurrentPos() + 1;
     int updatedZoneIn = -1;
-    if (currentOut < oldZone.x()) {
+    if (oldZone.y() <= oldZone.x()) {
+        // No zone yet, use everything before the cursor
+        updatedZoneIn = 0;
+    } else if (currentOut < oldZone.x()) {
         updatedZoneIn = qMax(0, currentOut - (oldZone.y() - oldZone.x()));
     }
     Fun undo_zone = [this, oldZone, updatedZoneIn]() {
@@ -1328,8 +1366,7 @@ void Monitor::slotSwitchFullScreen(bool minimizeOnly)
         if (m_glWidget->isFullScreen()) {
             m_glWidget->showNormal();
             m_glMonitor->enableMouseTimer(false);
-            auto *lay = static_cast<QVBoxLayout *>(layout());
-            lay->insertWidget(0, m_glWidget, 10);
+            m_videoLayout->insertWidget(0, m_glWidget, 10);
             // With some Qt versions, focus was lost after switching back from fullscreen,
             // QApplication::setActiveWindow restores focus to the correct window
             activateWindow(); // TODO is this still needed?

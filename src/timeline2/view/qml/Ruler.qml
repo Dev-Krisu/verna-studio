@@ -41,6 +41,7 @@ Item {
     readonly property int timecodeOffset : timeline.timecodeOffset
     property int labelMod: 1
     property int zoneHeight: Math.ceil(K.UiUtils.baseSizeMedium / 2) + 1
+    readonly property bool hasZone: zone.visible || effectZone.visible
     property bool showZoneLabels: false
     readonly property bool resizeActive: zone.resizeActive || effectZone.resizeActive // Used to decide which mouse cursor we should display
     property bool hoverGuide: false

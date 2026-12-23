@@ -12,6 +12,7 @@
 #include "effects/effectstack/view/effectstackview.hpp"
 #include "effects/effectstack/view/maskmanager.hpp"
 #include "kdenlivesettings.h"
+#include "projectoverview.h"
 #include "model/assetparametermodel.hpp"
 #include "monitor/monitor.h"
 #include "transitions/transitionsrepository.hpp"
@@ -49,6 +50,7 @@ AssetPanel::AssetPanel(QWidget *parent)
     , m_maskManager(new MaskManager(this))
 {
     auto *buttonToolbar = new QToolBar(this);
+    m_buttonToolbar = buttonToolbar;
     m_titleAction = buttonToolbar->addWidget(m_assetTitle);
     int size = style()->pixelMetric(QStyle::PM_SmallIconSize);
     QSize iconSize(size, size);
@@ -155,6 +157,8 @@ AssetPanel::AssetPanel(QWidget *parent)
     lay->addWidget(m_mixWidget);
     lay->addWidget(m_effectStackWidget);
     lay->addWidget(m_maskManager);
+    m_overview = new ProjectOverview(this);
+    lay->addWidget(m_overview);
     m_sc = new QScrollArea;
     m_sc->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_sc->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
@@ -192,9 +196,21 @@ AssetPanel::AssetPanel(QWidget *parent)
             [this]() { m_enableStackButton->setActive(m_effectStackWidget->isStackEnabled()); });
 
     connect(this, &AssetPanel::slotSaveStack, m_effectStackWidget, &EffectStackView::slotSaveStack);
+    setEmpty(true);
     m_dragScrollTimer.setSingleShot(true);
     m_dragScrollTimer.setInterval(200);
     connect(&m_dragScrollTimer, &QTimer::timeout, this, &AssetPanel::checkDragScroll);
+}
+
+void AssetPanel::setEmpty(bool empty)
+{
+    m_buttonToolbar->setVisible(!empty);
+    m_overview->setVisible(empty);
+}
+
+void AssetPanel::updateProjectInfo()
+{
+    m_overview->refresh();
 }
 
 void AssetPanel::fillTransitionsList()
@@ -223,6 +239,7 @@ void AssetPanel::showTransition(int tid, const std::shared_ptr<AssetParameterMod
     }
     m_switchCompoButton->setCurrentIndex(m_switchCompoButton->findData(transitionModel->getAssetId()));
     m_switchAction->setVisible(m_switchCompoButton->count() > 1);
+    setEmpty(false);
     m_transitionWidget->setVisible(true);
     m_compositionHelpLink->setVisible(true);
     m_timelineButton->setVisible(true);
@@ -251,6 +268,7 @@ void AssetPanel::showMix(int cid, const std::shared_ptr<AssetParameterModel> &tr
     clear();
     // There is only 1 audio composition, so hide switch combobox
     m_switchAction->setVisible(transitionModel->getAssetId() != QLatin1String("mix"));
+    setEmpty(false);
     m_mixWidget->setVisible(true);
     m_switchCompoButton->setCurrentIndex(m_switchCompoButton->findData(transitionModel->getAssetId()));
     m_mixWidget->setModel(transitionModel, QSize(), true);
@@ -305,12 +323,12 @@ void AssetPanel::showEffectStack(const QString &itemName, const std::shared_ptr<
     bool enableKeyframes = false;
     switch (id.type) {
     case KdenliveObjectType::TimelineClip:
-        title = i18n("%1 effects", itemName);
+        title = itemName;
         showSplit = true;
         enableKeyframes = true;
         break;
     case KdenliveObjectType::TimelineComposition:
-        title = i18n("%1 parameters", itemName);
+        title = itemName;
         enableKeyframes = true;
         break;
     case KdenliveObjectType::TimelineTrack:
@@ -319,13 +337,14 @@ void AssetPanel::showEffectStack(const QString &itemName, const std::shared_ptr<
         // enableKeyframes = true;
         break;
     case KdenliveObjectType::BinClip:
-        title = i18n("Bin %1 effects", itemName);
+        title = itemName;
         showSplit = true;
         break;
     default:
         title = itemName;
         break;
     }
+    setEmpty(false);
     m_assetTitle->setText(title);
     m_titleAction->setVisible(true);
     m_applyEffectGroups->menuAction()->setVisible(true);
@@ -403,6 +422,7 @@ void AssetPanel::clear()
     m_effectStackWidget->unsetModel();
     m_maskManager->setOwner(ObjectId(KdenliveObjectType::NoItem, {}));
     m_assetTitle->clear();
+    setEmpty(true);
 }
 
 void AssetPanel::processSplitEffect(bool enable)

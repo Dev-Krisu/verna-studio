@@ -15,16 +15,20 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QPainter>
 #include <QVBoxLayout>
 
+namespace {
+// A narrow strip beside the picture
+constexpr int StripWidth = 22;
+} // namespace
+
 MonitorAudioLevel::MonitorAudioLevel(QWidget *parent)
     : ScopeWidget(parent)
     , audioChannels(2)
 {
-    setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::MinimumExpanding);
-    setFixedHeight(height()); // Fixed height for QToolbar to prevent expansion
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     isValid = true;
-    m_audioLevelWidget = std::make_unique<AudioLevelWidget>(this, Qt::Horizontal, AudioLevel::TickLabelsMode::HideIfSpaceIsLimited, true);
+    m_audioLevelWidget = std::make_unique<AudioLevelWidget>(this, Qt::Vertical, AudioLevel::TickLabelsMode::HideIfSpaceIsLimited, true);
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setContentsMargins(3, 4, 3, 4);
     layout->addWidget(m_audioLevelWidget.get());
     connect(this, &MonitorAudioLevel::audioLevelsAvailable, this, &MonitorAudioLevel::setAudioValues);
 }
@@ -79,8 +83,7 @@ QSize MonitorAudioLevel::sizeHint() const
     if (!isVisible()) {
         return QSize(0, 0);
     }
-    if (m_audioLevelWidget) return m_audioLevelWidget->sizeHint();
-    return QWidget::sizeHint();
+    return QSize(StripWidth, QWidget::sizeHint().height());
 }
 
 void MonitorAudioLevel::setVisibility(bool enable)

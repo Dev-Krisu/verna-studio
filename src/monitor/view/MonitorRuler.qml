@@ -164,11 +164,11 @@ Rectangle {
     // Ruler zone
     Rectangle {
         id: zone
-        visible: ruler.monitorController.zoneOut >= ruler.monitorController.zoneIn
+        visible: ruler.monitorController.zoneOut > ruler.monitorController.zoneIn
         color: activePalette.highlight
         x: ruler.monitorController.zoneIn * ruler.timeScale - ruler.rulerZoomOffset
         width: (ruler.monitorController.zoneOut - ruler.monitorController.zoneIn) * ruler.timeScale
-        property bool zoneHovered: rulerMouseArea.pressed == false && ruler.monitorController.zoneOut >= ruler.monitorController.zoneIn && ((rulerMouseArea.containsMouse && rulerMouseArea.mouseX >= zone.x && rulerMouseArea.mouseX < zone.x + zone.width) || trimOutMouseArea.containsMouse || trimOutMouseArea.pressed || trimInMouseArea.containsMouse)
+        property bool zoneHovered: rulerMouseArea.pressed == false && zone.visible && ((rulerMouseArea.containsMouse && rulerMouseArea.mouseX >= zone.x && rulerMouseArea.mouseX < zone.x + zone.width) || trimOutMouseArea.containsMouse || trimOutMouseArea.pressed || trimInMouseArea.containsMouse)
         anchors.bottom: parent.bottom
         height: ruler.height / 2
         opacity: 0.8

@@ -33246,7 +33246,7 @@ msgstr "Nie można uzyskać producenta dla monitora wycinka"
 #: src/timeline2/view/timelinecontroller.cpp:6555
 #, kde-format
 msgid "No valid zone defined. Please set in/out points first."
-msgstr ""
+msgstr "Nie zaznaczono fragmentu. Najpierw ustaw jego początek (I) i koniec (O)."
 
 #: src/monitor/monitor.cpp:3475
 #, kde-format
@@ -44474,6 +44474,135 @@ msgstr "Verna Studio uległo awarii przy ostatnim uruchomieniu. Przywrócić ust
 msgid "<h3>Welcome to Verna Studio</h3>"
 msgstr "<h3>Witaj w Verna Studio</h3>"
 
+#, kde-format
+msgid "Cannot insert the clip here"
+msgstr "Nie można tu wstawić klipu"
+
+#, kde-format
+msgid "Change clip volume"
+msgstr "Zmień głośność klipu"
+
+#, kde-format
+msgid "Edit Text"
+msgstr "Edytuj tekst"
+
+#, kde-format
+msgid "Mark a part of the timeline with the keys I and O to export only this part"
+msgstr "Zaznacz fragment osi czasu klawiszami I oraz O, aby wyeksportować tylko ten fragment"
+
+#, kde-format
+msgid "New track"
+msgstr "Nowa ścieżka"
+
+#, kde-format
+msgid "Remove Zone"
+msgstr "Usuń zaznaczenie fragmentu"
+
+#, kde-format
+msgid "Show as List"
+msgstr "Pokaż jako listę"
+
+#, kde-format
+msgid "Show as Tiles"
+msgstr "Pokaż jako kafelki"
+
+#, kde-format
+msgctxt "@action:button one letter, listen to this audio track only"
+msgid "S"
+msgstr "S"
+
+#, kde-format
+msgctxt "@action:button one letter, mute an audio track"
+msgid "M"
+msgstr "M"
+
+#, kde-format
+msgctxt "@info:tooltip More commands for the selected clips"
+msgid "More"
+msgstr "Więcej"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Clip volume"
+msgstr "Głośność klipu"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Delete"
+msgstr "Usuń"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Detach audio"
+msgstr "Odłącz dźwięk"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Original volume"
+msgstr "Pierwotna głośność"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Playhead position and duration, click to change the time format"
+msgstr "Położenie głowicy i długość projektu, kliknij, aby zmienić zapis czasu"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Split at the playhead"
+msgstr "Przetnij w miejscu głowicy"
+
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Timeline options"
+msgstr "Opcje osi czasu"
+
+#, kde-format
+msgctxt "@title:menu Commands for the selected zone of the timeline"
+msgid "Zone"
+msgstr "Zaznaczony fragment"
+
+#, kde-format
+msgctxt "@title:menu Timeline tools"
+msgid "Tools"
+msgstr "Narzędzia"
+
+#, kde-format
+msgctxt "@title:menu What the timeline shows"
+msgid "View"
+msgstr "Widok"
+
+#, kde-format
+msgctxt "@title:menu"
+msgid "Tracks"
+msgstr "Ścieżki"
+
+#, kde-format
+msgctxt "@title:menu"
+msgid "Zoom of the audio waveforms"
+msgstr "Powiększenie wykresu dźwięku"
+
+#, kde-format
+msgctxt "Volume in decibels"
+msgid "%1 dB"
+msgstr "%1 dB"
+
+#, kde-format
+msgid "Project"
+msgstr "Projekt"
+
+#, kde-format
+msgid "Length:"
+msgstr "Długość:"
+
+#, kde-format
+msgid "Select a clip in the timeline to edit it."
+msgstr "Zaznacz klip na osi czasu, aby go edytować."
+
+#, kde-format
+msgctxt "@info frames per second"
+msgid "%1 fps"
+msgstr "%1 kl./s"
+
 #~ msgid "Create an object mask"
 #~ msgstr "Utwórz obiekt maski"
 
@@ -48069,9 +48198,6 @@ msgstr "<h3>Witaj w Verna Studio</h3>"
 
 #~ msgid "Error when resizing clip"
 #~ msgstr "Błąd podczas zmiany rozmiaru wycinka"
-
-#~ msgid "Remove Zone"
-#~ msgstr "Usuń obszar"
 
 #~ msgid "You must be in an empty space to remove space (time: %1, track: %2)"
 #~ msgstr ""

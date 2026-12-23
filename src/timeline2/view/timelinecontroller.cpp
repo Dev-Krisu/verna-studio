@@ -69,7 +69,6 @@ TimelineController::TimelineController(QObject *parent)
     , m_root(nullptr)
     , m_usePreview(false)
     , m_audioRef(-1)
-    , m_zone(-1, -1)
     , m_activeTrack(-1)
     , m_scale(QFontMetrics(QApplication::font()).maxWidth() / 250)
     , m_ready(false)
@@ -115,7 +114,7 @@ void TimelineController::prepareClose()
 
 void TimelineController::setModel(std::shared_ptr<TimelineItemModel> model, bool previewEnabled)
 {
-    m_zone = QPoint(-1, -1);
+    m_zone = QPoint();
     m_hasAudioTarget = 0;
     m_lastVideoTarget = -1;
     m_lastAudioTarget.clear();
@@ -171,7 +170,6 @@ void TimelineController::setModel(std::shared_ptr<TimelineItemModel> model, bool
     connect(m_model.get(), &TimelineItemModel::maxSubLayerChanged, this, &TimelineController::maxSubLayerChanged);
     if (pCore->mixer()) {
         connect(pCore->mixer(), &MixerManager::soloTracksChanged, this, &TimelineController::soloTracksChanged, Qt::UniqueConnection);
-        connect(pCore->mixer(), &MixerManager::trackVolumeChanged, this, &TimelineController::trackVolumeChanged, Qt::UniqueConnection);
     }
 }
 
@@ -574,18 +572,6 @@ bool TimelineController::placeClips(const QString &binIds, int trackId, int newT
         setActiveTrack(m_model->getItemTrackId(clipIds.constFirst()));
     }
     return true;
-}
-
-double TimelineController::trackVolume(int trackId) const
-{
-    return pCore->mixer() ? pCore->mixer()->trackVolume(trackId) : 0.;
-}
-
-void TimelineController::setTrackVolume(int trackId, double volume)
-{
-    if (pCore->mixer()) {
-        pCore->mixer()->setTrackVolume(trackId, volume);
-    }
 }
 
 void TimelineController::switchSolo(int trackId)
@@ -1263,8 +1249,10 @@ void TimelineController::gotoNextSnap()
         m_snapStackIndex = pCore->undoIndex();
         m_activeSnaps.clear();
         m_activeSnaps = m_model->getGuideModel()->getSnapPoints();
-        m_activeSnaps.push_back(m_zone.x());
-        m_activeSnaps.push_back(m_zone.y() - 1);
+        if (m_zone.y() > m_zone.x()) {
+            m_activeSnaps.push_back(m_zone.x());
+            m_activeSnaps.push_back(m_zone.y() - 1);
+        }
     }
     std::vector<int> canceled = m_model->getFilteredGuideModel()->getIgnoredSnapPoints();
     int nextSnap = m_model->getNextSnapPos(pCore->getMonitorPosition(), m_activeSnaps, canceled);
@@ -1280,8 +1268,10 @@ void TimelineController::gotoPreviousSnap()
             m_snapStackIndex = pCore->undoIndex();
             m_activeSnaps.clear();
             m_activeSnaps = m_model->getGuideModel()->getSnapPoints();
-            m_activeSnaps.push_back(m_zone.x());
-            m_activeSnaps.push_back(m_zone.y() - 1);
+            if (m_zone.y() > m_zone.x()) {
+                m_activeSnaps.push_back(m_zone.x());
+                m_activeSnaps.push_back(m_zone.y() - 1);
+            }
         }
         std::vector<int> canceled = m_model->getFilteredGuideModel()->getIgnoredSnapPoints();
         setPosition(m_model->getPreviousSnapPos(pCore->getMonitorPosition(), m_activeSnaps, canceled));
@@ -3068,7 +3058,8 @@ void TimelineController::requestEndTrimmingMode()
 
 void TimelineController::addPreviewRange(bool add)
 {
-    if (m_zone.isNull()) {
+    if (m_zone.y() <= m_zone.x()) {
+        pCore->displayMessage(i18n("No valid zone defined. Please set in/out points first."), ErrorMessage);
         return;
     }
     if (!m_model->hasTimelinePreview()) {
@@ -3589,8 +3580,13 @@ void TimelineController::switchCompositing(bool enable)
     pCore->refreshProjectMonitorOnce();
 }
 
-void TimelineController::extractZone(QPoint zone, bool liftOnly)
+void TimelineController::extractZone(bool liftOnly)
 {
+    const QPoint zone = m_zone;
+    if (zone.y() <= zone.x()) {
+        pCore->displayMessage(i18n("No valid zone defined. Please set in/out points first."), ErrorMessage);
+        return;
+    }
     QVector<int> tracks;
     auto it = m_model->m_allTracks.cbegin();
     while (it != m_model->m_allTracks.cend()) {
@@ -3604,13 +3600,6 @@ void TimelineController::extractZone(QPoint zone, bool liftOnly)
         pCore->displayMessage(i18n("Please activate a track for this operation by clicking on its label"), ErrorMessage);
     }
     bool moveGuides = KdenliveSettings::lockedGuides() == false && (uint)tracks.count() == m_model->m_allTracks.size();
-    if (m_zone.isNull()) {
-        // Use current timeline position and clip zone length
-        zone.setY(pCore->getMonitorPosition() + zone.y() - zone.x());
-        zone.setX(pCore->getMonitorPosition());
-    } else {
-        zone = m_zone;
-    }
     std::function<bool(void)> undo = []() { return true; };
     std::function<bool(void)> redo = []() { return true; };
     bool res = TimelineFunctions::extractZoneWithUndo(m_model, tracks, zone, liftOnly, -1, {}, undo, redo);
@@ -3628,8 +3617,8 @@ void TimelineController::extractZone(QPoint zone, bool liftOnly)
             }
         }
         pCore->pushUndo(undo, redo, liftOnly ? i18n("Lift zone") : i18n("Extract zone"));
-        if (!liftOnly && !m_zone.isNull()) {
-            setPosition(m_zone.x());
+        if (!liftOnly) {
+            setPosition(zone.x());
         }
     }
 }
@@ -3854,7 +3843,7 @@ int TimelineController::insertZone(const QString &binId, QPoint zone, bool overw
 
     int insertPoint;
     QPoint sourceZone;
-    if (useRuler() && m_zone != QPoint()) {
+    if (useRuler() && m_zone.y() > m_zone.x()) {
         // We want to use timeline zone for in/out insert points
         insertPoint = m_zone.x();
         sourceZone = QPoint(zone.x(), zone.x() + m_zone.y() - m_zone.x());
@@ -4753,34 +4742,17 @@ void TimelineController::handleSelectionChange()
             remapWidget->selectedClip(-1, QUuid());
         }
         Q_EMIT showSubtitle(-1);
-        pCore->displaySelectionMessage(QString());
         return;
     }
     std::shared_ptr<ClipModel> clip(nullptr);
     int item = *selectedItems.begin();
-    int selectionSize = selectedItems.size();
-    if (selectionSize == 1) {
+    if (selectedItems.size() == 1) {
         if (m_model->isClip(item) || m_model->isComposition(item)) {
             showAsset(item);
             Q_EMIT showSubtitle(-1);
         } else if (m_model->isSubTitle(item)) {
             Q_EMIT showSubtitle(item);
         }
-        pCore->displaySelectionMessage(QString());
-    } else {
-        int min = -1;
-        int max = -1;
-        for (const auto &id : selectedItems) {
-            int itemPos = m_model->getItemPosition(id);
-            int itemOut = itemPos + m_model->getItemPlaytime(id);
-            if (min == -1 || itemPos < min) {
-                min = itemPos;
-            }
-            if (max == -1 || itemOut > max) {
-                max = itemOut;
-            }
-        }
-        pCore->displaySelectionMessage(i18n("%1 items selected (%2) |", selectionSize, simplifiedTC(max - min)));
     }
     if (m_model->isClip(item)) {
         clip = m_model->getClipPtr(item);
@@ -6576,7 +6548,6 @@ void TimelineController::showSubtitleManager(int page)
 void TimelineController::setTimelineMouseOffset(int offset)
 {
     m_timelineMouseOffset = offset;
-    Q_EMIT timelineMouseOffsetChanged(offset);
 }
 
 void TimelineController::setTimecodeOffset(int offset)
@@ -6661,7 +6632,7 @@ bool TimelineController::createRangeMarkerFromZone(const QString &comment, int t
     bool success = guideModel->addRangeMarker(startPos, duration, markerComment, type);
     if (success) {
         pCore->displayMessage(i18n("Range marker created from zone"), InformationMessage);
-        setZone(QPoint(-1, -1), false);
+        setZone(QPoint(), false);
     } else {
         pCore->displayMessage(i18n("Failed to create range marker from zone"), ErrorMessage);
     }

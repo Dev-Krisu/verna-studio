@@ -14,17 +14,17 @@
 #include "mainwindow.h"
 
 #include <KColorScheme>
-#include <KIconLoader>
 #include <KLocalizedString>
 #include <KNotification>
 #include <KStatefulBrush>
 
 #include <QDialog>
 #include <QDialogButtonBox>
-#include <QFontDatabase>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QPixmap>
 #include <QProgressBar>
 #include <QPropertyAnimation>
@@ -32,69 +32,79 @@
 #include <QStyle>
 #include <QTextEdit>
 
+namespace {
+constexpr int BubbleMargin = 24;
+constexpr int BubbleRadius = 8;
+constexpr int DetailsDelay = 1500;
+constexpr int DetailsDuration = 5000;
+} // namespace
+
 FlashLabel::FlashLabel(QWidget *parent)
     : QWidget(parent)
+    , m_color(defaultColor(palette()))
 {
-    setAutoFillBackground(true);
-    setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
 }
 
 FlashLabel::~FlashLabel() = default;
 
+QColor FlashLabel::defaultColor(const QPalette &palette)
+{
+    return palette.color(QPalette::ToolTipBase);
+}
+
 void FlashLabel::setColor(const QColor &col)
 {
-    QPalette pal = palette();
-    pal.setColor(QPalette::Window, col);
-    setPalette(pal);
+    m_color = col;
     update();
 }
 
 QColor FlashLabel::color() const
 {
-    return palette().window().color();
+    return m_color;
+}
+
+void FlashLabel::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    QColor border = palette().color(QPalette::WindowText);
+    border.setAlphaF(0.2f);
+    p.setPen(border);
+    p.setBrush(m_color);
+    p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), BubbleRadius, BubbleRadius);
 }
 
 StatusBarMessageLabel::StatusBarMessageLabel(QWidget *parent)
     : QWidget(parent)
-    , m_minTextHeight(-1)
-    , m_keymapText()
-    , m_tooltipText()
     , m_queueSemaphore(1)
 {
-    setMinimumHeight(KIconLoader::SizeSmall);
-    setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Preferred);
     m_container = new FlashLabel(this);
     auto *lay = new QHBoxLayout(this);
-    auto *lay2 = new QHBoxLayout(m_container);
-    lay2->setContentsMargins(0, 0, 0, 0);
-    m_pixmap = new QLabel(this);
-    m_pixmap->setAlignment(Qt::AlignCenter);
-    m_selectionLabel = new QLabel(this);
-    m_selectionLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    m_selectionLabel->setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
-    m_label = new QLabel(this);
-    m_label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    m_label->setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
-    m_keyMap = new QLabel(this);
-    m_keyMap->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    m_keyMap->setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
-    m_progress = new QProgressBar(this);
-    m_progress->setFormat(i18nc("%p is the percent value, % is the percent sign", "%p%"));
-    lay2->addWidget(m_pixmap);
-    lay2->addWidget(m_label);
-    lay2->addWidget(m_progress);
-    lay->addWidget(m_keyMap);
-
-    auto *spacer = new QSpacerItem(1, 1, QSizePolicy::MinimumExpanding, QSizePolicy::Maximum);
-    lay->addItem(spacer);
-    lay->addWidget(m_selectionLabel);
+    lay->setContentsMargins(0, 0, 0, 0);
     lay->addWidget(m_container);
-    setLayout(lay);
-    m_progress->setVisible(false);
-    lay->setContentsMargins(BorderGap, 0, 2 * BorderGap, 0);
+    auto *lay2 = new QHBoxLayout(m_container);
+    lay2->setContentsMargins(12, 7, 12, 7);
+    lay2->setSpacing(8);
+    m_pixmap = new QLabel(m_container);
+    m_pixmap->setAlignment(Qt::AlignCenter);
+    m_pixmap->hide();
+    m_label = new QLabel(m_container);
+    m_label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    m_label->setForegroundRole(QPalette::ToolTipText);
+    m_progress = new QProgressBar(m_container);
+    m_progress->setFormat(i18nc("%p is the percent value, % is the percent sign", "%p%"));
+    m_progress->setMaximumWidth(120);
+    m_progress->hide();
+    lay2->addWidget(m_pixmap);
+    lay2->addWidget(m_label, 1);
+    lay2->addWidget(m_progress);
     m_queueTimer.setSingleShot(true);
     connect(&m_queueTimer, &QTimer::timeout, this, &StatusBarMessageLabel::slotMessageTimeout);
     connect(m_label, &QLabel::linkActivated, this, &StatusBarMessageLabel::slotShowJobLog);
+    m_detailsTimer.setSingleShot(true);
+    connect(&m_detailsTimer, &QTimer::timeout, this, &StatusBarMessageLabel::switchDetails);
+    parent->installEventFilter(this);
+    hide();
 }
 
 StatusBarMessageLabel::~StatusBarMessageLabel() = default;
@@ -109,19 +119,92 @@ void StatusBarMessageLabel::mousePressEvent(QMouseEvent *event)
     }
 }
 
-void StatusBarMessageLabel::setKeyMap(const QString &text)
+void StatusBarMessageLabel::setHint(const QString &text)
 {
-    m_keyMap->setText(text);
-    m_keymapText = text;
+    const QString hint = m_shownHints.contains(text) ? QString() : text;
+    if (hint != m_hint) {
+        m_hint = hint;
+        updateDetails();
+    }
 }
 
-void StatusBarMessageLabel::setTmpKeyMap(const QString &text)
+void StatusBarMessageLabel::setToolTipMessage(const QString &text)
 {
-    if (text.isEmpty()) {
-        m_keyMap->setText(m_keymapText);
-    } else {
-        m_keyMap->setText(text);
+    if (text != m_toolTip) {
+        m_toolTip = text;
+        updateDetails();
     }
+}
+
+QString StatusBarMessageLabel::detailsText() const
+{
+    return m_toolTip.isEmpty() || m_hint.isEmpty() ? m_toolTip + m_hint : m_toolTip + QStringLiteral(" | ") + m_hint;
+}
+
+void StatusBarMessageLabel::updateDetails()
+{
+    const QString text = detailsText();
+    if (m_detailsShown) {
+        if (text.isEmpty()) {
+            m_detailsTimer.stop();
+            m_detailsShown = false;
+        }
+        m_label->setText(text);
+        updateBubble();
+    } else if (text.isEmpty()) {
+        m_detailsTimer.stop();
+    } else {
+        m_detailsTimer.start(QGuiApplication::mouseButtons() == Qt::NoButton ? DetailsDelay : 0);
+    }
+}
+
+void StatusBarMessageLabel::switchDetails()
+{
+    if (m_detailsShown) {
+        if (QGuiApplication::mouseButtons() != Qt::NoButton) {
+            m_detailsTimer.start(DetailsDuration);
+            return;
+        }
+        m_detailsShown = false;
+        m_label->clear();
+    } else if (m_currentMessage.type == DefaultMessage) {
+        m_detailsShown = true;
+        m_label->setText(detailsText());
+        if (!m_hint.isEmpty()) {
+            m_shownHints.insert(m_hint);
+        }
+        m_detailsTimer.start(DetailsDuration);
+    }
+    updateBubble();
+}
+
+void StatusBarMessageLabel::updateBubble()
+{
+    const bool visible = !m_label->text().isEmpty() || !m_progress->isHidden();
+    // Hints must not be in the way of the mouse
+    setAttribute(Qt::WA_TransparentForMouseEvents, m_detailsShown);
+    if (visible) {
+        const QSize available = parentWidget()->size() - QSize(2 * BubbleMargin, 2 * BubbleMargin);
+        m_label->setWordWrap(false);
+        layout()->activate();
+        QSize size = sizeHint();
+        if (size.width() > available.width()) {
+            m_label->setWordWrap(true);
+            size.setWidth(qMax(100, available.width()));
+            size.setHeight(qMax(size.height(), heightForWidth(size.width())));
+        }
+        setGeometry(QRect(QPoint((parentWidget()->width() - size.width()) / 2, parentWidget()->height() - BubbleMargin - size.height()), size));
+        raise();
+    }
+    setVisible(visible);
+}
+
+bool StatusBarMessageLabel::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == parentWidget() && event->type() == QEvent::Resize && !isHidden()) {
+        updateBubble();
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void StatusBarMessageLabel::setProgressMessage(const QString &text, MessageType type, int progress, bool allowInterrupt)
@@ -134,23 +217,16 @@ void StatusBarMessageLabel::setProgressMessage(const QString &text, MessageType 
         m_progress->setVisible(progress < 100);
     }
     if (text == m_currentMessage.text) {
+        updateBubble();
         return;
     }
     setMessage(text, type, 0);
 }
 
-void StatusBarMessageLabel::setSelectionMessage(const QString &text)
-{
-    m_selectionLabel->setText(text);
-}
-
 void StatusBarMessageLabel::setMessage(const QString &text, MessageType type, int timeoutMS)
 {
     if (type == TooltipMessage) {
-        m_tooltipText = text;
-        if (m_currentMessage.type == DefaultMessage) {
-            m_label->setText(m_tooltipText);
-        }
+        setToolTipMessage(text);
         return;
     }
     if (type == m_currentMessage.type && text == m_currentMessage.text) {
@@ -245,9 +321,13 @@ bool StatusBarMessageLabel::slotMessageTimeout()
         }
     }
 
+    if (m_currentMessage.type != DefaultMessage) {
+        m_detailsShown = false;
+    }
+
     QColor errorBgColor = KStatefulBrush(KColorScheme::Window, KColorScheme::NegativeBackground).brush(m_container->palette()).color();
     const char *iconName = nullptr;
-    m_container->setColor(m_container->palette().window().color());
+    m_container->setColor(FlashLabel::defaultColor(palette()));
     switch (m_currentMessage.type) {
     case ProcessingJobMessage:
         if (m_progressCanBeAborted) {
@@ -270,7 +350,7 @@ bool StatusBarMessageLabel::slotMessageTimeout()
         anim->setDuration(qMin(m_currentMessage.timeoutMillis, 3000));
         anim->setEasingCurve(QEasingCurve::InOutQuad);
         anim->setKeyValueAt(0.2, m_container->palette().highlight().color());
-        anim->setEndValue(m_container->palette().window().color());
+        anim->setEndValue(FlashLabel::defaultColor(palette()));
         anim->start(QPropertyAnimation::DeleteWhenStopped);
         break;
     }
@@ -281,7 +361,7 @@ bool StatusBarMessageLabel::slotMessageTimeout()
         QPropertyAnimation *anim = new QPropertyAnimation(m_container, "color", this);
         anim->setStartValue(errorBgColor);
         anim->setKeyValueAt(0.8, errorBgColor);
-        anim->setEndValue(m_container->palette().window().color());
+        anim->setEndValue(FlashLabel::defaultColor(palette()));
         anim->setEasingCurve(QEasingCurve::OutCubic);
         anim->setDuration(qMin(m_currentMessage.timeoutMillis, 4000));
         anim->start(QPropertyAnimation::DeleteWhenStopped);
@@ -300,7 +380,9 @@ bool StatusBarMessageLabel::slotMessageTimeout()
     }
     case DefaultMessage:
         m_pixmap->setCursor(Qt::ArrowCursor);
-        m_label->setText(m_tooltipText);
+        if (!m_detailsShown) {
+            m_label->clear();
+        }
     default:
         break;
     }
@@ -311,6 +393,7 @@ bool StatusBarMessageLabel::slotMessageTimeout()
         m_pixmap->setPixmap(QIcon::fromTheme(iconName).pixmap(style()->pixelMetric(QStyle::PM_SmallIconSize)));
         m_pixmap->setVisible(true);
     }
+    updateBubble();
     m_queueSemaphore.release();
 
     return newMessage;
@@ -325,11 +408,6 @@ void StatusBarMessageLabel::confirmErrorMessage()
     }
     m_currentMessage.confirmed = true;
     m_queueTimer.start(0);
-}
-
-void StatusBarMessageLabel::resizeEvent(QResizeEvent *event)
-{
-    QWidget::resizeEvent(event);
 }
 
 void StatusBarMessageLabel::slotShowJobLog(const QString &text)
@@ -371,7 +449,7 @@ void StatusBarMessageLabel::changeEvent(QEvent *event)
             QColor errorBgColor = KStatefulBrush(KColorScheme::Window, KColorScheme::NegativeBackground).brush(palette()).color();
             m_container->setColor(errorBgColor);
         } else {
-            m_container->setColor(palette().window().color());
+            m_container->setColor(FlashLabel::defaultColor(palette()));
         }
     }
     QWidget::changeEvent(event);
