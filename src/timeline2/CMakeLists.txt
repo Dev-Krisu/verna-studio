@@ -24,6 +24,7 @@ set(kdenlive_SRCS
   timeline2/view/qml/timelinetriangle.cpp
   timeline2/view/qml/timelinewaveform.cpp
   timeline2/view/qmltypes/thumbnailprovider.cpp
+  timeline2/view/timelinebar.cpp
   timeline2/view/timelinecontroller.cpp
   timeline2/view/timelinetabs.cpp
   timeline2/view/timelinewidget.cpp

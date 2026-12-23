@@ -1395,7 +1395,6 @@ function getTrackColor(audio, header) {
                     isLocked: root.timeline.subtitlesLocked
                     collapsedHeight: root.collapsedHeight
                     collapsed: subtitleTrack.height === subtitleTrackHeader.collapsedHeight
-                    frameColor: root.frameColor
                     trackColor: root.getTrackColor(false, false)
                     selectedTrackColor: root.selectedTrackColor
                     trackHeaderColor: root.getTrackColor(false, true)

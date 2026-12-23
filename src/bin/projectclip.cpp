@@ -277,6 +277,7 @@ void ProjectClip::updateAudioThumbnail(bool cachedThumb)
             const int height(pCore->thumbProfile().height());
             const int width = qRound(height * (pCore->thumbProfile().dar()));
             QImage img(width, height, QImage::Format_ARGB32);
+            img.fill(QColor(0x2b, 0x2b, 0x2b));
             int i = 0;
             const QMap<int, QString> streams = audioInfo()->streams();
             for (auto streamIdx = streams.cbegin(), end = streams.cend(); streamIdx != end; ++streamIdx) {
@@ -292,13 +293,18 @@ void ProjectClip::updateAudioThumbnail(bool cachedThumb)
                 renderer.setProperty("waveInPoint", 0);
                 renderer.setProperty("waveOutPoint", getFramePlaytime());
                 renderer.setProperty("scaleFactor", static_cast<double>(width) / getFramePlaytime());
-                renderer.setProperty("bgColorEven", QColor(Qt::darkGray));
-                renderer.setProperty("bgColorOdd", QColor(Qt::darkGray));
-                renderer.setProperty("fgColorEven", QColor(Qt::white));
-                renderer.setProperty("fgColorOdd", QColor(Qt::white));
+                const QColor background(0x2b, 0x2b, 0x2b);
+                // Same color as the audio clips in the timeline
+                const QColor wave = QColor(0x2f, 0x8f, 0x6e).lighter(140);
+                renderer.setProperty("bgColorEven", background);
+                renderer.setProperty("bgColorOdd", background);
+                renderer.setProperty("fgColorEven", wave);
+                renderer.setProperty("fgColorOdd", wave);
                 renderer.setWidth(width);
                 renderer.setHeight(streamHeight);
 
+                // The first call only computes the levels
+                renderer.paint(&painter);
                 renderer.paint(&painter);
 
                 i++;

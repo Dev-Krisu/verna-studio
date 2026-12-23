@@ -119,6 +119,10 @@ public:
     /** @brief Edit an item's in/out points with a dialog
      */
     Q_INVOKABLE void editItemDuration();
+    /** @brief Volume of the first selected audio clip in decibels, of its first keyframe if it changes over time */
+    double selectionVolume() const;
+    /** @brief Set the volume of all selected audio clips. All keyframes of a clip are moved by the same amount. */
+    void setSelectionVolume(double decibels);
     /** @brief Edit a title clip with a title widget
      */
     Q_INVOKABLE void editTitleClip(int itemId = -1);

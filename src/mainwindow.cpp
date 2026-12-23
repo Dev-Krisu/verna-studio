@@ -68,6 +68,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "project/projectmanager.h"
 #include "scopes/scopemanager.h"
 #include "style/vernastyle.h"
+#include "timeline2/view/timelinebar.h"
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinetabs.hpp"
 #include "timeline2/view/timelinewidget.h"
@@ -205,22 +206,13 @@ void MainWindow::init()
     connect(m_shortcutRemoveFocus, &QShortcut::activated, this, &MainWindow::slotRemoveFocus);
 
     /// Add Widgets
-    m_timelineToolBar = toolBar(QStringLiteral("timelineToolBar"));
-    m_timelineToolBarContainer = new TimelineContainer(this);
+    m_timelineContainer = new TimelineContainer(this);
     auto *ctnLay = new QVBoxLayout;
     ctnLay->setSpacing(0);
     ctnLay->setContentsMargins(0, 0, 0, 0);
-    m_timelineToolBarContainer->setLayout(ctnLay);
-    ctnLay->addWidget(m_timelineToolBar);
-    KSharedConfigPtr config = KSharedConfig::openConfig();
-    KConfigGroup mainConfig(config, QStringLiteral("MainWindow"));
-    KConfigGroup tbGroup(&mainConfig, QStringLiteral("Toolbar timelineToolBar"));
-    m_timelineToolBar->applySettings(tbGroup);
-    QFrame *fr = new QFrame(this);
-    fr->setFrameShape(QFrame::HLine);
-    fr->setMaximumHeight(1);
-    fr->setLineWidth(1);
-    ctnLay->addWidget(fr);
+    m_timelineContainer->setLayout(ctnLay);
+    m_timelineBar = new TimelineBar(m_timelineContainer);
+    ctnLay->addWidget(m_timelineBar);
     setupActions();
     auto *layoutManager = new LayoutManagement(this);
     connect(pCore.get(), &Core::adjustLayoutToDar, layoutManager, &LayoutManagement::adjustLayoutToDar, Qt::DirectConnection);
@@ -270,7 +262,7 @@ void MainWindow::init()
 
     // Timeline dock
     const QSize firstWindowSize = mainDockWindow->size();
-    m_timelineDock = addDock(i18n("Timeline"), QStringLiteral("timeline"), m_timelineToolBarContainer, KDDockWidgets::Location_OnBottom, nullptr);
+    m_timelineDock = addDock(i18n("Timeline"), QStringLiteral("timeline"), m_timelineContainer, KDDockWidgets::Location_OnBottom, nullptr);
 
     // Project bin
     m_projectBinDock = addDock(i18n("Project Bin"), QStringLiteral("project_bin"), pCore->bin(), KDDockWidgets::Location_OnTop, m_timelineDock);
@@ -564,9 +556,13 @@ void MainWindow::init()
     ProgressButton *timelinePreview = new ProgressButton(i18n("Rendering preview"), 1000, this);
     auto *tlMenu = new QMenu(this);
     timelinePreview->setMenu(tlMenu);
-    connect(this, &MainWindow::setPreviewProgress, timelinePreview, &ProgressButton::setProgress);
-    auto *previewButtonAction = qobject_cast<QWidgetAction *>(actionCollection()->action(QStringLiteral("timeline_preview_button")));
-    previewButtonAction->setDefaultWidget(timelinePreview);
+    timelinePreview->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    timelinePreview->hide();
+    connect(this, &MainWindow::setPreviewProgress, timelinePreview, [timelinePreview](int progress) {
+        timelinePreview->setProgress(progress);
+        // Only useful to follow or stop the work, it is started from the menu
+        timelinePreview->setVisible(progress >= 0 && progress < 1000);
+    });
 
     // Since not all widgets are added yet, don't use the Save flag now
     setupGUI(KXmlGuiWindow::ToolBar | KXmlGuiWindow::StatusBar | KXmlGuiWindow::Create);
@@ -602,11 +598,6 @@ void MainWindow::init()
 
     LocaleHandling::resetLocale();
 
-    m_timelineToolBar->setToolButtonStyle(Qt::ToolButtonFollowStyle);
-    m_timelineToolBar->setProperty("otherToolbar", true);
-    timelinePreview->setToolButtonStyle(m_timelineToolBar->toolButtonStyle());
-    connect(m_timelineToolBar, &QToolBar::toolButtonStyleChanged, timelinePreview, &ProgressButton::setToolButtonStyle);
-
     timelineRender->setToolButtonStyle(toolBar()->toolButtonStyle());
     /*ScriptingPart* sp = new ScriptingPart(this, QStringList());
     guiFactory()->addClient(sp);*/
@@ -614,8 +605,6 @@ void MainWindow::init()
     loadDockActions();
     loadClipActions();
     loadContainerActions();
-
-    KEditToolBar::setGlobalDefaultToolBar(QStringLiteral("timelineToolBar"));
 
     for (auto &bin : m_binWidgets) {
         bin->setupGeneratorMenu();
@@ -635,12 +624,6 @@ void MainWindow::init()
     m_timelineContextMenu->addAction(actionCollection()->action(KStandardAction::name(KStandardAction::Paste)));
     slotConnectMonitors();
 
-    m_timelineToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    // TODO: let user select timeline toolbar toolbutton style
-    // connect(toolBar(), &QToolBar::iconSizeChanged, m_timelineToolBar, &QToolBar::setToolButtonStyle);
-    m_timelineToolBar->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(m_timelineToolBar, &QWidget::customContextMenuRequested, this, &MainWindow::showTimelineToolbarMenu);
-
     QAction *prevRender = actionCollection()->action(QStringLiteral("prerender_timeline_zone"));
     QAction *stopPrevRender = actionCollection()->action(QStringLiteral("stop_prerender_timeline"));
     tlMenu->addAction(stopPrevRender);
@@ -655,6 +638,7 @@ void MainWindow::init()
     tlMenu->addAction(actionCollection()->action(QStringLiteral("manage_cache")));
     timelinePreview->defineDefaultAction(prevRender, stopPrevRender);
     timelinePreview->setAutoRaise(true);
+    setupTimelineBar(timelinePreview, tlMenu, menu);
 
     QAction *showRender = actionCollection()->action(QStringLiteral("project_render"));
     tlrMenu->addAction(showRender);
@@ -746,6 +730,69 @@ void MainWindow::init()
         // connect to a custom slot
         connect(tbAction, &QAction::triggered, this, &MainWindow::slotEditToolbars);
     }
+}
+
+void MainWindow::setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects)
+{
+    const auto action = [this](const char *name) { return actionCollection()->action(QLatin1String(name)); };
+    m_timelineBar->setup(actionCollection(), m_timeFormatButton);
+    connect(m_timelineBar, &TimelineBar::volumeRequested, this,
+            [this]() { m_timelineBar->setVolume(getCurrentTimeline()->controller()->selectionVolume()); });
+    connect(m_timelineBar, &TimelineBar::volumeChanged, this,
+            [this](double decibels) { getCurrentTimeline()->controller()->setSelectionVolume(decibels); });
+
+    auto *menu = new QMenu(this);
+    QMenu *tools = menu->addMenu(i18nc("@title:menu Timeline tools", "Tools"));
+    for (const char *name : {"select_tool", "razor_tool", "spacer_tool", "slip_tool", "ripple_tool", "multicam_tool"}) {
+        tools->addAction(action(name));
+    }
+    QMenu *modes = menu->addMenu(i18n("Timeline Edit Mode"));
+    modes->addActions({m_normalEditTool, m_overwriteEditTool, m_insertEditTool});
+    QMenu *zone = menu->addMenu(i18nc("@title:menu Commands for the selected zone of the timeline", "Zone"));
+    zone->addAction(m_useTimelineZone);
+    zone->addSeparator();
+    for (const char *name : {"insert_to_in_point", "overwrite_to_in_point", "remove_extract", "remove_lift"}) {
+        zone->addAction(action(name));
+    }
+    QMenu *view = menu->addMenu(i18nc("@title:menu What the timeline shows", "View"));
+    view->addActions({m_buttonVideoThumbs, m_buttonAudioThumbs});
+    m_audioThumbsMenu->setTitle(i18nc("@title:menu", "Zoom of the audio waveforms"));
+    view->addMenu(m_audioThumbsMenu);
+    view->addSeparator();
+    view->addActions({m_buttonHideClipOverlays, m_buttonShowMarkers, m_buttonTimelineTags});
+    view->addSeparator();
+    view->addAction(m_buttonMouseZoomOnPlayhead);
+    QMenu *tracks = menu->addMenu(i18nc("@title:menu", "Tracks"));
+    tracks->addActions({action("insert_track"), action("delete_track")});
+    tracks->addSeparator();
+    tracks->addActions({m_compositeAction, action("disable_timeline_effects")});
+    tracks->addSeparator();
+    tracks->addActions({action("timeline_mixed_view"), action("timeline_view_split"), action("timeline_view_split_reverse")});
+    menu->addSeparator();
+    menu->addAction(m_buttonSubtitleEditTool);
+    menu->addAction(action("audiomixer_button"));
+    favoriteEffects->setTitle(i18n("Favorite Effects"));
+    menu->addMenu(favoriteEffects);
+    previewMenu->setTitle(i18n("Timeline Preview"));
+    menu->addMenu(previewMenu);
+
+    auto *options = new QToolButton(m_timelineBar);
+    options->setObjectName(QStringLiteral("timeline_options"));
+    options->setIcon(QIcon::fromTheme(QStringLiteral("settings-configure")));
+    options->setToolTip(i18nc("@info:tooltip", "Timeline options"));
+    options->setAccessibleName(options->toolTip());
+    options->setAutoRaise(true);
+    options->setPopupMode(QToolButton::InstantPopup);
+    options->setMenu(menu);
+
+    m_timelineBar->addRight(previewProgress);
+    m_timelineBar->addRight(m_buttonSnap);
+    m_timelineBar->addRight(m_buttonFitZoom);
+    m_timelineBar->addRight(m_zoomOut);
+    m_timelineBar->addRight(m_zoomSlider);
+    m_timelineBar->addRight(m_zoomIn);
+    m_timelineBar->addRight(options);
+    m_timelineTabs->publishSelectionState();
 }
 
 void MainWindow::setupTopBar()
@@ -3414,104 +3461,6 @@ void MainWindow::slotToggleAutoPreview(bool enable)
     if (enable && getCurrentTimeline()) {
         getCurrentTimeline()->controller()->startPreviewRender();
     }
-}
-
-void MainWindow::showTimelineToolbarMenu(const QPoint &pos)
-{
-    QMenu menu;
-    menu.addAction(actionCollection()->action(KStandardAction::name(KStandardAction::ConfigureToolbars)));
-    QMenu *contextSize = new QMenu(i18n("Icon Size"));
-    menu.addMenu(contextSize);
-    auto *sizeGroup = new QActionGroup(contextSize);
-    int currentSize = m_timelineToolBar->iconSize().width();
-    QAction *a = new QAction(i18nc("@item:inmenu Icon size", "Default"), contextSize);
-    a->setData(m_timelineToolBar->iconSizeDefault());
-    a->setCheckable(true);
-    if (m_timelineToolBar->iconSizeDefault() == currentSize) {
-        a->setChecked(true);
-    }
-    a->setActionGroup(sizeGroup);
-    contextSize->addAction(a);
-    KIconTheme *theme = KIconLoader::global()->theme();
-    QList<int> avSizes;
-    if (theme) {
-        avSizes = theme->querySizes(KIconLoader::Toolbar);
-    }
-
-    std::sort(avSizes.begin(), avSizes.end());
-
-    if (avSizes.count() < 10) {
-        // Fixed or threshold type icons
-        for (int it : avSizes) {
-            QString text;
-            if (it < 19) {
-                text = i18n("Small (%1x%2)", it, it);
-            } else if (it < 25) {
-                text = i18n("Medium (%1x%2)", it, it);
-            } else if (it < 35) {
-                text = i18n("Large (%1x%2)", it, it);
-            } else {
-                text = i18n("Huge (%1x%2)", it, it);
-            }
-
-            // save the size in the contextIconSizes map
-            auto *sizeAction = new QAction(text, contextSize);
-            sizeAction->setData(it);
-            sizeAction->setCheckable(true);
-            sizeAction->setActionGroup(sizeGroup);
-            if (it == currentSize) {
-                sizeAction->setChecked(true);
-            }
-            contextSize->addAction(sizeAction);
-        }
-    } else {
-        // Scalable icons.
-        const int progression[] = {16, 22, 32, 48, 64, 96, 128, 192, 256};
-
-        for (int i : progression) {
-            for (int it : avSizes) {
-                if (it >= i) {
-                    QString text;
-                    if (it < 19) {
-                        text = i18n("Small (%1x%2)", it, it);
-                    } else if (it < 25) {
-                        text = i18n("Medium (%1x%2)", it, it);
-                    } else if (it < 35) {
-                        text = i18n("Large (%1x%2)", it, it);
-                    } else {
-                        text = i18n("Huge (%1x%2)", it, it);
-                    }
-
-                    // save the size in the contextIconSizes map
-                    auto *sizeAction = new QAction(text, contextSize);
-                    sizeAction->setData(it);
-                    sizeAction->setCheckable(true);
-                    sizeAction->setActionGroup(sizeGroup);
-                    if (it == currentSize) {
-                        sizeAction->setChecked(true);
-                    }
-                    contextSize->addAction(sizeAction);
-                    break;
-                }
-            }
-        }
-    }
-    connect(contextSize, &QMenu::triggered, this, &MainWindow::setTimelineToolbarIconSize);
-    menu.exec(m_timelineToolBar->mapToGlobal(pos));
-    contextSize->deleteLater();
-}
-
-void MainWindow::setTimelineToolbarIconSize(QAction *a)
-{
-    if (!a) {
-        return;
-    }
-    int size = a->data().toInt();
-    m_timelineToolBar->setIconDimensions(size);
-    KSharedConfigPtr config = KSharedConfig::openConfig();
-    KConfigGroup mainConfig(config, QStringLiteral("MainWindow"));
-    KConfigGroup tbGroup(&mainConfig, QStringLiteral("Toolbar timelineToolBar"));
-    m_timelineToolBar->saveSettings(tbGroup);
 }
 
 void MainWindow::slotManageCache()

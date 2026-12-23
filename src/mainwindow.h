@@ -57,6 +57,7 @@ class RenderWidget;
 class ScopeManager;
 class TimelineTabs;
 class TimelineWidget;
+class TimelineBar;
 class TimelineContainer;
 class Transition;
 class TimelineItemModel;
@@ -369,8 +370,8 @@ private:
     QAction *m_buttonSubtitleEditTool;
     QString m_theme;
     KIconLoader *m_iconLoader;
-    KToolBar *m_timelineToolBar;
-    TimelineContainer *m_timelineToolBarContainer;
+    TimelineBar *m_timelineBar;
+    TimelineContainer *m_timelineContainer;
     QLabel *m_trimLabel;
     QActionGroup *m_scaleGroup;
     ToolType::ProjectTool m_activeTool;
@@ -383,6 +384,10 @@ private:
     void initializeOptions();
     /** @brief Fill the bar at the top of the window, once all actions exist. */
     void setupTopBar();
+    /** @brief Fill the bar above the timeline.
+     *  @param previewProgress shown while the timeline preview is rendered
+     *  @param previewMenu commands of the timeline preview */
+    void setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects);
     void saveOptions();
 
     QStringList m_pluginFileNames;
@@ -611,14 +616,11 @@ private Q_SLOTS:
     void slotCheckTabPosition();
     /** @brief Toggle automatic timeline preview on/off */
     void slotToggleAutoPreview(bool enable);
-    void showTimelineToolbarMenu(const QPoint &pos);
     /** @brief Open Cached Data management dialog. */
     void slotManageCache();
     void showMenuBar(bool show);
     /** @brief Toggle current project's compositing mode. */
     void slotUpdateCompositing(bool checked);
-    /** @brief Set timeline toolbar icon size. */
-    void setTimelineToolbarIconSize(QAction *a);
     /** @brief Request adjust of timeline track height */
     void resetTimelineTracks();
     /** @brief Set keyboard grabbing on current timeline item */

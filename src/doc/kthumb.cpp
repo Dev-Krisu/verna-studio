@@ -38,6 +38,7 @@ QPixmap KThumb::getImage(const QUrl &url, int frame, int width, int height, QMap
         height = int(width * double(profile->height()) / profile->width());
     }
     QPixmap pix(width, height);
+    pix.fill(Qt::black);
     if (!url.isValid()) {
         return pix;
     }

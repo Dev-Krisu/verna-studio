@@ -153,6 +153,9 @@ def try_size(number, label, size, media):
             time.sleep(1)
             for workspace in WORKSPACES:
                 activate(service, f"workspace_{workspace}")
+                if workspace == "color":
+                    # Show the commands and settings of a clip
+                    activate(service, "select_timeline_clip")
                 time.sleep(4)
                 screenshot(f"{label}-{workspace}", display)
                 if program.poll() is not None or main_window() is None:

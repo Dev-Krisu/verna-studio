@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!DOCTYPE kpartgui SYSTEM "kpartgui.dtd">
-<kpartgui name="kdenlive" version="255" translationDomain="kdenlive">
+<kpartgui name="kdenlive" version="256" translationDomain="kdenlive">
   <MenuBar>
     <Menu name="file">
       <Action name="file_new"/>
@@ -356,33 +356,6 @@
       <Action name="copy_debuginfo"/>
     </Menu>
   </MenuBar>
-  <ToolBar name="timelineToolBar" fullWidth="true" newline="true" noMerge="1" position="bottom">
-    <text>Timeline Toolbar</text>
-    <Action name="timeline_settings"/>
-    <Action name="timeline_mode"/>
-    <Action name="use_timeline_zone_in_edit"/>
-    <Separator/>
-    <Action name="select_tool"/>
-    <Action name="razor_tool"/>
-    <Action name="spacer_tool"/>
-    <Action name="slip_tool"/>
-    <Action name="ripple_tool"/>
-    <Separator/>
-    <Action name="timeline_timecode"/>
-    <Separator/>
-    <Action name="mix_clip"/>
-    <Action name="insert_to_in_point"/>
-    <Action name="overwrite_to_in_point"/>
-    <Action name="remove_extract"/>
-    <Action name="remove_lift"/>
-    <Separator/>
-    <Action name="favorite_effects"/>
-    <Separator/>
-    <Action name="timeline_preview_button"/>
-    <Separator/>
-    <Action name="audiomixer_button"/>
-    <Action name="subtitle_tool"/>
-  </ToolBar>
   <ToolBar name="extraToolBar">
     <text>Extra Toolbar</text>
     <Action name="project_render_button"/>

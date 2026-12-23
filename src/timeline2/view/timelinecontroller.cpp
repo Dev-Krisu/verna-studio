@@ -51,6 +51,7 @@
 #include <KRecentDirs>
 #include <KStandardGuiItem>
 #include <KUrlRequesterDialog>
+#include <QRegularExpression>
 #include <QClipboard>
 #include <QFontDatabase>
 #include <QJsonArray>
@@ -4586,6 +4587,87 @@ void TimelineController::focusTimelineSequence(int id)
             };
             pCore->pushUndo(local_undo, local_redo, i18n("Open sequence"));
         }
+    }
+}
+
+namespace {
+const QString VolumeEffect = QStringLiteral("volume");
+const QString VolumeParameter = QStringLiteral("level");
+
+/** The volume is a number or a list of keyframes: position=value;position=value */
+const QRegularExpression &volumeValue()
+{
+    static const QRegularExpression expression(QStringLiteral("(?<=^|=)-?\\d+(?:\\.\\d+)?(?:e-?\\d+)?(?=;|$)"));
+    return expression;
+}
+
+double firstVolume(const QString &keyframes)
+{
+    return volumeValue().match(keyframes).captured().toDouble();
+}
+
+QString shiftedVolume(const QString &keyframes, double difference)
+{
+    QString result;
+    qsizetype end = 0;
+    QRegularExpressionMatchIterator matches = volumeValue().globalMatch(keyframes);
+    while (matches.hasNext()) {
+        const QRegularExpressionMatch match = matches.next();
+        result += QStringView(keyframes).mid(end, match.capturedStart() - end);
+        result += QString::number(match.captured().toDouble() + difference);
+        end = match.capturedEnd();
+    }
+    result += QStringView(keyframes).mid(end);
+    return result;
+}
+} // namespace
+
+double TimelineController::selectionVolume() const
+{
+    int first = -1;
+    for (int id : m_model->getCurrentSelection()) {
+        if (m_model->isClip(id) && m_model->isAudioTrack(m_model->getClipTrackId(id)) &&
+            (first == -1 || m_model->getClipPosition(id) < m_model->getClipPosition(first))) {
+            first = id;
+        }
+    }
+    if (first == -1) {
+        return 0;
+    }
+    const auto volume = m_model->getClipEffectStackModel(first)->getAssetModelById(VolumeEffect);
+    return volume ? firstVolume(volume->getParamFromName(VolumeParameter).toString()) : 0;
+}
+
+void TimelineController::setSelectionVolume(double decibels)
+{
+    Fun undo = []() { return true; };
+    Fun redo = []() { return true; };
+    bool changed = false;
+    for (int id : m_model->getCurrentSelection()) {
+        if (!m_model->isClip(id) || !m_model->isAudioTrack(m_model->getClipTrackId(id))) {
+            continue;
+        }
+        const auto stack = m_model->getClipEffectStackModel(id);
+        if (!stack->hasFilter(VolumeEffect) && !stack->appendEffectWithUndo(VolumeEffect, undo, redo).first) {
+            continue;
+        }
+        // The effect is found again by its name, since it might have been deleted and added again in between
+        const auto setLevel = [stack](const QString &level) {
+            if (const auto volume = stack->getAssetModelById(VolumeEffect)) {
+                volume->setParameters(paramVector{qMakePair(VolumeParameter, QVariant(level))});
+            }
+            return true;
+        };
+        const QString oldLevel = stack->getAssetModelById(VolumeEffect)->getParamFromName(VolumeParameter).toString();
+        const QString newLevel = shiftedVolume(oldLevel, decibels - firstVolume(oldLevel));
+        Fun local_undo = [setLevel, oldLevel]() { return setLevel(oldLevel); };
+        Fun local_redo = [setLevel, newLevel]() { return setLevel(newLevel); };
+        local_redo();
+        UPDATE_UNDO_REDO_NOLOCK(local_redo, local_undo, undo, redo);
+        changed = true;
+    }
+    if (changed) {
+        pCore->pushUndo(undo, redo, i18n("Change clip volume"));
     }
 }
 
