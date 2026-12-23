@@ -125,7 +125,7 @@ Rectangle {
 
     function startAudioRecord(tid) {
         var tk = Logic.getTrackById(tid)
-        recordPlaceHolder.y = Qt.binding(function() { return tk.y + subtitleTrack.height })
+        recordPlaceHolder.y = Qt.binding(function() { return tk.y + root.tracksTop })
         recordPlaceHolder.height = Qt.binding(function() { return tk.height })
         var startFrame = root.consumerPosition
         recordStartPlaceHolder.x = Qt.binding(function() { return startFrame * root.timeScale })
@@ -177,7 +177,7 @@ Rectangle {
 
     function getActiveTrackStreamPos() {
         // Return the relative y click position, to display the context menu
-        return Logic.getTrackYFromId(root.timeline.activeTrack) + rulercontainer.height - scrollView.contentY
+        return Logic.getTrackYFromId(root.timeline.activeTrack) + root.tracksTop + rulercontainer.height - scrollView.contentY
     }
 
     function updatePalette() {
@@ -283,7 +283,7 @@ Rectangle {
     function verticalScroll(wheel) {
         var initialY = scrollView.contentY
         if (wheel.angleDelta.y < 0) {
-            scrollView.contentY = Math.max(0, Math.min(scrollView.contentY - wheel.angleDelta.y, trackHeaders.height + subtitleTrackHeader.height - tracksArea.height + horZoomBar.height + ruler.height))
+            scrollView.contentY = Math.max(0, Math.min(scrollView.contentY - wheel.angleDelta.y, root.maxVerticalScroll))
         } else {
             scrollView.contentY = Math.max(scrollView.contentY - wheel.angleDelta.y, 0)
         }
@@ -294,7 +294,7 @@ Rectangle {
 
     function continuousScrolling(x, y, upMove = 10) {
         // This provides continuous scrolling at the left/right edges.
-        var maxScroll = trackHeaders.height + subtitleTrack.height
+        var maxScroll = root.contentHeight
         y = Math.min(y, maxScroll)
         y += ruler.height
         if (x > scrollView.contentX + scrollView.width - K.UiUtils.baseSizeMedium * 3) {
@@ -354,13 +354,19 @@ Rectangle {
         return copiedClip
     }
 
+    // Position in the list of tracks from a position below the ruler. The empty space above the tracks belongs to the first one
+    function trackPos(y) {
+        const pos = y + scrollView.contentY
+        return pos >= subtitleTrack.height ? Math.max(0, pos - root.tracksTop) : -1
+    }
+
     function getMouseTrackFromPos(offset) {
-        return Logic.getTrackIdFromPos(offset - ruler.height + scrollView.contentY - subtitleTrack.height)
+        return Logic.getTrackIdFromPos(root.trackPos(offset - ruler.height))
     }
 
     function getMouseTrack() {
         var posInWidget = root.timeline.getMousePosInTimeline()
-        return Logic.getTrackIdFromPos(posInWidget.y - ruler.height + scrollView.contentY - subtitleTrack.height)
+        return Logic.getTrackIdFromPos(root.trackPos(posInWidget.y - ruler.height))
     }
 
 function getTrackColor(audio, header) {
@@ -381,6 +387,73 @@ function getTrackColor(audio, header) {
     function getTrackBackground(trackId, audio) {
         const color = getTrackColor(audio, false)
         return trackId === root.timeline.activeTrack ? Qt.tint(color, root.selectedTrackColor) : color
+    }
+
+    /** @brief Find out where a clip lands
+     *  @param y vertical position in the list of tracks
+     *  @param duration if set, only a track with room for the clip is used
+     *  @return the track, or -1 and the position of the track to create, see requestTrackInsertion. lineY is where the new track appears
+     */
+    function dropTarget(y, isAudio, frame, duration) {
+        let tracks = []
+        for (let i = 0; i < tracksRepeater.count; i++) {
+            const track = tracksRepeater.itemAt(i) as K.Track
+            if (track && track.isAudio === isAudio) {
+                tracks.push(track)
+            }
+        }
+        if (tracks.length === 0) {
+            return {track: -1, position: -1, lineY: 0}
+        }
+        const last = tracks.length - 1
+        // The new track goes above this one, or below the last one
+        let above = -1
+        let row = last
+        for (let i = 0; i <= last; i++) {
+            const track = tracks[i]
+            const edge = Math.min(10, track.height / 4)
+            const outside = i === 0 && !isAudio && y < track.y
+            if (outside || Math.abs(y - track.y) <= edge) {
+                above = i
+                row = i
+                break
+            }
+            if (y < track.y + track.height - edge) {
+                row = i
+                break
+            }
+        }
+        if (above === -1 && row === last && y >= tracks[last].y + tracks[last].height - Math.min(10, tracks[last].height / 4)
+                && (isAudio || y <= tracks[last].y + tracks[last].height + 10)) {
+            above = last + 1
+        }
+        if (above === -1 && duration > 0 && !root.controller.hasRoom(tracks[row].trackInternalId, frame, duration)) {
+            // Something is already there
+            above = isAudio ? row + 1 : row
+        }
+        if (above === -1) {
+            return {track: tracks[row].trackInternalId, position: -1, lineY: 0}
+        }
+        // Don't add a track next to an empty one
+        for (const i of [above, above - 1]) {
+            if (i >= 0 && i <= last && root.controller.isTrackUntouched(tracks[i].trackInternalId)) {
+                return {track: tracks[i].trackInternalId, position: -1, lineY: 0}
+            }
+        }
+        if (above > last) {
+            return {track: -1, position: root.controller.getTrackPosition(tracks[last].trackInternalId), lineY: tracks[last].y + tracks[last].height}
+        }
+        return {track: -1, position: root.controller.getTrackPosition(tracks[above].trackInternalId) + 1, lineY: tracks[above].y}
+    }
+
+    /** @brief Snap the start or the end of a clip, whichever is closer */
+    function snapClip(frame, duration) {
+        const start = root.controller.suggestSnapPoint(frame, root.snapping)
+        const end = root.controller.suggestSnapPoint(frame + duration, root.snapping) - duration
+        if (end === frame || end < 0) {
+            return Math.max(0, start)
+        }
+        return Math.max(0, start === frame || Math.abs(end - frame) < Math.abs(start - frame) ? end : start)
     }
 
     function centerViewOnCursor() {
@@ -431,11 +504,15 @@ function getTrackColor(audio, header) {
     }
 
     function regainFocus(mousePos) {
-        var currentMouseTrack = Logic.getTrackIdFromPos(mousePos.y - ruler.height - subtitleTrack.height + scrollView.contentY)
+        const tracksY = root.trackPos(mousePos.y - ruler.height)
+        var currentMouseTrack = Logic.getTrackIdFromPos(tracksY)
         // Try to find correct item
         var sourceTrack = Logic.getTrackById(currentMouseTrack)
-        var mouseYPos = (mousePos.y - ruler.height + scrollView.contentY) - sourceTrack.y
-        var allowComposition = mouseYPos > sourceTrack.height / 2
+        if (!sourceTrack) {
+            root.endDrag()
+            return
+        }
+        var allowComposition = tracksY - sourceTrack.y > sourceTrack.height / 2
         var tentativeClip = undefined
         if (allowComposition) {
             tentativeClip = getItemAtPos(currentMouseTrack, (mousePos.x - trackHeaders.width + scrollView.contentX), true)
@@ -503,7 +580,7 @@ function getTrackColor(audio, header) {
             if (container.children[i].children.length === 0 || container.children[i].children[0].children.length === 0) {
                 continue
             }
-            tentativeClip = container.children[i].children[0].childAt(posx, compositionWanted ? 5 : 0)
+            tentativeClip = container.children[i].children[0].childAt(posx, compositionWanted ? 5 : track.clipInset + 1)
             if (tentativeClip && tentativeClip.clipId && (tentativeClip.isComposition === compositionWanted)) {
                 break
             }
@@ -528,6 +605,14 @@ function getTrackColor(audio, header) {
     readonly property int minClipWidthForViews: 1.5 * K.UiUtils.baseSizeMedium
     readonly property int collapsedHeight: Math.max(28, K.UiUtils.baseSizeMedium * 1.8)
     readonly property int minHeaderWidth: 6 * collapsedHeight
+    // Room above and below the tracks, where a dropped clip gets a new track
+    readonly property int trackMargin: collapsedHeight
+    // Where the first track starts, below the subtitles. The tracks stay in the middle when they don't fill the view
+    readonly property int tracksTop: subtitleTrack.height + Math.max(trackMargin, Math.floor((scrollView.height - subtitleTrack.height - trackHeaders.height) / 2))
+    readonly property int contentHeight: Math.max(scrollView.height, tracksTop + trackHeaders.height + trackMargin)
+    readonly property int maxVerticalScroll: Math.max(0, contentHeight - scrollView.height)
+    // Space around the background of each track
+    readonly property int trackInset: 2
     readonly property bool autoTrackHeight: root.timeline.autotrackHeight
     readonly property color selectedTrackColor: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.07)
     readonly property color frameColor: Qt.rgba(activePalette.shadow.r, activePalette.shadow.g, activePalette.shadow.b, 0.5)
@@ -586,7 +671,7 @@ function getTrackColor(audio, header) {
     onAutoTrackHeightChanged: {
         trackHeightTimer.stop()
         if (root.autoTrackHeight) {
-            root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height, root.collapsedHeight)
+            root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height - 2 * root.trackMargin, root.collapsedHeight)
         }
     }
 
@@ -597,13 +682,13 @@ function getTrackColor(audio, header) {
     onShowSubtitlesChanged: {
         subtitleTrack.height = showSubtitles? K.UiUtils.baseSizeMedium * 2.5 * ((maxSubLayer == 0)? 2: (maxSubLayer + 1)) : 0
         if (root.autoTrackHeight) {
-            root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height, root.collapsedHeight)
+            root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height - 2 * root.trackMargin, root.collapsedHeight)
         }
     }
     Timer {
         id: trackHeightTimer
         interval: 300; running: false; repeat: false
-        onTriggered: root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height, root.collapsedHeight)
+        onTriggered: root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height - 2 * root.trackMargin, root.collapsedHeight)
     }
 
     onHeightChanged: {
@@ -685,13 +770,14 @@ function getTrackColor(audio, header) {
             return
         }
         const tk = Logic.getTrackById(root.timeline.activeTrack)
-        if (tk.y + subtitleTrack.height < scrollView.contentY) {
-            scrollView.contentY = Math.max(0, tk.y + subtitleTrack.height)
-        } else if (tk.y + tk.height + subtitleTrack.height > scrollView.contentY + scrollView.height) {
-            const newY = Math.min(trackHeaders.height + subtitleTrack.height - scrollView.height, tk.y + tk.height - scrollView.height + subtitleTrack.height)
-            if (newY >= 0) {
-                scrollView.contentY = newY
-            }
+        if (!tk) {
+            return
+        }
+        const trackTop = tk.y + root.tracksTop
+        if (trackTop < scrollView.contentY) {
+            scrollView.contentY = Math.max(0, trackTop)
+        } else if (trackTop + tk.height > scrollView.contentY + scrollView.height) {
+            scrollView.contentY = Math.max(0, Math.min(root.maxVerticalScroll, trackTop + tk.height - scrollView.height))
         }
     }
 
@@ -706,7 +792,7 @@ function getTrackColor(audio, header) {
             }
             const pos = getMousePos()
             const sourceTrack = Logic.getTrackById(tk)
-            const allowComposition = tracksArea.mouseY- sourceTrack.y > sourceTrack.height / 2
+            const allowComposition = root.trackPos(tracksArea.mouseY - ruler.height) - sourceTrack.y > sourceTrack.height / 2
             let tentativeItem = undefined
             if (allowComposition) {
                 tentativeItem = getItemAtPos(tk, pos, true)
@@ -737,7 +823,7 @@ function getTrackColor(audio, header) {
         function moveDrop(offset, voffset)
         {
             if (root.clipBeingDroppedId >= 0) {
-                let track = Logic.getTrackIdFromPos(drag.y + voffset + scrollView.contentY - subtitleTrack.height)
+                let track = Logic.getTrackIdFromPos(root.trackPos(drag.y + voffset))
                 if (track !== -1) {
                     const frame = Math.floor((drag.x + scrollView.contentX + offset) / root.timeScale)
                     if (root.controller.isAudioTrack(track) != compoArea.isAudioDrag) {
@@ -750,7 +836,7 @@ function getTrackColor(audio, header) {
                     sameCutPos = root.timeline.isOnCut(root.clipBeingDroppedId)
                     if (sameCutPos > -1) {
                         const sourceTrack = Logic.getTrackById(fakeTrack)
-                        if ((drag.y < sourceTrack.y + sourceTrack.height / 2) || compoArea.isAudioDrag) {
+                        if ((root.trackPos(drag.y) < sourceTrack.y + sourceTrack.height / 2) || compoArea.isAudioDrag) {
                             sameTrackIndicator.x = sameCutPos * root.timeScale - sameTrackIndicator.width / 2
                             sameTrackIndicator.y = sourceTrack.y
                             sameTrackIndicator.height = sourceTrack.height
@@ -772,11 +858,7 @@ function getTrackColor(audio, header) {
             upMove = 0
             lastYPos = -1
             if (root.clipBeingMovedId == -1 && root.clipBeingDroppedId == -1) {
-                let yOffset = 0
-                if (root.showSubtitles) {
-                    yOffset = subtitleTrack.height
-                }
-                const track = Logic.getTrackIdFromPos(drag.y + scrollView.contentY - yOffset)
+                const track = Logic.getTrackIdFromPos(root.trackPos(drag.y))
                 const frame = Math.round((drag.x + scrollView.contentX) / root.timeScale)
                 root.droppedPosition = frame
                 compoArea.isAudioDrag = drag.getDataAsString('type') == "audio"
@@ -805,11 +887,7 @@ function getTrackColor(audio, header) {
                 if (root.clipBeingDroppedId >= 0) {
                     moveDrop(0, 0)
                 } else {
-                    let yOffset = 0
-                    if (root.showSubtitles) {
-                        yOffset = subtitleTrack.height
-                    }
-                    const track = Logic.getTrackIdFromPos(drag.y + scrollView.contentY - yOffset)
+                    const track = Logic.getTrackIdFromPos(root.trackPos(drag.y))
                     if (track !== -1 && root.controller.isAudioTrack(track) == compoArea.isAudioDrag) {
                         frame = root.controller.suggestSnapPoint(frame, root.snapping)
                         root.clipBeingDroppedData = drag.getDataAsString('kdenlive/composition')
@@ -876,6 +954,36 @@ function getTrackColor(audio, header) {
             return id
         }
 
+        // In normal mode, the place where the clips will land is only drawn. Nothing changes in the project before the drop
+        property bool previewed: false
+        property int previewKind: -1
+        property int previewDuration: 0
+        property int previewFrame: 0
+
+        function startPreview(drag) {
+            previewKind = root.controller.newTrackKind(root.clipBeingDroppedData)
+            previewDuration = root.controller.binClipsDuration(root.clipBeingDroppedData)
+            previewed = previewKind > -1 && previewDuration > 0
+            if (previewed) {
+                updatePreview(drag.x, drag.y)
+            }
+            return previewed
+        }
+
+        function updatePreview(x, y) {
+            previewFrame = root.snapClip(Math.max(0, Math.round((x + scrollView.contentX) / root.timeScale)), previewDuration)
+            const target = root.dropTarget(root.trackPos(y), previewKind === 1, previewFrame, previewDuration)
+            landingPreview.show(target, previewKind === 1, previewFrame, previewDuration)
+            if (target.track > -1) {
+                root.timeline.activeTrack = target.track
+            }
+        }
+
+        function endPreview() {
+            previewed = false
+            landingPreview.hide()
+        }
+
         property int fakeFrame: -1
         property int fakeTrack: -1
         property int lastCheckedFrame: -1
@@ -891,12 +999,15 @@ function getTrackColor(audio, header) {
         enabled: !compoArea.containsDrag
         function moveDrop(offset, voffset)
         {
-            if (root.clipBeingDroppedId > -1) {
-                let yOffset = 0
-                if (root.showSubtitles) {
-                    yOffset = subtitleTrack.height
+            if (previewed) {
+                updatePreview(lastDragPos.x, lastDragPos.y)
+                if (offset != 0) {
+                    root.timeline.setTimelineMouseOffset(scrollView.contentX - root.headerWidth)
                 }
-                const track = Logic.getTrackIndexFromPos(drag.y + voffset + scrollView.contentY - yOffset)
+                return
+            }
+            if (root.clipBeingDroppedId > -1) {
+                const track = Logic.getTrackIndexFromPos(root.trackPos(drag.y + voffset))
                 if (track >= 0  && track < tracksRepeater.count) {
                     const targetTrack = (tracksRepeater.itemAt(track) as K.Track).trackInternalId
                     const frame = Math.floor((drag.x + scrollView.contentX + offset) / root.timeScale)
@@ -961,6 +1072,14 @@ function getTrackColor(audio, header) {
         function processDrop()
         {
             // Process the drop event, useful if drop event happens outside of drop area
+            if (previewed) {
+                const target = landingPreview.target
+                const data = root.clipBeingDroppedData
+                endPreview()
+                root.clearDropData()
+                root.timeline.placeClips(data, target.track, target.position, previewFrame)
+                return
+            }
             if (root.clipBeingDroppedId != -1) {
                 const cid = root.clipBeingDroppedId
                 root.clearDropData()
@@ -1009,12 +1128,14 @@ function getTrackColor(audio, header) {
             }
             root.timeline.keepAudioTargets(true)
             lastDragPos = Qt.point(drag.x, drag.y)
+            if (root.controller.normalEdit()) {
+                root.clipBeingDroppedData = drag.getDataAsString('text/producerslist')
+                lastDragUuid = drag.getDataAsString('text/dragid')
+                drag.accepted = root.clipBeingMovedId == -1 && startPreview(drag)
+                return
+            }
             if (root.clipBeingMovedId == -1 && root.clipBeingDroppedId == -1) {
-                let yOffset = 0
-                if (root.showSubtitles) {
-                    yOffset = subtitleTrack.height
-                }
-                const track = Logic.getTrackIndexFromPos(drag.y + scrollView.contentY - yOffset)
+                const track = Logic.getTrackIndexFromPos(root.trackPos(drag.y))
                 root.clipBeingDroppedData = drag.getDataAsString('text/producerslist')
                 lastDragUuid = drag.getDataAsString('text/dragid')
                 dragPixmapHeight = parseInt(drag.getDataAsString('text/dragpixmapheight')) || 0
@@ -1055,6 +1176,11 @@ function getTrackColor(audio, header) {
             upMove = 0
             bubbleHelp.hide()
             root.timeline.keepAudioTargets(false)
+            if (previewed) {
+                endPreview()
+                root.clearDropData()
+                return
+            }
             if (root.clipBeingDroppedId != -1 && (lastDragPos.y < lastDragPos.x || (clipDropArea.height - lastDragPos.y < lastDragPos.x))) {
                 // If we exit on top or bottom, remove clip
                 root.controller.requestItemDeletion(root.clipBeingDroppedId, false)
@@ -1080,16 +1206,18 @@ function getTrackColor(audio, header) {
                 upMove = 0
             }
             root.updateTimelineMousePos(frame, root.timeline.duration)
+            if (previewed) {
+                updatePreview(drag.x, drag.y)
+                root.continuousScrolling(drag.x + scrollView.contentX, drag.y + scrollView.contentY, upMove)
+                drag.accepted = true
+                return
+            }
             if (root.clipBeingMovedId == -1) {
                 if (root.clipBeingDroppedId > -1) {
                     moveDrop(0, 0)
                     drag.accepted = root.clipBeingDroppedId > -1
                 } else {
-                    let yOffset = 0
-                    if (root.showSubtitles) {
-                        yOffset = subtitleTrack.height
-                    }
-                    const track = Logic.getTrackIndexFromPos(drag.y + scrollView.contentY - yOffset)
+                    const track = Logic.getTrackIndexFromPos(root.trackPos(drag.y))
                     if (track >= 0  && track < tracksRepeater.count) {
                         const targetTrack = (tracksRepeater.itemAt(track) as K.Track).trackInternalId
                         frame = root.controller.suggestSnapPoint(frame, root.snapping)
@@ -1165,11 +1293,7 @@ function getTrackColor(audio, header) {
             const frame = Math.floor((drag.x + scrollView.contentX) / root.timeScale)
             root.updateTimelineMousePos(frame, root.timeline.duration)
             if (root.clipBeingMovedId == -1) {
-                let yOffset = 0
-                if (root.showSubtitles) {
-                    yOffset = subtitleTrack.height
-                }
-                const track = Logic.getTrackIndexFromPos(drag.y + scrollView.contentY - yOffset)
+                const track = Logic.getTrackIndexFromPos(root.trackPos(drag.y))
                 if (track >= 0  && track < tracksRepeater.count) {
                     root.timeline.activeTrack = (tracksRepeater.itemAt(track) as K.Track).trackInternalId
                     root.continuousScrolling(drag.x + scrollView.contentX, drag.y + scrollView.contentY)
@@ -1254,7 +1378,7 @@ function getTrackColor(audio, header) {
 
                 MouseArea {
                     width: trackHeaders.width
-                    height: trackHeaders.height + subtitleTrackHeader.height
+                    height: root.contentHeight
                     acceptedButtons: Qt.NoButton
                     onWheel: wheel => {
                         root.verticalScroll(wheel)
@@ -1288,7 +1412,7 @@ function getTrackColor(audio, header) {
                 }
                 Column {
                     id: trackHeaders
-                    y: subtitleTrack.height
+                    y: root.tracksTop
                     spacing: 0
                     Repeater {
                         id: trackHeaderRepeater
@@ -1321,15 +1445,15 @@ function getTrackColor(audio, header) {
                             collapsedHeight: root.collapsedHeight
                             trackTagWidth: root.trackTagWidth
 
-                            border.color: root.frameColor
-                            color: root.getTrackColor(isAudio, true)
+                            backgroundColor: root.getTrackBackground(trackId, isAudio)
+                            inset: root.trackInset
 
                             onHeightChanged: {
                                 collapsed = height <= root.collapsedHeight
                             }
 
                             onAutofitTrackHeight: {
-                                root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height, root.collapsedHeight)
+                                root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height - 2 * root.trackMargin, root.collapsedHeight)
                             }
 
                             onHandBackFocus: {
@@ -1358,7 +1482,7 @@ function getTrackColor(audio, header) {
                     width: Math.round(K.UiUtils.baseSizeMedium / 3)
                     Rectangle {
                         id: resizer
-                        height: trackHeaders.height + subtitleTrackHeader.height
+                        height: root.contentHeight
                         width: parent.width
                         x: root.headerWidth - width
                         color: 'red'
@@ -1433,7 +1557,7 @@ function getTrackColor(audio, header) {
                 }
             }
             onWheel: wheel => {
-                if (wheel.modifiers & Qt.AltModifier || wheel.modifiers & Qt.ControlModifier || mouseY > trackHeaders.height) {
+                if (wheel.modifiers & Qt.AltModifier || wheel.modifiers & Qt.ControlModifier || mouseY > ruler.height) {
                     root.zoomByWheel(wheel)
                 } else if (K.Core.activeTool !== K.ToolType.SlipTool) {
                     const delta = wheel.modifiers & Qt.ShiftModifier ? K.Core.getCurrentFps() : 1
@@ -1470,10 +1594,9 @@ function getTrackColor(audio, header) {
                 } else if (mouse.button & Qt.LeftButton) {
                     if (K.Core.activeTool === K.ToolType.RazorTool) {
                         // razor tool
-                        const y = mouse.y - ruler.height + scrollView.contentY - subtitleTrack.height
-                        if (y >= 0) {
-                            const track = tracksRepeater.itemAt(Logic.getTrackIndexFromPos(y)) as K.Track
-                            root.timeline.cutClipUnderCursor((scrollView.contentX + mouse.x) / root.timeScale, track.trackInternalId)
+                        const track = Logic.getTrackIdFromPos(root.trackPos(mouse.y - ruler.height))
+                        if (track > -1) {
+                            root.timeline.cutClipUnderCursor((scrollView.contentX + mouse.x) / root.timeScale, track)
                         } else if (subtitleTrack.height > 0) {
                             root.timeline.cutClipUnderCursor((scrollView.contentX + mouse.x) / root.timeScale, -2)
                         }
@@ -1503,23 +1626,13 @@ function getTrackColor(audio, header) {
                     }
                     if (K.Core.activeTool === K.ToolType.SpacerTool && mouse.y > ruler.height) {
                         // spacer tool
-                        const y = mouse.y - ruler.height + scrollView.contentY;
                         const frame = (scrollView.contentX + mouse.x) / root.timeScale
                         // Default to all tracks
                         root.spacerTrack = -1
                         if (mouse.modifiers & Qt.ControlModifier) {
-                            if (subtitleTrack.height > 0) {
-                                if (y < subtitleTrack.height) {
-                                    // Activate spacer on subtitle track only
-                                    root.spacerTrack = -2
-                                } else {
-                                    const track = tracksRepeater.itemAt(Logic.getTrackIndexFromPos(y - subtitleTrack.height)) as K.Track
-                                    root.spacerTrack = track.trackInternalId
-                                }
-                            } else {
-                                const track = tracksRepeater.itemAt(Logic.getTrackIndexFromPos(y)) as K.Track
-                                root.spacerTrack = track.trackInternalId
-                            }
+                            const track = Logic.getTrackIdFromPos(root.trackPos(mouse.y - ruler.height))
+                            // Without a track, activate spacer on subtitle track only
+                            root.spacerTrack = track > -1 ? track : -2
                         }
 
                         if((mouse.modifiers & Qt.ShiftModifier) || !K.KdenliveSettings.lockedGuides) {
@@ -1563,10 +1676,9 @@ function getTrackColor(audio, header) {
                     }
 
                     if (mouse.y > ruler.height) {
-                        if (mouse.y > ruler.height + subtitleTrack.height) {
-                            let trackPos = mouse.y - ruler.height + scrollView.contentY - subtitleTrack.height
-                            let track = tracksRepeater.itemAt(Logic.getTrackIndexFromPos(trackPos)) as K.Track
-                            root.timeline.activeTrack = track.trackInternalId
+                        const track = Logic.getTrackIdFromPos(root.trackPos(mouse.y - ruler.height))
+                        if (track > -1) {
+                            root.timeline.activeTrack = track
                         } else {
                             root.timeline.activeTrack = -2
                             root.timeline.activeSubLayer = (mouse.y - ruler.height) / (subtitleTrack.height / (root.maxSubLayer + 1))
@@ -1602,9 +1714,7 @@ function getTrackColor(audio, header) {
                         root.timeline.activeTrack = -2
                         root.timeline.activeSubLayer = (mouse.y - ruler.height) / (subtitleTrack.height / (root.maxSubLayer + 1))
                     } else {
-                        let trackPos = mouse.y - ruler.height + scrollView.contentY - subtitleTrack.height
-                        let track = tracksRepeater.itemAt(Logic.getTrackIndexFromPos(trackPos)) as K.Track
-                        root.timeline.activeTrack = track.trackInternalId
+                        root.timeline.activeTrack = root.getMouseTrackFromPos(mouse.y)
                     }
                 } else if (mouse.y < ruler.guideLabelHeight) {
                     root.timeline.switchGuide((scrollView.contentX + mouseX) / root.timeScale, false)
@@ -1642,7 +1752,7 @@ function getTrackColor(audio, header) {
                     }
                     
                     const maxScrollX = root.timeline.fullDuration * root.timeScale - scrollView.width
-                    const maxScrollY = trackHeaders.height + subtitleTrackHeader.height - scrollView.height + horZoomBar.height
+                    const maxScrollY = root.maxVerticalScroll
                     
                     scrollView.contentX = Math.max(0, Math.min(scrollView.contentX - deltaX, maxScrollX))
                     scrollView.contentY = Math.max(0, Math.min(scrollView.contentY - deltaY, maxScrollY))
@@ -1767,40 +1877,23 @@ function getTrackColor(audio, header) {
                 }
                 if (rubberSelect.visible) {
                     rubberSelect.visible = false
-                    let rubberY = rubberSelect.y
-                    let selectSubs = false
-                    let selectOnlySubs = false
-                    let selectionHeight = rubberSelect.height
-                    if (root.showSubtitles) {
-                        selectSubs = rubberY < subtitleTrack.height
-                        const bottomRubber = rubberY + rubberSelect.height
-                        if (bottomRubber > subtitleTrack.height) {
-                            rubberY = Math.max(0, rubberY - subtitleTrack.height)
-                            if (selectSubs) {
-                                selectionHeight = bottomRubber - subtitleTrack.height
-                            }
-                        } else {
-                            rubberY -= subtitleTrack.height
-                            selectOnlySubs = true
+                    const selectSubs = root.showSubtitles && rubberSelect.y < subtitleTrack.height
+                    // Same coordinates as the tracks
+                    const rubberTop = rubberSelect.y - root.tracksTop
+                    const rubberBottom = rubberTop + rubberSelect.height
+                    let t = []
+                    let selectBottomCompositions = false
+                    for (let i = 0; i < tracksRepeater.count; i++) {
+                        const track = tracksRepeater.itemAt(i) as K.Track
+                        if (track.y < rubberBottom && track.y + track.height > rubberTop) {
+                            t.push(track.trackInternalId)
+                            // Check if bottom of rubber selection covers the last track compositions
+                            selectBottomCompositions = rubberBottom - track.y > track.height * 0.6
                         }
                     }
-                    const topTrackIx = Logic.getTrackIndexFromPos(Math.max(0, rubberY))
-                    const bottomTrackIx = Logic.getTrackIndexFromPos(Math.max(0, rubberY) + selectionHeight)
-                    const bottomTrack = tracksRepeater.itemAt(bottomTrackIx) as K.Track
-                    // Check if bottom of rubber selection covers the last track compositions
-                    console.log('Got rubber bottom: ', rubberY, ' - height: ', selectionHeight, ', TK y: ', Logic.getTrackYFromId(bottomTrack.trackInternalId), ', SCROLLVIEW: ', scrollView.contentY)
-                    const selectBottomCompositions = ((rubberY + selectionHeight) - Logic.getTrackYFromId(bottomTrack.trackInternalId)) > (Logic.getTrackHeightByPos(bottomTrackIx) * 0.6)
-                    if (bottomTrackIx >= topTrackIx) {
-                        let t = []
-                        if (!selectOnlySubs) {
-                            for (let i = topTrackIx; i <= bottomTrackIx; i++) {
-                                t.push((tracksRepeater.itemAt(i) as K.Track).trackInternalId)
-                            }
-                        }
-                        const startFrame = Math.round(rubberSelect.x / root.timeScale)
-                        const endFrame = Math.round((rubberSelect.x + rubberSelect.width) / root.timeScale)
-                        root.timeline.selectItems(t, startFrame, endFrame, mouse.modifiers & Qt.ControlModifier, selectBottomCompositions, selectSubs);
-                    }
+                    const startFrame = Math.round(rubberSelect.x / root.timeScale)
+                    const endFrame = Math.round((rubberSelect.x + rubberSelect.width) / root.timeScale)
+                    root.timeline.selectItems(t, startFrame, endFrame, mouse.modifiers & Qt.ControlModifier, selectBottomCompositions, selectSubs);
                     rubberSelect.y = -1
                 } else if (shiftPress && !root.spacerGuides) {
                     if (K.Core.activeTool === K.ToolType.RazorTool) {
@@ -1967,18 +2060,22 @@ function getTrackColor(audio, header) {
                         }
                     }
                     Column {
-                        y: subtitleTrack.height
+                        y: root.tracksTop
                         topPadding: -scrollView.contentY
                         Repeater {
                             model: root.multitrack
                             id: trackBaseRepeater
-                            delegate: Rectangle {
+                            delegate: Item {
+                                id: trackBase
                                 required property var model
                                 width: scrollView.width
-                                border.width: 1
-                                border.color: root.frameColor
                                 height: model.trackHeight
-                                color: root.getTrackBackground(model.item, model.audio)
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.topMargin: root.trackInset
+                                    anchors.bottomMargin: root.trackInset
+                                    color: root.getTrackBackground(trackBase.model.item, trackBase.model.audio)
+                                }
                             }
                         }
                     }
@@ -2014,7 +2111,7 @@ function getTrackColor(audio, header) {
                             anchors.bottom: scrollView.bottom
                         }
                         contentWidth: tracksContainerArea.width
-                        contentHeight: tracksContainerArea.height
+                        contentHeight: root.contentHeight
                         Item {
                             id: subtitleTrack
                             width: tracksContainerArea.width
@@ -2043,8 +2140,8 @@ function getTrackColor(audio, header) {
                         Item {
                             id: tracksContainerArea
                             width: Math.max(scrollView.width - vertScroll.width, root.timeline.fullDuration * root.timeScale)
-                            height: trackHeaders.height + subtitleTrackHeader.height
-                            y: subtitleTrack.height
+                            height: trackHeaders.height
+                            y: root.tracksTop
                             //Math.max(trackHeaders.height, scrollView.contentHeight - scrollView.__horizontalScrollBar.height)
                             //color: root.color
                             Item {
@@ -2190,14 +2287,56 @@ function getTrackColor(audio, header) {
                                         }
                                     }
 
+                                    // Set if the clip goes to a track that does not exist yet
+                                    property var newTrack: undefined
+
+                                    function updateLanding() {
+                                        if (newTrack) {
+                                            landingPreview.show(newTrack, dragProxy.masterObject.isAudio, dragFrame, dragProxy.masterObject.clipDuration)
+                                        } else {
+                                            landingPreview.hide()
+                                        }
+                                    }
+
+                                    function showOffset() {
+                                        let delta = dragProxyArea.dragFrame - dragProxy.sourceFrame
+                                        if (delta != 0) {
+                                            let s = root.timeline.simplifiedTC(Math.abs(delta))
+                                            s = KI18n.i18n("Offset: %1, Position: %2", (delta < 0 ? '-' : '+') + s, root.timeline.simplifiedTC(dragProxyArea.dragFrame))
+                                            root.timeline.showToolTip(s);
+                                        } else {
+                                            root.timeline.showToolTip()
+                                            //bubbleHelp.hide()
+                                        }
+                                    }
+
                                     function moveItem() {
                                         if (dragProxy.draggedItem > -1 && !rubberSelect.visible) {
                                             const posx = Math.round((parent.x)/ root.timeScale)
                                             let posInTracks = dragProxyArea.mapToItem(tracksArea, dragProxyArea.mouseX, dragProxyArea.mouseY)
-                                            const posy = Math.min(Math.max(0, posInTracks.y + scrollView.contentY - ruler.height - subtitleTrack.height), tracksContainerArea.height)
-                                            const tId = Logic.getTrackIdFromPos(posy)
+                                            const posy = posInTracks.y - ruler.height + scrollView.contentY - root.tracksTop
+                                            let tId = Logic.getTrackIdFromPos(Math.max(0, posy))
+                                            const hadNewTrack = newTrack !== undefined
+                                            newTrack = undefined
+                                            if (!dragProxy.isComposition && root.controller.normalEdit()) {
+                                                const isAudio = root.controller.isAudioTrack(dragProxy.sourceTrack)
+                                                const target = root.dropTarget(posy, isAudio, posx, 0)
+                                                if (target.track === -1 && target.position > -1 && root.controller.canMoveToNewTrack(dragProxy.draggedItem, moveMirrorTracks)
+                                                        && !root.controller.isAlreadyAt(dragProxy.draggedItem, dragProxy.sourceTrack, target.position)) {
+                                                    newTrack = target
+                                                    // The clip waits on its track while the new one is only a preview
+                                                } else if (target.track > -1) {
+                                                    tId = target.track
+                                                }
+                                            }
+                                            if (newTrack) {
+                                                dragFrame = root.snapClip(Math.max(0, posx), dragProxy.masterObject.clipDuration)
+                                                showOffset()
+                                                updateLanding()
+                                                return
+                                            }
                                             if (dragProxy.masterObject && tId === dragProxy.masterObject.trackId) {
-                                                if (posx == dragProxyArea.dragFrame && root.controller.normalEdit()) {
+                                                if (posx == dragProxyArea.dragFrame && root.controller.normalEdit() && !hadNewTrack) {
                                                     return
                                                 }
                                             }
@@ -2210,28 +2349,38 @@ function getTrackColor(audio, header) {
                                                 moveData = root.controller.suggestClipMove(dragProxy.draggedItem, tId, posx, root.consumerPosition, dragProxyArea.snapping, moveMirrorTracks)
                                                 dragProxyArea.dragFrame = moveData[0]
                                                 root.timeline.activeTrack = moveData[1]
-                                                if (!root.controller.normalEdit()) {
+                                                if (root.controller.normalEdit()) {
+                                                    // The clip can be stopped only because its audio has no room, it will get another track
+                                                    const wanted = root.snapClip(Math.max(0, posx), dragProxy.masterObject.clipDuration)
+                                                    if ((moveData[1] !== tId || Math.abs(moveData[0] - posx) > Math.max(1, Math.abs(wanted - posx)))
+                                                            && root.controller.canMoveIfMirrorsMakeRoom(dragProxy.draggedItem, tId, wanted, moveMirrorTracks)) {
+                                                        newTrack = {track: tId, position: -1, lineY: 0}
+                                                        dragFrame = wanted
+                                                        showOffset()
+                                                        updateLanding()
+                                                        return
+                                                    }
+                                                } else {
                                                     root.controller.requestFakeClipMove(dragProxy.draggedItem, root.timeline.activeTrack, dragProxyArea.dragFrame, true, false, false)
                                                 }
                                             }
                                             const targetTrack = Logic.getTrackById(root.timeline.activeTrack)
                                             if (targetTrack) {
-                                                dragProxy.y = targetTrack.y + dragProxy.verticalOffset
+                                                dragProxy.y = targetTrack.y + (dragProxy.isComposition ? dragProxy.verticalOffset : targetTrack.clipInset)
                                             }
-                                            let delta = dragProxyArea.dragFrame - dragProxy.sourceFrame
-                                            if (delta != 0) {
-                                                let s = root.timeline.simplifiedTC(Math.abs(delta))
-                                                s = KI18n.i18n("Offset: %1, Position: %2", (delta < 0 ? '-' : '+') + s, root.timeline.simplifiedTC(dragProxyArea.dragFrame))
-                                                root.timeline.showToolTip(s);
-                                            } else {
-                                                root.timeline.showToolTip()
-                                                //bubbleHelp.hide()
-                                            }
+                                            updateLanding()
+                                            showOffset()
                                         }
                                     }
                                     onCanceled: {
+                                        newTrack = undefined
+                                        landingPreview.hide()
                                     }
                                     onReleased: {
+                                        const destination = newTrack
+                                        newTrack = undefined
+                                        landingPreview.hide()
+                                        let tracksChanged = false
                                         root.clipBeingMovedId = -1
                                         root.blockAutoScroll = false
                                         const itemId = dragProxy.draggedItem
@@ -2256,7 +2405,13 @@ function getTrackColor(audio, header) {
                                                     // Move clip back to original position
                                                     root.controller.requestClipMove(itemId, sourceTrack, sourceFrame, moveMirrorTracks, true, false, false, true)
                                                     // Move clip to final pos
-                                                    root.controller.requestClipMove(itemId, tId, dragFrame , moveMirrorTracks, true, true, true)
+                                                    if (destination) {
+                                                        root.controller.requestItemMoveAndCleanup(itemId, destination.track, destination.position, dragFrame, moveMirrorTracks)
+                                                    } else {
+                                                        root.controller.requestItemMoveAndCleanup(itemId, tId, -1, dragFrame, moveMirrorTracks)
+                                                    }
+                                                    root.timeline.activeTrack = root.controller.getItemTrackId(itemId)
+                                                    tracksChanged = root.timeline.activeTrack !== sourceTrack
                                                 } else {
                                                     // Fake move, only process final move
                                                     root.timeline.endFakeMove(itemId, dragFrame, true, true, true)
@@ -2269,8 +2424,10 @@ function getTrackColor(audio, header) {
                                             root.timeline.showToolTip()
                                             //bubbleHelp.hide()
                                             tracksArea.focus = true
-                                            if (!dragProxyArea.containsMouse) {
-                                                root.regainFocus(dragProxyArea.mapToItem(root, dragProxyArea.mouseX, dragProxyArea.mouseY))
+                                            if (tracksChanged || !dragProxyArea.containsMouse) {
+                                                const mousePos = dragProxyArea.mapToItem(root, dragProxyArea.mouseX, dragProxyArea.mouseY)
+                                                // The clips of the new track don't exist yet
+                                                Qt.callLater(() => root.regainFocus(mousePos))
                                             }
                                         }
                                     }
@@ -2314,6 +2471,62 @@ function getTrackColor(audio, header) {
                                 id: dragContainer
                                 anchors.fill: tracksContainer
                                 z: 100
+                            }
+                            Item {
+                                // Shows where the dragged clip lands: on a track, or on a new one between two tracks
+                                id: landingPreview
+                                property var target: ({track: -1, position: -1, lineY: 0})
+                                property bool isAudio: false
+                                readonly property bool isNewTrack: target.track === -1
+                                visible: false
+                                z: 200
+
+                                function show(newTarget, audio, frame, duration) {
+                                    const track = newTarget.track > -1 ? Logic.getTrackById(newTarget.track) : undefined
+                                    if (!track && newTarget.position === -1) {
+                                        hide()
+                                        return
+                                    }
+                                    target = newTarget
+                                    isAudio = audio
+                                    x = frame * root.timeScale
+                                    width = Math.max(4, duration * root.timeScale)
+                                    height = track ? track.height - 2 * track.clipInset : root.collapsedHeight
+                                    y = track ? track.y + track.clipInset : newTarget.lineY - height / 2
+                                    visible = true
+                                }
+
+                                function hide() {
+                                    visible = false
+                                }
+
+                                Rectangle {
+                                    // The new track
+                                    visible: landingPreview.isNewTrack
+                                    x: scrollView.contentX - landingPreview.x
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: scrollView.width
+                                    height: 2
+                                    color: activePalette.highlight
+                                }
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: Math.min(6, width / 2)
+                                    readonly property color clipColor: landingPreview.isAudio ? root.audioColor : root.videoColor
+                                    color: Qt.rgba(clipColor.r, clipColor.g, clipColor.b, 0.75)
+                                    border.color: activePalette.highlight
+                                    border.width: 2
+                                    clip: true
+                                    Label {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 8
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: landingPreview.isNewTrack && implicitWidth + 16 < parent.width
+                                        text: KI18n.i18n("New track")
+                                        font: K.UiUtils.smallestReadableFont
+                                        color: "white"
+                                    }
+                                }
                             }
                             Rectangle {
                                 id: sameTrackIndicator
@@ -2417,7 +2630,7 @@ function getTrackColor(audio, header) {
                             color: root.textColor
                             width: 1
                             opacity: 1
-                            height: tracksContainerArea.height
+                            height: root.contentHeight
                             x: Math.round(root.consumerPosition * root.timeScale)
                         }
                         Rectangle {
@@ -2425,7 +2638,7 @@ function getTrackColor(audio, header) {
                             visible: root.skimming
                             color: "#ff3b30"
                             width: 2
-                            height: tracksContainerArea.height
+                            height: root.contentHeight
                             x: Math.round(root.skimFrame * root.timeScale)
                             z: 30
                             Rectangle {
@@ -2478,7 +2691,7 @@ function getTrackColor(audio, header) {
                 color: 'red'
                 width: 1
                 opacity: 1
-                height: tracksContainerArea.height
+                height: scrollView.height
                 x: 0
                 onVisibleChanged: {
                     if (cutLine.visible) {
@@ -2503,7 +2716,7 @@ function getTrackColor(audio, header) {
                 color: 'purple'
                 width: 3
                 opacity: 1
-                height: tracksContainerArea.height
+                height: scrollView.height
                 x: root.timeline.multicamIn * root.timeScale - scrollView.contentX
                 y: ruler.height
                 Rectangle {
@@ -2667,7 +2880,7 @@ function getTrackColor(audio, header) {
             Rectangle {
                 id: guideBase
                 width: 1
-                height: tracksContainerArea.height
+                height: root.contentHeight
                 x: Math.round(guideRoot.model.frame * root.timeScale);
                 color: guideRoot.model.color
             }
@@ -2741,11 +2954,11 @@ function getTrackColor(audio, header) {
                     vertical = 0
                     stop()
                 } else {
-                    if ((root.clipBeingMovedId == -1 && root.clipBeingDroppedId == -1 && !rubberSelect.visible && root.spacerGroup == -1)) {
+                    if ((root.clipBeingMovedId == -1 && root.clipBeingDroppedId == -1 && !clipDropArea.previewed && !rubberSelect.visible && root.spacerGroup == -1)) {
                         vertical = 0
                         stop()
                     } else {
-                        const maxScroll = trackHeaders.height + subtitleTrack.height - scrollView.height
+                        const maxScroll = root.maxVerticalScroll
                         if (scrollView.contentY > maxScroll) {
                             scrollView.contentY = Math.max(0, maxScroll)
                             vertical = 0
@@ -2761,7 +2974,7 @@ function getTrackColor(audio, header) {
                 } else {
                     scrollView.contentX += horizontal
                 }
-                if (root.clipBeingDroppedId > -1) {
+                if (root.clipBeingDroppedId > -1 || clipDropArea.previewed) {
                     if (clipDropArea.containsDrag) {
                         clipDropArea.moveDrop(horizontal, vertical)
                     } else if (compoArea.containsDrag) {
@@ -2771,7 +2984,7 @@ function getTrackColor(audio, header) {
                     dragProxy.x += horizontal
                     dragProxyArea.moveItem()
                 }
-                if (scrollView.contentX == 0 || (root.clipBeingMovedId == -1 && root.clipBeingDroppedId == -1 && !rubberSelect.visible)) {
+                if (scrollView.contentX == 0 || (root.clipBeingMovedId == -1 && root.clipBeingDroppedId == -1 && !clipDropArea.previewed && !rubberSelect.visible)) {
                     if (root.subtitleItem) {
                         root.subtitleItem.checkOffset(horizontal)
                     } else {

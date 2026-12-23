@@ -61,6 +61,8 @@ Item {
     property alias rootIndex : trackModel.rootIndex
 
     property int itemType: 0
+    // Space above and below the clips
+    readonly property int clipInset: 3
 
     opacity: isDisabled ? 0.4 : 1
 
@@ -203,7 +205,8 @@ Item {
                 active: trackRoot.isClip(itemOnTrack.model.clipType)
                 sourceComponent: Clip {
                     id: clipItem
-                    height: trackRoot.height
+                    y: trackRoot.clipInset
+                    height: trackRoot.height - 2 * trackRoot.clipInset
 
                     enabled: !trackRoot.isItemDragInProgress
                     visible: fakeTid > -1 || (trackRoot.timelineScrollView.lastVisibleFrame > modelStart && trackRoot.timelineScrollView.firstVisibleFrame <= (modelStart + clipDuration))

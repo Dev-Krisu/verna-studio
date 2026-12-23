@@ -121,6 +121,8 @@ void TimelineController::setModel(std::shared_ptr<TimelineItemModel> model, bool
     m_usePreview = false;
     m_resizePreviewUndo = nullptr;
     m_model = model;
+    // There can be fewer audio tracks than video tracks, so the audio of a clip stays where it is
+    m_model->setMirrorTracksFollow(false);
     m_previewDisabled = !previewEnabled;
     m_activeSnaps.clear();
     connect(m_model.get(), &TimelineItemModel::requestClearAssetView, pCore.get(), &Core::clearAssetPanel);
@@ -166,6 +168,10 @@ void TimelineController::setModel(std::shared_ptr<TimelineItemModel> model, bool
     connect(m_model.get(), &TimelineItemModel::subtitleModelInitialized, this, &TimelineController::loadSubtitleIndex);
     connect(m_model.get(), &TimelineItemModel::subtitlesListChanged, this, &TimelineController::subtitlesListChanged);
     connect(m_model.get(), &TimelineItemModel::maxSubLayerChanged, this, &TimelineController::maxSubLayerChanged);
+    if (pCore->mixer()) {
+        connect(pCore->mixer(), &MixerManager::soloTracksChanged, this, &TimelineController::soloTracksChanged, Qt::UniqueConnection);
+        connect(pCore->mixer(), &MixerManager::trackVolumeChanged, this, &TimelineController::trackVolumeChanged, Qt::UniqueConnection);
+    }
 }
 
 void TimelineController::loadSubtitleIndex()
@@ -556,6 +562,48 @@ QList<int> TimelineController::insertClips(int tid, int position, const QStringL
     return clipIds;
 }
 
+bool TimelineController::placeClips(const QString &binIds, int trackId, int newTrackPosition, int position)
+{
+    QList<int> clipIds;
+    if (!m_model->requestClipsPlacement(binIds.split(QLatin1Char(';'), Qt::SkipEmptyParts), trackId, newTrackPosition, qMax(0, position), clipIds)) {
+        pCore->displayMessage(i18n("Cannot insert the clip here"), ErrorMessage, 500);
+        return false;
+    }
+    if (!clipIds.isEmpty()) {
+        setActiveTrack(m_model->getItemTrackId(clipIds.constFirst()));
+    }
+    return true;
+}
+
+double TimelineController::trackVolume(int trackId) const
+{
+    return pCore->mixer() ? pCore->mixer()->trackVolume(trackId) : 0.;
+}
+
+void TimelineController::setTrackVolume(int trackId, double volume)
+{
+    if (pCore->mixer()) {
+        pCore->mixer()->setTrackVolume(trackId, volume);
+    }
+}
+
+void TimelineController::switchSolo(int trackId)
+{
+    if (pCore->mixer()) {
+        pCore->mixer()->slotSwitchSoloMode(trackId);
+    }
+}
+
+QList<int> TimelineController::soloTracks() const
+{
+    return pCore->mixer() ? pCore->mixer()->soloTracks() : QList<int>();
+}
+
+int TimelineController::activeTrackThumbsFormat() const
+{
+    return m_model->isTrack(m_activeTrack) ? m_model->getTrackById_const(m_activeTrack)->thumbsFormat() : 1;
+}
+
 void TimelineController::insertNewMix(int tid, int position, const QString &transitionId)
 {
     int clipId = m_model->getTrackById_const(tid)->getClipByPosition(position);
@@ -852,11 +900,11 @@ void TimelineController::deleteSelectedClips()
                 extract(*clipIt);
             } else {
                 // No clip in selection, perform simple deletion
-                m_model->requestItemDeletion(*sel.begin());
+                m_model->requestItemDeletionAndCleanup(*sel.begin());
             }
         }
     } else {
-        m_model->requestItemDeletion(*sel.begin());
+        m_model->requestItemDeletionAndCleanup(*sel.begin());
     }
 }
 
@@ -1168,8 +1216,22 @@ void TimelineController::checkTrackDeletion(int selectedTrackIx)
 {
     if (m_activeTrack == selectedTrackIx) {
         // Make sure we don't keep an index on a deleted track
+        const bool audio = m_model->isAudioTrack(selectedTrackIx);
         m_activeTrack = -1;
         Q_EMIT activeTrackChanged();
+        // Continue on the nearest track, once this one is gone
+        QMetaObject::invokeMethod(
+            this,
+            [this, audio]() {
+                if (m_activeTrack != -1 || !m_model) {
+                    return;
+                }
+                const QList<int> tracks = m_model->getTracksIds(audio);
+                if (!tracks.isEmpty()) {
+                    setActiveTrack(audio ? tracks.constFirst() : tracks.constLast());
+                }
+            },
+            Qt::QueuedConnection);
     }
     if (m_model->m_audioTarget.contains(selectedTrackIx)) {
         QMap<int, int> selection = m_model->m_audioTarget;
@@ -2015,7 +2077,7 @@ void TimelineController::collapseAllTrackHeight(int trackId, bool collapse, int 
 void TimelineController::defaultTrackHeight(int trackId)
 {
     if (trackId > -1) {
-        m_model->getTrackById(trackId)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(KdenliveSettings::trackheight()));
+        m_model->getTrackById(trackId)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(TrackModel::defaultHeight(m_model->isAudioTrack(trackId))));
         QModelIndex modelStart = m_model->makeTrackIndexFromID(trackId);
         Q_EMIT m_model->dataChanged(modelStart, modelStart, {TimelineModel::HeightRole});
         return;
@@ -2023,7 +2085,8 @@ void TimelineController::defaultTrackHeight(int trackId)
     auto it = m_model->m_allTracks.cbegin();
     while (it != m_model->m_allTracks.cend()) {
         int target_track = (*it)->getId();
-        m_model->getTrackById(target_track)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(KdenliveSettings::trackheight()));
+        m_model->getTrackById(target_track)->setProperty(QStringLiteral("kdenlive:trackheight"),
+                                                         QString::number(TrackModel::defaultHeight((*it)->isAudioTrack())));
         ++it;
     }
     int tracksCount = m_model->getTracksCount();
@@ -4315,7 +4378,8 @@ void TimelineController::resetTrackHeight()
     int tracksCount = m_model->getTracksCount();
     for (int track = tracksCount - 1; track >= 0; track--) {
         int trackIx = m_model->getTrackIndexFromPosition(track);
-        m_model->getTrackById(trackIx)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(KdenliveSettings::trackheight()));
+        m_model->getTrackById(trackIx)->setProperty(QStringLiteral("kdenlive:trackheight"),
+                                                    QString::number(TrackModel::defaultHeight(m_model->isAudioTrack(trackIx))));
     }
     QModelIndex modelStart = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(0));
     QModelIndex modelEnd = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(tracksCount - 1));
@@ -6169,30 +6233,25 @@ void TimelineController::checkClipPosition(const QModelIndex &topLeft, const QMo
 
 void TimelineController::autofitTrackHeight(int timelineHeight, int collapsedHeight)
 {
-    int tracksCount = m_model->getTracksCount();
-    if (tracksCount < 1) {
+    const int tracksCount = m_model->getTracksCount();
+    // Share the space left by the collapsed tracks, the audio tracks stay lower than the video ones
+    int totalWeight = 0;
+    for (const auto &track : m_model->m_allTracks) {
+        if (track->getProperty(QStringLiteral("kdenlive:collapsed")).toInt() > 0) {
+            timelineHeight -= collapsedHeight;
+        } else {
+            totalWeight += TrackModel::defaultHeight(track->isAudioTrack());
+        }
+    }
+    if (totalWeight == 0) {
+        // No track, or all of them are collapsed
         return;
     }
-    // Check how many collapsed tracks we have
-    int collapsed = 0;
-    auto it = m_model->m_allTracks.cbegin();
-    while (it != m_model->m_allTracks.cend()) {
-        if ((*it)->getProperty(QStringLiteral("kdenlive:collapsed")).toInt() > 0) {
-            collapsed++;
+    for (const auto &track : m_model->m_allTracks) {
+        if (track->getProperty(QStringLiteral("kdenlive:collapsed")).toInt() == 0) {
+            const int height = qMax(collapsedHeight, timelineHeight * TrackModel::defaultHeight(track->isAudioTrack()) / totalWeight);
+            track->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(height));
         }
-        ++it;
-    }
-    if (collapsed == tracksCount) {
-        // All tracks are collapsed, do nothing
-        return;
-    }
-    int trackHeight = qMax(collapsedHeight, (timelineHeight - (collapsed * collapsedHeight)) / (tracksCount - collapsed));
-    it = m_model->m_allTracks.cbegin();
-    while (it != m_model->m_allTracks.cend()) {
-        if ((*it)->getProperty(QStringLiteral("kdenlive:collapsed")).toInt() == 0) {
-            (*it)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(trackHeight));
-        }
-        ++it;
     }
     // m_model->setTrackProperty(trackId, "kdenlive:collapsed", QStringLiteral("0"));
     QModelIndex modelStart = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(0));

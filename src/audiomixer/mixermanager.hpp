@@ -43,6 +43,11 @@ public:
     int recordTrack() const;
     /** @brief Return true if the master audio mixer is muted */
     bool isMasterMute() const;
+    /** @brief Volume of a track as a position on the slider, between 0 and 1 */
+    double trackVolume(int tid) const;
+    void setTrackVolume(int tid, double volume);
+    /** @brief Tracks that are currently solo */
+    QList<int> soloTracks() const;
 
 public Q_SLOTS:
     void recordStateChanged(int tid, bool recording);
@@ -59,6 +64,8 @@ private Q_SLOTS:
 Q_SIGNALS:
     void updateLevels(int);
     void purgeCache();
+    void trackVolumeChanged(int tid);
+    void soloTracksChanged();
 
     void updateRecVolume();
     void showEffectStack(int tid);

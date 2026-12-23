@@ -431,12 +431,13 @@ void MixerWidget::setupConnections()
             double dbValue = toDB(value / 100.0);
             m_volumeSpin->setValue(dbValue);
             m_levelFilter->set("level", dbValue);
-            if (value == 60) {
+            if (value == m_volumeSlider->neutralPosition()) {
                 m_levelFilter->set("disable", 1);
             } else {
                 m_levelFilter->clear("disable");
             }
             Q_EMIT m_manager->purgeCache();
+            Q_EMIT volumeChanged(m_tid);
             pCore->setDocumentModified();
         }
     });
@@ -551,6 +552,18 @@ void MixerWidget::updateTrackLabelStyle()
 void MixerWidget::reset()
 {
     m_audioMeterWidget->reset();
+}
+
+double MixerWidget::volume() const
+{
+    return m_volumeSlider->value() / double(m_volumeSlider->maximum());
+}
+
+void MixerWidget::setVolume(double volume)
+{
+    if (!m_recording && !(m_monitor && m_monitor->isChecked())) {
+        m_volumeSlider->setValue(qRound(qBound(0., volume, 1.) * m_volumeSlider->maximum()));
+    }
 }
 
 bool MixerWidget::isMute() const

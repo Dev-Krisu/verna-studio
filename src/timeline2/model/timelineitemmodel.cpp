@@ -462,10 +462,10 @@ QVariant TimelineItemModel::data(const QModelIndex &index, int role) const
                 return collapsed;
             }
             int height = getTrackById_const(id)->getProperty("kdenlive:trackheight").toInt();
-            return (height > 0 ? height : KdenliveSettings::trackheight());
+            return (height > 0 ? height : TrackModel::defaultHeight(isAudioTrack(id)));
         }
         case ThumbsFormatRole:
-            return getTrackById_const(id)->getProperty("kdenlive:thumbs_format").toInt();
+            return getTrackById_const(id)->thumbsFormat();
         case IsCompositeRole: {
         case AudioRecordRole:
             return getTrackById_const(id)->getProperty("kdenlive:audio_rec").toInt();

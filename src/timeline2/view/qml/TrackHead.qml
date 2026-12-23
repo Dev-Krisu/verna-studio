@@ -15,7 +15,7 @@ import org.kde.ki18n
 import org.kde.kdenlive as K
 
 
-Rectangle {
+Item {
     id: trackHeadRoot
     required property K.TimelineController timeline
     required property K.TimelineItemModel controller
@@ -35,8 +35,13 @@ Rectangle {
     required property int thumbsFormat
     required property int collapsedHeight
     required property int trackTagWidth
+    // Same background as the track, and same space around it
+    required property color backgroundColor
+    required property int inset
     readonly property int resizeInProgress: trimInMouseArea.pressed
-    border.width: 1
+    readonly property int rowHeight: collapsedHeight - 2 * inset
+    // The buttons are below the name if there is enough room, beside it otherwise
+    readonly property bool twoRows: !showAudioRecord && height >= 2 * rowHeight + 2 * inset
 
     signal showHeaderMenu()
     signal showTargetMenu(int ix)
@@ -45,16 +50,50 @@ Rectangle {
 
     SystemPalette { id: activePalette }
 
+    // A letter in a small rounded square, coloured when active
+    component LetterButton: Rectangle {
+        id: letterButton
+        required property string letter
+        required property string description
+        required property bool active
+        required property color activeColor
+        signal clicked(int modifiers)
+        signal hoverChanged(bool hovered)
+        width: Math.round(height * 0.95)
+        height: trackHeadRoot.rowHeight - 6
+        radius: 4
+        color: active ? activeColor : Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, letterArea.containsMouse ? 0.2 : 0.09)
+        Label {
+            anchors.centerIn: parent
+            text: letterButton.letter
+            font: K.UiUtils.smallestReadableFont
+            color: letterButton.active ? "#141414" : activePalette.windowText
+        }
+        MouseArea {
+            id: letterArea
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: mouse => letterButton.clicked(mouse.modifiers)
+            onContainsMouseChanged: letterButton.hoverChanged(containsMouse)
+        }
+        ToolTip {
+            delay: 700
+            visible: letterArea.containsMouse
+            font: K.UiUtils.smallestReadableFont
+            text: letterButton.description
+        }
+    }
+
     function editName() {
         nameEdit.visible = true
-        nameEdit.focus = true
+        nameEdit.forceActiveFocus()
         nameEdit.selectAll()
     }
 
     function animateLock() {
         flashLock.restart();
     }
-    
+
     onShowAudioRecordChanged: {
         if (showAudioRecord && trackHeadRoot.height < 2 * trackHeadRoot.collapsedHeight + Math.ceil(K.UiUtils.baseSizeMedium/3)) {
             // Ensure trackheight is large enough to have the vu-meter visible
@@ -62,37 +101,13 @@ Rectangle {
         }
     }
 
-    //border.color: selected? 'red' : 'transparent'
-    //border.width: selected? 1 : 0
     clip: true
-    state: 'normal'
-    states: [
-        State {
-            name: 'current'
-            when: trackHeadRoot.current
-            PropertyChanges {
-                trackHeadRoot.color: showAudioRecord ? Qt.tint(getTrackColor(isAudio, true), Qt.rgba(1, 0, 0, 0.16)) : Qt.tint(getTrackColor(isAudio, true), selectedTrackColor)
-            }
-        },
-        State {
-            when: !trackHeadRoot.current
-            name: 'normal'
-            PropertyChanges {
-                trackHeadRoot.color: showAudioRecord ? Qt.tint(getTrackColor(isAudio, true), Qt.rgba(1, 0, 0, 0.16)) : getTrackColor(isAudio, true)
-            }
-        }
-    ]
 
     Rectangle {
-        // Marks the current track
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        width: 3
-        height: Math.min(parent.height - 8, 2 * K.UiUtils.baseSizeMedium)
-        radius: 1.5
-        z: 1
-        color: activePalette.highlight
-        visible: trackHeadRoot.current
+        anchors.fill: parent
+        anchors.topMargin: trackHeadRoot.inset
+        anchors.bottomMargin: trackHeadRoot.inset
+        color: trackHeadRoot.showAudioRecord ? Qt.tint(trackHeadRoot.backgroundColor, Qt.rgba(1, 0, 0, 0.16)) : trackHeadRoot.backgroundColor
     }
 
     MouseArea {
@@ -107,36 +122,47 @@ Rectangle {
             }
         }
         onClicked: mouse => {
-            console.log('TRACK ID: ', trackHeadRoot.trackId)
             parent.forceActiveFocus()
             nameEdit.visible = false
             if (mouse.button === Qt.LeftButton) {
                 trackHeadRoot.timeline.showTrackAsset(trackHeadRoot.trackId)
             }
         }
-    }
-    Label {
-        id: trackTarget
-        property color bgColor: 'grey'
-        font: K.UiUtils.smallestReadableFont
-        color: trackHeadRoot.timeline.targetTextColor
-        background: Rectangle {
-            color: trackTarget.bgColor
-            radius: 4
+        onDoubleClicked: mouse => {
+            if (mouse.button === Qt.LeftButton && mouse.y < trackHeadRoot.collapsedHeight) {
+                trackHeadRoot.editName()
+            }
         }
-        width: 1.5 * K.UiUtils.baseSizeMedium
-        height: trackHeadRoot.height
-        verticalAlignment: Text.AlignTop
-        horizontalAlignment: Text.AlignHCenter
-        visible: trackHeadRoot.isAudio ? trackHeadRoot.timeline.hasAudioTarget > 0 : trackHeadRoot.timeline.hasVideoTarget
+    }
+
+    Item {
+        // The strip marks the tracks that receive the inserted clips
+        id: trackTarget
+        readonly property bool hasSource: trackHeadRoot.isAudio ? trackHeadRoot.timeline.hasAudioTarget > 0 : trackHeadRoot.timeline.hasVideoTarget
+        readonly property bool isTarget: trackHeadRoot.isAudio ? trackHeadRoot.timeline.audioTarget.indexOf(trackHeadRoot.trackId) > -1
+                                                               : trackHeadRoot.trackId === trackHeadRoot.timeline.videoTarget
+        readonly property bool wasTarget: trackHeadRoot.isAudio ? trackHeadRoot.timeline.lastAudioTarget.indexOf(trackHeadRoot.trackId) > -1
+                                                                : trackHeadRoot.trackId === trackHeadRoot.timeline.lastVideoTarget
+        width: 12
+        anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.margins: 1
+        anchors.topMargin: trackHeadRoot.inset
+        anchors.bottomMargin: trackHeadRoot.inset
+
+        Rectangle {
+            width: 4
+            height: parent.height
+            color: trackHeadRoot.timeline.targetColor
+            opacity: trackTarget.hasSource && trackTarget.isTarget ? 1 : (targetArea.containsMouse ? 0.6 : (trackTarget.wasTarget ? 0.3 : 0))
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+        }
 
         MouseArea {
             id: targetArea
             anchors.fill: parent
             hoverEnabled: true
+            enabled: trackTarget.hasSource
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
             onClicked: mouse => {
@@ -146,94 +172,124 @@ Rectangle {
                     } else {
                         trackHeadRoot.showHeaderMenu()
                     }
-                }
-                else {
-                    if (trackHeadRoot.isAudio) {
-                        trackHeadRoot.timeline.switchAudioTarget(trackHeadRoot.trackId);
-                    } else {
-                        if (trackHeadRoot.trackId === trackHeadRoot.timeline.videoTarget) {
-                            trackHeadRoot.timeline.videoTarget = -1;
-                        } else if (trackHeadRoot.timeline.hasVideoTarget) {
-                            trackHeadRoot.timeline.videoTarget = trackHeadRoot.trackId;
-                        }
-                    }
-                }
-            }
-            ToolButton {
-                id: targetMouse
-                focusPolicy: Qt.NoFocus
-                visible: trackHeadRoot.isAudio && trackHeadRoot.timeline.clipTargets > 1 && trackHeadRoot.height > (2 * expandButton.height)
-                background: Rectangle {
-                    color: Qt.darker(trackTarget.bgColor, 1.5)
-                    border.color: activePalette.light
-                }
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: width
-                icon.name: "go-down"
-                onClicked: {
-                    trackHeadRoot.showTargetMenu(trackHeadRoot.trackId)
-                }
-                ToolTip {
-                    visible: targetMouse.hovered
-                    font: K.UiUtils.smallestReadableFont
-                    text: K.Core.actionText("switch_target_stream")
+                } else if (trackHeadRoot.isAudio) {
+                    trackHeadRoot.timeline.switchAudioTarget(trackHeadRoot.trackId);
+                } else if (trackHeadRoot.trackId === trackHeadRoot.timeline.videoTarget) {
+                    trackHeadRoot.timeline.videoTarget = -1;
+                } else {
+                    trackHeadRoot.timeline.videoTarget = trackHeadRoot.trackId;
                 }
             }
         }
         ToolTip {
-            visible: targetArea.containsMouse && !targetMouse.hovered
+            delay: 700
+            visible: targetArea.containsMouse
             font: K.UiUtils.smallestReadableFont
             text: KI18n.i18n("Click to toggle track as target. Target tracks will receive the inserted clips")
         }
-    state:  'normalTarget'
-    states: [
-        State {
-            name: 'target'
-            when: (trackHeadRoot.isAudio && trackHeadRoot.timeline.audioTarget.indexOf(trackHeadRoot.trackId) > -1)
-                  || (!trackHeadRoot.isAudio && trackHeadRoot.trackId === trackHeadRoot.timeline.videoTarget)
-            PropertyChanges {
-                trackTarget.bgColor: timeline.targetColor
-                trackTarget.text: trackHeadRoot.isAudio ? timeline.audioTargetName(trackHeadRoot.trackId) : ''
-            }
-        },
-        State {
-            name: 'inactiveTarget'
-            when: (trackHeadRoot.isAudio && trackHeadRoot.timeline.lastAudioTarget.indexOf(trackHeadRoot.trackId) > -1)
-                  || (!trackHeadRoot.isAudio && trackHeadRoot.trackId == trackHeadRoot.timeline.lastVideoTarget)
-            PropertyChanges {
-                trackTarget.opacity: 0.3
-                trackTarget.bgColor: activePalette.text
-                trackTarget.text: trackHeadRoot.isAudio ? timeline.audioTargetName(trackHeadRoot.trackId) : ''
-            }
-        },
-        State {
-            name: 'noTarget'
-            when: !trackHeadRoot.isLocked && !trackHeadRoot.isDisabled
-            PropertyChanges {
-                trackTarget.bgColor: activePalette.base
-                trackTarget.text: ''
-            }
-        }
-    ]
-    transitions: [
-        Transition {
-            to: '*'
-            ColorAnimation { target: trackTarget; duration: 300 }
-        }
-    ]
     }
+
     Item {
         id: trackHeadColumn
         anchors.fill: parent
         anchors.leftMargin: trackTarget.width
-        anchors.topMargin: 0
+        anchors.rightMargin: 6
+        anchors.topMargin: trackHeadRoot.inset
+        anchors.bottomMargin: trackHeadRoot.inset
+        // Center both rows when the track is high
+        readonly property int firstRow: trackHeadRoot.twoRows ? Math.min(6, Math.floor((height - 2 * trackHeadRoot.rowHeight) / 2)) : 0
+
+        Label {
+            id: trackLed
+            anchors.left: parent.left
+            y: trackHeadColumn.firstRow + 3
+            width: trackHeadRoot.trackTagWidth
+            height: trackHeadRoot.rowHeight - 6
+            font: K.UiUtils.smallestReadableFont
+            text: trackHeadRoot.trackTag
+            color: trackHeadRoot.isActive ? activePalette.windowText : Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.5)
+            background: Rectangle {
+                color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, trackHeadRoot.isActive ? 0.16 : 0)
+                radius: 4
+            }
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            MouseArea {
+                id: tagMouseArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    trackHeadRoot.timeline.switchTrackActive(trackHeadRoot.trackId)
+                }
+            }
+            ToolTip {
+                delay: 700
+                visible: tagMouseArea.containsMouse
+                font: K.UiUtils.smallestReadableFont
+                text: KI18n.i18n("Click to make track active/inactive. Active tracks will react to editing operations")
+            }
+        }
+
+        Label {
+            id: nameLabel
+            anchors.left: trackLed.right
+            anchors.leftMargin: 6
+            anchors.right: trackHeadRoot.twoRows ? expandButton.left : buttonsRow.left
+            anchors.rightMargin: 2
+            y: trackHeadColumn.firstRow
+            height: trackHeadRoot.rowHeight
+            visible: width > K.UiUtils.baseSizeMedium && !nameEdit.visible
+            text: K.KdenliveSettings.uiDebugMode ? trackHeadRoot.trackId
+                                                 : (trackHeadRoot.trackName !== '' ? trackHeadRoot.trackName : (trackHeadRoot.isAudio ? KI18n.i18n("Audio") : KI18n.i18n("Video")))
+            elide: Text.ElideRight
+            font: K.UiUtils.smallestReadableFont
+            color: activePalette.windowText
+            opacity: trackHeadRoot.trackName !== '' || trackHeadRoot.current ? 1 : 0.65
+            verticalAlignment: Text.AlignVCenter
+        }
+
+        TextField {
+            id: nameEdit
+            visible: false
+            z: 2
+            anchors.left: trackLed.right
+            anchors.leftMargin: 2
+            anchors.right: parent.right
+            y: trackHeadColumn.firstRow
+            height: trackHeadRoot.rowHeight
+            topPadding: 0
+            bottomPadding: 0
+            text: trackHeadRoot.trackName
+            placeholderText: KI18n.i18n("Edit track name")
+            font: K.UiUtils.smallestReadableFont
+            color: activePalette.text
+            background: Rectangle {
+                radius: 4
+                color: activePalette.window
+                border.color: activePalette.highlight
+            }
+            onEditingFinished: {
+                if (!visible) {
+                    return
+                }
+                visible = false
+                trackHeadRoot.controller.setTrackName(trackHeadRoot.trackId, text)
+                trackHeadRoot.handBackFocus()
+            }
+        }
 
         ToolButton {
             id: expandButton
+            anchors.right: parent.right
+            y: trackHeadColumn.firstRow
+            width: trackHeadRoot.rowHeight
+            height: trackHeadRoot.rowHeight
             focusPolicy: Qt.NoFocus
             property int modifier: 0
             icon.name: trackHeadRoot.collapsed ? "go-next" : "go-down"
+            // Always in view on a collapsed track, where it is the only way to notice the hidden buttons
+            opacity: trackHeadRoot.collapsed || hovered || headerMouseArea.containsMouse ? 1 : 0
             onClicked: {
                 if (modifier & Qt.ShiftModifier) {
                     // Collapse / expand all tracks
@@ -267,150 +323,58 @@ Rectangle {
                     trackHeadRoot.timeline.showKeyBinding()
                 }
             }
-            anchors.left: parent.left
-            width: trackHeadRoot.collapsedHeight
-            height: trackHeadRoot.collapsedHeight
             ToolTip {
+                delay: 700
                 visible: expandButton.hovered
                 font: K.UiUtils.smallestReadableFont
-                text: trackLabel.visible? KI18n.i18n("Minimize") : KI18n.i18n("Expand")
+                text: trackHeadRoot.collapsed ? KI18n.i18n("Expand") : KI18n.i18n("Minimize")
             }
         }
-        Label {
-            id: trackLed
-            property color bgColor: Qt.darker(trackHeadRoot.color, 0.55)
-            anchors.left: expandButton.right
-            font: K.UiUtils.smallestReadableFont
-            text: trackHeadRoot.trackTag
-            color: activePalette.text
-            background: Rectangle {
-                color: trackLed.bgColor
-                radius: 4
-            }
-            width: trackHeadRoot.trackTagWidth
-            height: trackHeadRoot.collapsedHeight - 2
-            y: 1
-            verticalAlignment: Text.AlignVCenter
-            horizontalAlignment: Text.AlignHCenter
-            MouseArea {
-                id: tagMouseArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    trackHeadRoot.timeline.switchTrackActive(trackHeadRoot.trackId)
-                }
-            }
-            ToolTip {
-                visible: tagMouseArea.containsMouse
-                font: K.UiUtils.smallestReadableFont
-                text: (trackHeadRoot.trackName.length == 0 || miniTrackLabel.visible || trackLabel.visible) ? KI18n.i18n("Click to make track active/inactive. Active tracks will react to editing operations") : trackHeadRoot.trackName
-            }
-        state:  'normalled'
-            states: [
-                State {
-                    name: 'locked'
-                    when: trackHeadRoot.isLocked
-                    PropertyChanges {
-                        trackLed.bgColor: 'red'
-                    }
-                },
-                State {
-                    name: 'active'
-                    when: trackHeadRoot.isActive
-                    PropertyChanges {
-                        trackLed.bgColor: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.2)
-                    }
-                },
-                State {
-                    name: 'inactive'
-                    when: !trackHeadRoot.isLocked && !trackHeadRoot.isActive
-                    PropertyChanges {
-                        trackLed.bgColor: 'transparent'
-                        trackLed.color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.5)
-                    }
-                }
-            ]
-            transitions: [
-                Transition {
-                    to: '*'
-                    ColorAnimation { target: trackLed; duration: 300 }
-                }
-            ]
-        }
-        Label {
-            // Debug: trackId
-            anchors.left: trackLed.right
-            background: Rectangle {
-                color: 'magenta'
-            }
-            anchors.leftMargin: 2
-            width: trackHeadRoot.trackTagWidth * 2
-            height: trackHeadRoot.collapsedHeight - 2
-            y: 1
-            text: trackHeadRoot.trackId
-            elide: Text.ElideRight
-            font: K.UiUtils.smallestReadableFont
-            verticalAlignment: Text.AlignVCenter
-            horizontalAlignment: Text.AlignHCenter
-            visible: K.KdenliveSettings.uiDebugMode
-        }
-        Label {
-            id: miniTrackLabel
-            anchors.left: trackLed.right
-            anchors.top: parent.top
-            anchors.leftMargin: 2
-            height: trackLed.height
-            width: buttonsRow.x - x
-            text: trackHeadRoot.trackName
-            elide: Text.ElideRight
-            font: K.UiUtils.smallestReadableFont
-            color: activePalette.text
-            verticalAlignment: Text.AlignVCenter
-            horizontalAlignment: Text.AlignLeft
-            visible: !trackLabel.visible && trackHeadRoot.width > (trackTarget.width + expandButton.width + trackLed.width + (4 * muteButton.width) + 4)
-        }
+
         Row {
             id: buttonsRow
-            width: childrenRect.width
-            x: Math.max(2 * trackHeadRoot.collapsedHeight + 2, parent.width - width - 4)
-            spacing: 0
-            ToolButton {
-                id: effectButton
-                focusPolicy: Qt.NoFocus
-                icon.name: "tools-wizard"
-                enabled: trackHeadRoot.effectNames != ''
-                checkable: true
-                checked: enabled && trackHeadRoot.isStackEnabled
-                onClicked: {
-                    trackHeadRoot.timeline.showTrackAsset(trackHeadRoot.trackId)
-                    trackHeadRoot.controller.setTrackStackEnabled(trackHeadRoot.trackId, !trackHeadRoot.isStackEnabled)
-                }
-                width: trackHeadRoot.collapsedHeight
-                height: trackHeadRoot.collapsedHeight
-                ToolTip {
-                    visible: effectButton.hovered
-                    font: K.UiUtils.smallestReadableFont
-                    text: enabled ? (trackHeadRoot.isStackEnabled ? KI18n.i18n("Disable track effects"): KI18n.i18n("Enable track effects"))
-                                  : KI18n.i18n("Toggle track effects");
-                }
+            x: trackHeadRoot.twoRows ? 0 : expandButton.x - width
+            y: trackHeadRoot.twoRows ? trackHeadColumn.firstRow + trackHeadRoot.rowHeight : 0
+            height: trackHeadRoot.rowHeight
+            spacing: 3
+
+            LetterButton {
+                id: muteButton
+                visible: trackHeadRoot.isAudio
+                anchors.verticalCenter: parent.verticalCenter
+                letter: KI18n.i18nc("@action:button one letter, mute an audio track", "M")
+                description: trackHeadRoot.isDisabled ? KI18n.i18n("Unmute") : KI18n.i18n("Mute")
+                active: trackHeadRoot.isDisabled
+                activeColor: "#e0685c"
+                onClicked: modifiers => trackHeadRoot.timeline.hideTrack(trackHeadRoot.trackId, trackHeadRoot.isDisabled, modifiers & Qt.ShiftModifier)
+                onHoverChanged: hovered => trackHeadRoot.timeline.showKeyBinding(hovered ? KI18n.i18n("<b>Shift</b> to show/hide all tracks of the same type (audio/video)") : "")
+            }
+            LetterButton {
+                id: soloButton
+                visible: trackHeadRoot.isAudio
+                anchors.verticalCenter: parent.verticalCenter
+                letter: KI18n.i18nc("@action:button one letter, listen to this audio track only", "S")
+                description: KI18n.i18n("Solo mode")
+                active: trackHeadRoot.timeline.soloTracks.indexOf(trackHeadRoot.trackId) > -1
+                activeColor: activePalette.highlight
+                onClicked: trackHeadRoot.timeline.switchSolo(trackHeadRoot.trackId)
             }
             ToolButton {
-                id: muteButton
+                id: hideButton
                 property int modifier: 0
+                visible: !trackHeadRoot.isAudio
                 focusPolicy: Qt.NoFocus
-                icon.name: trackHeadRoot.isAudio ? (trackHeadRoot.isDisabled ? "audio-off" : "audio-volume-high")
-                                   : (trackHeadRoot.isDisabled ? "kdenlive-hide-video" : "kdenlive-show-video")
-                width: trackHeadRoot.collapsedHeight
-                height: trackHeadRoot.collapsedHeight
+                icon.name: trackHeadRoot.isDisabled ? "kdenlive-hide-video" : "kdenlive-show-video"
+                width: trackHeadRoot.rowHeight
+                height: trackHeadRoot.rowHeight
                 onClicked: trackHeadRoot.timeline.hideTrack(trackHeadRoot.trackId, trackHeadRoot.isDisabled, modifier & Qt.ShiftModifier)
                 MouseArea {
-                    // Used to pass modifier state to expand button
+                    // Used to pass modifier state to the button
                     anchors.fill: parent
                     acceptedButtons: Qt.LeftButton
                     hoverEnabled: true
                     onPressed: mouse => {
-                        muteButton.modifier = mouse.modifiers
+                        hideButton.modifier = mouse.modifiers
                         mouse.accepted = false
                     }
                     onEntered: {
@@ -421,21 +385,22 @@ Rectangle {
                     }
                 }
                 ToolTip {
-                    visible: muteButton.hovered
+                    delay: 700
+                    visible: hideButton.hovered
                     font: K.UiUtils.smallestReadableFont
-                    text: trackHeadRoot.isAudio ? (trackHeadRoot.isDisabled? KI18n.i18n("Unmute") : KI18n.i18n("Mute"))
-                                  : (trackHeadRoot.isDisabled? KI18n.i18n("Show") : KI18n.i18n("Hide"))
+                    text: trackHeadRoot.isDisabled ? KI18n.i18n("Show") : KI18n.i18n("Hide")
                 }
             }
-
             ToolButton {
                 id: lockButton
-                width: trackHeadRoot.collapsedHeight
-                height: trackHeadRoot.collapsedHeight
+                width: trackHeadRoot.rowHeight
+                height: trackHeadRoot.rowHeight
                 focusPolicy: Qt.NoFocus
                 icon.name: trackHeadRoot.isLocked ? "lock" : "unlock"
+                opacity: trackHeadRoot.isLocked || hovered ? 1 : 0.6
                 onClicked: trackHeadRoot.controller.setTrackLockedState(trackHeadRoot.trackId, !trackHeadRoot.isLocked)
                 ToolTip {
+                    delay: 700
                     visible: lockButton.hovered
                     font: K.UiUtils.smallestReadableFont
                     text: trackHeadRoot.isLocked ? KI18n.i18n("Unlock track") : KI18n.i18n("Lock track")
@@ -443,15 +408,139 @@ Rectangle {
                 SequentialAnimation {
                     id: flashLock
                     loops: 3
-                    ParallelAnimation {
-                        ScaleAnimator {target: lockButton; from: 1; to: 1.2; duration: 120}
-                    }
-                    ParallelAnimation {
-                        ScaleAnimator {target: lockButton; from: 1.6; to: 1; duration: 120}
-                    }
+                    ScaleAnimator {target: lockButton; from: 1; to: 1.2; duration: 120}
+                    ScaleAnimator {target: lockButton; from: 1.6; to: 1; duration: 120}
+                }
+            }
+            ToolButton {
+                // Only for tracks with effects
+                id: effectButton
+                visible: trackHeadRoot.effectNames !== ''
+                focusPolicy: Qt.NoFocus
+                icon.name: "tools-wizard"
+                opacity: trackHeadRoot.isStackEnabled ? 1 : 0.5
+                onClicked: {
+                    trackHeadRoot.timeline.showTrackAsset(trackHeadRoot.trackId)
+                    trackHeadRoot.controller.setTrackStackEnabled(trackHeadRoot.trackId, !trackHeadRoot.isStackEnabled)
+                }
+                width: trackHeadRoot.rowHeight
+                height: trackHeadRoot.rowHeight
+                ToolTip {
+                    delay: 700
+                    visible: effectButton.hovered
+                    font: K.UiUtils.smallestReadableFont
+                    text: trackHeadRoot.isStackEnabled ? KI18n.i18n("Disable track effects") : KI18n.i18n("Enable track effects")
+                }
+            }
+            ToolButton {
+                // Choose the audio stream that goes to this track
+                id: streamButton
+                visible: trackHeadRoot.isAudio && trackHeadRoot.twoRows && trackTarget.hasSource && trackHeadRoot.timeline.clipTargets > 1
+                focusPolicy: Qt.NoFocus
+                width: trackHeadRoot.rowHeight
+                height: trackHeadRoot.rowHeight
+                icon.name: "go-down"
+                onClicked: trackHeadRoot.showTargetMenu(trackHeadRoot.trackId)
+                ToolTip {
+                    delay: 700
+                    visible: streamButton.hovered
+                    font: K.UiUtils.smallestReadableFont
+                    text: K.Core.actionText("switch_target_stream")
                 }
             }
         }
+
+        Item {
+            id: volumeSlider
+            // Position on the scale of the mixer, where 0.6 leaves the volume unchanged
+            readonly property real neutral: 0.6
+            property real volume: neutral
+            visible: trackHeadRoot.isAudio && trackHeadRoot.twoRows && width > 2 * K.UiUtils.baseSizeMedium
+            anchors.left: buttonsRow.right
+            anchors.leftMargin: 6
+            anchors.right: parent.right
+            anchors.rightMargin: 2
+            anchors.verticalCenter: buttonsRow.verticalCenter
+            height: trackHeadRoot.rowHeight
+
+            function refresh() {
+                if (trackHeadRoot.isAudio) {
+                    volume = trackHeadRoot.timeline.trackVolume(trackHeadRoot.trackId)
+                }
+            }
+
+            function change(newVolume) {
+                trackHeadRoot.timeline.setTrackVolume(trackHeadRoot.trackId, Math.max(0, Math.min(1, newVolume)))
+            }
+
+            Component.onCompleted: refresh()
+            Connections {
+                target: trackHeadRoot.timeline
+                function onTrackVolumeChanged(trackId) {
+                    if (trackId === trackHeadRoot.trackId) {
+                        volumeSlider.refresh()
+                    }
+                }
+            }
+
+            Rectangle {
+                id: groove
+                anchors.verticalCenter: parent.verticalCenter
+                x: 5
+                width: parent.width - 10
+                height: 3
+                radius: 1.5
+                color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.18)
+                Rectangle {
+                    width: groove.width * volumeSlider.volume
+                    height: parent.height
+                    radius: parent.radius
+                    color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.55)
+                }
+                Rectangle {
+                    // Unchanged volume
+                    x: Math.round(groove.width * volumeSlider.neutral)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 9
+                    color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.35)
+                }
+                Rectangle {
+                    x: Math.round(groove.width * volumeSlider.volume - width / 2)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 10
+                    height: 10
+                    radius: 5
+                    color: volumeArea.pressed ? activePalette.highlight : activePalette.windowText
+                }
+            }
+            MouseArea {
+                id: volumeArea
+                anchors.fill: parent
+                hoverEnabled: true
+                preventStealing: true
+                function moveTo(x) {
+                    const newVolume = (x - groove.x) / groove.width
+                    // Easy to put back in place
+                    volumeSlider.change(Math.abs(newVolume - volumeSlider.neutral) < 0.03 ? volumeSlider.neutral : newVolume)
+                }
+                onPressed: mouse => moveTo(mouse.x)
+                onPositionChanged: mouse => {
+                    if (pressed) {
+                        moveTo(mouse.x)
+                    }
+                }
+                onDoubleClicked: volumeSlider.change(volumeSlider.neutral)
+                onWheel: wheel => volumeSlider.change(volumeSlider.volume + (wheel.angleDelta.y > 0 ? 0.02 : -0.02))
+                ToolTip {
+                    delay: 700
+                    visible: volumeArea.containsMouse && !volumeArea.pressed
+                    font: K.UiUtils.smallestReadableFont
+                    text: KI18n.i18n("Track volume. Double click to reset")
+                }
+            }
+        }
+
         Item {
             id: recLayout
             y: trackHeadRoot.collapsedHeight + 4
@@ -461,7 +550,7 @@ Rectangle {
             height: trackHeadRoot.showAudioRecord ? trackHeadRoot.collapsedHeight - 4 : 0
             Loader {
                 id: audioVuMeter
-                asynchronous: true 
+                asynchronous: true
                 anchors.fill: parent
                 visible: trackHeadRoot.showAudioRecord && (trackHeadRoot.height >= 2 * trackHeadRoot.collapsedHeight + Math.ceil(K.UiUtils.baseSizeMedium/3))
                 active: trackHeadRoot.isAudio && trackHeadRoot.showAudioRecord
@@ -473,89 +562,11 @@ Rectangle {
                 }
             }
         }
-        Item {
-            id: nameEditContainer
-            anchors.bottom: trackHeadColumn.bottom
-            anchors.left: trackHeadColumn.left
-            anchors.right: trackHeadColumn.right
-            anchors.margins: 2
-            anchors.rightMargin: 2
-            height: nameEdit.height
-            Rectangle {
-                id: trackLabel
-                color: 'transparent'
-                radius: 2
-                anchors.fill: parent
-                border.color: trackNameMouseArea.containsMouse ? activePalette.highlight : 'transparent'
-                visible: (trackHeadRoot.height >= trackLabel.height + muteButton.height + resizer.height + recLayout.height)
-                MouseArea {
-                    id: trackNameMouseArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    propagateComposedEvents: true
-                    cursorShape: Qt.IBeamCursor
-                    onDoubleClicked: trackHeadRoot.editName()
-                    onClicked: {
-                        trackHeadRoot.timeline.showTrackAsset(trackHeadRoot.trackId)
-                        trackHeadRoot.timeline.activeTrack = trackHeadRoot.trackId
-                        trackHeadRoot.focus = true
-                    }
-                }
-                Label {
-                    text: trackHeadRoot.trackName
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.leftMargin: 4
-                    elide: Qt.ElideRight
-                    font: K.UiUtils.smallestReadableFont
-                    color: activePalette.text
-                }
-                Label {
-                    id: placeHolder
-                    visible: trackHeadRoot.trackName == '' && (trackNameMouseArea.containsMouse || headerMouseArea.containsMouse)
-                    enabled: false
-                    text: KI18n.i18n("Edit track name")
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.leftMargin: 4
-                    elide: Qt.ElideRight
-                    font: K.UiUtils.smallestReadableFont
-                    color: activePalette.text
-                }
-                TextField {
-                    id: nameEdit
-                    visible: false
-                    width: parent.width
-                    text: trackHeadRoot.trackName
-                    font: K.UiUtils.smallestReadableFont
-                    color: activePalette.text
-                    background: Rectangle {
-                        radius: 2
-                        color: activePalette.window
-                        anchors.fill: parent
-                    }
-                    /*style: TextFieldStyle {
-                        padding.top:0
-                        padding.bottom: 0
-                        background: Rectangle {
-                            radius: 2
-                            color: activePalette.window
-                            anchors.fill: parent
-                        }
-                    }*/
-                    onEditingFinished: {
-                        trackHeadRoot.controller.setTrackName(trackHeadRoot.trackId, text)
-                        trackHeadRoot.handBackFocus()
-                        visible = false
-                    }
-                }
-            }
-        }
     }
     Rectangle {
             id: resizer
             height: Math.round(K.UiUtils.baseSizeMedium/3)
-            color: 'red'
+            color: activePalette.highlight
             opacity: 0
             Drag.active: trimInMouseArea.drag.active
             Drag.proposedAction: Qt.MoveAction

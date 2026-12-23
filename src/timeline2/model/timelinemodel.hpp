@@ -383,7 +383,7 @@ public:
     /** @brief Returns the position of the track in the order of the tracks
        @param trackId Id of the track to test
     */
-    int getTrackPosition(int trackId) const;
+    Q_INVOKABLE int getTrackPosition(int trackId) const;
 
     /** @brief Returns the track's index in terms of mlt's internal representation
      */
@@ -751,6 +751,47 @@ public:
     bool requestTrackDeletion(int trackId);
     /** @brief Same function, but accumulates undo and redo*/
     bool requestTrackDeletion(int trackId, Fun &undo, Fun &redo);
+
+    /** @brief Choose what happens to the audio of a clip when its video goes to another track, and the other way around.
+       @param follow if true (default) the audio moves too, by the same number of tracks in the other direction. If false it stays on its track,
+       which also works when there are fewer audio than video tracks
+    */
+    void setMirrorTracksFollow(bool follow);
+
+    /** @brief Move a clip, with its group if it has one, then delete the tracks left empty and untouched. This is one undoable action.
+       @param trackId the destination, ignored if a track is created
+       @param newTrackPosition if set, the clip goes to a new track inserted at this position
+    */
+    Q_INVOKABLE bool requestItemMoveAndCleanup(int itemId, int trackId, int newTrackPosition, int position, bool moveMirrorTracks);
+    /** @brief Returns true if requestItemMoveAndCleanup can move the clip to this place by sending the other half of the clips (their audio if a video is
+       dragged) to another track. The usual move functions refuse this. */
+    Q_INVOKABLE bool canMoveIfMirrorsMakeRoom(int itemId, int trackId, int position, bool moveMirrorTracks) const;
+    /** @brief Returns true if the clip can be moved to a track created for it */
+    Q_INVOKABLE bool canMoveToNewTrack(int itemId, bool moveMirrorTracks) const;
+    /** @brief Returns true if moving the clip to a new track at this position would change nothing, because it is alone on a track that is next to it */
+    Q_INVOKABLE bool isAlreadyAt(int itemId, int sourceTrack, int newTrackPosition) const;
+    /** @brief Delete an item, with its group if it has one, and the tracks left empty and untouched. This is one undoable action. */
+    bool requestItemDeletionAndCleanup(int itemId);
+    /** @brief Delete the tracks of the list that are empty and have no setting. The last video and the last audio track always stay. */
+    bool requestAbandonedTracksDeletion(const std::unordered_set<int> &trackIds, Fun &undo, Fun &redo);
+    /** @brief Returns true if a track has no item, no name, no effect, and is neither locked, hidden, muted nor mixed */
+    Q_INVOKABLE bool isTrackUntouched(int trackId) const;
+    /** @brief Returns true if a clip of this duration fits on the track */
+    Q_INVOKABLE bool hasRoom(int trackId, int position, int duration) const;
+
+    /** @brief The kind of track needed by the dropped bin clips: 0 for video, 1 for audio, -1 if there is nothing to insert
+       @param binIds bin clip ids separated by semicolons, see requestClipInsertion
+    */
+    Q_INVOKABLE int newTrackKind(const QString &binIds) const;
+    /** @brief Total duration of the dropped bin clips */
+    Q_INVOKABLE int binClipsDuration(const QString &binIds) const;
+    /** @brief Insert bin clips one after another. This is one undoable action.
+       The audio goes to the first audio track with enough room, and to a new one if there is none.
+       @param trackId the destination, ignored if a track is created
+       @param newTrackPosition if set, the clips go to a new track inserted at this position
+       @param clipIds the ids of the created clips, only the half that is on the destination track
+    */
+    bool requestClipsPlacement(const QStringList &binIds, int trackId, int newTrackPosition, int position, QList<int> &clipIds);
 
       /** @brief Move a track one step up/down among tracks of the same type (audio/video).
          This action is undoable
@@ -1237,6 +1278,38 @@ protected:
 
 private:
 
+    /** @brief What a bin clip id used for an insertion refers to */
+    struct BinContent
+    {
+        QString binId;
+        /** The "in/out" part of the id, empty for a full clip */
+        QString zone;
+        bool video{false};
+        bool audio{false};
+        int streams{0};
+        int duration{0};
+    };
+    BinContent binClipContent(const QString &binClipId) const;
+    /** @brief Delete an item, its group or the selection
+       @param removeEmptyTracks if true, also delete the tracks left empty and untouched
+    */
+    bool deleteItems(int itemId, bool logUndo, bool removeEmptyTracks);
+    /** @brief See setMirrorTracksFollow */
+    bool m_mirrorTracksFollow{true};
+
+    /** @brief Same as the group move, but takes the single selection mode into account and accumulates undo and redo */
+    bool requestSelectionMove(int itemId, int groupId, int delta_track, int delta_pos, bool moveMirrorTracks, bool updateView, bool finalMove, bool revertMove,
+                              Fun &undo, Fun &redo);
+    /** @brief Check a group move where only the items of the same kind (audio / video) as the dragged one change track */
+    bool canMoveWithoutMirrors(const std::unordered_set<int> &items, bool audioMaster, int delta_track, int delta_pos) const;
+    /** @brief Send the clips of the other kind that have no room at their new position to a track that has some, or to a new one. They are not moved in time. */
+    bool makeRoomForMirrors(const std::unordered_set<int> &items, bool audioMaster, int delta_pos, Fun &undo, Fun &redo);
+    /** @brief The item itself, or all items of its group / selection */
+    std::unordered_set<int> itemsMovedWith(int itemId, bool moveMirrorTracks) const;
+    std::unordered_set<int> tracksOfItems(const std::unordered_set<int> &items) const;
+    /** @brief Returns true if all audio streams of a clip fit on this track and the ones below */
+    bool hasRoomForAudio(int trackId, int streams, int position, int duration) const;
+
     /** @brief Auto-create missing audio tracks for clip insertion
      *  Creates the required number of audio tracks at the appropriate position
      *  and integrates with undo/redo
@@ -1253,7 +1326,7 @@ private:
                                  const QList<int> &streamsToCreate = QList<int>());
 
    /**
-    * @brief Prompt the user to create missing audio tracks and create them.
+    * @brief Create the missing audio tracks.
     * @param missingTracks Number of audio tracks that need to be created
     * @param streamCount Total number of audio streams in the clip
     * @param trackId The target track id for insertion (may be modified)

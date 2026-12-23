@@ -46,6 +46,7 @@ class TimelineController : public QObject
     Q_PROPERTY(int workingPreview READ workingPreview NOTIFY workingPreviewChanged)
     Q_PROPERTY(bool useRuler READ useRuler NOTIFY useRulerChanged)
     Q_PROPERTY(int activeTrack READ activeTrack WRITE setActiveTrack NOTIFY activeTrackChanged)
+    Q_PROPERTY(QList<int> soloTracks READ soloTracks NOTIFY soloTracksChanged)
     Q_PROPERTY(QString audioZoomText READ audioZoomText NOTIFY audioZoomTextChanged)
     Q_PROPERTY(int activeSubLayer READ activeSubLayer WRITE setActiveSubLayer NOTIFY activeSubLayerChanged)
     Q_PROPERTY(QVariantList subtitlesList READ subtitlesList NOTIFY subtitlesListChanged)
@@ -274,6 +275,17 @@ public:
      * @return the ids of the inserted clips
      */
     Q_INVOKABLE QList<int> insertClips(int tid, int position, const QStringList &binIds, bool logUndo, bool refreshView);
+    /** @brief Insert dropped bin clips, on an existing track or on a new one. See TimelineModel::requestClipsPlacement
+       @param binIds bin clip ids separated by semicolons
+    */
+    Q_INVOKABLE bool placeClips(const QString &binIds, int trackId, int newTrackPosition, int position);
+    /** @brief Volume of an audio track on the scale of the mixer slider: 0 is silent, 0.6 is neutral, 1 is the maximum */
+    Q_INVOKABLE double trackVolume(int trackId) const;
+    Q_INVOKABLE void setTrackVolume(int trackId, double volume);
+    /** @brief Listen to this audio track only, or to all of them again */
+    Q_INVOKABLE void switchSolo(int trackId);
+    QList<int> soloTracks() const;
+    int activeTrackThumbsFormat() const;
     Q_INVOKABLE int copyItem();
     void cutItem();
     std::pair<int, QString> getCopyItemData();
@@ -928,6 +940,8 @@ Q_SIGNALS:
     void lastVideoTargetChanged();
     void timelineMouseOffsetChanged(int);
     void activeTrackChanged();
+    void soloTracksChanged();
+    void trackVolumeChanged(int trackId);
     void activeSubLayerChanged();
     void colorsChanged();
     void trimmingMainClipChanged();

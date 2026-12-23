@@ -50,7 +50,7 @@ TrackModel::TrackModel(const std::weak_ptr<TimelineModel> &parent, int id, const
             }
         }
         // For now we never use the second playlist, only planned for same track transitions
-        m_track->set("kdenlive:trackheight", KdenliveSettings::trackheight());
+        m_track->set("kdenlive:trackheight", defaultHeight(audioTrack));
         m_track->set("kdenlive:timeline_active", 1);
         m_effectStack = EffectStackModel::construct(m_track, ObjectId(KdenliveObjectType::TimelineTrack, m_id, ptr->uuid()), ptr->m_undoStack);
         // TODO
@@ -133,6 +133,19 @@ int TrackModel::construct(const std::weak_ptr<TimelineModel> &parent, int id, in
         Q_ASSERT(false);
     }
     return id;
+}
+
+int TrackModel::defaultHeight(bool audioTrack)
+{
+    const int height = KdenliveSettings::trackheight();
+    // The waveform needs less room than the images
+    return audioTrack ? qRound(height * 0.78) : height;
+}
+
+int TrackModel::thumbsFormat() const
+{
+    const QString format = getProperty(QStringLiteral("kdenlive:thumbs_format")).toString();
+    return format.isEmpty() ? 1 : format.toInt();
 }
 
 int TrackModel::getClipsCount()

@@ -190,7 +190,7 @@ Item {
         anchors.right: compositionRoot.right
         anchors.left: compositionRoot.left
         anchors.topMargin: compositionRoot.displayHeight - compositionRoot.trackOffset
-        height: compositionRoot.parentTrack.height - compositionRoot.displayHeight
+        height: compositionRoot.parentTrack.height - compositionRoot.displayHeight - compositionRoot.parentTrack.clipInset
         property int handleWidth: Math.max(2, Math.ceil(K.UiUtils.baseSizeMedium / 4))
         color: Qt.darker('#2f8f99', 1.25)
         border.color: compositionRoot.grouped ? compositionRoot.timeline.groupColor : mouseArea.containsMouse ? activePalette.highlight : compositionRoot.borderColor

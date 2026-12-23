@@ -1086,8 +1086,8 @@ void MainWindow::initializeOptions()
         QFont ft = QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont);
         // Height of the icon row
         int baseUnit = qMax(28, qCeil(QFontInfo(ft).pixelSize() * 1.8));
-        int trackHeight = baseUnit + qMax(22, qCeil(QFontInfo(ft).pixelSize() * 2.5) + 6);
-        KdenliveSettings::setTrackheight(trackHeight);
+        // One row for the name, one for the buttons, and some room for the images
+        KdenliveSettings::setTrackheight(3 * baseUnit);
     }
     bool firstRun = false;
     KConfigGroup initialGroup(config, "version");
