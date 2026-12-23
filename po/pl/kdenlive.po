@@ -49398,3 +49398,84 @@ msgstr "Kliknij jeden z klipów, aby zobaczyć jego efekty."
 msgctxt "@info:whatsthis"
 msgid "<shortcut>Ctrl drag</shortcut> for center-based rescale, <shortcut>Click</shortcut> beside the picture to hide the frame"
 msgstr "<shortcut>Przeciągnij z Ctrl</shortcut>, aby skalować względem środka, <shortcut>kliknij</shortcut> obok obrazu, aby ukryć ramkę"
+
+#, kde-format
+msgid "Effects: %1. Click to disable them"
+msgstr "Efekty: %1. Kliknij, aby je wyłączyć"
+
+#, kde-format
+msgid "Disabled effects: %1. Click to enable them"
+msgstr "Wyłączone efekty: %1. Kliknij, aby je włączyć"
+
+#, kde-format
+msgid "Choose the subtitles to edit"
+msgstr "Wybierz napisy do edycji"
+
+#, kde-format
+msgctxt "@info:tooltip tag of the track, like V1, and its name"
+msgid "%1: %2"
+msgstr "%1: %2"
+
+#, kde-format
+msgctxt "@title:window"
+msgid "Rename Track"
+msgstr "Zmień nazwę ścieżki"
+
+#, kde-format
+msgctxt "@label:textbox %1 is the tag of the track, like V1"
+msgid "Name of the track %1:"
+msgstr "Nazwa ścieżki %1:"
+
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Rename Track…"
+msgstr "Zmień nazwę ścieżki…"
+
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Expand Track"
+msgstr "Rozwiń ścieżkę"
+
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Minimize Track"
+msgstr "Zwiń ścieżkę"
+
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Minimize or Expand Track"
+msgstr "Zwiń lub rozwiń ścieżkę"
+
+#, kde-format
+msgctxt "@action:inmenu listen to this audio track only"
+msgid "Solo"
+msgstr "Solo"
+
+#, kde-format
+msgctxt "@action:inmenu the editing commands also change this track"
+msgid "Active for Editing"
+msgstr "Aktywna przy montażu"
+
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Track Effects"
+msgstr "Efekty ścieżki"
+
+#, kde-format
+msgid "Light Timeline"
+msgstr "Lekka oś czasu"
+
+#, kde-format
+msgid "Clips with only a color and a name, without thumbnails and waveforms. Faster on a slow computer"
+msgstr "Klipy mają tylko kolor i nazwę, bez miniatur i fal dźwięku. Szybsza na słabym komputerze"
+
+#, kde-kuit-format
+msgctxt "@info:whatsthis"
+msgid ""
+"Shows only the color and the name of the clips. The thumbnails and the audio waveforms are not created either, so the timeline is faster on a slow computer."
+msgstr ""
+"Pokazuje tylko kolor i nazwę klipów. Miniatury i fale dźwięku nie są też tworzone, więc oś czasu działa szybciej na słabym komputerze."
+
+#, kde-format
+msgid "Light timeline without thumbnails for this slower computer. You can change it in the timeline options"
+msgstr "Lekka oś czasu bez miniatur, bo ten komputer jest wolniejszy. Możesz to zmienić w opcjach osi czasu"

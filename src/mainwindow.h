@@ -335,6 +335,8 @@ private:
     QList<QAction *> m_transitions;
     QAction *m_buttonAudioThumbs;
     QAction *m_buttonVideoThumbs;
+    /** @brief Checked if the timeline shows neither thumbnails nor waveforms */
+    QAction *m_buttonLightTimeline;
     QPushButton *m_statusZoomLevelButton;
     QMenu *m_audioThumbsMenu;
     QAction *m_buttonShowMarkers;
@@ -398,6 +400,8 @@ private:
     QTime m_timer;
     KXMLGUIClient *m_extraFactory;
     bool m_themeInitialized{false};
+    /** @brief The light timeline was switched on because of the slow computer, the user has to be told once */
+    bool m_lightTimelineSuggested{false};
     bool m_isDarkTheme{false};
     EffectBasket *m_effectBasket{nullptr};
     QProgressDialog *m_loadingDialog{nullptr};
@@ -416,6 +420,9 @@ public Q_SLOTS:
 
     void slotSwitchVideoThumbs();
     void slotSwitchAudioThumbs();
+    /** @brief Show the clips with only a color and a name, or with thumbnails and waveforms.
+     *  What is not shown is not created either */
+    void slotSetLightTimeline(bool light);
     void appHelpActivated();
     /** @brief Restart the application and delete config files if clean is true */
     void cleanRestart(bool clean, bool forceQuit = false);

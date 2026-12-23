@@ -54,6 +54,7 @@
 #include <QRegularExpression>
 #include <QClipboard>
 #include <QFontDatabase>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QQuickItem>
 #include <QtMath>
@@ -2619,12 +2620,12 @@ void TimelineController::focusItem(int itemId)
 
 int TimelineController::headerWidth() const
 {
-    return qMax(10, KdenliveSettings::headerwidth());
+    return qMax(10, KdenliveSettings::trackheadwidth());
 }
 
 void TimelineController::setHeaderWidth(int width)
 {
-    KdenliveSettings::setHeaderwidth(width);
+    KdenliveSettings::setTrackheadwidth(width);
 }
 
 bool TimelineController::createSplitOverlay(int clipId, std::shared_ptr<Mlt::Filter> filter)
@@ -4196,6 +4197,24 @@ void TimelineController::switchTrackActive(int trackId)
     bool active = m_model->getTrackById_const(trackId)->isTimelineActive();
     m_model->setTrackProperty(trackId, QStringLiteral("kdenlive:timeline_active"), active ? QStringLiteral("0") : QStringLiteral("1"));
     m_activeSnaps.clear();
+}
+
+void TimelineController::renameTrack(int trackId)
+{
+    // The mouse event that asked for it has to end before the dialog opens
+    QTimer::singleShot(0, this, [this, trackId]() {
+        if (!m_model || !m_model->isTrack(trackId)) {
+            return;
+        }
+        const QString name = m_model->getTrackProperty(trackId, QStringLiteral("kdenlive:track_name")).toString();
+        const QString label = i18nc("@label:textbox %1 is the tag of the track, like V1", "Name of the track %1:", m_model->getTrackTagById(trackId));
+        bool ok = false;
+        const QString newName = QInputDialog::getText(qApp->activeWindow(), i18nc("@title:window", "Rename Track"), label, QLineEdit::Normal, name, &ok);
+        if (ok && m_model->isTrack(trackId)) {
+            m_model->setTrackName(trackId, newName.trimmed());
+        }
+        Q_EMIT regainFocus();
+    });
 }
 
 void TimelineController::switchAllTrackActive()

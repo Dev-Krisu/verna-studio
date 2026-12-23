@@ -100,6 +100,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <KIconEffect>
 #include <KIconTheme>
 #include <KLocalizedString>
+#include <KMemoryInfo>
 #include <KMessageBox>
 #include <KNSWidgets/Dialog>
 #include <KNotifyConfigWidget>
@@ -126,6 +127,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QScreen>
 #include <QStandardPaths>
 #include <QStyleFactory>
+#include <QThread>
 #include <QToolButton>
 #include <QUndoGroup>
 #include <QVBoxLayout>
@@ -177,8 +179,28 @@ MainWindow::MainWindow(QWidget *parent)
     mainDockWindow->setCenterWidgetMargins(QMargins());
 }
 
+namespace {
+/** @brief Creating thumbnails and waveforms takes most of the power of such a computer */
+bool isSlowComputer()
+{
+    constexpr quint64 minMemory = quint64(6) * 1024 * 1024 * 1024;
+    const KMemoryInfo memory;
+    return QThread::idealThreadCount() < 4 || (!memory.isNull() && memory.totalPhysical() < minMemory);
+}
+} // namespace
+
 void MainWindow::init()
 {
+    if (!KdenliveSettings::lighttimelinechecked()) {
+        // Only once, the user can change it in the options of the timeline
+        KdenliveSettings::setLighttimelinechecked(true);
+        if (isSlowComputer()) {
+            KdenliveSettings::setVideothumbnails(false);
+            KdenliveSettings::setAudiothumbnails(false);
+            m_lightTimelineSuggested = true;
+        }
+    }
+
     // Handle communication with the renderer app
     new RenderServer(this);
     QString defaultProfile = KdenliveSettings::default_profile();
@@ -777,6 +799,7 @@ void MainWindow::setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, 
     tracks->addSeparator();
     tracks->addActions({action("timeline_mixed_view"), action("timeline_view_split"), action("timeline_view_split_reverse")});
     menu->addSeparator();
+    menu->addAction(m_buttonLightTimeline);
     menu->addAction(m_buttonSubtitleEditTool);
     menu->addAction(action("audiomixer_button"));
     favoriteEffects->setTitle(i18n("Favorite Effects"));
@@ -883,6 +906,10 @@ void MainWindow::finishUiSetup()
         m_loadingDialog->setMaximum(0);
         m_loadingDialog->close();
     });
+    if (m_lightTimelineSuggested) {
+        pCore->displayMessage(i18n("Light timeline without thumbnails for this slower computer. You can change it in the timeline options"), InformationMessage,
+                              15000);
+    }
 }
 
 void MainWindow::loadBins(QStringList binInfo)
@@ -1826,6 +1853,7 @@ void MainWindow::updateConfiguration()
     // TODO: we should apply settings to all projects, not only the current one
     m_buttonAudioThumbs->setChecked(KdenliveSettings::audiothumbnails());
     m_buttonVideoThumbs->setChecked(KdenliveSettings::videothumbnails());
+    m_buttonLightTimeline->setChecked(!KdenliveSettings::videothumbnails() && !KdenliveSettings::audiothumbnails());
     m_buttonShowMarkers->setChecked(KdenliveSettings::showmarkers());
 
     // Update list of transcoding profiles
@@ -1837,6 +1865,7 @@ void MainWindow::slotSwitchVideoThumbs()
 {
     KdenliveSettings::setVideothumbnails(!KdenliveSettings::videothumbnails());
     m_buttonVideoThumbs->setChecked(KdenliveSettings::videothumbnails());
+    m_buttonLightTimeline->setChecked(!KdenliveSettings::videothumbnails() && !KdenliveSettings::audiothumbnails());
 }
 
 void MainWindow::slotSwitchAudioThumbs()
@@ -1844,8 +1873,19 @@ void MainWindow::slotSwitchAudioThumbs()
     KdenliveSettings::setAudiothumbnails(!KdenliveSettings::audiothumbnails());
     pCore->bin()->checkAudioThumbs();
     m_buttonAudioThumbs->setChecked(KdenliveSettings::audiothumbnails());
+    m_buttonLightTimeline->setChecked(!KdenliveSettings::videothumbnails() && !KdenliveSettings::audiothumbnails());
     // Preserve icon colorization based on zoom level after toggle
     updateAudioWaveformActionIcon();
+}
+
+void MainWindow::slotSetLightTimeline(bool light)
+{
+    if (KdenliveSettings::videothumbnails() == light) {
+        slotSwitchVideoThumbs();
+    }
+    if (KdenliveSettings::audiothumbnails() == light) {
+        slotSwitchAudioThumbs();
+    }
 }
 
 void MainWindow::slotSwitchMarkersComments()

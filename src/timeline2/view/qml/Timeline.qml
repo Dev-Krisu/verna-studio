@@ -107,6 +107,7 @@ Rectangle {
     signal zoomOut(bool onMouse)
     signal processingDrag(bool dragging)
     signal showSubtitleClipMenu()
+    signal showSubtitleMenu()
 
     FontMetrics {
         id: fontMetrics
@@ -552,7 +553,8 @@ function getTrackColor(audio, header) {
     function getAudioTracksCount(){
         var audioCount = 0;
         for (let i = 0; i < trackHeaderRepeater.count; i++) {
-            if((trackHeaderRepeater.itemAt(i) as K.TrackHead).isAudio) {
+            const head = trackHeaderRepeater.itemAt(i) as K.TrackHead
+            if (head && head.isAudio) {
                 audioCount++;
             }
         }
@@ -603,7 +605,10 @@ function getTrackColor(audio, header) {
     readonly property int activeTool: K.Core.activeTool
     readonly property int minClipWidthForViews: 1.5 * K.UiUtils.baseSizeMedium
     readonly property int collapsedHeight: Math.max(28, K.UiUtils.baseSizeMedium * 1.8)
-    readonly property int minHeaderWidth: 6 * collapsedHeight
+    // The track heads are either narrow, with the tag and two buttons, or have room for the name and all buttons
+    readonly property int minHeaderWidth: trackTagWidth + 2 * (collapsedHeight - 2 * trackInset) + 22
+    readonly property int wideHeaderWidth: 6 * collapsedHeight
+    readonly property bool narrowHeaders: headerWidth < wideHeaderWidth
     // Room above and below the tracks, where a dropped clip gets a new track
     readonly property int trackMargin: collapsedHeight
     // Where the first track starts, below the subtitles. The tracks stay in the middle when they don't fill the view
@@ -616,7 +621,9 @@ function getTrackColor(audio, header) {
     readonly property color selectedTrackColor: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.1)
     // The other tracks are still visible on the background
     readonly property color trackTint: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.035)
-    property int headerWidth: Math.max(minHeaderWidth, root.timeline.headerWidth())
+    // Width chosen by the user
+    property int wantedHeaderWidth: root.timeline.headerWidth()
+    readonly property int headerWidth: wantedHeaderWidth < wideHeaderWidth ? minHeaderWidth : wantedHeaderWidth
     property bool blockAutoScroll: false
     property int duration: root.timeline.duration
     property color audioColor: root.timeline.audioColor
@@ -1320,13 +1327,14 @@ function getTrackColor(audio, header) {
                     font: K.UiUtils.smallestReadableFont
                     flat: true
                     icon.name: 'tools-wizard'
+                    display: root.narrowHeaders ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
                     anchors.fill: parent
                     anchors.leftMargin: 2
                     anchors.rightMargin: 2
                     ToolTip.delay: 1000
                     ToolTip.timeout: 5000
                     ToolTip.visible: hovered
-                    ToolTip.text: KI18n.i18n("Show sequence effects")
+                    ToolTip.text: root.narrowHeaders ? metrics.text + "\n" + KI18n.i18n("Show sequence effects") : KI18n.i18n("Show sequence effects")
                     TextMetrics {
                         id: metrics
                         font: K.UiUtils.smallestReadableFont
@@ -1399,7 +1407,10 @@ function getTrackColor(audio, header) {
                         trackHeaderColor: root.getTrackColor(false, true)
                         trackTagWidth: root.trackTagWidth
                         isSubtitleTrackVisible: subtitleTrack.visible
+                        narrow: root.narrowHeaders
+                        buttonSize: root.collapsedHeight - 2 * root.trackInset
 
+                        onShowSubtitleMenu: { root.showSubtitleMenu() }
                         onToogleExpandTrack: {
                             if (subtitleTrack.height > root.collapsedHeight) {
                                 subtitleTrack.height = root.collapsedHeight
@@ -1442,6 +1453,7 @@ function getTrackColor(audio, header) {
                                 controller: root.controller
                                 collapsedHeight: root.collapsedHeight
                                 trackTagWidth: root.trackTagWidth
+                                narrow: root.narrowHeaders
 
                                 backgroundColor: root.getTrackBackground(trackId, isAudio)
                                 inset: root.trackInset
@@ -1485,36 +1497,30 @@ function getTrackColor(audio, header) {
                             x: root.headerWidth - width
                             color: 'red'
                             opacity: 0
-                            Drag.active: headerMouseArea.drag.active
-                            Drag.proposedAction: Qt.MoveAction
 
                             MouseArea {
                                 id: headerMouseArea
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                preventStealing: true
                                 cursorShape: tracksArea.isCursorHidden ? Qt.BlankCursor : Qt.SizeHorCursor
-                                drag.target: parent
-                                drag.axis: Drag.XAxis
-                                drag.minimumX: root.minHeaderWidth
-                                property double startX
-                                property double originalX
-                                drag.smoothed: false
 
                                 onPressed: {
                                     root.blockAutoScroll = true
                                 }
                                 onReleased: {
                                     root.blockAutoScroll = false
-                                    parent.opacity = 0
+                                    parent.opacity = containsMouse ? 0.5 : 0
                                     root.timeline.setTimelineMouseOffset(scrollView.contentX - root.headerWidth)
                                 }
                                 onEntered: parent.opacity = 0.5
-                                onExited: parent.opacity = 0
+                                onExited: parent.opacity = pressed ? 0.5 : 0
                                 onPositionChanged: mouse => {
                                     if (mouse.buttons === Qt.LeftButton) {
-                                        parent.opacity = 0.5
-                                        root.headerWidth = Math.max( root.minHeaderWidth, mapToItem(null, x, y).x + 2)
-                                        root.timeline.setHeaderWidth(root.headerWidth)
+                                        // Nothing useful fits between a narrow and a wide head
+                                        const width = mapToItem(headerContainer, mouse.x, 0).x
+                                        root.wantedHeaderWidth = width < (root.minHeaderWidth + root.wideHeaderWidth) / 2 ? root.minHeaderWidth : Math.max(root.wideHeaderWidth, width)
+                                        root.timeline.setHeaderWidth(root.wantedHeaderWidth)
                                     }
                                 }
                             }

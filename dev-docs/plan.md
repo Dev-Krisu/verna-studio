@@ -63,8 +63,9 @@ Wygląd:
 - **Klip wideo:** miniatury na całej długości, mała nazwa w rogu, wyraźna ramka tylko przy zaznaczeniu.
 - **Obraz i dźwięk** to nadal dwa połączone klipy na osobnych ścieżkach.
 - **Nagłówki ścieżek** są wąskie: same ikony (wycisz, ukryj, zablokuj). Nazwa i reszta po najechaniu lub pod prawym przyciskiem.
+  Po przeciągnięciu krawędzi w prawo pokazują nazwę i wszystkie przyciski.
 - **Tryb lekki:** klipy bez miniatur i bez fal dźwięku, tylko kolor i nazwa. Na słabszym komputerze włącza się sam, można to zmienić
-  w opcjach osi czasu. Wyłączone miniatury nie są też generowane.
+  w opcjach osi czasu. Wyłączone miniatury nie są też generowane. Słabszy znaczy: mniej niż 4 wątki procesora lub mniej niż 6 GB pamięci.
 
 Zachowanie:
 

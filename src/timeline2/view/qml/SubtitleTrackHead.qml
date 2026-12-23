@@ -29,8 +29,15 @@ Rectangle {
     required property color selectedTrackColor
     required property int trackTagWidth
     required property bool isSubtitleTrackVisible
+    // Same as in TrackHead: two buttons, the other commands are in the menu
+    required property bool narrow
+    // Width of the buttons of the other tracks, a narrow head has its buttons above them
+    required property int buttonSize
+    readonly property int buttonWidth: narrow ? buttonSize : collapsedHeight
+    readonly property bool showLayers: timeline.maxSubLayer > 0 && isSubtitleTrackVisible && !collapsed
 
     signal toogleExpandTrack()
+    signal showSubtitleMenu()
 
     SystemPalette { id: activePalette }
 
@@ -41,17 +48,28 @@ Rectangle {
     visible: height > 0
     color: (controller && controller.isSubtitleTrack(timeline.activeTrack)) ? Qt.tint(trackColor, selectedTrackColor) : trackColor
     MouseArea {
+        id: headerArea
         anchors.fill: parent
-        onClicked: {
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        hoverEnabled: trackHeader.narrow
+        onPressed: mouse => {
             trackHeader.timeline.activeTrack = -2
+            if (mouse.button === Qt.RightButton) {
+                trackHeader.showSubtitleMenu()
+            }
         }
+        ToolTip.visible: trackHeader.narrow && containsMouse && !pressed
+        ToolTip.delay: 500
+        ToolTip.text: subLabel.currentText
     }
     ToolButton {
         id: expandSubButton
         focusPolicy: Qt.NoFocus
         anchors.left: parent.left
-        anchors.leftMargin: 1.5 * K.UiUtils.baseSizeMedium
-        width: trackHeader.collapsedHeight
+        anchors.leftMargin: trackHeader.narrow ? 8 : 1.5 * K.UiUtils.baseSizeMedium
+        // The numbers of the layers need this place in a narrow head, the menu also has this command
+        visible: !trackHeader.narrow || !trackHeader.showLayers
+        width: trackHeader.buttonWidth
         height: trackHeader.collapsedHeight
         icon.name: trackHeader.collapsed ? "go-next" : "go-down"
         onClicked: {
@@ -68,7 +86,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.top: expandSubButton.bottom
         anchors.left: subtitleLayerIndicator.right
-        visible: (trackHeader.isSubtitleTrackVisible && !trackHeader.collapsed)
+        visible: !trackHeader.narrow && trackHeader.isSubtitleTrackVisible && !trackHeader.collapsed
         flat: true
         onActivated: index => {
             trackHeader.timeline.subtitlesMenuActivatedAsync(index)
@@ -76,16 +94,30 @@ Rectangle {
     }
 
     Row {
-        id: subButtonsRow
-        width: childrenRect.width
-        x: Math.max(2 * trackHeader.collapsedHeight + 2, parent.width - width - 4)
-        spacing: 0
+        // Beside the other buttons, or below them in a narrow head
+        id: toolsRow
+        x: trackHeader.narrow ? subButtonsRow.x : Math.max(2 * trackHeader.collapsedHeight + 2, subButtonsRow.x - width)
+        y: trackHeader.narrow ? trackHeader.collapsedHeight : 0
+        spacing: subButtonsRow.spacing
+        ToolButton {
+            id: listButton
+            visible: trackHeader.narrow && trackHeader.isSubtitleTrackVisible && !trackHeader.collapsed
+            focusPolicy: Qt.NoFocus
+            icon.name: "view-list-text"
+            width: trackHeader.buttonWidth
+            height: trackHeader.collapsedHeight
+            onClicked: trackHeader.showSubtitleMenu()
+            ToolTip.visible: hovered
+            ToolTip.delay: 700
+            ToolTip.timeout: 5000
+            ToolTip.text: KI18n.i18n("Choose the subtitles to edit")
+        }
         ToolButton {
             id: warningButton
-            visible: trackHeader.timeline.subtitlesWarning
+            visible: trackHeader.timeline.subtitlesWarning && (!trackHeader.narrow || !trackHeader.collapsed)
             focusPolicy: Qt.NoFocus
             icon.name: "data-warning"
-            width: trackHeader.collapsedHeight
+            width: trackHeader.buttonWidth
             height: trackHeader.collapsedHeight
             onClicked: trackHeader.timeline.subtitlesWarningDetails()
             ToolTip {
@@ -105,9 +137,10 @@ Rectangle {
         }
         ToolButton {
             id: analyseButton
+            visible: !trackHeader.narrow || (!trackHeader.collapsed && !warningButton.visible)
             focusPolicy: Qt.NoFocus
             icon.name: "text-speak"
-            width: trackHeader.collapsedHeight
+            width: trackHeader.buttonWidth
             height: trackHeader.collapsedHeight
             onClicked: K.Core.triggerAction('audio_recognition')
             ToolTip.visible: hovered
@@ -115,11 +148,17 @@ Rectangle {
             ToolTip.timeout: 5000
             ToolTip.text: KI18n.i18n("Speech recognition")
         }
+    }
+
+    Row {
+        id: subButtonsRow
+        x: trackHeader.width - width - 4
+        spacing: trackHeader.narrow ? 2 : 0
         ToolButton {
             id: muteButton
             focusPolicy: Qt.NoFocus
             icon.name: trackHeader.isDisabled ? "view-hidden" : "view-visible"
-            width: trackHeader.collapsedHeight
+            width: trackHeader.buttonWidth
             height: trackHeader.collapsedHeight
             onClicked: K.Core.triggerAction('disable_subtitle')
             ToolTip.visible: hovered
@@ -130,7 +169,7 @@ Rectangle {
 
         ToolButton {
             id: lockButton
-            width: trackHeader.collapsedHeight
+            width: trackHeader.buttonWidth
             height: trackHeader.collapsedHeight
             focusPolicy: Qt.NoFocus
             icon.name: trackHeader.isLocked ? "lock" : "unlock"
@@ -155,11 +194,12 @@ Rectangle {
         id: subtitleLayerIndicator
         width: trackHeader.trackTagWidth
         height: trackHeader.height
-        anchors.left: expandSubButton.right
+        anchors.left: trackHeader.narrow ? trackHeader.left : expandSubButton.right
+        anchors.leftMargin: trackHeader.narrow ? 12 : 0
         anchors.top: trackHeader.top
         anchors.bottom: trackHeader.bottom
         property color bgColor: Qt.darker(trackHeader.trackHeaderColor, 0.55)
-        visible: trackHeader.timeline.maxSubLayer > 0 && trackHeader.isSubtitleTrackVisible && !trackHeader.collapsed
+        visible: trackHeader.showLayers
 
         Repeater {
             model: subtitleLayerIndicator.visible ? trackHeader.timeline.maxSubLayer + 1 : 0

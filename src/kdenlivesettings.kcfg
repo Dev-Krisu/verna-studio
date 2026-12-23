@@ -367,8 +367,8 @@
     </group>
 
   <group name="timeline">
-    <entry name="headerwidth" type="Int">
-      <label>Default width for timeline track headers.</label>
+    <entry name="trackheadwidth" type="Int">
+      <label>Width of the track heads in the timeline, narrow ones when it is too small for the names.</label>
       <default>0</default>
     </entry>
     <entry name="defaultkeyframeinterp" type="Int">
@@ -414,6 +414,11 @@
     <entry name="audiothumbnails" type="Bool">
       <label>Display audio thumbnails in timeline.</label>
       <default>true</default>
+    </entry>
+
+    <entry name="lighttimelinechecked" type="Bool">
+      <label>The timeline was already set up for the speed of this computer, only the user changes it from now on.</label>
+      <default>false</default>
     </entry>
 
     <entry name="waveformScaler" type="Int">

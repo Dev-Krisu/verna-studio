@@ -584,6 +584,8 @@ public:
     Q_INVOKABLE bool hasKeyframeAt(int cid, int frame);
     /** @brief Make current timeline track active/inactive*/
     Q_INVOKABLE void switchTrackActive(int trackId = -1);
+    /** @brief Ask for a new name of the track */
+    Q_INVOKABLE void renameTrack(int trackId);
     /** @brief Toggle the active/inactive state of all tracks*/
     void switchAllTrackActive();
     /** @brief Make all tracks active or inactive */

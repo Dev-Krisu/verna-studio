@@ -392,6 +392,14 @@ void MainWindow::setupActions()
     // Set initial icon colorization based on current zoom level
     updateAudioWaveformActionIcon();
 
+    m_buttonLightTimeline = new QAction(i18n("Light Timeline"), this);
+    m_buttonLightTimeline->setToolTip(i18n("Clips with only a color and a name, without thumbnails and waveforms. Faster on a slow computer"));
+    m_buttonLightTimeline->setWhatsThis(xi18nc("@info:whatsthis", "Shows only the color and the name of the clips. The thumbnails and the audio waveforms "
+                                                                  "are not created either, so the timeline is faster on a slow computer."));
+    m_buttonLightTimeline->setCheckable(true);
+    m_buttonLightTimeline->setChecked(!KdenliveSettings::videothumbnails() && !KdenliveSettings::audiothumbnails());
+    connect(m_buttonLightTimeline, &QAction::triggered, this, &MainWindow::slotSetLightTimeline);
+
     // Create menu for zoom controls
     m_audioThumbsMenu = new QMenu(this);
     QWidget *statusAudioZoomWidget = new QWidget();
@@ -557,6 +565,7 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("automatic_transition"), m_buttonTimelineTags);
     addAction(QStringLiteral("show_video_thumbs"), m_buttonVideoThumbs);
     addAction(QStringLiteral("show_audio_thumbs"), m_buttonAudioThumbs);
+    addAction(QStringLiteral("light_timeline"), m_buttonLightTimeline);
     addAction(QStringLiteral("show_markers"), m_buttonShowMarkers);
     addAction(QStringLiteral("snap"), m_buttonSnap);
     addAction(QStringLiteral("hide_overlay"), m_buttonHideClipOverlays);

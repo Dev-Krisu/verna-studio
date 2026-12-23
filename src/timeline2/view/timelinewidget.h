@@ -85,6 +85,8 @@ private Q_SLOTS:
     void showRulerMenu();
     void showHeaderMenu();
     void showSubtitleClipMenu();
+    /** @brief Show the commands of the subtitle track */
+    void showSubtitleMenu();
 
 private:
     TimelineController timelineController;
@@ -95,6 +97,11 @@ private:
     QMenu *m_timelineRulerMenu;
     QMenu *m_guideMenu;
     QMenu *m_headerMenu;
+    /** @brief Commands for the active track, a narrow track head has no room for their buttons */
+    QAction *m_trackSolo;
+    QAction *m_trackActive;
+    QAction *m_trackEffects;
+    QAction *m_trackCollapse;
     QMenu *m_targetsMenu;
     QActionGroup *m_targetsGroup{nullptr};
     QMenu *m_thumbsMenu;
@@ -103,6 +110,8 @@ private:
     QMenu *m_favCompositions;
     QAction *m_editGuideAcion;
     QMenu *m_timelineSubtitleClipMenu;
+    QMenu *m_subtitleMenu;
+    QList<QAction *> m_subtitleActions;
     bool m_clickedTrackIsAudio{false};
     static const int comboScale[];
     std::unique_ptr<QSortFilterProxyModel> m_sortModel;
