@@ -1419,7 +1419,8 @@ void Monitor::slotStartDrag()
     const QString dragType = m_glMonitor->getControllerProxy()->dragType();
     QByteArray prodData = dragType.toLatin1();
     QPoint p = m_glMonitor->getControllerProxy()->zone();
-    if (p.x() == -1 || p.y() == -1) {
+    if (p.x() < 0 || p.y() <= p.x()) {
+        // No zone, use the whole clip
         prodData = m_controller->AbstractProjectItem::clipId().toUtf8();
     } else {
         QStringList list;

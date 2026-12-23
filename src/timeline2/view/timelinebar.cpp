@@ -152,6 +152,8 @@ QToolButton *TimelineBar::addCommand(QAction *action, const QString &icon, const
         button->setAccessibleName(toolTip);
         if (action) {
             connect(button, &QToolButton::clicked, action, &QAction::trigger);
+            button->setEnabled(action->isEnabled());
+            connect(action, &QAction::enabledChanged, button, &QWidget::setEnabled);
         }
     }
     m_left->insertWidget(m_left->count() - 1, button, 0, Qt::AlignVCenter);

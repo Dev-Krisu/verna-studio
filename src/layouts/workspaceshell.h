@@ -168,4 +168,7 @@ private:
     bool m_managed{true};
     bool m_locked{true};
     bool m_compact{false};
+    /** The export panel was opened together with its workspace, in a small window */
+    bool m_openedForExport{false};
+    bool m_leftClosedForExport{false};
 };

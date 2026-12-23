@@ -7,6 +7,7 @@
 #include "core.h"
 #include "mainwindow.h"
 #include "profiles/profilemodel.hpp"
+#include "style/vernastyle.h"
 
 #include <KActionCollection>
 #include <KLocalizedString>
@@ -50,7 +51,9 @@ ProjectOverview::ProjectOverview(QWidget *parent)
 
     auto *hint = new QLabel(i18n("Select a clip in the timeline to edit it."), this);
     hint->setWordWrap(true);
-    hint->setEnabled(false);
+    QPalette hintColors = palette();
+    hintColors.setColor(QPalette::WindowText, VernaStyle::dimmedTextColor(hintColors));
+    hint->setPalette(hintColors);
     layout->addSpacing(8);
     layout->addWidget(hint);
     layout->addStretch();

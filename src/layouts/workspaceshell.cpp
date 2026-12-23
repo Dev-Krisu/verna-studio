@@ -488,6 +488,13 @@ void WorkspaceShell::resetArrangement(bool defaultSizes)
                     place(side, preferredPanel(side));
                 }
             }
+            m_openedForExport = false;
+        } else {
+            m_openedForExport = workspace().id == QLatin1String("export");
+            m_leftClosedForExport = false;
+            if (m_openedForExport) {
+                place(Right, preferredPanel(Right));
+            }
         }
     }
     m_arranged = true;
@@ -560,6 +567,19 @@ void WorkspaceShell::setWorkspace(const QString &id)
                     place(side, panel);
                 }
             }
+        }
+        // The export settings are the only purpose of this workspace, do not hide them in a small window
+        if (m_openedForExport) {
+            closeSide(Right);
+            m_openedForExport = false;
+            if (m_leftClosedForExport) {
+                place(Left, preferredPanel(Left));
+            }
+        } else if (m_compact && id == QLatin1String("export") && m_active[Right].isEmpty()) {
+            m_leftClosedForExport = !m_active[Left].isEmpty();
+            closeSide(Left);
+            place(Right, preferredPanel(Right));
+            m_openedForExport = true;
         }
     } else {
         QScopedValueRollback<int> guard(m_updating, m_updating + 1);
@@ -713,6 +733,7 @@ void WorkspaceShell::windowResized()
         for (Side side : {Left, Right}) {
             closeSide(side);
         }
+        m_openedForExport = false;
         m_compact = compact;
         // The rails change the space available for the docks
         updateRails();

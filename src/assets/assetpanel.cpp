@@ -15,6 +15,7 @@
 #include "projectoverview.h"
 #include "model/assetparametermodel.hpp"
 #include "monitor/monitor.h"
+#include "style/vernastyle.h"
 #include "transitions/transitionsrepository.hpp"
 #include "transitions/view/mixstackview.hpp"
 #include "transitions/view/transitionstackview.hpp"
@@ -158,7 +159,9 @@ AssetPanel::AssetPanel(QWidget *parent)
     lay->addWidget(m_mixWidget);
     m_noEffects = new QLabel(i18n("No effects yet. Drag an effect here, or double click it in the list of effects."), this);
     m_noEffects->setWordWrap(true);
-    m_noEffects->setEnabled(false);
+    QPalette hintColors = palette();
+    hintColors.setColor(QPalette::WindowText, VernaStyle::dimmedTextColor(hintColors));
+    m_noEffects->setPalette(hintColors);
     m_noEffects->setMargin(16);
     m_noEffects->hide();
     lay->addWidget(m_noEffects);
