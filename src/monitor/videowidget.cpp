@@ -338,7 +338,8 @@ void VideoWidget::slotZoomReset()
 
 void VideoWidget::refreshRect()
 {
-    resizeVideo(width(), height());
+    // A new scene needs its scale and center also when the size of the picture stays the same
+    resizeVideo(width(), height(), true);
 }
 
 void VideoWidget::updateRulerHeight(int addedHeight)

@@ -1615,10 +1615,20 @@ function getTrackColor(audio, header) {
                             root.endDrag()
                         }
                     }
-                    if (dragProxy.draggedItem > -1 && mouse.y > ruler.height) {
-                        // Check if the mouse exit event was not correctly triggered on the draggeditem
+                    const mouseInTracks = tracksContainer.mapFromItem(tracksArea, mouse.x, mouse.y)
+                    const isOnTrack = mouseInTracks.y >= 0 && mouseInTracks.y < tracksContainer.height
+                    if (mouse.y > ruler.height && (dragProxy.draggedItem > -1 || (selectLikeTool && isOnTrack))) {
+                        // Check if the mouse enter or exit event was not correctly triggered on the item
                         root.regainFocus(tracksArea.mapToItem(root,mouseX, mouseY))
                         if (dragProxy.draggedItem > -1) {
+                            if (selectLikeTool && isOnTrack) {
+                                // This click does not reach the item anymore, so select it here
+                                root.timeline.activeTrack = dragProxy.sourceTrack
+                                if (root.timeline.selection.indexOf(dragProxy.draggedItem) === -1) {
+                                    root.controller.requestAddToSelection(dragProxy.draggedItem, true)
+                                }
+                                root.timeline.showAsset(dragProxy.draggedItem)
+                            }
                             mouse.accepted = false
                             return
                         }
@@ -2194,6 +2204,17 @@ function getTrackColor(audio, header) {
                                             mouse.accepted = false
                                             return
                                         }
+                                        const track = root.controller.getItemTrackId(dragProxy.draggedItem)
+                                        const position = root.controller.getItemPosition(dragProxy.draggedItem)
+                                        if (root.controller.normalEdit() && (track !== Logic.getTrackIdFromPos(parent.y) || position !== Math.round(parent.x / root.timeScale))) {
+                                            // The item moved after the mouse entered it, so another one can be below the mouse now
+                                            root.regainFocus(mapToItem(root, mouse.x, mouse.y))
+                                            if (dragProxy.draggedItem === -1) {
+                                                root.mainItemId = -1
+                                                mouse.accepted = false
+                                                return
+                                            }
+                                        }
                                         dragFrame = -1
                                         moveMirrorTracks = !(mouse.modifiers & Qt.MetaModifier) && (Qt.platform.os != "windows" || !(mouse.modifiers & Qt.AltModifier))
                                         root.timeline.activeTrack = dragProxy.sourceTrack
@@ -2205,58 +2226,12 @@ function getTrackColor(audio, header) {
                                         root.timeline.showAsset(dragProxy.draggedItem)
                                         root.blockAutoScroll = true
                                         root.clipBeingMovedId = dragProxy.draggedItem
-                                        if (dragProxy.draggedItem > -1) {
-                                            const tk = root.controller.getItemTrackId(dragProxy.draggedItem)
-                                            const x = root.controller.getItemPosition(dragProxy.draggedItem)
-                                            const posx = Math.round((parent.x)/ root.timeScale)
-                                            const clickAccepted = true
-                                            const currentMouseTrack = Logic.getTrackIdFromPos(parent.y)
-                                            if (root.controller.normalEdit() && (tk !== currentMouseTrack || x !== posx)) {
-                                                console.log('incorrect drag, Trying to recover item', parent.y,'xpos',x,'=',posx,'track',tk)
-                                                // Try to find correct item
-                                                const tentativeClip = root.getItemAtPos(currentMouseTrack, mouseX + parent.x, dragProxy.isComposition)
-                                                if (tentativeClip && tentativeClip.clipId) {
-                                                    console.log('missing item', tentativeClip.clipId)
-                                                    clickAccepted = true
-                                                    dragProxy.draggedItem = tentativeClip.clipId
-                                                    dragProxy.x = tentativeClip.x
-                                                    dragProxy.y = currentMouseTrack.y + tentativeClip.isComposition ? tentativeClip.displayHeight : tentativeClip.y
-                                                    dragProxy.height = tentativeClip.itemHeight()
-                                                    dragProxy.width = tentativeClip.width
-                                                    dragProxy.masterObject = tentativeClip
-                                                    dragProxy.sourceTrack = tk
-                                                    dragProxy.isComposition = tentativeClip.isComposition
-                                                    dragProxy.verticalOffset = tentativeClip.isComposition ? tentativeClip.displayHeight : 0
-                                                } else {
-                                                    console.log('item not found')
-                                                    clickAccepted = false
-                                                    mouse.accepted = false
-                                                    dragProxy.draggedItem = -1
-                                                    dragProxy.masterObject = undefined
-                                                    dragProxy.sourceFrame = -1
-                                                    parent.x = 0
-                                                    parent.y = 0
-                                                    parent.width = 0
-                                                    parent.height = 0
-                                                }
-                                            }
-                                            if (clickAccepted && dragProxy.draggedItem != -1) {
-                                                focus = true;
-                                                root.mainItemId = dragProxy.draggedItem
-                                                dragProxy.masterObject.originalX = dragProxy.masterObject.x
-                                                dragProxy.masterObject.originalTrackId = dragProxy.masterObject.trackId
-                                                dragProxy.sourceFrame = dragProxy.masterObject.modelStart
-                                                dragProxy.masterObject.forceActiveFocus();
-                                            } else {
-                                                root.mainItemId = -1
-                                            }
-                                        } else {
-                                            mouse.accepted = false
-                                            parent.x = 0
-                                            parent.y = 0
-                                            parent.width = 0
-                                            parent.height = 0
-                                        }
+                                        focus = true
+                                        root.mainItemId = dragProxy.draggedItem
+                                        dragProxy.masterObject.originalX = dragProxy.masterObject.x
+                                        dragProxy.masterObject.originalTrackId = dragProxy.masterObject.trackId
+                                        dragProxy.sourceFrame = dragProxy.masterObject.modelStart
+                                        dragProxy.masterObject.forceActiveFocus()
                                     }
                                     onPositionChanged: mouse => {
                                         // we have to check item validity in the controller, because they could have been deleted since the beginning of the drag

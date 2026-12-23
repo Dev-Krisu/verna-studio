@@ -304,7 +304,14 @@ void ClipPanel::refresh()
         // Happens when the panel is shown
         return;
     }
-    const int count = m_selection->clips().size();
+    const QList<int> clips = m_selection->clips();
+    const int count = clips.size();
+    if (m_shownClips != clips) {
+        // What is typed or dragged belongs to the clips shown before
+        m_shownClips = clips;
+        m_draggedField = nullptr;
+        m_showAllValues = true;
+    }
     // A clip with picture and sound consists of two linked clips
     const int visibleCount = qMax(m_selection->clips(Section::Picture).size(), m_selection->clips(Section::Sound).size());
     m_severalClips->setText(i18np("Changes apply to the selected clip.", "Changes apply to all %1 selected clips.", visibleCount));
@@ -314,8 +321,9 @@ void ClipPanel::refresh()
     refreshSection(Section::Sound, m_sound);
     m_speed->setVisible(count > 0 && m_selection->canChangeSpeed());
     if (m_speed->isVisibleTo(this)) {
-        showValue(Setting::Speed, m_selection->settings(m_selection->clips().first()).value(Setting::Speed));
+        showValue(Setting::Speed, m_selection->settings(clips.first()).value(Setting::Speed));
     }
+    m_showAllValues = false;
 }
 
 void ClipPanel::refreshSection(Section section, QWidget *part)
@@ -356,7 +364,7 @@ void ClipPanel::refreshSection(Section section, QWidget *part)
 void ClipPanel::showValue(Setting setting, double value)
 {
     DragValue *field = m_fields.at(setting);
-    if (field == m_draggedField || (field->hasEditFocus() && m_monitor && m_monitor->isPlaying())) {
+    if (field == m_draggedField || (!m_showAllValues && field->hasEditFocus() && m_monitor && m_monitor->isPlaying())) {
         return;
     }
     const QSignalBlocker blocker(field);

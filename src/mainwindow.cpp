@@ -4459,7 +4459,8 @@ void MainWindow::selectPicture(const QPointF &position)
     }
     timeline->controller()->showAsset(clip);
     m_assetPanel->showClipSettings();
-    frame->show(clip);
+    // The panel gets the selected clip in the event loop, and what it showed before can still reset the scene of the monitor
+    QMetaObject::invokeMethod(frame, [frame, clip]() { frame->show(clip); }, Qt::QueuedConnection);
 }
 
 ObjectId MainWindow::effectStackOwner()

@@ -75,6 +75,10 @@ private:
     std::map<Qt::Orientation, QToolButton *> m_flipButtons;
     /** @brief The field that the user is dragging, it must not be updated in the meantime. */
     DragValue *m_draggedField{nullptr};
+    /** @brief The clips of the last refresh. */
+    QList<int> m_shownClips;
+    /** @brief Other clips were selected, so also update a field that is being edited. */
+    bool m_showAllValues{false};
 
     /** @brief A part of the panel with a title. Buttons can be added to the header. */
     QWidget *addPart(QVBoxLayout *layout, const QString &title, QFormLayout *&form, QHBoxLayout *&header);

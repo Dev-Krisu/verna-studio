@@ -1183,7 +1183,7 @@ void CustomLabel::mouseReleaseEvent(QMouseEvent *e)
         e->accept();
         return;
     }
-    if (e->modifiers() == Qt::ControlModifier) {
+    if (!m_dragMode && e->modifiers() == Qt::ControlModifier) {
         Q_EMIT setInTimeline();
         e->accept();
         return;
