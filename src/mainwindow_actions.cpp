@@ -14,6 +14,7 @@
 #include "style/vernastyle.h"
 #include "timeline2/view/timelinebar.h"
 #include "timeline2/view/timelinecontroller.h"
+#include "timeline2/view/timelinetabs.hpp"
 #include "timeline2/view/timelinewidget.h"
 #include "transitions/transitionsrepository.hpp"
 

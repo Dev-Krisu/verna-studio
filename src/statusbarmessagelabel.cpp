@@ -138,7 +138,10 @@ void StatusBarMessageLabel::setToolTipMessage(const QString &text)
 
 QString StatusBarMessageLabel::detailsText() const
 {
-    return m_toolTip.isEmpty() || m_hint.isEmpty() ? m_toolTip + m_hint : m_toolTip + QStringLiteral(" | ") + m_hint;
+    if (m_toolTip.isEmpty()) {
+        return m_hint;
+    }
+    return m_hint.isEmpty() ? m_toolTip : QStringLiteral("%1 | %2").arg(m_toolTip, m_hint);
 }
 
 void StatusBarMessageLabel::updateDetails()

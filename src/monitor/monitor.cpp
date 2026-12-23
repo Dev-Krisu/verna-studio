@@ -442,7 +442,7 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
     connect(m_playAction, &QAction::triggered, this, &Monitor::slotSwitchPlay);
 
     centerLayout->addWidget(createButton(m_playAction, 32));
-    m_configMenuAction->addMenu(m_playMenu);
+    m_configMenuAction->addAction(m_playMenu->menuAction());
     m_configMenuAction->addSeparator();
 
     // Per monitor forward action
