@@ -196,8 +196,9 @@ Item {
         anchors.rightMargin: 6
         anchors.topMargin: trackHeadRoot.inset
         anchors.bottomMargin: trackHeadRoot.inset
-        // Center both rows when the track is high
-        readonly property int firstRow: trackHeadRoot.twoRows ? Math.min(6, Math.floor((height - 2 * trackHeadRoot.rowHeight) / 2)) : 0
+        // Center both rows when the track is high, and a single row on a low track
+        readonly property int firstRow: trackHeadRoot.showAudioRecord ? 0 : trackHeadRoot.twoRows ? Math.min(6, Math.floor((height - 2 * trackHeadRoot.rowHeight) / 2))
+                                                                                                  : Math.max(0, Math.floor((height - trackHeadRoot.rowHeight) / 2))
 
         Label {
             id: trackLed
@@ -334,7 +335,7 @@ Item {
         Row {
             id: buttonsRow
             x: trackHeadRoot.twoRows ? 0 : expandButton.x - width
-            y: trackHeadRoot.twoRows ? trackHeadColumn.firstRow + trackHeadRoot.rowHeight : 0
+            y: trackHeadRoot.twoRows ? trackHeadColumn.firstRow + trackHeadRoot.rowHeight : trackHeadColumn.firstRow
             height: trackHeadRoot.rowHeight
             spacing: 3
 

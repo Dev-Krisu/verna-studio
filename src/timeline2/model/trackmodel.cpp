@@ -139,7 +139,7 @@ int TrackModel::defaultHeight(bool audioTrack)
 {
     const int height = KdenliveSettings::trackheight();
     // The waveform needs less room than the images
-    return audioTrack ? qRound(height * 0.78) : height;
+    return audioTrack ? qRound(height * 0.5) : height;
 }
 
 int TrackModel::thumbsFormat() const

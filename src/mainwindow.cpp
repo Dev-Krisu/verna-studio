@@ -792,7 +792,6 @@ void MainWindow::setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, 
     m_timelineBar->addRight(m_zoomSlider);
     m_timelineBar->addRight(m_zoomIn);
     m_timelineBar->addRight(options);
-    m_timelineTabs->publishSelectionState();
 }
 
 void MainWindow::setupTopBar()
