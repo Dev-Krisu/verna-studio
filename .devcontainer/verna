@@ -1,0 +1,29 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: none
+# SPDX-License-Identifier: CC0-1.0
+
+# Compiles what has changed, and starts the program on the desktop in the browser
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."
+
+if [[ ! -f build/build.ninja ]]; then
+    # The same options as in .github/workflows/build.yml, without the tests
+    cmake -B build -G Ninja \
+        -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O1 -fpch-preprocess" -DCMAKE_C_FLAGS_DEBUG="-O1" \
+        -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+        -DBUILD_TESTING=OFF -DBUILD_RUN_QMLLINT=OFF
+fi
+cmake --build build
+# The program reads its effects and layouts from the installed files
+cmake --install build > build/install.log
+
+.devcontainer/desktop
+if [[ -n ${CODESPACE_NAME:-} ]]; then
+    url="https://$CODESPACE_NAME-6080.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}/"
+else
+    url=http://localhost:6080/
+fi
+printf '\nVerna Studio is starting. Open the desktop: %s\n\n' "$url"
+
+# In the foreground, because only the messages in the terminal tell Codespaces that the program is in use
+exec kdenlive "$@"

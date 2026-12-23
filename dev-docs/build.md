@@ -16,6 +16,17 @@ The minimum required dependencies are:
 - [KDE frameworks 6 (KF6)](https://develop.kde.org/products/frameworks/) >= 6.21,
 - [MLT](https://www.mltframework.org/) >= 7.42.0.
 
+## Building in GitHub Codespaces
+
+This needs nothing but a browser. The folder `.devcontainer` describes a machine with all dependencies and a desktop.
+
+1. On GitHub, select the branch, then **Code** > **Codespaces** > **Create codespace**. The first start installs the system and takes several minutes.
+2. Run `verna` in the terminal. It compiles what has changed, installs it and starts the program.
+3. Open the link that it prints, the desktop is on port 6080.
+
+Codespaces stops after 30 minutes without activity. Only the editor and the terminal count as activity, using the desktop does not, so save your project.
+There is no sound. The log of the desktop is `/tmp/desktop.log`.
+
 ## Building on Linux
 
 Kdenlive usually requires the latest version of MLT, in which go several API updates, bugfixes and optimizations.

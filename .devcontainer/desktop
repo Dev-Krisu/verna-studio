@@ -1,0 +1,40 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: none
+# SPDX-License-Identifier: CC0-1.0
+
+# Starts the parts of the desktop that do not run yet. The browser shows it on port 6080.
+set -euo pipefail
+
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+exec 9> /tmp/desktop.lock
+flock 9
+
+background() {
+    setsid -f "$@" < /dev/null >> /tmp/desktop.log 2>&1 9>&-
+}
+
+socket=/tmp/.X11-unix/X${DISPLAY#:}
+
+pgrep -x dbus-daemon > /dev/null || background dbus-daemon --session --nofork --nopidfile --address="$DBUS_SESSION_BUS_ADDRESS"
+
+if ! pgrep -x Xvnc > /dev/null; then
+    # Left behind when the codespace was stopped
+    rm -f "$socket" "/tmp/.X${DISPLAY#:}-lock"
+    background Xvnc "$DISPLAY" -geometry 1600x900 -localhost -rfbport 5901 -SecurityTypes None -AlwaysShared -desktop "Verna Studio"
+fi
+
+for _ in {1..100}; do
+    [[ -S $socket ]] && break
+    sleep 0.1
+done
+if [[ ! -S $socket ]]; then
+    echo "The desktop did not start:" >&2
+    tail -n 20 /tmp/desktop.log >&2
+    exit 1
+fi
+
+pgrep -x openbox > /dev/null || background openbox
+if ! (: < /dev/tcp/127.0.0.1/6080) 2> /dev/null; then
+    background env -C /opt/websockify python3 -m websockify --web /opt/novnc 6080 127.0.0.1:5901
+fi
