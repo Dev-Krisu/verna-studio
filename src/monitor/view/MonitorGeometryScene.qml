@@ -39,6 +39,9 @@ Item {
     property double lockratio : -1
     property int duration: 300
     property bool rotatable: false
+    // Only show what is needed to adjust the picture of a clip, and nothing while the clip is not visible
+    property bool frameOnly: false
+    property color frameColor: frameOnly ? activePalette.highlight : "#ff0000"
     property double rect_rotation: _rotation
     property point rect_anchor: Qt.point(0.5, 0.5)
     // private property used to prevent circular updates when frame is transformed via Monitor, the change is signaled to cpp, 
@@ -73,6 +76,11 @@ Item {
     signal effectChanged(rect frame)
     signal centersChanged()
     signal effectRotationChanged(double rotation)
+    // The mouse was released after changing the frame
+    signal changeFinished()
+    // Click without moving anything, in pixels of the project. Only used with frameOnly
+    signal pictureClicked(point position)
+    signal pictureDoubleClicked()
 
     Component.onCompleted: {
         controller.rulerHeight = 0
@@ -124,6 +132,12 @@ Item {
             }
         }
         return -1
+    }
+
+    function reportClick(positionInFrame) {
+        if (root.frameOnly) {
+            root.pictureClicked(Qt.point(positionInFrame.x / root.scalex, positionInFrame.y / root.scaley))
+        }
     }
 
     function updateRotationAnchor()
@@ -326,15 +340,22 @@ Item {
             }
             isMoving = false
         }
+        onClicked: mouse => root.reportClick(mapToItem(frame, mouse.x, mouse.y))
         onDoubleClicked: {
-            root.controller.addRemoveKeyframe()
+            if (root.frameOnly) {
+                root.pictureDoubleClicked()
+            } else {
+                root.controller.addRemoveKeyframe()
+            }
         }
         onReleased: {
             root.requestedKeyFrame = -1
             isMoving = false;
         }
         onEntered: {
-            root.controller.setWidgetKeyBinding(KI18n.xi18nc("@info:whatsthis","<shortcut>Double click</shortcut> to add a keyframe, <shortcut>Shift drag</shortcut> for proportional rescale, <shortcut>Ctrl drag</shortcut> for center-based rescale, <shortcut>Hover right</shortcut> for toolbar, <shortcut>Click</shortcut> on a center to seek to its keyframe"));
+            root.controller.setWidgetKeyBinding(root.frameOnly ?
+                KI18n.xi18nc("@info:whatsthis","<shortcut>Ctrl drag</shortcut> for center-based rescale, <shortcut>Click</shortcut> beside the picture to hide the frame") :
+                KI18n.xi18nc("@info:whatsthis","<shortcut>Double click</shortcut> to add a keyframe, <shortcut>Shift drag</shortcut> for proportional rescale, <shortcut>Ctrl drag</shortcut> for center-based rescale, <shortcut>Hover right</shortcut> for toolbar, <shortcut>Click</shortcut> on a center to seek to its keyframe"));
         }
         onExited: {
             root.controller.setWidgetKeyBinding();
@@ -353,7 +374,7 @@ Item {
         width: root.pendingFramesize.width * root.scalex
         height: root.pendingFramesize.height * root.scaley
         color: "transparent"
-        border.color: root.disableHandles ? 'transparent' : "#ff0000"
+        border.color: root.disableHandles ? 'transparent' : root.frameColor
         x: frame.x + root.pendingFramesize.x * root.scalex
         y: frame.y + root.pendingFramesize.y * root.scaley
         transform: Rotation {
@@ -425,8 +446,9 @@ Item {
         height: root._framesize.height * root.scaley
         enabled: root.controller.isKeyframe || K.KdenliveSettings.autoKeyframe
         color: "transparent"
-        border.color: root.disableHandles ? 'transparent' : "#ff0000"
+        border.color: root.disableHandles ? 'transparent' : root.frameColor
         opacity: (isMoving || isResizing || isRotating) ? 0 : 1
+        visible: !(root.frameOnly && root.disableHandles)
         onWidthChanged: root.updateRotationAnchor()
         onHeightChanged: root.updateRotationAnchor()
 
@@ -471,7 +493,7 @@ Item {
         // Rotation anchor indicator
         Shape {
             anchors.fill: parent
-            //visible: transformedFrame.isRotating
+            visible: !root.frameOnly
             ShapePath {
                 strokeColor: "red"
                 strokeWidth: 2
@@ -517,6 +539,7 @@ Item {
           propagateComposedEvents: true
           property point mouseClickPos
           property point frameClicksize: Qt.point(0, 0)
+          property bool moved: false
           enabled: root.showHandles
           hoverEnabled: true
           readonly property bool handleContainsMouse: {
@@ -550,7 +573,20 @@ Item {
                     moveArea.frameClicksize.y = root._framesize.y * root.scaley
                 }
                 mouse.accepted = true
+                moved = false
                 transformedFrame.isMoving = true
+            }
+          }
+          onClicked: mouse => {
+            if (!moved) {
+                root.reportClick(mapToItem(frame, mouse.x, mouse.y))
+            }
+          }
+          onDoubleClicked: mouse => {
+            if (root.frameOnly) {
+                root.pictureDoubleClicked()
+            } else {
+                mouse.accepted = false
             }
           }
           onReleased: mouse => {
@@ -560,10 +596,16 @@ Item {
             root._framesize = root.pendingFramesize
             root.framesize = root._framesize
             transformedFrame.isMoving = false
+            root.changeFinished()
           }
           onPositionChanged: mouse => {
             if (pressed) {
                 let delta = mapToItem(frame, mouse.x, mouse.y)
+                if (!moved && root.frameOnly && Math.abs(delta.x - mouseClickPos.x) + Math.abs(delta.y - mouseClickPos.y) < 4) {
+                    // Most likely a click with an unsteady hand
+                    return
+                }
+                moved = true
                 delta.x += - mouseClickPos.x + frameClicksize.x
                 delta.y += - mouseClickPos.y + frameClicksize.y
 
@@ -588,6 +630,7 @@ Item {
             smallRectMargin: transformedFrame.smallRectMargin
             isKeyframe: root.controller.isKeyframe
             rotationAngle: root._rotation
+            frameColor: root.frameColor
             
             onRotationStart: {
                 root.pendingFramesize = root._framesize
@@ -599,6 +642,7 @@ Item {
                 root._rotation = root.pendingRotation
                 root.rect_rotation = root._rotation
                 transformedFrame.isRotating = false
+                root.changeFinished()
             }
             
             onHandleRotationChanged: (angle) => {
@@ -612,8 +656,14 @@ Item {
         }
         
         // Generate all 8 resize handles (4 corners, 4 edges)
+        // The picture of a clip keeps its proportions, so there the corners are enough
         Repeater {
-            model: [
+            model: root.frameOnly ? [
+                ResizeLogic.HandleTypes.TOP_LEFT,
+                ResizeLogic.HandleTypes.TOP_RIGHT,
+                ResizeLogic.HandleTypes.BOTTOM_LEFT,
+                ResizeLogic.HandleTypes.BOTTOM_RIGHT
+            ] : [
                 ResizeLogic.HandleTypes.TOP_LEFT,
                 ResizeLogic.HandleTypes.TOP,
                 ResizeLogic.HandleTypes.TOP_RIGHT,
@@ -637,6 +687,7 @@ Item {
                 scaley: root.scaley
                 lockRatio: root.lockratio
                 isKeyframe: root.controller.isKeyframe
+                frameColor: root.frameColor
                 
                 // Margin properties
                 handlesTopMargin: transformedFrame.handlesTopMargin
@@ -662,6 +713,7 @@ Item {
                     root._framesize = root.pendingFramesize
                     root.framesize = root._framesize
                     transformedFrame.isResizing = false
+                    root.changeFinished()
                 }
                 
                 onAddRemoveKeyframe: () => {
@@ -675,6 +727,7 @@ Item {
         id: effectToolBar
         monitorController: root.controller
         isClipMonitor: false
+        showKeyframes: !root.frameOnly
         anchors {
             right: parent.right
             top: parent.top

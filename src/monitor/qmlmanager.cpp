@@ -66,6 +66,10 @@ bool QmlManager::setScene(Kdenlive::MonitorId id, SceneType::MonitorSceneType ty
         QObject::connect(root, SIGNAL(effectChanged(QRectF)), m_monitor, SIGNAL(effectChanged(QRectF)), Qt::UniqueConnection);
         QObject::connect(root, SIGNAL(centersChanged()), this, SLOT(effectPolygonChanged()), Qt::UniqueConnection);
         QObject::connect(root, SIGNAL(effectRotationChanged(double)), m_monitor, SIGNAL(effectRotationChanged(double)), Qt::UniqueConnection);
+        QObject::connect(root, SIGNAL(changeFinished()), m_monitor, SIGNAL(effectChangeFinished()), Qt::UniqueConnection);
+        // Queued because this can change the scene, which would delete the sender
+        QObject::connect(root, SIGNAL(pictureClicked(QPointF)), m_monitor, SIGNAL(pictureClicked(QPointF)), Qt::QueuedConnection);
+        QObject::connect(root, SIGNAL(pictureDoubleClicked()), m_monitor, SIGNAL(pictureDoubleClicked()), Qt::QueuedConnection);
         root->setProperty("framesize", QRect(0, 0, profile.width(), profile.height()));
         root->setProperty("rotatable", true);
         break;

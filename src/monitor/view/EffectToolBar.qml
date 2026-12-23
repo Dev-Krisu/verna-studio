@@ -18,6 +18,7 @@ MouseArea {
     required property bool isClipMonitor
     property bool rightSide: true
     property bool showAutoKeyframe: true
+    property bool showKeyframes: true
     acceptedButtons: Qt.NoButton
     width: 2.4 * K.UiUtils.baseSizeMedium
     height: parent.height
@@ -99,18 +100,21 @@ MouseArea {
             }
             K.MonitorToolButton {
                 objectName: "nextKeyframe"
+                visible: barZone.showKeyframes
                 iconName: "keyframe-next"
                 toolTipText: KI18n.i18n("Go to Next Keyframe")
                 onClicked: barZone.monitorController.seekToKeyframe(-1, 1);
             }
             K.MonitorToolButton {
                 objectName: "prevKeyframe"
+                visible: barZone.showKeyframes
                 iconName: "keyframe-previous"
                 toolTipText: KI18n.i18n("Go to Previous Keyframe")
                 onClicked: barZone.monitorController.seekToKeyframe(-1, -1);
             }
             K.MonitorToolButton {
                 objectName: "addKeyframe"
+                visible: barZone.showKeyframes
                 iconName: "keyframe-add"
                 toolTipText: KI18n.i18n("Add/Remove Keyframe")
                 onClicked: barZone.monitorController.addRemoveKeyframe()
@@ -121,7 +125,7 @@ MouseArea {
                 onClicked: { K.KdenliveSettings.autoKeyframe = !K.KdenliveSettings.autoKeyframe }
                 checkable: true
                 checked: K.KdenliveSettings.autoKeyframe
-                visible: barZone.showAutoKeyframe
+                visible: barZone.showKeyframes && barZone.showAutoKeyframe
             }
             K.MonitorZoomButton {
                 id: zoomButton
@@ -165,7 +169,7 @@ MouseArea {
         color: "#ff3b30"
         border.color: "#ffffff"
         border.width: 1.5
-        visible: K.KdenliveSettings.autoKeyframe
+        visible: barZone.showKeyframes && K.KdenliveSettings.autoKeyframe
         
         ToolTip.visible: indicatorMouseArea.containsMouse
         ToolTip.delay: 100

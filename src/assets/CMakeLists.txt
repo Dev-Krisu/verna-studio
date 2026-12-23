@@ -9,6 +9,9 @@ set(kdenlive_SRCS
   assets/assetlist/model/assettreemodel.cpp
   assets/assetpanel.cpp
   assets/bpoint.cpp
+  assets/clipframe.cpp
+  assets/clippanel.cpp
+  assets/clipselection.cpp
   assets/projectoverview.cpp
   assets/keyframes/model/automask/automaskhelper.cpp
   assets/keyframes/model/keyframemonitorhelper.cpp

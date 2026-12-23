@@ -79,6 +79,8 @@ public:
     Mlt::Producer *producer();
     QSize profileSize() const;
     QRect displayRect() const;
+    /** @brief Convert a position in the widget to pixels of the project. */
+    QPointF toFramePosition(const QPointF &position) const;
     /** @brief set to true if we want to emit a QImage of the frame for analysis */
     bool sendFrameForAnalysis;
     /** @brief delete and rebuild consumer, for example when external display is switched */
@@ -175,7 +177,8 @@ Q_SIGNALS:
     void paused();
     void playing();
     void zoomChanged(float zoomRatio);
-    void monitorPlay();
+    /** @brief Click that wasn't handled by the scene. */
+    void clicked(const QPointF &position);
     void switchFullScreen(bool minimizeOnly = false);
     void mouseSeek(int eventDelta, uint modifiers);
     void startDrag();

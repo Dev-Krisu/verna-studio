@@ -4,6 +4,8 @@
 */
 
 #include "assetpanel.hpp"
+#include "clipframe.h"
+#include "clippanel.h"
 #include "core.h"
 #include "definitions.h"
 #include "effects/effectsrepository.hpp"
@@ -37,9 +39,16 @@
 #include <QMenu>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QTabBar>
 #include <QToolBar>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+namespace {
+
+enum ClipTab { SettingsTab, EffectsTab };
+
+} // namespace
 
 AssetPanel::AssetPanel(QWidget *parent)
     : QWidget(parent)
@@ -151,19 +160,35 @@ AssetPanel::AssetPanel(QWidget *parent)
     connect(m_timelineButton, &KDualAction::activeChangedByUser, this, &AssetPanel::showKeyframes);
     buttonToolbar->addAction(m_timelineButton);
     m_lay->addWidget(buttonToolbar);
+    m_clipTabs = new QTabBar(this);
+    m_clipTabs->setDrawBase(false);
+    m_clipTabs->setExpanding(false);
+    m_clipTabs->insertTab(SettingsTab, i18nc("@title:tab settings of a clip in the timeline", "Clip"));
+    m_clipTabs->insertTab(EffectsTab, i18nc("@title:tab effects of a clip in the timeline", "Effects"));
+    connect(m_clipTabs, &QTabBar::currentChanged, this, [this]() {
+        if (m_maskManager->isLocked()) {
+            // The monitor is still used to edit a mask
+            showClipEffects();
+            return;
+        }
+        updateContent();
+    });
+    m_lay->addWidget(m_clipTabs);
     m_lay->setContentsMargins(0, 0, 0, 0);
     m_lay->setSpacing(0);
     auto *lay = new QVBoxLayout(m_container);
     lay->setContentsMargins(0, 0, 0, 0);
     lay->addWidget(m_transitionWidget);
     lay->addWidget(m_mixWidget);
-    m_noEffects = new QLabel(i18n("No effects yet. Drag an effect here, or double click it in the list of effects."), this);
+    m_clipPanel = new ClipPanel(this);
+    connect(m_clipPanel, &ClipPanel::effectDropped, this, &AssetPanel::effectDropped);
+    lay->addWidget(m_clipPanel);
+    m_noEffects = new QLabel(this);
     m_noEffects->setWordWrap(true);
     QPalette hintColors = palette();
     hintColors.setColor(QPalette::WindowText, VernaStyle::dimmedTextColor(hintColors));
     m_noEffects->setPalette(hintColors);
     m_noEffects->setMargin(16);
-    m_noEffects->hide();
     lay->addWidget(m_noEffects);
     lay->addWidget(m_effectStackWidget);
     lay->addWidget(m_maskManager);
@@ -206,7 +231,7 @@ AssetPanel::AssetPanel(QWidget *parent)
             [this]() { m_enableStackButton->setActive(m_effectStackWidget->isStackEnabled()); });
 
     connect(this, &AssetPanel::slotSaveStack, m_effectStackWidget, &EffectStackView::slotSaveStack);
-    setEmpty(true);
+    updateContent();
     m_dragScrollTimer.setSingleShot(true);
     m_dragScrollTimer.setInterval(200);
     connect(&m_dragScrollTimer, &QTimer::timeout, this, &AssetPanel::checkDragScroll);
@@ -249,10 +274,9 @@ void AssetPanel::showTransition(int tid, const std::shared_ptr<AssetParameterMod
     }
     m_switchCompoButton->setCurrentIndex(m_switchCompoButton->findData(transitionModel->getAssetId()));
     m_switchAction->setVisible(m_switchCompoButton->count() > 1);
-    setEmpty(false);
     m_transitionWidget->setVisible(true);
     m_compositionHelpLink->setVisible(true);
-    m_timelineButton->setVisible(true);
+    updateContent();
     QSize s = pCore->getCompositionSizeOnTrack(id);
     m_transitionWidget->setModel(transitionModel, s, true);
 }
@@ -278,8 +302,8 @@ void AssetPanel::showMix(int cid, const std::shared_ptr<AssetParameterModel> &tr
     clear();
     // There is only 1 audio composition, so hide switch combobox
     m_switchAction->setVisible(transitionModel->getAssetId() != QLatin1String("mix"));
-    setEmpty(false);
     m_mixWidget->setVisible(true);
+    updateContent();
     m_switchCompoButton->setCurrentIndex(m_switchCompoButton->findData(transitionModel->getAssetId()));
     m_mixWidget->setModel(transitionModel, QSize(), true);
 }
@@ -292,12 +316,12 @@ void AssetPanel::showEffectStack(const QString &itemName, const std::shared_ptr<
             return;
         }
         const ObjectId id = effectsModel->getOwnerId();
-        if (m_effectStackWidget->stackOwner() == id) {
+        if (currentStackOwner() == id) {
             // Nothing to do
             return;
         }
         // Check if we are trying to display the bin clip for this timeline clip
-        if (pCore->isParentBinClip(m_effectStackWidget->stackOwner(), id)) {
+        if (pCore->isParentBinClip(currentStackOwner(), id)) {
             return;
         }
         m_waitingFeedback = true;
@@ -312,13 +336,13 @@ void AssetPanel::showEffectStack(const QString &itemName, const std::shared_ptr<
     }
     if (effectsModel == nullptr) {
         // Item is not ready
-        if (m_effectStackWidget->isVisible() || m_maskManager->isVisible()) {
+        if (!m_effectsModel.expired()) {
             clear();
         }
         return;
     }
     ObjectId id = effectsModel->getOwnerId();
-    if (m_effectStackWidget->stackOwner() == id) {
+    if (currentStackOwner() == id) {
         // already on this effect stack, do nothing
         // Disable split effect in case clip was moved
         if (id.type == KdenliveObjectType::TimelineClip && m_splitButton->isActive()) {
@@ -328,66 +352,131 @@ void AssetPanel::showEffectStack(const QString &itemName, const std::shared_ptr<
         return;
     }
     clear();
-    QString title;
-    bool showSplit = false;
-    bool enableKeyframes = false;
-    switch (id.type) {
-    case KdenliveObjectType::TimelineClip:
-        title = itemName;
-        showSplit = true;
-        enableKeyframes = true;
-        break;
-    case KdenliveObjectType::TimelineComposition:
-        title = itemName;
-        enableKeyframes = true;
-        break;
-    case KdenliveObjectType::TimelineTrack:
-        title = i18n("Track %1 effects", itemName);
-        // TODO: track keyframes
-        // enableKeyframes = true;
-        break;
-    case KdenliveObjectType::BinClip:
-        title = itemName;
-        showSplit = true;
-        break;
-    default:
-        title = itemName;
-        break;
-    }
-    setEmpty(false);
-    m_assetTitle->setText(title);
-    m_titleAction->setVisible(true);
-    m_applyEffectGroups->menuAction()->setVisible(true);
-    m_splitButton->setVisible(showSplit);
-    m_saveEffectStack->setVisible(true);
-    auto avStack = pCore->assetHasAV(id);
-    // Only show on item with video
-    m_showMaskPanel->setVisible(avStack.second);
-    m_enableStackButton->setVisible(id.type != KdenliveObjectType::TimelineComposition);
+    m_assetTitle->setText(id.type == KdenliveObjectType::TimelineTrack ? i18n("Track %1 effects", itemName) : itemName);
     m_enableStackButton->setActive(effectsModel->isStackEnabled());
-    if (showSplit) {
-        m_splitButton->setEnabled(effectsModel->rowCount() > 0);
-    }
-    m_timelineButton->setVisible(enableKeyframes);
     m_timelineButton->setActive(showKeyframes);
-    m_effectStackWidget->setModel(effectsModel, frameSize);
     m_effectsModel = effectsModel;
+    m_effectsFrameSize = frameSize;
     for (auto change : {&QAbstractItemModel::rowsInserted, &QAbstractItemModel::rowsRemoved}) {
         connect(effectsModel.get(), change, this, &AssetPanel::updateNoEffects, Qt::UniqueConnection);
     }
     m_maskManager->setOwner(id);
-    if (m_showMaskPanel->isChecked()) {
-        m_maskManager->setVisible(true);
-    } else {
-        m_effectStackWidget->setVisible(true);
+    if (id.type == KdenliveObjectType::TimelineClip) {
+        m_clipPanel->selection()->setMainClip(id.itemId);
     }
+    updateContent();
+}
+
+ObjectId AssetPanel::currentStackOwner() const
+{
+    const auto model = m_effectsModel.lock();
+    return model ? model->getOwnerId() : ObjectId();
+}
+
+void AssetPanel::updateContent()
+{
+    const auto model = m_effectsModel.lock();
+    const ObjectId owner = currentStackOwner();
+    const bool isTransition = m_transitionWidget->isVisibleTo(m_container);
+    const bool isMix = m_mixWidget->isVisibleTo(m_container);
+    const QList<int> clips = m_clipPanel->selection()->clips();
+    const bool isClip = !isTransition && !isMix && (model ? owner.type == KdenliveObjectType::TimelineClip && clips.contains(owner.itemId) : !clips.isEmpty());
+    const bool showSettings = isClip && m_clipTabs->currentIndex() == SettingsTab;
+    const bool showStack = model && !showSettings;
+    const bool showMasks = showStack && m_showMaskPanel->isChecked();
+
+    // Both the settings and the effects of a clip use the monitor, so only one of them can be active
+    if (!showSettings) {
+        m_clipPanel->frame()->hide();
+    }
+    if (!showStack) {
+        if (m_splitButton->isActive()) {
+            m_splitButton->setActive(false);
+            processSplitEffect(false);
+        }
+        m_effectStackWidget->unsetModel();
+    } else if (m_effectStackWidget->stackOwner() != owner) {
+        m_effectStackWidget->setModel(model, m_effectsFrameSize);
+        m_splitButton->setEnabled(model->rowCount() > 0);
+    }
+
+    setEmpty(!model && !isTransition && !isMix && !isClip);
+    m_clipTabs->setVisible(isClip);
+    m_clipPanel->setVisible(showSettings);
+    m_effectStackWidget->setVisible(showStack && !showMasks);
+    m_maskManager->setVisible(showMasks);
     updateNoEffects();
+
+    if (isClip && !model) {
+        m_assetTitle->setText(i18n("Selected clips"));
+    }
+    m_titleAction->setVisible(model || isClip);
+    m_applyEffectGroups->menuAction()->setVisible(showStack);
+    m_saveEffectStack->setVisible(showStack);
+    m_splitButton->setVisible(showStack && (owner.type == KdenliveObjectType::TimelineClip || owner.type == KdenliveObjectType::BinClip));
+    // Only show on item with video
+    m_showMaskPanel->setVisible(showStack && pCore->assetHasAV(owner).second);
+    m_enableStackButton->setVisible(showStack && owner.type != KdenliveObjectType::TimelineComposition);
+    // TODO: track keyframes
+    m_timelineButton->setVisible(
+        isTransition || (showStack && (owner.type == KdenliveObjectType::TimelineClip || owner.type == KdenliveObjectType::TimelineComposition)));
 }
 
 void AssetPanel::updateNoEffects()
 {
     const auto model = m_effectsModel.lock();
-    m_noEffects->setVisible(model && model->rowCount() == 0 && !m_maskManager->isVisibleTo(m_container));
+    bool hasEffects = false;
+    for (int i = 0; model && i < model->rowCount() && !hasEffects; i++) {
+        hasEffects = !std::static_pointer_cast<EffectItemModel>(model->getEffectStackRow(i))->hideFromStack();
+    }
+    const bool severalClips = !model && m_clipTabs->isVisibleTo(this) && !showsClipSettings();
+    m_noEffects->setText(severalClips ? i18n("Click one of the clips to see its effects.")
+                                      : i18n("No effects yet. Drag an effect here, or double click it in the list of effects."));
+    m_noEffects->setVisible(severalClips || (m_effectStackWidget->isVisibleTo(m_container) && !hasEffects));
+}
+
+void AssetPanel::setSelectedClips(const std::shared_ptr<TimelineItemModel> &timeline, const QList<int> &clips)
+{
+    if (!m_clipPanel->selection()->setClips(timeline, clips) || m_maskManager->isLocked()) {
+        return;
+    }
+    const ObjectId owner = currentStackOwner();
+    if (owner.type == KdenliveObjectType::TimelineClip ? clips.contains(owner.itemId) : clips.isEmpty()) {
+        updateContent();
+    } else {
+        // Something else was displayed
+        clear();
+    }
+}
+
+ClipSelection *AssetPanel::clipSelection() const
+{
+    return m_clipPanel->selection();
+}
+
+ClipFrame *AssetPanel::clipFrame() const
+{
+    return m_clipPanel->frame();
+}
+
+void AssetPanel::setProjectMonitor(Monitor *monitor)
+{
+    m_clipPanel->setMonitor(monitor);
+}
+
+void AssetPanel::showClipSettings()
+{
+    m_clipTabs->setCurrentIndex(SettingsTab);
+}
+
+void AssetPanel::showClipEffects()
+{
+    m_clipTabs->setCurrentIndex(EffectsTab);
+}
+
+bool AssetPanel::showsClipSettings() const
+{
+    return m_clipPanel->isVisibleTo(m_container);
 }
 
 void AssetPanel::clearAssetPanel(int itemId)
@@ -400,7 +489,7 @@ void AssetPanel::clearAssetPanel(int itemId)
         clear();
         return;
     }
-    ObjectId id = m_effectStackWidget->stackOwner();
+    ObjectId id = currentStackOwner();
     if (id.type == KdenliveObjectType::TimelineClip && id.itemId == itemId) {
         clear();
         return;
@@ -425,35 +514,24 @@ void AssetPanel::clear()
         m_splitButton->setActive(false);
         processSplitEffect(false);
     }
-    m_titleAction->setVisible(false);
     m_switchAction->setVisible(false);
     m_transitionWidget->setVisible(false);
     m_transitionWidget->unsetModel();
     m_mixWidget->setVisible(false);
     m_mixWidget->unsetModel();
-    m_maskManager->setVisible(false);
-    m_effectStackWidget->setVisible(false);
-    m_splitButton->setVisible(false);
-    m_saveEffectStack->setVisible(false);
-    m_showMaskPanel->setVisible(false);
     m_compositionHelpLink->setVisible(false);
-    m_timelineButton->setVisible(false);
-    m_enableStackButton->setVisible(false);
-    m_applyEffectGroups->menuAction()->setVisible(false);
     if (const auto model = m_effectsModel.lock()) {
         disconnect(model.get(), nullptr, this, nullptr);
     }
     m_effectsModel.reset();
-    updateNoEffects();
-    m_effectStackWidget->unsetModel();
     m_maskManager->setOwner(ObjectId(KdenliveObjectType::NoItem, {}));
     m_assetTitle->clear();
-    setEmpty(true);
+    updateContent();
 }
 
 void AssetPanel::processSplitEffect(bool enable)
 {
-    KdenliveObjectType id = m_effectStackWidget->stackOwner().type;
+    KdenliveObjectType id = currentStackOwner().type;
     if (id == KdenliveObjectType::TimelineClip) {
         Q_EMIT doSplitEffect(enable);
     } else if (id == KdenliveObjectType::BinClip) {
@@ -472,6 +550,9 @@ void AssetPanel::showKeyframes(bool enable)
 
 ObjectId AssetPanel::effectStackOwner()
 {
+    if (m_clipPanel->isVisible()) {
+        return currentStackOwner();
+    }
     if (m_effectStackWidget->isVisible()) {
         return m_effectStackWidget->stackOwner();
     }
@@ -586,7 +667,9 @@ void AssetPanel::assetPanelWarning(const QString &service, const QString &messag
 
 void AssetPanel::slotAddRemoveKeyframe()
 {
-    if (m_effectStackWidget->isVisible()) {
+    if (m_clipPanel->isVisible()) {
+        m_clipPanel->toggleKeyframe();
+    } else if (m_effectStackWidget->isVisible()) {
         m_effectStackWidget->addRemoveKeyframe();
     } else if (m_transitionWidget->isVisible()) {
         Q_EMIT m_transitionWidget->addRemoveKeyframe();
@@ -597,7 +680,9 @@ void AssetPanel::slotAddRemoveKeyframe()
 
 void AssetPanel::slotNextKeyframe()
 {
-    if (m_effectStackWidget->isVisible()) {
+    if (m_clipPanel->isVisible()) {
+        m_clipPanel->seekToKeyframe(true);
+    } else if (m_effectStackWidget->isVisible()) {
         m_effectStackWidget->slotGoToKeyframe(true);
     } else if (m_transitionWidget->isVisible()) {
         Q_EMIT m_transitionWidget->nextKeyframe();
@@ -608,7 +693,9 @@ void AssetPanel::slotNextKeyframe()
 
 void AssetPanel::slotPreviousKeyframe()
 {
-    if (m_effectStackWidget->isVisible()) {
+    if (m_clipPanel->isVisible()) {
+        m_clipPanel->seekToKeyframe(false);
+    } else if (m_effectStackWidget->isVisible()) {
         m_effectStackWidget->slotGoToKeyframe(false);
     } else if (m_transitionWidget->isVisible()) {
         Q_EMIT m_transitionWidget->previousKeyframe();
@@ -644,17 +731,9 @@ void AssetPanel::sendStandardCommand(int command)
 void AssetPanel::slotShowMaskPanel()
 {
     if (m_showMaskPanel->isChecked()) {
-        m_effectStackWidget->setVisible(false);
-        m_mixWidget->setVisible(false);
-        m_transitionWidget->setVisible(false);
-        m_maskManager->setVisible(true);
-    } else {
-        m_effectStackWidget->setVisible(true);
-        m_mixWidget->setVisible(false);
-        m_transitionWidget->setVisible(false);
-        m_maskManager->setVisible(false);
+        showClipEffects();
     }
-    updateNoEffects();
+    updateContent();
 }
 
 bool AssetPanel::hasRunningTask() const

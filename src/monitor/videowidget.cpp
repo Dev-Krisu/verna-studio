@@ -518,9 +518,9 @@ void VideoWidget::mouseReleaseEvent(QMouseEvent *event)
         m_mouseTimer.start();
     }
     QQuickWidget::mouseReleaseEvent(event);
-    bool allowPlay = rootObject() ? rootObject()->property("viewType") == SceneType::MonitorSceneDefault : true;
-    bool playMonitor = allowPlay && KdenliveSettings::play_monitor_on_click() &&
-                       (m_dragStart.isNull() || (event->pos() - m_dragStart).manhattanLength() < QApplication::startDragDistance()) && m_panStart.isNull();
+    bool isDefaultScene = rootObject() ? rootObject()->property("viewType") == SceneType::MonitorSceneDefault : true;
+    bool isClick = isDefaultScene && (m_dragStart.isNull() || (event->pos() - m_dragStart).manhattanLength() < QApplication::startDragDistance()) &&
+                   m_panStart.isNull();
 
     m_dragStart = QPoint();
     m_panStart = QPoint();
@@ -530,9 +530,9 @@ void VideoWidget::mouseReleaseEvent(QMouseEvent *event)
         m_swallowDrop = false;
         return;
     }
-    if (playMonitor && ((event->button() & Qt::LeftButton) != 0u) && !m_swallowDrop) {
+    if (isClick && ((event->button() & Qt::LeftButton) != 0u) && !m_swallowDrop) {
         event->accept();
-        Q_EMIT monitorPlay();
+        Q_EMIT clicked(event->position());
     }
     m_swallowDrop = false;
 }
@@ -982,6 +982,18 @@ QSize VideoWidget::profileSize() const
 QRect VideoWidget::displayRect() const
 {
     return m_rect.toRect();
+}
+
+QPointF VideoWidget::toFramePosition(const QPointF &position) const
+{
+    const QQuickItem *root = rootObject();
+    if (!root) {
+        return position;
+    }
+    const auto property = [root](const char *name) { return root->property(name).toDouble(); };
+    const QSizeF frame = pCore->getCurrentFrameSize();
+    const QPointF fromCenter = position - root->property("center").toPointF() + QPointF(property("offsetx"), property("offsety"));
+    return {fromCenter.x() / property("scalex") + frame.width() / 2, fromCenter.y() / property("scaley") + frame.height() / 2};
 }
 
 QPoint VideoWidget::offset() const

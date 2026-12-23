@@ -1243,4 +1243,5 @@ void MainWindow::updateTimelineSelectionActions(const TimelineController::Select
     actionCollection()->action(QStringLiteral("edit_cut"))->setEnabled(itemCount > 0);
     actionCollection()->action(QStringLiteral("edit_copy"))->setEnabled(itemCount > 0);
     m_timelineBar->setSelection(state);
+    updateSelectedClips();
 }

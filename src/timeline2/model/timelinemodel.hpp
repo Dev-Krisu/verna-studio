@@ -98,6 +98,7 @@ public:
     friend class TimelineTabs;
     friend class ProjectManager;
     template <typename T> friend class MoveableItem;
+    friend class ClipAdjustments;
     friend class ClipModel;
     friend class ClipDurationDialog;
     friend class CompositionModel;

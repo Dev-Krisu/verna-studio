@@ -13,6 +13,7 @@ Rectangle {
     property bool rotatable: true
     property bool showHandle: true
     property int smallRectMargin: 0
+    property color frameColor: "#ff0000"
     
     // State properties
     property bool isKeyframe: false
@@ -36,7 +37,7 @@ Rectangle {
     height: width
     radius: width / 2
     color: "#99ffffff"
-    border.color: "#ff0000"
+    border.color: frameColor
     visible: rotatable && showHandle && smallRectMargin == 0
     opacity: isKeyframe ? 1 : 0.4
     

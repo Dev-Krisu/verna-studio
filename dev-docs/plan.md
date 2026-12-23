@@ -25,7 +25,11 @@ Rozwijany niezależnie od Kdenlive. Kod pozostaje na licencji GPL-3.0, z zachowa
 
 - **Cztery zakładki:** Montaż, Kolor, Dźwięk, Eksport.
 - **Podgląd i oś czasu nie zmieniają miejsca** przy przełączaniu zakładek. Zmieniają się tylko narzędzia wokół nich.
-- **Właściwości klipu** w stałym panelu po prawej: podstawowe na górze, zaawansowane po rozwinięciu.
+- **Właściwości klipu** w stałym panelu po prawej, w dwóch zakładkach:
+  - **Klip:** obraz (położenie, skala, obrót, krycie, kadrowanie, odbicie), dźwięk i prędkość. Zmiana dotyczy wszystkich
+    zaznaczonych klipów. Obraz i dźwięk mają po jednym rombie klatek kluczowych, docelowo każde ustawienie będzie miało własny.
+  - **Efekty:** lista efektów klikniętego klipu.
+- **Ramka na podglądzie** do przesuwania, skalowania i obracania pojawia się po kliknięciu obrazu i znika po kliknięciu obok.
 - **Panele** są domyślnie zablokowane, a po odblokowaniu można je przestawiać.
 - **Oś czasu** jest klasyczna, a tryb magnetyczny włącza się jednym przyciskiem.
 - **Wygląd:** ciemny, neutralne szarości, które nie zakłamują kolorów filmu.
@@ -56,7 +60,7 @@ Na drugi monitor można przenieść podgląd lub dowolny odblokowany panel.
 
 1. **Fundament:** kod się kompiluje, testy przechodzą na GitHubie.
 2. **Szkielet okna:** zakładki, motyw, stałe miejsce podglądu i osi czasu, chowanie paneli.
-3. **Panel właściwości:** jeden panel zależny od zaznaczenia.
+3. **Panel właściwości:** jeden panel zależny od zaznaczenia. Zakładka „Klip” jest zrobiona, dalej proste kolory i narastanie.
 4. **Oś czasu:** nowy wygląd, tryb magnetyczny, tworzenie tylko widocznych klipów.
 5. **Kolor:** koła, krzywe i wykresy, potem maski ze śledzeniem i węzły.
 6. **Szablony i animacje.**

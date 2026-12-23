@@ -466,6 +466,12 @@ Q_SIGNALS:
     void disablePreviewMask();
     void sceneChanged(SceneType::MonitorSceneType sceneType);
     void effectRotationChanged(double rotation);
+    /** @brief The mouse was released after changing the rectangle or rotation of an effect. */
+    void effectChangeFinished();
+    /** @brief Click in the project monitor, in pixels of the project. */
+    void pictureClicked(const QPointF &position);
+    /** @brief Double click while the frame of a clip is shown. */
+    void pictureDoubleClicked();
     void profileUpdated();
     void activeClipIdChanged();
 };

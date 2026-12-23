@@ -169,6 +169,20 @@ def try_size(number, label, size, media):
                 activate(service, "cut_timeline_clip")
                 time.sleep(0.3)
                 screenshot(f"{label}-message", display)
+                # A click on the picture shows a frame, to move it with the mouse. This is about the middle of the preview.
+                activate(service, "seek_start")
+                time.sleep(2)
+                mouse = ["xdotool", "mousemove", "940", "340"]
+                subprocess.run([*mouse, "click", "1"], env=environment, check=False)
+                time.sleep(3)
+                screenshot(f"{label}-frame", display)
+                subprocess.run([*mouse, "mousedown", "1"], env=environment, check=False)
+                for _ in range(10):
+                    time.sleep(0.1)
+                    subprocess.run(["xdotool", "mousemove_relative", "12", "6"], env=environment, check=False)
+                subprocess.run(["xdotool", "mouseup", "1"], env=environment, check=False)
+                time.sleep(3)
+                screenshot(f"{label}-moved", display)
             if label == "laptop":
                 # The side panels start collapsed on small screens
                 activate(service, "workspace_edit")

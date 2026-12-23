@@ -12,6 +12,7 @@ set(KdenliveTest_SOURCES
     audiolevelstasktest.cpp
     bintest.cpp
     cachetest.cpp
+    clipadjustmentstest.cpp
     colorscopestest.cpp
     compositiontest.cpp
     dataqueuetest.cpp

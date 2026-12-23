@@ -49234,3 +49234,167 @@ msgstr "Eksportuj projekt do pliku wideo"
 msgctxt "@action:button %1 is the progress in percent"
 msgid "Exporting %1%"
 msgstr "Eksport %1%"
+
+#, kde-format
+msgctxt "@title:group settings of the picture of a clip"
+msgid "Picture"
+msgstr "Obraz"
+
+#, kde-format
+msgctxt "horizontal position"
+msgid "X"
+msgstr "X"
+
+#, kde-format
+msgctxt "vertical position"
+msgid "Y"
+msgstr "Y"
+
+#, kde-format
+msgctxt "@label hide the edges of the picture"
+msgid "Crop"
+msgstr "Kadrowanie"
+
+#, kde-format
+msgctxt "left edge"
+msgid "Left"
+msgstr "Lewa"
+
+#, kde-format
+msgctxt "right edge"
+msgid "Right"
+msgstr "Prawa"
+
+#, kde-format
+msgctxt "top edge"
+msgid "Top"
+msgstr "Góra"
+
+#, kde-format
+msgctxt "bottom edge"
+msgid "Bottom"
+msgstr "Dół"
+
+#, kde-format
+msgid "Flip horizontally"
+msgstr "Odbij w poziomie"
+
+#, kde-format
+msgid "Flip vertically"
+msgstr "Odbij w pionie"
+
+#, kde-format
+msgctxt "@label mirror the picture"
+msgid "Flip"
+msgstr "Odbicie"
+
+#, kde-format
+msgctxt "@title:group settings of the sound of a clip"
+msgid "Sound"
+msgstr "Dźwięk"
+
+#, kde-format
+msgctxt "decibel"
+msgid "dB"
+msgstr "dB"
+
+#, kde-format
+msgctxt "@title:group speed of a clip"
+msgid "Speed"
+msgstr "Prędkość"
+
+#, kde-format
+msgctxt "@action:button speed of a clip"
+msgid "More Settings…"
+msgstr "Więcej ustawień…"
+
+#, kde-format
+msgctxt "@label opacity of the picture, should be short"
+msgid "Opacity"
+msgstr "Krycie"
+
+#, kde-format
+msgid "Set the exact duration, play backwards or keep the pitch of the sound"
+msgstr "Ustaw dokładny czas trwania, odtwarzaj wstecz lub zachowaj wysokość dźwięku"
+
+#, kde-format
+msgid "Undo all changes of this section"
+msgstr "Cofnij wszystkie zmiany w tej sekcji"
+
+#, kde-format
+msgid "Changes apply to the selected clip."
+msgid_plural "Changes apply to all %1 selected clips."
+msgstr[0] "Zmiany dotyczą zaznaczonego klipu."
+msgstr[1] "Zmiany dotyczą wszystkich %1 zaznaczonych klipów."
+msgstr[2] "Zmiany dotyczą wszystkich %1 zaznaczonych klipów."
+
+#, kde-format
+msgid "Remove the keyframe at the playhead"
+msgstr "Usuń klatkę kluczową w miejscu głowicy"
+
+#, kde-format
+msgid "Add a keyframe at the playhead, to change the values over time"
+msgstr "Dodaj klatkę kluczową w miejscu głowicy, aby zmieniać wartości w czasie"
+
+#, kde-format
+msgid "Move picture"
+msgstr "Przesuń obraz"
+
+#, kde-format
+msgid "Scale picture"
+msgstr "Skaluj obraz"
+
+#, kde-format
+msgid "Rotate picture"
+msgstr "Obróć obraz"
+
+#, kde-format
+msgid "Change opacity"
+msgstr "Zmień krycie"
+
+#, kde-format
+msgid "Crop picture"
+msgstr "Kadruj obraz"
+
+#, kde-format
+msgid "Flip picture"
+msgstr "Odbij obraz"
+
+#, kde-format
+msgid "Adjust picture"
+msgstr "Dopasuj obraz"
+
+#, kde-format
+msgid "Reset clip settings"
+msgstr "Przywróć ustawienia klipu"
+
+#, kde-format
+msgid "There is not enough free space behind the clip to change its speed"
+msgstr "Za klipem jest za mało wolnego miejsca, aby zmienić jego prędkość"
+
+#, kde-format
+msgid "This setting cannot be changed"
+msgstr "Nie można zmienić tego ustawienia"
+
+#, kde-format
+msgctxt "@title:tab settings of a clip in the timeline"
+msgid "Clip"
+msgstr "Klip"
+
+#, kde-format
+msgctxt "@title:tab effects of a clip in the timeline"
+msgid "Effects"
+msgstr "Efekty"
+
+#, kde-format
+msgid "Selected clips"
+msgstr "Zaznaczone klipy"
+
+#, kde-format
+msgid "Click one of the clips to see its effects."
+msgstr "Kliknij jeden z klipów, aby zobaczyć jego efekty."
+
+#, kde-format
+msgctxt "@info:whatsthis"
+msgid "<shortcut>Ctrl drag</shortcut> for center-based rescale, <shortcut>Click</shortcut> beside the picture to hide the frame"
+msgstr "<shortcut>Przeciągnij z Ctrl</shortcut>, aby skalować względem środka, <shortcut>kliknij</shortcut> obok obrazu, aby ukryć ramkę"
