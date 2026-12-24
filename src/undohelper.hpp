@@ -42,6 +42,8 @@ public:
     FunctionalUndoCommand(Fun undo, Fun redo, const QString &text, QUndoCommand *parent = nullptr);
     void undo() override;
     void redo() override;
+    /** @brief Add something that has just been done after the action */
+    void append(Fun undo, Fun redo);
 
 private:
     Fun m_undo, m_redo;

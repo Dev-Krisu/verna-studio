@@ -355,6 +355,8 @@ private:
     QAction *m_buttonSlideTool;
     QAction *m_buttonMulticamTool;
     QAction *m_buttonSnap;
+    /** @brief Checked if the main track of the current timeline has no gaps */
+    QAction *m_buttonMagnetic;
     QAction *m_buttonHideClipOverlays;
     QAction *m_saveAction;
     QSlider *m_zoomSlider;
@@ -423,6 +425,8 @@ public Q_SLOTS:
     /** @brief Show the clips with only a color and a name, or with thumbnails and waveforms.
      *  What is not shown is not created either */
     void slotSetLightTimeline(bool light);
+    /** @brief Switch the current timeline to the mode without gaps on the main track, or back to the classic one. It is remembered in the project */
+    void slotSetMagneticTimeline(bool magnetic);
     void appHelpActivated();
     /** @brief Restart the application and delete config files if clean is true */
     void cleanRestart(bool clean, bool forceQuit = false);

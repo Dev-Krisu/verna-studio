@@ -5,6 +5,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "kdenlivesettingsdialog.h"
+#include "bin/mediabrowser.h"
 #include "core.h"
 #include "dialogs/customcamcorderdialog.h"
 #include "dialogs/wizard.h"
@@ -21,6 +22,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "project/projectmanager.h"
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinewidget.h"
+#include "utils/shortcutsets.h"
 
 #include "KLocalizedString"
 #include "kdenlive_debug.h"
@@ -28,6 +30,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <KIO/FileCopyJob>
 #include <KIO/JobUiDelegateFactory>
 #include <KIO/OpenFileManagerWindowJob>
+#include <KActionCollection>
 #include <KIO/OpenUrlJob>
 #include <KLineEdit>
 #include <KMessageBox>
@@ -76,6 +79,11 @@ KdenliveSettingsDialog::KdenliveSettingsDialog(QMap<QString, QString> mappable_a
     QWidget *p3 = new QWidget;
     m_configTimeline.setupUi(p3);
     m_pageTimeline = addPage(p3, i18n("Timeline"), QStringLiteral("video-display"));
+    const auto showShortcuts = [this](int set) {
+        m_configTimeline.shortcutset_info->setText(ShortcutSets::summary(pCore->window()->actionCollection(), set));
+    };
+    connect(m_configTimeline.kcfg_shortcutset, &QComboBox::currentIndexChanged, this, showShortcuts);
+    showShortcuts(m_configTimeline.kcfg_shortcutset->currentIndex());
 
     QWidget *p4 = new QWidget;
     m_configTools.setupUi(p4);
@@ -1595,6 +1603,12 @@ void KdenliveSettingsDialog::updateSettings()
 
     if (m_configTimeline.kcfg_scrollvertically->isChecked() != KdenliveSettings::scrollvertically()) {
         KdenliveSettings::setScrollvertically(m_configTimeline.kcfg_scrollvertically->isChecked());
+    }
+
+    if (m_configTimeline.kcfg_shortcutset->currentIndex() != KdenliveSettings::shortcutset()) {
+        KdenliveSettings::setShortcutset(m_configTimeline.kcfg_shortcutset->currentIndex());
+        ShortcutSets::apply(pCore->window()->actionCollection(), KdenliveSettings::shortcutset());
+        pCore->mediaBrowser()->detectShortcutConflicts();
     }
 
     m_pluginsPage->applySettings();

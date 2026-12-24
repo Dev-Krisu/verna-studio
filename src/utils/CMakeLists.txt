@@ -10,6 +10,7 @@ set(kdenlive_SRCS
   utils/flowlayout.cpp
   utils/gentime.cpp
   utils/qcolorutils.cpp
+  utils/shortcutsets.cpp
   utils/thumbnailcache.cpp
   utils/timecode.cpp
   utils/uiutils.cpp

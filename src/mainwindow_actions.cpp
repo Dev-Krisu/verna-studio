@@ -484,6 +484,14 @@ void MainWindow::setupActions()
     m_buttonSnap->setChecked(KdenliveSettings::snaptopoints());
     connect(m_buttonSnap, &QAction::triggered, this, &MainWindow::slotSwitchSnap);
 
+    m_buttonMagnetic = new QAction(QIcon::fromTheme(QStringLiteral("align-horizontal-left")), i18n("Magnetic Timeline"), this);
+    m_buttonMagnetic->setToolTip(i18n("Magnetic timeline: the main track has no gaps. Its clips close up and part, what lies over them moves along"));
+    m_buttonMagnetic->setWhatsThis(xi18nc("@info:whatsthis", "Keeps the lowest video track without gaps. The clips close up when one of them is deleted or "
+                                                             "shortened, and part when one is dropped between them. The clips of the other tracks, the titles "
+                                                             "and the subtitles move together with the clip they lie over."));
+    m_buttonMagnetic->setCheckable(true);
+    connect(m_buttonMagnetic, &QAction::triggered, this, &MainWindow::slotSetMagneticTimeline);
+
     m_buttonHideClipOverlays = new QAction(QIcon::fromTheme(QStringLiteral("draw-text")), i18n("Show Clip Names"), this);
     m_buttonHideClipOverlays->setWhatsThis(xi18nc("@info:whatsthis", "Toggles the display of clip names and info in timeline."));
     m_buttonHideClipOverlays->setCheckable(true);
@@ -568,6 +576,7 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("light_timeline"), m_buttonLightTimeline);
     addAction(QStringLiteral("show_markers"), m_buttonShowMarkers);
     addAction(QStringLiteral("snap"), m_buttonSnap);
+    addAction(QStringLiteral("magnetic_timeline"), m_buttonMagnetic);
     addAction(QStringLiteral("hide_overlay"), m_buttonHideClipOverlays);
     addAction(QStringLiteral("zoom_fit"), m_buttonFitZoom);
 

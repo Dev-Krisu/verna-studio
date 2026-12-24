@@ -817,6 +817,7 @@ void MainWindow::setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, 
     options->setMenu(menu);
 
     m_timelineBar->addRight(previewProgress);
+    m_timelineBar->addRight(m_buttonMagnetic);
     m_timelineBar->addRight(m_buttonSnap);
     m_timelineBar->addRight(m_buttonFitZoom);
     m_timelineBar->addRight(m_zoomOut);
@@ -1892,6 +1893,20 @@ void MainWindow::slotSwitchMarkersComments()
 {
     KdenliveSettings::setShowmarkers(!KdenliveSettings::showmarkers());
     m_buttonShowMarkers->setChecked(KdenliveSettings::showmarkers());
+}
+
+void MainWindow::slotSetMagneticTimeline(bool magnetic)
+{
+    TimelineWidget *timeline = getCurrentTimeline();
+    if (timeline == nullptr || timeline->model() == nullptr) {
+        return;
+    }
+    pCore->currentDoc()->setSequenceProperty(timeline->getUuid(), QStringLiteral("magnetic"), magnetic ? 1 : 0);
+    pCore->currentDoc()->setModified();
+    timeline->model()->setMagnetic(magnetic, true);
+    pCore->displayMessage(magnetic ? i18n("Magnetic timeline: the clips of the main track always follow each other")
+                                   : i18n("Classic timeline: every clip stays where you put it"),
+                          InformationMessage);
 }
 
 void MainWindow::slotSwitchSnap()
@@ -4334,6 +4349,11 @@ void MainWindow::connectTimeline()
     // update track compositing
     bool compositing = project->getSequenceProperty(uuid, QStringLiteral("compositing"), QStringLiteral("1")).toInt() > 0;
     Q_EMIT project->updateCompositionMode(compositing);
+
+    // Every timeline has its own mode
+    const bool magnetic = project->getSequenceProperty(uuid, QStringLiteral("magnetic")).toInt() == 1;
+    getCurrentTimeline()->model()->setMagnetic(magnetic, false);
+    m_buttonMagnetic->setChecked(magnetic);
 
     // Ensure the active timeline has an opaque black background for compositing
     getCurrentTimeline()->model()->makeTransparentBg(false);

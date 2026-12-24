@@ -1156,17 +1156,22 @@ Rectangle {
                 // With a mix at clip start, dragging changes the part of the mix before the edit point
                 property bool mixTrim: false
                 property int mixBefore
+                // The clip can start at the same place while it is trimmed, if its neighbours are pushed
+                property int originalStart
+                property int originalIn
                 cursorShape: (enabled && (containsMouse || pressed) ? Qt.SizeHorCursor : Qt.OpenHandCursor)
                 onPressed: mouse => {
                     clipRoot.originalX = clipRoot.x
                     clipRoot.originalDuration = clipRoot.clipDuration
                     clipRoot.originalLogicalDuration = clipRoot.controller.getItemLogicalPlaytime(clipRoot.clipId)
-                    lastDuration = clipRoot.clipDuration
+                    originalStart = clipRoot.modelStart
+                    originalIn = clipRoot.inPoint
                     shiftTrim = mouse.modifiers & Qt.ShiftModifier
                     controlTrim = mouse.modifiers & Qt.ControlModifier
                                     && clipRoot.itemType != K.ClipType.Color && clipRoot.itemType != K.ClipType.Timeline
                                     && clipRoot.itemType != K.ClipType.Playlist && clipRoot.itemType != K.ClipType.Image
                     mixTrim = K.Core.activeTool === K.ToolType.SelectTool && !controlTrim && clipRoot.mixDuration > 0
+                    lastDuration = controlTrim ? clipRoot.originalDuration : clipRoot.originalLogicalDuration
                     if (controlTrim) {
                         clipRoot.beforeTrimDuration = clipRoot.clipDuration
                     }
@@ -1209,6 +1214,9 @@ Rectangle {
                         if (!shiftTrim && K.Core.activeTool !== K.ToolType.RippleTool) {
                             // Like a click on the middle of the clip
                             clipRoot.timeline.showAsset(clipRoot.clipId)
+                            if (!clipRoot.isTimlineCursorOnClip) {
+                                clipRoot.seek(clipRoot.modelStart)
+                            }
                         }
                         clipRoot.clearGroupTrimData()
                     }
@@ -1236,11 +1244,10 @@ Rectangle {
                 onPositionChanged: mouse => {
                     if (mouse.buttons === Qt.LeftButton) {
                         const currentFrame = Math.round((clipRoot.x + (x + itemBorder.border.width)) / clipRoot.timeScale)
-                        const currentClipPos = clipRoot.modelStart
-                        let delta = currentFrame - currentClipPos
                         if (mixTrim) {
                             // The clip start follows the mouse, the model keeps it before the edit point and within the mix partner
-                            const before = clipRoot.timeline.requestResizeMixSidePreview(clipRoot.clipId, clipRoot.mixDuration - clipRoot.mixCut - delta, true, shiftTrim)
+                            const moved = currentFrame - clipRoot.modelStart
+                            const before = clipRoot.timeline.requestResizeMixSidePreview(clipRoot.clipId, clipRoot.mixDuration - clipRoot.mixCut - moved, true, shiftTrim)
                             if (before > -1 && before != mixBefore) {
                                 mixBefore = before
                                 sizeChanged = true
@@ -1248,34 +1255,28 @@ Rectangle {
                             }
                             return
                         }
-                        if (delta !== 0) {
-                            if (delta > 0 && (clipRoot.mixDuration > 0 && clipRoot.mixDuration - clipRoot.mixCut - delta < (clipRoot.mixCut == 0 ? 1 : 0))) {
-                                if (clipRoot.mixCut == 0 && clipRoot.mixDuration > 1) {
-                                    delta = clipRoot.mixDuration - clipRoot.mixCut - 1
-                                } else if (clipRoot.mixCut > 0 && clipRoot.mixDuration > clipRoot.mixCut) {
-                                    delta = clipRoot.mixDuration - clipRoot.mixCut
-                                } else {
-                                    return
-                                }
-                            }
-                            let newDuration = 0;
-                            if (K.Core.activeTool === K.ToolType.RippleTool) {
-                                newDuration = clipRoot.originalDuration - delta
+                        let delta = currentFrame - originalStart
+                        if (delta > 0 && (clipRoot.mixDuration > 0 && clipRoot.mixDuration - clipRoot.mixCut - delta < (clipRoot.mixCut == 0 ? 1 : 0))) {
+                            if (clipRoot.mixCut == 0 && clipRoot.mixDuration > 1) {
+                                delta = clipRoot.mixDuration - clipRoot.mixCut - 1
+                            } else if (clipRoot.mixCut > 0 && clipRoot.mixDuration > clipRoot.mixCut) {
+                                delta = clipRoot.mixDuration - clipRoot.mixCut
                             } else {
-                                if (clipRoot.maxDuration > 0 && delta < -clipRoot.inPoint && !(mouse.modifiers & Qt.ControlModifier)) {
-                                    delta = -clipRoot.inPoint
-                                }
-                                newDuration = clipRoot.clipDuration - delta
+                                return
                             }
-                            if (!controlTrim) {
-                                // Resize sizes are logical: remove the mix overlaps, which don't change while trimming
-                                newDuration = Math.max(1, newDuration - (clipRoot.originalDuration - clipRoot.originalLogicalDuration))
-                            }
-                            if (newDuration != lastDuration) {
-                                sizeChanged = true
-                                clipRoot.trimmingIn(clipRoot, newDuration, shiftTrim, controlTrim)
-                                lastDuration = newDuration
-                            }
+                        }
+                        if (K.Core.activeTool !== K.ToolType.RippleTool && clipRoot.maxDuration > 0 && delta < -originalIn && !(mouse.modifiers & Qt.ControlModifier)) {
+                            delta = -originalIn
+                        }
+                        let newDuration = clipRoot.originalDuration - delta
+                        if (!controlTrim) {
+                            // Resize sizes are logical: remove the mix overlaps, which don't change while trimming
+                            newDuration = Math.max(1, newDuration - (clipRoot.originalDuration - clipRoot.originalLogicalDuration))
+                        }
+                        if (newDuration != lastDuration) {
+                            sizeChanged = true
+                            clipRoot.trimmingIn(clipRoot, newDuration, shiftTrim, controlTrim)
+                            lastDuration = newDuration
                         }
                     }
                 }
@@ -1391,6 +1392,9 @@ Rectangle {
                         if (!shiftTrim && K.Core.activeTool !== K.ToolType.RippleTool) {
                             // Like a click on the middle of the clip
                             clipRoot.timeline.showAsset(clipRoot.clipId)
+                            if (!clipRoot.isTimlineCursorOnClip) {
+                                clipRoot.seek(clipRoot.modelStart + clipRoot.clipDuration - 1)
+                            }
                         }
                         clipRoot.clearGroupTrimData()
                     }

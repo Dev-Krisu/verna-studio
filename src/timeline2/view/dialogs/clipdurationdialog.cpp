@@ -14,6 +14,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "timeline2/model/timelineitemmodel.hpp"
 
 #include <QFontDatabase>
+#include <algorithm>
 
 #include <KMessageBox>
 #include <QWheelEvent>
@@ -105,7 +106,7 @@ ClipDurationDialog::ClipDurationDialog(std::shared_ptr<TimelineItemModel> timeli
             if (nextId > -1 && clipIds.find(nextId) != clipIds.end()) {
                 // Next clip is also selected, ignore max frame
             } else {
-                currentMaxFrame = m_model->getTrackById(currentInfo.trackId)->getBlankSizeNearClip(id, true);
+                currentMaxFrame = m_model->getRoomToGrow(id);
             }
             if (currentPos > 0) {
                 int prevId = m_model->getTrackById(currentInfo.trackId)->getClipByPosition(currentPos - 1);
@@ -186,6 +187,11 @@ ClipDurationDialog::ClipDurationDialog(std::shared_ptr<TimelineItemModel> timeli
     }
     m_pos->setValue(GenTime(pos, m_fps));
     m_pos->setFrameOffset(pCore->currentTimelineOffset());
+    if (std::any_of(clipIds.begin(), clipIds.end(), [this](int id) { return m_model->isMagneticClip(id, true); })) {
+        // The place comes from the clips before it
+        m_pos->setEnabled(false);
+        m_pos->setToolTip(i18n("In the magnetic timeline, drag the clip to put it between other ones"));
+    }
     m_dur->setValue(GenTime(duration, m_fps));
     m_cropStart->setValue(itemIn);
     m_cropEnd->setValue(GenTime(maxLength - (itemIn + duration), m_fps));
@@ -269,7 +275,7 @@ void ClipDurationDialog::accept()
             if (nextId > -1 && children.find(nextId) != children.end()) {
                 available = INT_MAX;
             } else {
-                available = m_model->getTrackById(currentInfo.trackId)->getBlankSizeNearClip(c, true);
+                available = m_model->getRoomToGrow(c);
             }
 
             int prospectiveDuration = currentInfo.playTime;

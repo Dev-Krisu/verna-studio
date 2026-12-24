@@ -73,7 +73,9 @@ Zachowanie:
 - **Tryb klasyczny:** klip upuszczony na zajęte miejsce trafia na sąsiednią lub nową ścieżkę.
 - **Tryb magnetyczny:** ścieżka główna (V1) nie ma dziur. Usunięcie lub skrócenie klipu dosuwa resztę, a upuszczenie między dwa klipy
   je rozsuwa. Klipy z innych ścieżek jadą razem z klipem głównym, przy którym leżą.
+  Przycisk jest obok przyciągania. Każda oś czasu pamięta swój tryb w projekcie.
 - **Skróty klawiszowe:** gotowe zestawy do wyboru w ustawieniach: obecny, jak w CapCut, jak w DaVinci Resolve.
+  Zestaw zmienia tylko skróty do cięcia i przycinania, reszta zostaje. Strona ustawień: Oś czasu.
 
 ## Etapy
 

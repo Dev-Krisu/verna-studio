@@ -416,6 +416,11 @@
       <default>true</default>
     </entry>
 
+    <entry name="shortcutset" type="Int">
+      <label>Ready shortcuts for cutting and trimming, see ShortcutSets.</label>
+      <default>0</default>
+    </entry>
+
     <entry name="lighttimelinechecked" type="Bool">
       <label>The timeline was already set up for the speed of this computer, only the user changes it from now on.</label>
       <default>false</default>

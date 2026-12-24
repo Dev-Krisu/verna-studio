@@ -49479,3 +49479,59 @@ msgstr ""
 #, kde-format
 msgid "Light timeline without thumbnails for this slower computer. You can change it in the timeline options"
 msgstr "Lekka oś czasu bez miniatur, bo ten komputer jest wolniejszy. Możesz to zmienić w opcjach osi czasu"
+
+#, kde-format
+msgid "Close gaps"
+msgstr "Zamknij dziury"
+
+#, kde-format
+msgid "Magnetic Timeline"
+msgstr "Magnetyczna oś czasu"
+
+#, kde-format
+msgid "Magnetic timeline: the main track has no gaps. Its clips close up and part, what lies over them moves along"
+msgstr "Magnetyczna oś czasu: ścieżka główna nie ma dziur. Jej klipy dosuwają się i rozsuwają, a to, co leży nad nimi, jedzie razem z nimi"
+
+#, kde-kuit-format
+msgctxt "@info:whatsthis"
+msgid ""
+"Keeps the lowest video track without gaps. The clips close up when one of them is deleted or shortened, and part when one is dropped between them. The clips of the other tracks, the titles and the subtitles move together with the clip they lie over."
+msgstr ""
+"Pilnuje, żeby najniższa ścieżka wideo nie miała dziur. Klipy dosuwają się, gdy któryś zostanie usunięty lub skrócony, i rozsuwają, gdy upuścisz klip między nie. Klipy z innych ścieżek, tytuły i napisy jadą razem z klipem, nad którym leżą."
+
+#, kde-format
+msgid "Magnetic timeline: the clips of the main track always follow each other"
+msgstr "Magnetyczna oś czasu: klipy na ścieżce głównej zawsze stoją jeden za drugim"
+
+#, kde-format
+msgid "Classic timeline: every clip stays where you put it"
+msgstr "Klasyczna oś czasu: każdy klip zostaje tam, gdzie go położysz"
+
+#, kde-format
+msgid "In the magnetic timeline, drag the clip to put it between other ones"
+msgstr "W magnetycznej osi czasu przeciągnij klip, żeby wstawić go między inne"
+
+#: rc.cpp
+#, kde-format
+msgid "Shortcuts for cutting:"
+msgstr "Skróty do cięcia:"
+
+#, kde-format
+msgctxt "@info no keyboard shortcut"
+msgid "none"
+msgstr "brak"
+
+#, kde-format
+msgctxt "@info keyboard shortcuts"
+msgid "Cut the clip: %1, cut everything: %2"
+msgstr "Przetnij klip: %1, przetnij wszystko: %2"
+
+#, kde-format
+msgctxt "@info keyboard shortcuts"
+msgid "Trim up to the playhead: start %1, end %2"
+msgstr "Przytnij do głowicy: początek %1, koniec %2"
+
+#, kde-format
+msgctxt "@info keyboard shortcuts"
+msgid "Selection tool: %1, razor tool: %2, snapping: %3"
+msgstr "Narzędzie zaznaczania: %1, żyletka: %2, przyciąganie: %3"

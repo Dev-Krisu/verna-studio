@@ -20,6 +20,7 @@
 #include "effects/effectsrepository.hpp"
 #include "effects/effectstack/model/effectstackmodel.hpp"
 #include "groupsmodel.hpp"
+#include "magnetictrack.hpp"
 #include "kdenlivesettings.h"
 #include "profiles/profilemodel.hpp"
 #include "snapmodel.hpp"
@@ -2056,7 +2057,8 @@ bool TimelineModel::requestClipInsertion(const QString &binClipId, int trackId, 
             return false;
         }
     }
-    bool result = requestClipInsertion(binClipId, trackId, position, id, logUndo, refreshView, useTargets, undo, redo, allowedTracks, finalMove);
+    bool result = !logUndo || partMainTrack(trackId, position, binClipsDuration(binClipId), undo, redo);
+    result = result && requestClipInsertion(binClipId, trackId, position, id, logUndo, refreshView, useTargets, undo, redo, allowedTracks, finalMove);
     if (result) {
         if (logUndo) {
             PUSH_UNDO(undo, redo, i18n("Insert Clip"));
@@ -3806,9 +3808,10 @@ void TimelineModel::processGroupResize(QVariantList startPosList, QVariantList e
     Fun redo = []() { return true; };
     bool result = true;
     for (const auto &[id, startItemPos] : startData.asKeyValueRange()) {
-        const QPair<int, int> endItemPos = endData.value(id);
-        if (startItemPos != endItemPos) {
-            result = requestItemResize(id, endItemPos.second, right, true, undo, redo);
+        // An item can also be pushed by the others
+        const int duration = endData.value(id).second;
+        if (startItemPos.second != duration) {
+            result = requestItemResize(id, duration, right, true, undo, redo);
             if (!result) {
                 break;
             }
@@ -3891,15 +3894,24 @@ int TimelineModel::requestClipResizeAndTimeWarp(int itemId, int size, bool right
             }
         }
     }
+    // calculate size of each item
+    const auto newSize = [&](int id) -> int {
+        if (selectionOnlyItems.find(id) != selectionOnlyItems.end()) {
+            return getItemPlaytime(id) * qAbs(getClipSpeed(id)) / qAbs(speed);
+        }
+        return size;
+    };
     bool result = true;
+    for (int id : all_items) {
+        result = result && makeRoomToGrow(id, newSize(id) - getItemPlaytime(id), right, undo, redo);
+    }
     bool isMainItemResized = false;
     bool isSplitItemResized = false;
     for (int id : all_items) {
-        // calculate size of each item
-        int itemSize = size;
-        if (selectionOnlyItems.find(id) != selectionOnlyItems.end()) {
-            itemSize = getItemPlaytime(id) * qAbs(getClipSpeed(id)) / qAbs(speed);
+        if (!result) {
+            break;
         }
+        const int itemSize = newSize(id);
 
         int tid = getItemTrackId(id);
         if (tid > -1 && trackIsLocked(tid)) {
@@ -3984,6 +3996,35 @@ int TimelineModel::requestClipResizeAndTimeWarp(int itemId, int size, bool right
     return res;
 }
 
+bool TimelineModel::canPushNeighbours(int itemId) const
+{
+    if (!m_magneticTrack || !isClip(itemId) || getClipTrackId(itemId) == -1) {
+        return false;
+    }
+    const int partner = m_groups->getSplitPartner(itemId);
+    return m_magneticTrack->contains(itemId) || (partner > -1 && m_magneticTrack->contains(partner));
+}
+
+int TimelineModel::getRoomToGrow(int clipId) const
+{
+    READ_LOCK();
+    return canPushNeighbours(clipId) ? INT_MAX : getBlankSizeNearClip(clipId, true);
+}
+
+bool TimelineModel::makeRoomToGrow(int clipId, int extra, bool right, Fun &undo, Fun &redo)
+{
+    if (extra <= 0 || !canPushNeighbours(clipId) || facesMix(clipId, right) || getBlankSizeNearClip(clipId, right) >= extra) {
+        return true;
+    }
+    return m_magneticTrack->makeRoomForClip(m_magneticTrack->contains(clipId) ? clipId : m_groups->getSplitPartner(clipId), extra, right, undo, redo);
+}
+
+bool TimelineModel::facesMix(int clipId, bool right) const
+{
+    const auto track = getTrackById_const(getClipTrackId(clipId));
+    return right ? track->hasEndMix(clipId) : track->hasStartMix(clipId);
+}
+
 int TimelineModel::requestItemResizeInfo(int itemId, int currentIn, int currentOut, int requestedSize, bool right, int snapDistance)
 {
     // currentIn and currentOut are the logical bounds of the item
@@ -3993,8 +4034,7 @@ int TimelineModel::requestItemResizeInfo(int itemId, int currentIn, int currentO
     if (trackId != -1 && isClip(itemId) && requestedSize > currentOut - currentIn) {
         const auto track = getTrackById_const(trackId);
         // An edge facing a mix partner cannot grow, the resize will be refused
-        const bool facesMix = right ? track->hasEndMix(itemId) : track->hasStartMix(itemId);
-        if (!facesMix) {
+        if (!facesMix(itemId, right)) {
             const int targetPos = right ? currentIn + requestedSize - 1 : currentOut - requestedSize;
             if (!track->isBlankAt(targetPos)) {
                 const int edge = right ? currentOut : currentIn - 1;
@@ -4071,7 +4111,9 @@ int TimelineModel::requestItemSpeedChange(int itemId, int size, bool right, int 
     int in = getItemPosition(itemId);
     int out = in + getItemPlaytime(itemId);
 
-    if (right && size > out - in) {
+    if (canPushNeighbours(itemId)) {
+        // They will make room
+    } else if (right && size > out - in) {
         int targetPos = in + size - 1;
         int trackId = getItemTrackId(itemId);
         if (!getTrackById_const(trackId)->isBlankAt(targetPos) || !getItemsInRange(trackId, out + 1, targetPos, false).empty()) {
@@ -4146,13 +4188,30 @@ int TimelineModel::requestItemResize(int itemId, int size, bool right, bool logU
     if (size <= 0 || (tid > -1 && trackIsLocked(tid))) {
         return -1;
     }
-    const int in = qMax(0, getItemLogicalPosition(itemId));
-    const int out = in + getItemLogicalPlaytime(itemId);
+    int in = qMax(0, getItemLogicalPosition(itemId));
+    int out = in + getItemLogicalPlaytime(itemId);
+    Fun local_undo = []() { return true; };
+    Fun local_redo = []() { return true; };
+    if (size > out - in && canPushNeighbours(itemId) && !facesMix(itemId, right)) {
+        // The neighbours make room. They are pushed at the same time, so the only edge worth snapping to is the playhead
+        const int playhead = pCore->getMonitorPosition();
+        if (right && playhead > out && qAbs(in + size - playhead) <= snapDistance) {
+            size = playhead - in;
+        }
+        snapDistance = 0;
+        if (!makeRoomToGrow(itemId, size - (out - in), right, local_undo, local_redo)) {
+            return -1;
+        }
+        in = getItemLogicalPosition(itemId);
+        out = in + getItemLogicalPlaytime(itemId);
+    }
     if (tid != -1 || !isClip(itemId)) {
         size = requestItemResizeInfo(itemId, in, out, size, right, snapDistance);
     }
     if (size == out - in) {
-        // No resize to perform
+        // No resize to perform. There can be some room left by the neighbours
+        const bool undone = local_undo();
+        Q_ASSERT(undone);
         return size;
     }
     // Group members sharing the resized logical edge are resized too (e.g. audio and video parts)
@@ -4167,8 +4226,6 @@ int TimelineModel::requestItemResize(int itemId, int size, bool right, bool logU
             }
         }
     }
-    Fun local_undo = []() { return true; };
-    Fun local_redo = []() { return true; };
     const int finalPos = right ? in + size : out - size;
     bool result = true;
     int resizedCount = 0;
@@ -4212,6 +4269,9 @@ bool TimelineModel::requestItemResize(int itemId, int size, bool right, bool log
     Fun local_undo = []() { return true; };
     Fun local_redo = []() { return true; };
     bool result = false;
+    if (canPushNeighbours(itemId) && !makeRoomToGrow(itemId, size - getItemLogicalPlaytime(itemId), right, local_undo, local_redo)) {
+        return false;
+    }
     if (isClip(itemId)) {
         const auto &clip = m_allClips.at(itemId);
         const int tid = clip->getCurrentTrackId();
@@ -4248,11 +4308,6 @@ bool TimelineModel::requestItemResize(int itemId, int size, bool right, bool log
                 const int physicalSize = right ? target - clip->getPosition() : clip->getPosition() + clip->getPlaytime() - target;
                 result = clip->requestResize(physicalSize, right, local_undo, local_redo, logUndo, track->hasMix(itemId));
             }
-            if (!result) {
-                bool undone = local_undo();
-                Q_ASSERT(undone);
-                return false;
-            }
         }
     } else if (isComposition(itemId)) {
         result = m_allCompositions[itemId]->requestResize(size, right, local_undo, local_redo, logUndo);
@@ -4261,6 +4316,9 @@ bool TimelineModel::requestItemResize(int itemId, int size, bool right, bool log
     }
     if (result) {
         UPDATE_UNDO_REDO(local_redo, local_undo, undo, redo);
+    } else {
+        const bool undone = local_undo();
+        Q_ASSERT(undone);
     }
     return result;
 }
@@ -4281,6 +4339,10 @@ int TimelineModel::requestItemRippleResize(const std::shared_ptr<TimelineItemMod
     if (size <= 0 || hasMix) {
         TRACE_RES(-1);
         return -1;
+    }
+    if (canPushNeighbours(itemId)) {
+        // This is what any resize does there
+        return requestItemResize(itemId, size, right, logUndo, snapDistance, allowSingleResize);
     }
     int in = 0;
     int offset = getItemPlaytime(itemId);
@@ -4686,6 +4748,10 @@ bool TimelineModel::requestItemRippleResize(const std::shared_ptr<TimelineItemMo
     if (isClip(itemId) && getClipTrackId(itemId) > -1 && getTrackById_const(getClipTrackId(itemId))->hasMix(itemId)) {
         // Ripple resizing doesn't handle mixes (the timeline doesn't offer it)
         return false;
+    }
+    if (canPushNeighbours(itemId)) {
+        // This is what any resize does there
+        return requestItemResize(itemId, size, right, logUndo, undo, redo);
     }
     Fun local_undo = []() { return true; };
     Fun local_redo = []() { return true; };
@@ -5266,6 +5332,65 @@ void TimelineModel::setMirrorTracksFollow(bool follow)
     m_mirrorTracksFollow = follow;
 }
 
+void TimelineModel::setMagnetic(bool magnetic, bool closeGaps)
+{
+    QWriteLocker locker(&m_lock);
+    if (magnetic == isMagnetic()) {
+        return;
+    }
+    if (magnetic) {
+        m_magneticTrack = std::make_unique<MagneticTrack>(*this, m_undoStack);
+        if (closeGaps) {
+            m_magneticTrack->closeGaps();
+        }
+    } else {
+        m_magneticTrack.reset();
+    }
+    Q_EMIT magneticChanged();
+}
+
+bool TimelineModel::isMagnetic() const
+{
+    return m_magneticTrack != nullptr;
+}
+
+int TimelineModel::magneticTrackId() const
+{
+    READ_LOCK();
+    return m_magneticTrack ? m_magneticTrack->trackId() : -1;
+}
+
+bool TimelineModel::isMagneticClip(int itemId, bool moveMirrorTracks) const
+{
+    READ_LOCK();
+    if (!canPushNeighbours(itemId)) {
+        return false;
+    }
+    return m_magneticTrack->contains(itemId) || itemsMovedWith(itemId, moveMirrorTracks).count(m_groups->getSplitPartner(itemId)) > 0;
+}
+
+int TimelineModel::magneticPosition(int frame, int itemId, bool moveMirrorTracks) const
+{
+    READ_LOCK();
+    if (!m_magneticTrack) {
+        return -1;
+    }
+    return m_magneticTrack->cutAt(frame, isItem(itemId) ? itemsMovedWith(itemId, moveMirrorTracks) : std::unordered_set<int>());
+}
+
+bool TimelineModel::partMainTrack(int trackId, int &position, int duration, Fun &undo, Fun &redo)
+{
+    if (!m_magneticTrack || m_magneticTrack->trackId() != trackId) {
+        return true;
+    }
+    const int cut = m_magneticTrack->makeRoom(position, duration, undo, redo);
+    if (cut == -1) {
+        return false;
+    }
+    position = cut;
+    return true;
+}
+
 bool TimelineModel::canMoveWithoutMirrors(const std::unordered_set<int> &items, bool audioMaster, int delta_track, int delta_pos) const
 {
     QVector<int> movedClips;
@@ -5365,6 +5490,10 @@ bool TimelineModel::requestAbandonedTracksDeletion(const std::unordered_set<int>
     }
     for (int tid : std::as_const(ordered)) {
         if (getTracksIds(isAudioTrack(tid)).count() < 2 || !isTrackUntouched(tid)) {
+            continue;
+        }
+        if (m_magneticTrack && m_magneticTrack->trackId() == tid) {
+            // Otherwise the track above would become the main one
             continue;
         }
         if (!requestTrackDeletion(tid, undo, redo)) {
@@ -5478,6 +5607,31 @@ bool TimelineModel::requestItemMoveAndCleanup(int itemId, int trackId, int newTr
     if (!isTrack(trackId) || (trackId == currentTrack && position == getClipPosition(itemId))) {
         undo();
         return false;
+    }
+    if (trackId == currentTrack && isMagneticClip(itemId, moveMirrorTracks)) {
+        if (!m_magneticTrack->reorder(movedItems, position, undo, redo)) {
+            return false;
+        }
+        PUSH_UNDO(undo, redo, movedItems.size() > 1 ? i18n("Move group") : i18n("Move clip"));
+        return true;
+    }
+    if (m_magneticTrack && trackId == m_magneticTrack->trackId()) {
+        // Part the clips for everything that lands there
+        int start = getClipPosition(itemId);
+        int end = getClipEnd(itemId);
+        for (int id : movedItems) {
+            if (isClip(id) && getClipTrackId(id) == currentTrack) {
+                start = qMin(start, getClipPosition(id));
+                end = qMax(end, getClipEnd(id));
+            }
+        }
+        const int offset = getClipPosition(itemId) - start;
+        const int cut = m_magneticTrack->makeRoom(position, end - start, undo, redo);
+        if (cut == -1) {
+            undo();
+            return false;
+        }
+        position = cut + offset;
     }
     bool res;
     if (movedItems.size() > 1) {
@@ -5599,11 +5753,36 @@ int TimelineModel::binClipsDuration(const QString &binIds) const
     return duration;
 }
 
-bool TimelineModel::hasRoom(int trackId, int position, int duration) const
+bool TimelineModel::hasRoom(int trackId, int position, int duration, int tolerance, int movedItem, bool moveMirrorTracks) const
 {
     READ_LOCK();
-    return isTrack(trackId) && position >= 0 && duration > 0 && !getTrackById_const(trackId)->isLocked() &&
-           getTrackById_const(trackId)->isAvailable(position, duration, -1);
+    if (!isTrack(trackId) || position < 0 || duration <= 0 || getTrackById_const(trackId)->isLocked()) {
+        return false;
+    }
+    const auto track = getTrackById_const(trackId);
+    QVector<int> movedClips;
+    if (isItem(movedItem)) {
+        for (int id : itemsMovedWith(movedItem, moveMirrorTracks)) {
+            movedClips << id;
+        }
+    }
+    const auto fits = [&](int start) { return start >= 0 && track->isAvailableWithExceptions(start, duration, movedClips); };
+    if (fits(position)) {
+        return true;
+    }
+    if (tolerance <= 0) {
+        return false;
+    }
+    // Next to one of the clips that are there
+    const std::unordered_set<int> obstacles = track->getClipsInRange(position, position + duration);
+    return std::any_of(obstacles.begin(), obstacles.end(), [&](int id) {
+        if (!isClip(id) || movedClips.contains(id)) {
+            return false;
+        }
+        const int before = getClipPosition(id) - duration;
+        const int after = getClipEnd(id);
+        return (qAbs(before - position) <= tolerance && fits(before)) || (qAbs(after - position) <= tolerance && fits(after));
+    });
 }
 
 bool TimelineModel::hasRoomForAudio(int trackId, int streams, int position, int duration) const
@@ -5633,6 +5812,10 @@ bool TimelineModel::requestClipsPlacement(const QStringList &binIds, int trackId
         return false;
     }
     if (!isTrack(trackId)) {
+        return false;
+    }
+    if (!partMainTrack(trackId, position, binClipsDuration(binIds.join(QLatin1Char(';'))), undo, redo)) {
+        undo();
         return false;
     }
     int createdAudioTrack = -1;
@@ -7608,9 +7791,15 @@ bool TimelineModel::requestClipTimeWarp(int clipId, double speed, bool pitchComp
     QWriteLocker locker(&m_lock);
     Fun local_undo = []() { return true; };
     Fun local_redo = []() { return true; };
+    bool success = true;
+    if (changeDuration && getClipTrackId(clipId) != -1) {
+        // One more frame because of the rounding, the gap is closed in the end
+        const int duration = getClipPlaytime(clipId);
+        const int newDuration = int(duration * qAbs(m_allClips[clipId]->getSpeed() / speed)) + 1;
+        success = newDuration <= duration || makeRoomToGrow(clipId, newDuration - duration, true, local_undo, local_redo);
+    }
     int oldPos = getClipPosition(clipId);
     // in order to make the producer change effective, we need to unplant / replant the clip in its track
-    bool success = true;
     int trackId = getClipTrackId(clipId);
     if (trackId != -1) {
         success = success && getTrackById(trackId)->requestClipDeletion(clipId, true, true, local_undo, local_redo, false, false);

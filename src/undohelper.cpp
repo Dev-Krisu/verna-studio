@@ -19,6 +19,18 @@ FunctionalUndoCommand::FunctionalUndoCommand(Fun undo, Fun redo, const QString &
     setText(QStringLiteral("%1 %2").arg(QTime::currentTime().toString("hh:mm")).arg(text));
 }
 
+void FunctionalUndoCommand::append(Fun undo, Fun redo)
+{
+    m_undo = [first = std::move(undo), second = std::move(m_undo)]() {
+        const bool done = first();
+        return second() && done;
+    };
+    m_redo = [first = std::move(m_redo), second = std::move(redo)]() {
+        const bool done = first();
+        return second() && done;
+    };
+}
+
 void FunctionalUndoCommand::undo()
 {
 #ifdef CRASH_AUTO_TEST

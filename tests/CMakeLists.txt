@@ -26,6 +26,7 @@ set(KdenliveTest_SOURCES
     groupstest.cpp
     hidetest.cpp
     keyframetest.cpp
+    magnetictimelinetest.cpp
     markertest.cpp
     mixtest.cpp
     modeltest.cpp
@@ -39,6 +40,7 @@ set(KdenliveTest_SOURCES
     replacetest.cpp
     selectionstatetest.cpp
     sequencetest.cpp
+    shortcutsetstest.cpp
     snaptest.cpp
     spacertest.cpp
     subtitlestest.cpp

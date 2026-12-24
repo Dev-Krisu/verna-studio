@@ -57,6 +57,7 @@
 #include <QInputDialog>
 #include <QJsonArray>
 #include <QQuickItem>
+#include <QTimer>
 #include <QtMath>
 
 #include <algorithm>
@@ -3480,7 +3481,7 @@ void TimelineController::changeItemSpeed(int clipId, double speed)
         // this is the max speed so that the clip is at least one frame long
         maxSpeed = std::min(maxSpeed, clipDuration * qAbs(clipSpeed));
         // this is the min speed so that the clip doesn't bump into the next one on track
-        minSpeed = std::max(minSpeed, (clipDuration * qAbs(clipSpeed)) / (clipDuration + double(m_model->getBlankSizeNearClip(cid, true))));
+        minSpeed = std::max(minSpeed, (clipDuration * qAbs(clipSpeed)) / (clipDuration + double(m_model->getRoomToGrow(cid))));
         if (!isTimeLineOrPlaylistClip) {
             const auto binClip = pCore->projectItemModel()->getClipByBinID(getClipBinId(cid));
             if (binClip != nullptr) {

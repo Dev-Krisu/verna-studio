@@ -391,10 +391,20 @@ function getTrackColor(audio, header) {
 
     /** @brief Find out where a clip lands
      *  @param y vertical position in the list of tracks
-     *  @param duration if set, only a track with room for the clip is used
-     *  @return the track, or -1 and the position of the track to create, see requestTrackInsertion. lineY is where the new track appears
+     *  @param duration only a track with room for the clip is used
+     *  @param itemId the dragged clip, or -1 if it comes from the bin
+     *  @return the track, or -1 and the position of the track to create, see requestTrackInsertion. lineY is where the new track appears.
+     *  cut is set if the clip is inserted between two others in magnetic mode
      */
-    function dropTarget(y, isAudio, frame, duration) {
+    function dropTarget(y, isAudio, frame, duration, itemId, moveMirrorTracks) {
+        const landOn = trackId => {
+            const magnetic = trackId === root.controller.magneticTrackId()
+                || (itemId > -1 && trackId === dragProxy.sourceTrack && root.controller.isMagneticClip(itemId, moveMirrorTracks))
+            return {track: trackId, position: -1, lineY: 0, cut: magnetic ? root.controller.magneticPosition(frame, itemId, moveMirrorTracks) : -1}
+        }
+        // A clip that is being moved stops next to the others, unless it is dragged far enough
+        const tolerance = itemId > -1 ? Math.ceil(12 / root.timeScale) : 0
+        const fits = trackId => root.controller.hasRoom(trackId, frame, duration, tolerance, itemId, moveMirrorTracks)
         let tracks = []
         for (let i = 0; i < tracksRepeater.count; i++) {
             const track = tracksRepeater.itemAt(i) as K.Track
@@ -403,7 +413,7 @@ function getTrackColor(audio, header) {
             }
         }
         if (tracks.length === 0) {
-            return {track: -1, position: -1, lineY: 0}
+            return {track: -1, position: -1, lineY: 0, cut: -1}
         }
         const last = tracks.length - 1
         // The new track goes above this one, or below the last one
@@ -427,23 +437,28 @@ function getTrackColor(audio, header) {
                 && (isAudio || y <= tracks[last].y + tracks[last].height + 10)) {
             above = last + 1
         }
-        if (above === -1 && duration > 0 && !root.controller.hasRoom(tracks[row].trackInternalId, frame, duration)) {
-            // Something is already there
-            above = isAudio ? row + 1 : row
-        }
         if (above === -1) {
-            return {track: tracks[row].trackInternalId, position: -1, lineY: 0}
+            const landing = landOn(tracks[row].trackInternalId)
+            if (landing.cut > -1 || fits(landing.track)) {
+                return landing
+            }
+            // Something is already there: over the video, or below the audio
+            const next = isAudio ? row + 1 : row - 1
+            if (next >= 0 && next <= last && fits(tracks[next].trackInternalId)) {
+                return landOn(tracks[next].trackInternalId)
+            }
+            above = isAudio ? row + 1 : row
         }
         // Don't add a track next to an empty one
         for (const i of [above, above - 1]) {
             if (i >= 0 && i <= last && root.controller.isTrackUntouched(tracks[i].trackInternalId)) {
-                return {track: tracks[i].trackInternalId, position: -1, lineY: 0}
+                return landOn(tracks[i].trackInternalId)
             }
         }
         if (above > last) {
-            return {track: -1, position: root.controller.getTrackPosition(tracks[last].trackInternalId), lineY: tracks[last].y + tracks[last].height}
+            return {track: -1, position: root.controller.getTrackPosition(tracks[last].trackInternalId), lineY: tracks[last].y + tracks[last].height, cut: -1}
         }
-        return {track: -1, position: root.controller.getTrackPosition(tracks[above].trackInternalId) + 1, lineY: tracks[above].y}
+        return {track: -1, position: root.controller.getTrackPosition(tracks[above].trackInternalId) + 1, lineY: tracks[above].y, cut: -1}
     }
 
     /** @brief Snap the start or the end of a clip, whichever is closer */
@@ -978,7 +993,7 @@ function getTrackColor(audio, header) {
 
         function updatePreview(x, y) {
             previewFrame = root.snapClip(Math.max(0, Math.round((x + scrollView.contentX) / root.timeScale)), previewDuration)
-            const target = root.dropTarget(root.trackPos(y), previewKind === 1, previewFrame, previewDuration)
+            const target = root.dropTarget(root.trackPos(y), previewKind === 1, previewFrame, previewDuration, -1, true)
             landingPreview.show(target, previewKind === 1, previewFrame, previewDuration)
             if (target.track > -1) {
                 root.timeline.activeTrack = target.track
@@ -2272,7 +2287,7 @@ function getTrackColor(audio, header) {
                                         }
                                     }
 
-                                    // Set if the clip goes to a track that does not exist yet
+                                    // Set if the clip can't be shown where it goes before it is dropped: on a track that does not exist yet, or between two clips
                                     property var newTrack: undefined
 
                                     function updateLanding() {
@@ -2305,7 +2320,20 @@ function getTrackColor(audio, header) {
                                             newTrack = undefined
                                             if (!dragProxy.isComposition && root.controller.normalEdit()) {
                                                 const isAudio = root.controller.isAudioTrack(dragProxy.sourceTrack)
-                                                const target = root.dropTarget(posy, isAudio, posx, 0)
+                                                const target = root.dropTarget(posy, isAudio, Math.max(0, posx), dragProxy.masterObject.clipDuration, dragProxy.draggedItem, moveMirrorTracks)
+                                                if (target.cut > -1) {
+                                                    if (!dragProxyArea.drag.active) {
+                                                        // Only a click, the mouse shook
+                                                        return
+                                                    }
+                                                    // The other clips part when it is dropped
+                                                    newTrack = target
+                                                    dragFrame = Math.max(0, posx)
+                                                    root.timeline.activeTrack = target.track
+                                                    showOffset()
+                                                    updateLanding()
+                                                    return
+                                                }
                                                 if (target.track === -1 && target.position > -1 && root.controller.canMoveToNewTrack(dragProxy.draggedItem, moveMirrorTracks)
                                                         && !root.controller.isAlreadyAt(dragProxy.draggedItem, dragProxy.sourceTrack, target.position)) {
                                                     newTrack = target
@@ -2339,7 +2367,7 @@ function getTrackColor(audio, header) {
                                                     const wanted = root.snapClip(Math.max(0, posx), dragProxy.masterObject.clipDuration)
                                                     if ((moveData[1] !== tId || Math.abs(moveData[0] - posx) > Math.max(1, Math.abs(wanted - posx)))
                                                             && root.controller.canMoveIfMirrorsMakeRoom(dragProxy.draggedItem, tId, wanted, moveMirrorTracks)) {
-                                                        newTrack = {track: tId, position: -1, lineY: 0}
+                                                        newTrack = {track: tId, position: -1, lineY: 0, cut: -1}
                                                         dragFrame = wanted
                                                         showOffset()
                                                         updateLanding()
@@ -2435,9 +2463,15 @@ function getTrackColor(audio, header) {
                                             }
                                         }
                                     }
-                                    onClicked: {
+                                    onClicked: mouse => {
                                         if (dragProxy.masterObject.keyframeModel && dragProxy.masterObject.showKeyframes) {
                                             dragProxy.masterObject.resetSelection()
+                                        }
+                                        // Show the clicked item in the monitor, unless it is already there
+                                        const start = dragProxy.masterObject.modelStart
+                                        const end = start + dragProxy.masterObject.clipDuration
+                                        if (root.consumerPosition < start || root.consumerPosition >= end) {
+                                            root.proxy.position = Math.max(start, Math.min(Math.floor((dragProxy.x + mouse.x) / root.timeScale), end - 1))
                                         }
                                     }
                                 }
@@ -2460,7 +2494,7 @@ function getTrackColor(audio, header) {
                             Item {
                                 // Shows where the dragged clip lands: on a track, or on a new one between two tracks
                                 id: landingPreview
-                                property var target: ({track: -1, position: -1, lineY: 0})
+                                property var target: ({track: -1, position: -1, lineY: 0, cut: -1})
                                 property bool isAudio: false
                                 readonly property bool isNewTrack: target.track === -1
                                 visible: false
@@ -2492,6 +2526,17 @@ function getTrackColor(audio, header) {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: scrollView.width
                                     height: 2
+                                    color: activePalette.highlight
+                                }
+                                Rectangle {
+                                    // Where the clips part
+                                    visible: landingPreview.target.cut > -1
+                                    x: landingPreview.target.cut * root.timeScale - landingPreview.x - width / 2
+                                    y: -4
+                                    z: 1
+                                    width: 4
+                                    height: parent.height + 8
+                                    radius: 2
                                     color: activePalette.highlight
                                 }
                                 Rectangle {

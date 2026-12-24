@@ -274,7 +274,7 @@ Item {
                     dragContainer: trackRoot.timelineDragContainer
                     dragProxyCursorShape: trackRoot.dragProxyCursorShape
                     isDragProxyAreaPressed: trackRoot.isDragProxyAreaPressed
-                    isTimlineCursorOnClip: trackRoot.playheadPos > clipItem.modelStart && trackRoot.playheadPos < clipItem.modelStart + clipItem.clipDuration
+                    isTimlineCursorOnClip: trackRoot.playheadPos >= clipItem.modelStart && trackRoot.playheadPos < clipItem.modelStart + clipItem.clipDuration
                     timelineScrollViewWidth: trackRoot.timelineScrollView.width
                     minClipWidthForViews: trackRoot.minClipWidthForViews
                     scrollStart: visible ? trackRoot.timelineScrollView.contentX - (modelStart * timeScale) : 0
