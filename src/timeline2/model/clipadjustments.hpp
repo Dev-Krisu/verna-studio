@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "titler/titletext.h"
 #include "undohelper.hpp"
 
 #include <QList>
@@ -114,6 +115,19 @@ public:
     QRectF rect() const;
     bool setRect(const QRectF &rect, Fun &undo, Fun &redo);
 
+    /** @brief Whether the clip is a title. */
+    bool isTitle() const;
+    /** @brief The text of a title, or nothing if there is more in it. */
+    std::optional<TitleText> title() const;
+    /** @brief Change the text of a title. It also changes in all other clips made from the same title. The edge where its lines are aligned stays in place. */
+    bool setTitle(const TitleText &title, Fun &undo, Fun &redo);
+
+    /** @brief The frame around what can be seen of the picture, in pixels of the project, before it is rotated around its middle. This is the same as the frame
+        of the picture, except for titles. */
+    QRectF visibleRect() const;
+    /** @brief The frame of the picture that has this visible part. */
+    QRectF rectFromVisible(const QRectF &visible) const;
+
     /** @brief What a color wheel adds to the shadows, or the factors for midtones and highlights. */
     Rgb tone(Tone tone) const;
     bool setTone(Tone tone, const Rgb &values, Fun &undo, Fun &redo);
@@ -178,6 +192,8 @@ private:
     bool setParameter(const std::shared_ptr<EffectItemModel> &effect, const QString &name, const QVariant &value, Fun &undo, Fun &redo);
 
     bool setPicture(const QRectF &rect, double opacity, Fun &undo, Fun &redo);
+    /** @brief How large a title is shown. */
+    double titleScale(const TitleText &title) const;
     /** @brief The hidden part of the picture at each side, in percent. */
     QMarginsF crop() const;
     bool setCrop(const QMarginsF &crop, Fun &undo, Fun &redo);

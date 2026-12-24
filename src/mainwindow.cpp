@@ -5,6 +5,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "mainwindow.h"
+#include "assets/assetlist/view/assetgallery.h"
 #include "assets/assetpanel.hpp"
 #include "assets/audiopanel.h"
 #include "assets/clipframe.h"
@@ -78,6 +79,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinetabs.hpp"
 #include "timeline2/view/timelinewidget.h"
+#include "titler/textpanel.h"
 #include "titler/titlewidget.h"
 #include "transitions/transitionlist/view/transitionlistwidget.hpp"
 #include "transitions/transitionsrepository.hpp"
@@ -300,7 +302,11 @@ void MainWindow::init()
     auto dockLib = addDock(i18n("Library"), QStringLiteral("library"), pCore->library(), KDDockWidgets::Location_OnRight);
     dockLib->close();
 
-    auto dockSubs = addDock(i18n("Subtitles"), QStringLiteral("subtitles"), pCore->subtitleWidget(), KDDockWidgets::Location_OnRight);
+    auto *textPanel = new TextPanel(pCore->subtitleWidget(), this);
+    auto dockSubs = addDock(i18nc("@title:window styles for titles, and subtitles", "Text"), QStringLiteral("subtitles"), textPanel, KDDockWidgets::Location_OnRight);
+    connect(textPanel, &TextPanel::styleChosen, this, &MainWindow::addTitle);
+    connect(textPanel, &TextPanel::speechRecognitionRequested, this, &MainWindow::slotSpeechRecognition);
+    connect(textPanel, &TextPanel::subtitleRequested, this, [this]() { slotAddSubtitle(); });
     dockSubs->close();
 
     auto dockText = addDock(i18n("Speech Editor"), QStringLiteral("textedit"), pCore->textEditWidget(), KDDockWidgets::Location_OnRight);
@@ -399,8 +405,9 @@ void MainWindow::init()
 
     connect(m_timelineTabs, &TimelineTabs::updateAssetPosition, m_assetPanel, &AssetPanel::updateAssetPosition);
 
-    connect(m_timelineTabs, &TimelineTabs::showSubtitle, this, [&, dockSubs](int id) {
+    connect(m_timelineTabs, &TimelineTabs::showSubtitle, this, [&, dockSubs, textPanel](int id) {
         if (id > -1) {
+            textPanel->showSubtitles();
             showDock(dockSubs);
         }
         pCore->subtitleWidget()->setActiveSubtitle(id);
@@ -443,30 +450,36 @@ void MainWindow::init()
     m_effectList2 = new EffectListWidget(includeList, tenBit, this);
     connect(m_effectList2, &EffectListWidget::activateAsset, pCore->projectManager(), &ProjectManager::activateAsset);
     connect(m_assetPanel, &AssetPanel::reloadEffect, m_effectList2, &EffectListWidget::reloadCustomEffect);
-    m_effectListDock = addDock(i18n("Effects"), QStringLiteral("effect_list"), m_effectList2, KDDockWidgets::Location_None, m_projectBinDock);
-    connect(m_effectListDock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, [&](bool visible) {
-        if (visible) {
-            m_effectList2->searchLine()->setFocus();
-        }
-    });
-    connect(m_effectListDock, &KDDockWidgets::QtWidgets::DockWidget::isCurrentTabChanged, this, [&](bool focused) {
-        if (focused) {
-            m_effectList2->searchLine()->setFocus();
-        }
-    });
+    m_effectGallery = new AssetGallery(AssetGallery::Kind::Effects, m_effectList2, this);
+    connect(m_effectGallery, &AssetGallery::chosen, this, &MainWindow::addEffectAtPlayhead);
+    m_effectListDock = addDock(i18n("Effects"), QStringLiteral("effect_list"), m_effectGallery, KDDockWidgets::Location_None, m_projectBinDock);
 
     m_compositionList = new TransitionListWidget(includeList, tenBit, this);
-    m_compositionListDock = addDock(i18n("Compositions"), QStringLiteral("transition_list"), m_compositionList, KDDockWidgets::Location_None, m_projectBinDock);
-    connect(m_compositionListDock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, [&](bool visible) {
-        if (visible) {
-            m_compositionList->searchLine()->setFocus();
+    connect(m_compositionList, &TransitionListWidget::activateAsset, this, [this](const QVariantMap &data) {
+        const QString id = data.value(QStringLiteral("kdenlive/composition")).toString();
+        const AssetListType::AssetType type = TransitionsRepository::get()->getType(id);
+        if (type == AssetListType::AssetType::VideoTransition || type == AssetListType::AssetType::LumaTransition) {
+            addTransition(id);
+        } else {
+            getCurrentTimeline()->controller()->addCompositionToClip(id);
         }
     });
-    connect(m_compositionListDock, &KDDockWidgets::QtWidgets::DockWidget::isCurrentTabChanged, this, [&](bool focused) {
-        if (focused) {
-            m_compositionList->searchLine()->setFocus();
-        }
-    });
+    auto *transitionGallery = new AssetGallery(AssetGallery::Kind::Transitions, m_compositionList, this);
+    connect(transitionGallery, &AssetGallery::chosen, this, &MainWindow::addTransition);
+    m_compositionListDock = addDock(i18n("Transitions"), QStringLiteral("transition_list"), transitionGallery, KDDockWidgets::Location_None, m_projectBinDock);
+
+    // Start to search right after a panel was opened
+    const QList<std::pair<KDDockWidgets::QtWidgets::DockWidget *, QWidget *>> searches{{m_effectListDock, m_effectGallery->searchLine()},
+                                                                                       {m_compositionListDock, transitionGallery->searchLine()}};
+    for (const auto &search : searches) {
+        const auto focus = [line = search.second](bool active) {
+            if (active) {
+                line->setFocus();
+            }
+        };
+        connect(search.first, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, search.second, focus);
+        connect(search.first, &KDDockWidgets::QtWidgets::DockWidget::isCurrentTabChanged, search.second, focus);
+    }
 
     // Clear history action
     QAction *cleanHistory = actionCollection()->action(QStringLiteral("clear_undo_history"));
@@ -878,6 +891,7 @@ void MainWindow::updateWorkspaceTools()
     m_clipStrip->setVisible(!showTimeline);
     m_timelineView->setVisible(showTimeline);
     m_colorPanel->setVisible(isColor);
+    m_effectGallery->setSoundOnly(isAudio);
     updateSoundTracks();
     m_timelineContainer->setUpdatesEnabled(true);
     if (isExport && pCore->currentDoc()) {
@@ -2497,6 +2511,37 @@ void MainWindow::addEffect(const QString &effectId)
     } else {
         addEffectToSelection(effectId);
     }
+}
+
+void MainWindow::addEffectAtPlayhead(const QString &effectId)
+{
+    const std::shared_ptr<TimelineItemModel> model = getCurrentTimeline()->model();
+    const auto hasSelectedClip = [&model]() {
+        const std::unordered_set<int> selection = model->getCurrentSelection();
+        return std::any_of(selection.cbegin(), selection.cend(), [&model](int id) { return model->isClip(id); });
+    };
+    if (!hasSelectedClip()) {
+        const KdenliveObjectType owner = m_assetPanel->effectStackOwner().type;
+        if ((owner == KdenliveObjectType::TimelineTrack || owner == KdenliveObjectType::Master) && m_assetPanel->addEffect(effectId)) {
+            return;
+        }
+        selectClipAtPlayhead();
+    }
+    addEffectToSelection(effectId);
+}
+
+void MainWindow::addTransition(const QString &transitionId)
+{
+    getCurrentTimeline()->controller()->addTransition(transitionId);
+}
+
+void MainWindow::addTitle(const QString &styleId)
+{
+    getCurrentTimeline()->controller()->addTitle(styleId, [this](int clip) {
+        m_workspaceShell->showPanel(m_effectStackDock->uniqueName());
+        // The panel gets the selected clip in the event loop
+        QMetaObject::invokeMethod(m_assetPanel, [this, clip]() { m_assetPanel->editTitle(clip); }, Qt::QueuedConnection);
+    });
 }
 
 void MainWindow::addEffectToSelection(const QString &effectId)

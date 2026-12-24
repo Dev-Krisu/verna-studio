@@ -44,6 +44,13 @@ QString createTitleClip(
     const std::unordered_map<QString, QString> &properties, int duration, const QString &name, const QString &parentFolder,
     const std::shared_ptr<ProjectItemModel> &model, const std::function<void(const QString &)> &readyCallBack = [](const QString &) {});
 
+/** @brief The same as a part of a larger undo step
+   @param readyCallBack: is not called again when the step is repeated
+   @return the binId of the created clip, or nothing
+*/
+QString createTitleClip(const QString &xmldata, int duration, const QString &name, const QString &parentFolder, const std::shared_ptr<ProjectItemModel> &model,
+                        Fun &undo, Fun &redo, const std::function<void(const QString &)> &readyCallBack);
+
 /** @brief Create a title template
    @param path : path to the template
    @param text : text of the template (optional)

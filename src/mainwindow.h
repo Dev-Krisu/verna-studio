@@ -45,6 +45,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "timeline2/view/timelinecontroller.h"
 
 class WorkspaceShell;
+class AssetGallery;
 class AssetPanel;
 class AudioGraphSpectrum;
 class EffectBasket;
@@ -291,6 +292,7 @@ private:
     KDDockWidgets::QtWidgets::DockWidget *m_compositionListDock{nullptr};
     TransitionListWidget *m_compositionList{nullptr};
     EffectListWidget *m_effectList2{nullptr};
+    AssetGallery *m_effectGallery{nullptr};
 
     AssetPanel *m_assetPanel{nullptr};
     KDDockWidgets::QtWidgets::DockWidget *m_effectStackDock{nullptr};
@@ -617,6 +619,12 @@ private Q_SLOTS:
     /** @brief Tell the asset panel which clips are selected. */
     void updateSelectedClips();
     void addEffectToSelection(const QString &effectId);
+    /** @brief Add an effect to the selected clips. If there are none, the clip under the playhead is selected first. */
+    void addEffectAtPlayhead(const QString &effectId);
+    /** @brief Put a transition between the selected clips, or at the cut that is the closest to the playhead. */
+    void addTransition(const QString &transitionId);
+    /** @brief Add a title at the playhead, the user can type its text at once. */
+    void addTitle(const QString &styleId);
     /** @brief Select the clip at a point of the picture and show the frame to adjust it. */
     void selectPicture(const QPointF &position);
 

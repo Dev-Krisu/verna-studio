@@ -196,7 +196,7 @@ msgstr "Odbicie lustrzane widma wokół środka prostokąta."
 #: data/transitions/mix.xml:8
 #, kde-format
 msgid "Reverse"
-msgstr "W tył"
+msgstr "Odwróć"
 
 #: data/effects/audiolevelgraph.xml:46
 #, kde-format
@@ -20634,7 +20634,7 @@ msgstr "Pchnięcie z prawej do lewej."
 #: data/transitions/frei0r/frei0r_push-right.xml:4
 #, kde-format
 msgid "Push Right"
-msgstr "Pchnięcie od prawej"
+msgstr "Pchnięcie w prawo"
 
 #: data/transitions/frei0r/frei0r_push-right.xml:5
 #, kde-format
@@ -20644,7 +20644,7 @@ msgstr "Pchnięcie z lewej do prawej."
 #: data/transitions/frei0r/frei0r_push-up.xml:4
 #, kde-format
 msgid "Push Up"
-msgstr "Pchnij do góry"
+msgstr "Pchnięcie w górę"
 
 #: data/transitions/frei0r/frei0r_push-up.xml:5
 #, kde-format
@@ -20705,7 +20705,7 @@ msgstr "Wślizg z prawej do lewej."
 #: data/transitions/frei0r/frei0r_slide-right.xml:4
 #, kde-format
 msgid "Slide Up"
-msgstr "Ślizg w górę"
+msgstr "Wślizg w górę"
 
 #: data/transitions/frei0r/frei0r_slide-right.xml:5
 #, kde-format
@@ -20715,7 +20715,7 @@ msgstr "Wślizg z dołu do góry."
 #: data/transitions/frei0r/frei0r_slide-up.xml:4
 #, kde-format
 msgid "Slide Right"
-msgstr "Wślizg od prawej"
+msgstr "Wślizg w prawo"
 
 #: data/transitions/frei0r/frei0r_slide-up.xml:5
 #, kde-format
@@ -51075,3 +51075,668 @@ msgstr[2] "%1 filmów nie jest jeszcze wyeksportowanych.\nCo z nimi zrobić?"
 #, kde-format
 msgid "The export stopped unexpectedly"
 msgstr "Eksport niespodziewanie się zatrzymał"
+
+msgctxt "@title:tab styles for text"
+msgid "Titles"
+msgstr "Napisy"
+
+msgctxt "@title:tab subtitles made from the sound"
+msgid "From Speech"
+msgstr "Z mowy"
+
+msgctxt "example for a style of a title, should be short"
+msgid "Your text"
+msgstr "Twój tekst"
+
+msgid "Click to add this text at the playhead"
+msgstr "Kliknij, aby dodać ten napis w miejscu odtwarzania"
+
+msgid "The program listens to the film and writes the subtitles. You can correct them here."
+msgstr "Program odsłucha film i napisze do niego napisy. Tutaj możesz je poprawić."
+
+msgctxt "@action:button"
+msgid "Create from Speech…"
+msgstr "Utwórz z mowy…"
+
+msgid "Add an empty subtitle at the playhead"
+msgstr "Dodaj pusty napis w miejscu odtwarzania"
+
+msgctxt "@title:group styles for text"
+msgid "Titles"
+msgstr "Tytuły"
+
+msgctxt "@title:group styles for text"
+msgid "Captions"
+msgstr "Podpisy"
+
+msgctxt "@title:group styles for text"
+msgid "Colorful"
+msgstr "Kolorowe"
+
+msgctxt "name of a title without words"
+msgid "Text"
+msgstr "Tekst"
+
+msgctxt "@title:group settings of a title"
+msgid "Text"
+msgstr "Tekst"
+
+msgid "Write something…"
+msgstr "Napisz coś…"
+
+msgid "This title has several elements. It can be changed in the title editor."
+msgstr "Ten napis ma kilka elementów. Można go zmienić w edytorze napisów."
+
+msgctxt "@label"
+msgid "Color"
+msgstr "Kolor"
+
+msgctxt "@label around letters"
+msgid "Outline"
+msgstr "Obrys"
+
+msgctxt "@label of an outline"
+msgid "Width"
+msgstr "Grubość"
+
+msgctxt "@label of letters"
+msgid "Shadow"
+msgstr "Cień"
+
+msgctxt "@label of a shadow"
+msgid "Distance"
+msgstr "Odległość"
+
+msgctxt "@label of the edge of a shadow"
+msgid "Softness"
+msgstr "Miękkość"
+
+msgctxt "@label behind letters"
+msgid "Background"
+msgstr "Tło"
+
+msgid "Show a background behind the text"
+msgstr "Pokaż tło za tekstem"
+
+msgctxt "@label of a background"
+msgid "Rounding"
+msgstr "Zaokrąglenie"
+
+msgctxt "@action:button"
+msgid "Title Editor…"
+msgstr "Edytor napisów…"
+
+msgid "Add pictures, shapes, more texts, gradients and moving letters"
+msgstr "Dodaj obrazy, kształty, kolejne teksty, przejścia kolorów i ruchome litery"
+
+msgctxt "@title:group"
+msgid "Blur"
+msgstr "Rozmycie"
+
+msgctxt "@title:group"
+msgid "Style"
+msgstr "Styl"
+
+msgctxt "@title:group"
+msgid "Motion"
+msgstr "Ruch"
+
+msgctxt "@title:group"
+msgid "Repair"
+msgstr "Poprawa obrazu"
+
+msgctxt "@title:group"
+msgid "Cut Out"
+msgstr "Wycinanie"
+
+msgctxt "@title:group"
+msgid "Basic"
+msgstr "Podstawowe"
+
+msgctxt "@title:group"
+msgid "Shapes"
+msgstr "Kształty"
+
+msgctxt "@action:button Show all effects or transitions"
+msgid "All"
+msgstr "Wszystkie"
+
+msgid "Complete list of effects"
+msgstr "Pełna lista efektów"
+
+msgid "Complete list of transitions"
+msgstr "Pełna lista przejść"
+
+msgid "Nothing found"
+msgstr "Nic nie znaleziono"
+
+msgctxt "@title:group"
+msgid "More Effects"
+msgstr "Więcej efektów"
+
+msgctxt "@title:group"
+msgid "More Transitions"
+msgstr "Więcej przejść"
+
+msgid "A transition needs two clips next to each other"
+msgstr "Przejście wymaga dwóch klipów obok siebie"
+
+msgid "Add transition"
+msgstr "Dodaj przejście"
+
+msgid "This track is locked"
+msgstr "Ta ścieżka jest zablokowana"
+
+msgid "These clips are too short for a transition"
+msgstr "Te klipy są za krótkie na przejście"
+
+msgid "There are no spare frames for a transition. Shorten the end of the first clip or the beginning of the second one"
+msgstr "Brakuje zapasowych klatek na przejście. Skróć koniec pierwszego klipu albo początek drugiego"
+
+msgctxt "folder in the project"
+msgid "Titles"
+msgstr "Napisy"
+
+msgid "The text cannot be added here"
+msgstr "Nie można tutaj dodać napisu"
+
+msgid "Change text"
+msgstr "Zmień tekst"
+
+msgid "Change style of the text"
+msgstr "Zmień wygląd tekstu"
+
+msgctxt "@action:button Short panel name"
+msgid "Text"
+msgstr "Tekst"
+
+msgctxt "@title:window styles for titles, and subtitles"
+msgid "Text"
+msgstr "Tekst"
+
+msgctxt "style of a title"
+msgid "Simple"
+msgstr "Prosty"
+
+msgctxt "style of a title"
+msgid "Headline"
+msgstr "Nagłówek"
+
+msgctxt "style of a title"
+msgid "Elegant"
+msgstr "Elegancki"
+
+msgctxt "style of a title"
+msgid "Cinema"
+msgstr "Kinowy"
+
+msgctxt "style of a title"
+msgid "Handwriting"
+msgstr "Odręczny"
+
+msgctxt "style of a title"
+msgid "Typewriter"
+msgstr "Maszyna"
+
+msgctxt "style of a title"
+msgid "With Outline"
+msgstr "Z obrysem"
+
+msgctxt "style of a title"
+msgid "On Black"
+msgstr "Na czarnym"
+
+msgctxt "style of a title"
+msgid "On White"
+msgstr "Na białym"
+
+msgctxt "style of a title"
+msgid "Yellow"
+msgstr "Żółty"
+
+msgctxt "style of a title"
+msgid "Name Tag"
+msgstr "Wizytówka"
+
+msgctxt "style of a title"
+msgid "News"
+msgstr "Wiadomości"
+
+msgctxt "style of a title"
+msgid "Comic"
+msgstr "Komiks"
+
+msgctxt "style of a title"
+msgid "Bubble"
+msgstr "Bąbel"
+
+msgctxt "style of a title"
+msgid "Neon"
+msgstr "Neon"
+
+msgctxt "style of a title"
+msgid "Sticker"
+msgstr "Naklejka"
+
+msgctxt "style of a title"
+msgid "Retro"
+msgstr "Retro"
+
+msgctxt "style of a title"
+msgid "Game"
+msgstr "Gra"
+
+msgctxt "style of a title"
+msgid "Pop"
+msgstr "Pop"
+
+msgid "Gallery"
+msgstr "Galeria"
+
+msgid "Make the whole picture soft"
+msgstr "Zmiękcza cały obraz"
+
+msgid "Fast Motion"
+msgstr "Szybki ruch"
+
+msgid "Blur the picture in one direction, as if the camera was moving fast"
+msgstr "Rozmywa obraz w jednym kierunku, jak przy szybkim ruchu kamery"
+
+msgid "Pixels"
+msgstr "Piksele"
+
+msgid "Turn the picture into large squares"
+msgstr "Zamienia obraz w duże kwadraty"
+
+msgid "Hide a Fragment"
+msgstr "Ukryj fragment"
+
+msgid "Cover a face or a number plate with squares. Move the frame on the preview"
+msgstr "Zakrywa kwadratami twarz albo tablicę rejestracyjną. Przesuń ramkę na podglądzie"
+
+msgid "Fragment"
+msgstr "Fragment"
+
+msgid "Dreamy Glow"
+msgstr "Senna poświata"
+
+msgid "Soft light around the bright parts of the picture"
+msgstr "Miękkie światło wokół jasnych części obrazu"
+
+msgid "Blurred Sides"
+msgstr "Rozmyte boki"
+
+msgid "Fill the empty space next to a vertical or narrow picture with its blurred copy"
+msgstr "Wypełnia puste miejsce obok pionowego lub wąskiego obrazu jego rozmytą kopią"
+
+msgid "Picture"
+msgstr "Obraz"
+
+msgid "Black and White"
+msgstr "Czarno-biały"
+
+msgid "Remove all colors"
+msgstr "Usuwa wszystkie kolory"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "Brown tones of an old photograph"
+msgstr "Brązowe odcienie starej fotografii"
+
+msgid "Very strong colors of the first color films"
+msgstr "Bardzo mocne kolory pierwszych barwnych filmów"
+
+msgid "Blue and Yellow"
+msgstr "Niebieski i żółty"
+
+msgid "Red and Green"
+msgstr "Czerwony i zielony"
+
+msgid "Two Colors"
+msgstr "Dwa kolory"
+
+msgid "Replace the dark and the bright parts with two colors"
+msgstr "Zastępuje ciemne i jasne części dwoma kolorami"
+
+msgid "One Color"
+msgstr "Jeden kolor"
+
+msgid "Only one color stays, the rest is black and white"
+msgstr "Zostaje tylko jeden kolor, reszta jest czarno-biała"
+
+msgid "Similar Colors"
+msgstr "Podobne kolory"
+
+msgid "Soft Edge"
+msgstr "Miękka krawędź"
+
+msgid "Old Film"
+msgstr "Stary film"
+
+msgid "Flickering and shaking picture of an old cinema"
+msgstr "Migający i drżący obraz ze starego kina"
+
+msgid "Shaking"
+msgstr "Drżenie"
+
+msgid "How Often"
+msgstr "Jak często"
+
+msgid "Flickering"
+msgstr "Migotanie"
+
+msgid "Hairs and dust on the film"
+msgstr "Włoski i kurz na taśmie"
+
+msgid "Number"
+msgstr "Liczba"
+
+msgid "Grain"
+msgstr "Ziarno"
+
+msgid "Fine grain of a real film"
+msgstr "Drobne ziarno prawdziwej taśmy"
+
+msgid "Video Tape"
+msgstr "Kaseta wideo"
+
+msgid "Picture of an old television or a video tape"
+msgstr "Obraz ze starego telewizora lub kasety wideo"
+
+msgid "Lines"
+msgstr "Linie"
+
+msgid "Glitch"
+msgstr "Zakłócenia"
+
+msgid "Torn picture of a broken transmission"
+msgstr "Poszarpany obraz zepsutej transmisji"
+
+msgid "Color Shift"
+msgstr "Rozjechane kolory"
+
+msgid "Red and blue edges, as without 3D glasses"
+msgstr "Czerwone i niebieskie krawędzie, jak bez okularów 3D"
+
+msgid "Left and Right"
+msgstr "W lewo i w prawo"
+
+msgid "Up and Down"
+msgstr "W górę i w dół"
+
+msgid "Black outlines like in a comic book"
+msgstr "Czarne kontury jak w komiksie"
+
+msgid "Outlines"
+msgstr "Kontury"
+
+msgid "Drawing"
+msgstr "Rysunek"
+
+msgid "Pencil drawing"
+msgstr "Rysunek ołówkiem"
+
+msgid "Thickness"
+msgstr "Grubość"
+
+msgid "Bright Lines"
+msgstr "Jasne linie"
+
+msgid "Neon"
+msgstr "Neon"
+
+msgid "Shining outlines on a dark picture"
+msgstr "Świecące kontury na ciemnym obrazie"
+
+msgid "Fewer Lines"
+msgstr "Mniej linii"
+
+msgid "Dark Background"
+msgstr "Ciemne tło"
+
+msgid "Poster"
+msgstr "Plakat"
+
+msgid "Only a few flat colors"
+msgstr "Tylko kilka płaskich kolorów"
+
+msgid "Number of Colors"
+msgstr "Liczba kolorów"
+
+msgid "Negative"
+msgstr "Negatyw"
+
+msgid "Swap bright and dark"
+msgstr "Zamienia jasne z ciemnym"
+
+msgid "Photo Filter"
+msgstr "Filtr do zdjęć"
+
+msgid "Ready color filters"
+msgstr "Gotowe filtry kolorów"
+
+msgid "Cross Process,Old Photo,Strong Contrast,Yellow and Blue,Red and Green,X-Ray,Heat"
+msgstr "Cross process,Stare zdjęcie,Mocny kontrast,Żółty i niebieski,Czerwony i zielony,Rentgen,Ciepło"
+
+msgid "Dark Edges"
+msgstr "Ciemne brzegi"
+
+msgid "Draw attention to the middle of the picture"
+msgstr "Kieruje uwagę na środek obrazu"
+
+msgid "Bright Middle"
+msgstr "Jasny środek"
+
+msgid "Cinema Bars"
+msgstr "Pasy kinowe"
+
+msgid "Black bars above and below the picture"
+msgstr "Czarne pasy nad i pod obrazem"
+
+msgid "Photo Frame"
+msgstr "Ramka zdjęcia"
+
+msgid "White frame around the picture"
+msgstr "Biała ramka wokół obrazu"
+
+msgid "Round Corners"
+msgstr "Okrągłe rogi"
+
+msgid "Slow Zoom In"
+msgstr "Powolny najazd"
+
+msgid "The picture comes closer during the whole clip"
+msgstr "Obraz przybliża się przez cały klip"
+
+msgid "Slow Zoom Out"
+msgstr "Powolny odjazd"
+
+msgid "The picture moves away during the whole clip"
+msgstr "Obraz oddala się przez cały klip"
+
+msgid "Slow Move"
+msgstr "Powolny ruch"
+
+msgid "The camera moves slowly to the right"
+msgstr "Kamera powoli przesuwa się w prawo"
+
+msgid "Shake"
+msgstr "Wstrząsy"
+
+msgid "Shaking camera"
+msgstr "Trzęsąca się kamera"
+
+msgid "Swap left and right, or turn upside down"
+msgstr "Zamienia lewą stronę z prawą albo odwraca do góry nogami"
+
+msgid "Left and Right,Up and Down"
+msgstr "Lewo i prawo,Góra i dół"
+
+msgid "One half of the picture is the reflection of the other"
+msgstr "Jedna połowa obrazu jest odbiciem drugiej"
+
+msgid "Other Half"
+msgstr "Druga połowa"
+
+msgid "Waves"
+msgstr "Fale"
+
+msgid "Waving picture, as under water"
+msgstr "Falujący obraz, jak pod wodą"
+
+msgid "Repeated fragments of the picture, arranged in a circle"
+msgstr "Powtórzone fragmenty obrazu ułożone w kole"
+
+msgid "Number of Parts"
+msgstr "Liczba części"
+
+msgid "Middle, Left and Right"
+msgstr "Środek w poziomie"
+
+msgid "Middle, Up and Down"
+msgstr "Środek w pionie"
+
+msgid "Light Trails"
+msgstr "Smugi światła"
+
+msgid "Bright things leave a trail behind them. Best for dark scenes"
+msgstr "Jasne rzeczy zostawiają za sobą smugę. Najlepsze do ciemnych ujęć"
+
+msgid "Strobe"
+msgstr "Stroboskop"
+
+msgid "The picture blinks"
+msgstr "Obraz miga"
+
+msgid "Remove Grain"
+msgstr "Usuń ziarno"
+
+msgid "Less noise in dark or old recordings"
+msgstr "Mniej szumu w ciemnych lub starych nagraniach"
+
+msgid "Between Frames"
+msgstr "Między klatkami"
+
+msgid "More visible details"
+msgstr "Wyraźniejsze szczegóły"
+
+msgid "Smooth Skin"
+msgstr "Gładka skóra"
+
+msgid "Soften the skin, but keep the edges sharp"
+msgstr "Wygładza skórę, ale zostawia ostre krawędzie"
+
+msgid "Straight Lines"
+msgstr "Proste linie"
+
+msgid "Remove the bulge of sports cameras and wide lenses"
+msgstr "Usuwa wybrzuszenie z kamer sportowych i szerokich obiektywów"
+
+msgid "Edges"
+msgstr "Brzegi"
+
+msgid "Remove a Spot"
+msgstr "Usuń plamę"
+
+msgid "Cover a small thing or a logo with its surroundings. Move the frame on the preview"
+msgstr "Zakrywa mały przedmiot lub logo jego otoczeniem. Przesuń ramkę na podglądzie"
+
+msgid "Cut off the edges of the picture. Move the frame on the preview"
+msgstr "Odcina brzegi obrazu. Przesuń ramkę na podglądzie"
+
+msgid "Green Screen"
+msgstr "Zielone tło"
+
+msgid "Make the green or blue background transparent"
+msgstr "Zamienia zielone lub niebieskie tło w przezroczyste"
+
+msgid "Remove Green Edge"
+msgstr "Usuń zielony brzeg"
+
+msgid "Remove the green light from hair and clothes, after Green Screen"
+msgstr "Usuwa zielony odblask z włosów i ubrań, po efekcie „Zielone tło”"
+
+msgid "Round picture, for example a small one in the corner"
+msgstr "Okrągły obraz, na przykład mały w rogu"
+
+msgid "Picture with rounded corners"
+msgstr "Obraz z zaokrąglonymi rogami"
+
+msgid "Soft Fragment"
+msgstr "Miękki fragment"
+
+msgid "Only one part of the picture stays, with a soft edge"
+msgstr "Zostaje tylko jedna część obrazu, z miękką krawędzią"
+
+msgid "Ellipse,Rectangle,Triangle,Diamond"
+msgstr "Elipsa,Prostokąt,Trójkąt,Romb"
+
+msgid "Shadow of a cut out or smaller picture"
+msgstr "Cień wyciętego lub mniejszego obrazu"
+
+msgid "The next clip uncovers from left to right"
+msgstr "Następny klip odsłania się od lewej do prawej"
+
+msgid "The next clip uncovers from top to bottom"
+msgstr "Następny klip odsłania się z góry na dół"
+
+msgid "Diagonal"
+msgstr "Po skosie"
+
+msgid "The next clip uncovers from a corner"
+msgstr "Następny klip odsłania się od rogu"
+
+msgid "Curtain"
+msgstr "Kurtyna"
+
+msgid "The next clip comes from both sides to the middle"
+msgstr "Następny klip schodzi się z obu stron do środka"
+
+msgid "Gates"
+msgstr "Wrota"
+
+msgid "The next clip comes from the top and the bottom"
+msgstr "Następny klip schodzi się z góry i z dołu"
+
+msgid "The next clip pushes the previous one to the left"
+msgstr "Następny klip wypycha poprzedni w lewo"
+
+msgid "The next clip pushes the previous one to the right"
+msgstr "Następny klip wypycha poprzedni w prawo"
+
+msgid "The next clip pushes the previous one up"
+msgstr "Następny klip wypycha poprzedni w górę"
+
+msgid "The next clip pushes the previous one down"
+msgstr "Następny klip wypycha poprzedni w dół"
+
+msgid "The next clip slides over the previous one"
+msgstr "Następny klip nasuwa się na poprzedni"
+
+msgid "The next clip grows from the middle"
+msgstr "Następny klip rośnie od środka"
+
+msgid "Spin"
+msgstr "Obrót"
+
+msgid "The next clip grows from the middle and rotates"
+msgstr "Następny klip rośnie od środka i się obraca"
+
+msgid "Closer"
+msgstr "Zbliżenie"
+
+msgid "The next clip appears slowly from a larger picture"
+msgstr "Następny klip wyłania się powoli z większego obrazu"
+
+msgid "The next clip uncovers in a growing circle"
+msgstr "Następny klip odsłania się w rosnącym kole"
+
+msgid "The next clip uncovers in a growing rectangle"
+msgstr "Następny klip odsłania się w rosnącym prostokącie"
+
+msgid "Clock"
+msgstr "Zegar"
+
+msgid "The next clip uncovers like the hand of a clock"
+msgstr "Następny klip odsłania się jak wskazówka zegara"

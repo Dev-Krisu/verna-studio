@@ -18,6 +18,7 @@
 #include "model/assetparametermodel.hpp"
 #include "monitor/monitor.h"
 #include "style/vernastyle.h"
+#include "titlepanel.h"
 #include "transitions/transitionsrepository.hpp"
 #include "transitions/view/mixstackview.hpp"
 #include "transitions/view/transitionstackview.hpp"
@@ -472,6 +473,14 @@ void AssetPanel::showClipSettings()
 void AssetPanel::showClipEffects()
 {
     m_clipTabs->setCurrentIndex(EffectsTab);
+}
+
+void AssetPanel::editTitle(int clip)
+{
+    showClipSettings();
+    m_clipPanel->frame()->show(clip);
+    m_sc->verticalScrollBar()->setValue(0);
+    m_clipPanel->title()->editText();
 }
 
 bool AssetPanel::showsClipSettings() const

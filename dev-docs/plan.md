@@ -77,6 +77,22 @@ Zachowanie:
 - **Skróty klawiszowe:** gotowe zestawy do wyboru w ustawieniach: obecny, jak w CapCut, jak w DaVinci Resolve.
   Zestaw zmienia tylko skróty do cięcia i przycinania, reszta zostaje. Strona ustawień: Oś czasu.
 
+### Zakładka Montaż: lewy panel
+
+- **Cztery ikony:** Media, Tekst, Efekty, Przejścia. Biblioteka i rzadkie panele są pod „Więcej”.
+- **Efekty** jako kafelki z gotowym obrazkiem przykładowym. Na początku około 40 najlepszych w kilku grupach, przycisk „Wszystkie”
+  i wyszukiwarka dają dostęp do reszty. Kliknięcie dodaje efekt do zaznaczonych klipów, można go też przeciągnąć.
+- **Przejścia** jako kafelki z animacją, upuszczane na styk dwóch klipów.
+- **Tekst** ma dwie części: „Napisy” z gotowymi stylami i „Z mowy”, czyli napisy robione automatycznie z nagrania.
+  Treść i wygląd napisu zmienia się w panelu po prawej, położenie i rozmiar ramką na podglądzie. Dawne okno napisów
+  otwiera przycisk „Edytor napisów”.
+  Kliknięcie stylu dodaje napis w miejscu odtwarzania, na ścieżce nad filmem. Nowe napisy trafiają w mediach do folderu „Napisy”.
+- **Czcionki** stylów są w programie (`data/fonts`, licencja OFL). Eksport działa w osobnym programie, więc na Linuksie
+  dostaje je przez plik fontconfig (`src/titler/titlefonts.cpp`). Paczka dla Windows potrzebuje własnego sposobu.
+- **Później:** pisanie wprost na podglądzie, przeciąganie stylów napisów na oś czasu, ruchome napisy, szablony całych filmów.
+
+Po tej części: nowe okno startowe (ostatnie projekty z miniaturami, wybór formatu) i porządek w menu.
+
 ### Zakładka Kolor
 
 Wszystko opiera się na efektach, kołach, krzywych i wykresach, które Kdenlive już ma. Nowy jest układ.

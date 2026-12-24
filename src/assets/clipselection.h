@@ -58,6 +58,12 @@ public:
     void setFlipped(Qt::Orientation orientation, bool flipped);
     /** @brief Move and scale the picture of all clips. */
     void setRect(const QRectF &rect);
+    /** @brief All selected titles, beginning with the main clip. */
+    QList<int> titles() const;
+    /** @brief Change the text of a title. */
+    void setText(int clip, const QString &text, bool finished);
+    /** @brief Change the look of all titles that are only a text. */
+    void changeTitles(const std::function<void(TitleText &title)> &change, bool finished);
     void setTone(ClipAdjustments::Tone tone, const ClipAdjustments::Rgb &values, bool finished);
     void setCurve(ClipAdjustments::Channel channel, const QString &points, bool finished);
     void setBand(int index, const ClipAdjustments::Band &band, bool finished);

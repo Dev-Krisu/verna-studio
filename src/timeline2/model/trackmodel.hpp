@@ -59,6 +59,7 @@ public:
     friend class KdenliveTests;
     friend class OtioExport;
     friend class MagneticTrack;
+    friend class ClipTransitions;
 
 private:
     /** This constructor is private, call the static construct instead */

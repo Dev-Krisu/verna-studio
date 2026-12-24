@@ -435,6 +435,37 @@ void ProjectClip::resetSequenceThumbnails()
     // updateTimelineClips({TimelineModel::ClipThumbRole});
 }
 
+QString ProjectClip::title() const
+{
+    if (m_clipType != ClipType::Text || !m_masterProducer || !getProducerProperty(QStringLiteral("resource")).isEmpty()) {
+        return {};
+    }
+    return getProducerProperty(QStringLiteral("xmldata"));
+}
+
+void ProjectClip::setTitle(const QString &xml, const QString &name)
+{
+    m_masterProducer->lock();
+    setProducerProperty(QStringLiteral("xmldata"), xml);
+    m_masterProducer->set("force_reload", 1);
+    m_masterProducer->unlock();
+    pCore->refreshProjectMonitorOnce();
+    if (!name.isEmpty() && name != m_name) {
+        setProperties({{QStringLiteral("kdenlive:clipname"), name}}, true);
+    }
+    if (!m_titleTimer.isSingleShot()) {
+        m_titleTimer.setSingleShot(true);
+        m_titleTimer.setInterval(600);
+        connect(&m_titleTimer, &QTimer::timeout, this, [this]() {
+            reloadProducer(true);
+            if (auto model = m_model.lock()) {
+                Q_EMIT std::static_pointer_cast<ProjectItemModel>(model)->refreshClip(m_binId);
+            }
+        });
+    }
+    m_titleTimer.start();
+}
+
 void ProjectClip::reloadProducer(bool refreshOnly, bool isProxy, bool forceAudioReload)
 {
     // we find if there are some loading job on that clip

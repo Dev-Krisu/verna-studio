@@ -959,6 +959,50 @@ function getTrackColor(audio, header) {
         }
     }
     DropArea {
+        // Transitions from the tiles always go to the closest cut
+        id: transitionDropArea
+        width: root.width - root.headerWidth
+        height: root.height - ruler.height
+        y: ruler.height
+        x: root.headerWidth
+        keys: ['verna/transition']
+        property int target: -1
+        function moveDrop(drag) {
+            const track = Logic.getTrackIdFromPos(root.trackPos(drag.y))
+            const frame = Math.floor((drag.x + scrollView.contentX) / root.timeScale)
+            target = track > -1 ? root.timeline.transitionTarget(track, frame) : -1
+            if (target > -1) {
+                const targetTrack = Logic.getTrackById(track)
+                sameTrackIndicator.x = root.timeline.transitionPosition(target) * root.timeScale - sameTrackIndicator.width / 2
+                sameTrackIndicator.y = targetTrack.y
+                sameTrackIndicator.height = targetTrack.height
+            }
+            sameTrackIndicator.visible = target > -1
+            root.continuousScrolling(drag.x + scrollView.contentX, drag.y + scrollView.contentY, 0)
+        }
+        function finish() {
+            target = -1
+            root.clearDropData()
+        }
+        onEntered: drag => {
+            drag.acceptProposedAction()
+            moveDrop(drag)
+        }
+        onPositionChanged: drag => {
+            moveDrop(drag)
+        }
+        onExited: finish()
+        onDropped: drag => {
+            const clip = target
+            const transition = drag.getDataAsString('verna/transition')
+            finish()
+            if (clip > -1) {
+                root.timeline.dropTransition(clip, transition)
+            }
+            root.regainFocus(clipDropArea.mapToItem(root, drag.x, drag.y))
+        }
+    }
+    DropArea {
         //Drop area for bin/clips
         id: clipDropArea
         property string lastDragUuid
@@ -2994,7 +3038,7 @@ function getTrackColor(audio, header) {
                     vertical = 0
                     stop()
                 } else {
-                    if ((root.clipBeingMovedId == -1 && root.clipBeingDroppedId == -1 && !clipDropArea.previewed && !rubberSelect.visible && root.spacerGroup == -1)) {
+                    if ((root.clipBeingMovedId == -1 && root.clipBeingDroppedId == -1 && !clipDropArea.previewed && !transitionDropArea.containsDrag && !rubberSelect.visible && root.spacerGroup == -1)) {
                         vertical = 0
                         stop()
                     } else {
@@ -3024,7 +3068,7 @@ function getTrackColor(audio, header) {
                     dragProxy.x += horizontal
                     dragProxyArea.moveItem()
                 }
-                if (scrollView.contentX == 0 || (root.clipBeingMovedId == -1 && root.clipBeingDroppedId == -1 && !clipDropArea.previewed && !rubberSelect.visible)) {
+                if (scrollView.contentX == 0 || (root.clipBeingMovedId == -1 && root.clipBeingDroppedId == -1 && !clipDropArea.previewed && !transitionDropArea.containsDrag && !rubberSelect.visible)) {
                     if (root.subtitleItem) {
                         root.subtitleItem.checkOffset(horizontal)
                     } else {

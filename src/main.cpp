@@ -17,6 +17,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "lib/localeHandling.h"
 #include "render/renderrequest.h"
 #include "style/vernastyle.h"
+#include "titler/titlefonts.h"
 #include <config-kdenlive.h>
 #include <project/projectmanager.h>
 
@@ -264,6 +265,8 @@ int main(int argc, char *argv[])
 
     // TODO: is it a good option ?
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts, true);
+
+    TitleFonts::provide();
 
     // trigger initialisation of proper icon theme
     KIconTheme::initTheme();

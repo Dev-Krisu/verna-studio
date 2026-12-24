@@ -55,6 +55,7 @@ public:
     bool reorder(const std::unordered_set<int> &clips, int frame, Fun &undo, Fun &redo);
 
 private:
+    friend class ClipTransitions;
     TimelineModel &m_timeline;
     std::weak_ptr<DocUndoStack> m_undoStack;
     QMetaObject::Connection m_connection;

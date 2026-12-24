@@ -113,6 +113,7 @@ public:
     friend class OtioExport;
     friend class OtioImport;
     friend class MagneticTrack;
+    friend class ClipTransitions;
 
     bool isClosed{true};
     /** True if the main track is kept without gaps, see MagneticTrack */

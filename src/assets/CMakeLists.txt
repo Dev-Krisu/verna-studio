@@ -3,8 +3,10 @@
 
 set(kdenlive_SRCS
   ${kdenlive_SRCS}
+  assets/assetlist/view/assetgallery.cpp
   assets/assetlist/view/asseticonprovider.cpp
   assets/assetlist/view/assetlistwidget.cpp
+  assets/assetlist/view/tilegallery.cpp
   assets/assetlist/model/assetfilter.cpp
   assets/assetlist/model/assettreemodel.cpp
   assets/assetpanel.cpp
@@ -16,6 +18,7 @@ set(kdenlive_SRCS
   assets/colorpanel.cpp
   assets/equalizergraph.cpp
   assets/projectoverview.cpp
+  assets/titlepanel.cpp
   assets/keyframes/model/automask/automaskhelper.cpp
   assets/keyframes/model/keyframemonitorhelper.cpp
   assets/keyframes/model/rotoscoping/rotohelper.cpp

@@ -216,6 +216,49 @@ void ClipSelection::setRect(const QRectF &rect)
         false);
 }
 
+QList<int> ClipSelection::titles() const
+{
+    QList<int> result = clips();
+    result.removeIf([this](int clip) { return !settings(clip).isTitle(); });
+    return result;
+}
+
+void ClipSelection::setText(int clip, const QString &text, bool finished)
+{
+    std::optional<TitleText> title = settings(clip).title();
+    if (!title || (title->text == text && !m_pending)) {
+        return;
+    }
+    title->text = text;
+    change({clip}, i18n("Change text"), [title](ClipAdjustments &current, Fun &undo, Fun &redo) { return current.setTitle(*title, undo, redo); }, finished);
+}
+
+void ClipSelection::changeTitles(const std::function<void(TitleText &)> &changeTitle, bool finished)
+{
+    QList<int> targets;
+    QStringList sources;
+    const auto timeline = m_timeline.lock();
+    for (int clip : titles()) {
+        // Clips made from the same title have a common text
+        const QString source = timeline->getClipBinId(clip);
+        if (!sources.contains(source) && settings(clip).title()) {
+            sources << source;
+            targets << clip;
+        }
+    }
+    if (targets.isEmpty()) {
+        return;
+    }
+    change(
+        targets, i18n("Change style of the text"),
+        [changeTitle](ClipAdjustments &current, Fun &undo, Fun &redo) {
+            TitleText title = *current.title();
+            changeTitle(title);
+            return current.setTitle(title, undo, redo);
+        },
+        finished);
+}
+
 void ClipSelection::setTone(ClipAdjustments::Tone tone, const ClipAdjustments::Rgb &values, bool finished)
 {
     const QList<int> targets = clips(Section::Wheels);

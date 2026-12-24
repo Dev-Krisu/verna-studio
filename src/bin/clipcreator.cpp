@@ -78,6 +78,17 @@ QString ClipCreator::createTitleClip(const std::unordered_map<QString, QString> 
     return res ? id : QStringLiteral("-1");
 }
 
+QString ClipCreator::createTitleClip(const QString &xmldata, int duration, const QString &name, const QString &parentFolder,
+                                     const std::shared_ptr<ProjectItemModel> &model, Fun &undo, Fun &redo,
+                                     const std::function<void(const QString &)> &readyCallBack)
+{
+    QDomDocument xml;
+    auto prod = createProducer(xml, ClipType::Text, QString(), name, duration, QStringLiteral("kdenlivetitle"));
+    Xml::addXmlProperties(prod, QMap<QString, QString>{{QStringLiteral("xmldata"), xmldata}});
+    QString id;
+    return model->requestAddBinClip(id, xml.documentElement(), parentFolder, undo, redo, readyCallBack) ? id : QString();
+}
+
 QString ClipCreator::createColorClip(const QString &color, int duration, const QString &name, const QString &parentFolder,
                                      const std::shared_ptr<ProjectItemModel> &model, const std::function<void(const QString &)> &readyCallBack)
 {

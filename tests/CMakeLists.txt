@@ -13,6 +13,7 @@ set(KdenliveTest_SOURCES
     bintest.cpp
     cachetest.cpp
     clipadjustmentstest.cpp
+    cliptransitionstest.cpp
     colorscopestest.cpp
     compositiontest.cpp
     dataqueuetest.cpp
@@ -49,6 +50,7 @@ set(KdenliveTest_SOURCES
     timelinepreviewtestb.cpp
     timewarptest.cpp
     titlertest.cpp
+    titletexttest.cpp
     treetest.cpp
     trimmingtest.cpp
     utilstest.cpp

@@ -306,6 +306,19 @@ public:
        @param transitionId is the data describing the dropped composition
     */
     Q_INVOKABLE void insertNewMix(int tid, int position, const QString &transitionId);
+    /** @brief The place for a transition that is dropped on a track: the clip after the closest cut, or -1 */
+    Q_INVOKABLE int transitionTarget(int tid, int frame) const;
+    /** @brief The frame of the cut before this clip */
+    Q_INVOKABLE int transitionPosition(int clipId) const;
+    /** @brief Put a transition between this clip and the one before */
+    Q_INVOKABLE void dropTransition(int clipId, const QString &transitionId);
+    /** @brief Put a transition between the selected clips, or at the cut that is the closest to the playhead. A selected transition is replaced */
+    void addTransition(const QString &transitionId);
+    /** @brief Put a new title over the film at the playhead and select it
+     *  @param styleId see TextStyles
+     *  @param added is called when that is done
+     */
+    void addTitle(const QString &styleId, const std::function<void(int clipId)> &added);
     /** @brief Returns the cut position if the composition is over a cut between 2 clips, -1 otherwise
     */
     Q_INVOKABLE int isOnCut(int cid) const;
@@ -878,6 +891,8 @@ public:
     void setMulticamIn(int pos);
 
 private:
+    /** @brief A track over everything else in this part of the film. If there is none, it is created */
+    int trackForTitle(int position, int duration, Fun &undo, Fun &redo);
     SelectionState selectionState(const std::unordered_set<int> &selectedItems) const;
     /** @brief Replaces the current trim preview by the result of operation, which returns -1 on failure */
     int applyResizePreview(const std::function<int(Fun &, Fun &)> &operation);

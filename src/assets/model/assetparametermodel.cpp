@@ -1224,26 +1224,22 @@ QVariant AssetParameterModel::parseAttribute(const QString &attribute, const QDo
              type == ParamType::AnimatedFakePoint || type == ParamType::AnimatedPoint || type == ParamType::Point || type == ParamType::FakePoint) &&
             attribute == QLatin1String("default")) {
             if (content.contains(QLatin1Char('%'))) {
-                // This is a generic default like: "25% 0% 50% 100%". Parse values
-                QStringList numbers = content.split(QLatin1Char(' '));
-                content.clear();
-                int ix = 0;
-                for (QString &val : numbers) {
-                    if (val.endsWith(QLatin1Char('%'))) {
-                        val.chop(1);
-                        double n = val.toDouble() / 100.;
-                        if (ix % 2 == 0) {
-                            n *= profileSize.width();
-                        } else {
-                            n *= profileSize.height();
+                // This is a generic default like: "25% 0% 50% 100%", or with keyframes: "0=0% 0% 100% 100% 1;50=-10% -10% 120% 120% 1"
+                QStringList keyframes = content.split(QLatin1Char(';'));
+                for (QString &keyframe : keyframes) {
+                    const int valueStart = keyframe.indexOf(QLatin1Char('=')) + 1;
+                    QStringList numbers = keyframe.mid(valueStart).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+                    int ix = 0;
+                    for (QString &val : numbers) {
+                        if (val.endsWith(QLatin1Char('%'))) {
+                            val.chop(1);
+                            val = QString::number(qRound(val.toDouble() / 100. * (ix % 2 == 0 ? profileSize.width() : profileSize.height())));
+                            ix++;
                         }
-                        ix++;
-                        content.append(QStringLiteral("%1 ").arg(qRound(n)));
-                    } else {
-                        content.append(QStringLiteral("%1 ").arg(val));
                     }
+                    keyframe = keyframe.left(valueStart) + numbers.join(QLatin1Char(' '));
                 }
-                content = content.trimmed();
+                content = keyframes.join(QLatin1Char(';'));
             }
         } else if (type == ParamType::Double || type == ParamType::Hidden) {
             // Use a Mlt::Properties to parse mathematical operators

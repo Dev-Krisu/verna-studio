@@ -5,6 +5,8 @@
 
 #include "clipadjustments.hpp"
 #include "assets/keyframes/model/keyframemodellist.hpp"
+#include "bin/projectclip.h"
+#include "bin/projectitemmodel.h"
 #include "clipmodel.hpp"
 #include "core.h"
 #include "effects/effectsrepository.hpp"
@@ -179,10 +181,16 @@ int ClipAdjustments::clipAt(const std::shared_ptr<TimelineItemModel> &timeline, 
         }
         const QMarginsF crop = adjustments.crop() / 100;
         picture -= QMarginsF(crop.left() * picture.width(), crop.top() * picture.height(), crop.right() * picture.width(), crop.bottom() * picture.height());
+        QPointF center = frame.center();
+        if (adjustments.title()) {
+            // The rest of a title is transparent
+            picture = adjustments.visibleRect();
+            center = picture.center();
+        }
         QTransform rotation;
-        rotation.translate(frame.center().x(), frame.center().y());
+        rotation.translate(center.x(), center.y());
         rotation.rotate(-adjustments.value(Setting::Rotation));
-        rotation.translate(-frame.center().x(), -frame.center().y());
+        rotation.translate(-center.x(), -center.y());
         if (picture.contains(rotation.map(point))) {
             return clip;
         }
@@ -364,6 +372,99 @@ QRectF ClipAdjustments::rect() const
 bool ClipAdjustments::setRect(const QRectF &rect, Fun &undo, Fun &redo)
 {
     return setPicture(rect, value(Setting::Opacity) / 100, undo, redo);
+}
+
+bool ClipAdjustments::isTitle() const
+{
+    return !m_isTrack && m_timeline->getClipState(m_item).second == ClipType::Text;
+}
+
+std::optional<TitleText> ClipAdjustments::title() const
+{
+    const auto clip = isTitle() ? pCore->projectItemModel()->getClipByBinID(m_timeline->getClipBinId(m_item)) : nullptr;
+    return clip ? TitleText::fromXml(clip->title()) : std::nullopt;
+}
+
+bool ClipAdjustments::setTitle(const TitleText &title, Fun &undo, Fun &redo)
+{
+    const std::optional<TitleText> current = this->title();
+    if (!current) {
+        return false;
+    }
+    const QString binId = m_timeline->getClipBinId(m_item);
+    const auto clip = pCore->projectItemModel()->getClipByBinID(binId);
+    const auto change = [binId](const QString &xml, const QString &name) -> Fun {
+        return [binId, xml, name]() {
+            const auto changed = pCore->projectItemModel()->getClipByBinID(binId);
+            if (changed) {
+                changed->setTitle(xml, name);
+            }
+            return changed != nullptr;
+        };
+    };
+    // Unless the user gave it another name
+    const bool isNamed = clip->clipName() != current->name();
+    const QString xml = clip->title();
+    const Fun local_redo = change(title.toXml(xml), isNamed ? QString() : title.name());
+    const Fun local_undo = change(xml, isNamed ? QString() : current->name());
+
+    // Read before the change
+    const double side = title.alignment & Qt::AlignLeft ? 1 : title.alignment & Qt::AlignRight ? -1 : 0;
+    const QRectF frame = rect();
+    const double length = side * (title.box().width() - current->box().width()) / 2 * titleScale(*current);
+    if (!local_redo()) {
+        return false;
+    }
+    UPDATE_UNDO_REDO_NOLOCK(local_redo, local_undo, undo, redo);
+    // Also without a difference, so that the undo step of the first typed letter has the place for all following ones
+    if (side != 0 && !isAnimated(Section::Picture)) {
+        QTransform rotation;
+        rotation.rotate(value(Setting::Rotation));
+        return setRect(frame.translated(rotation.map(QPointF(length, 0))), undo, redo);
+    }
+    return true;
+}
+
+double ClipAdjustments::titleScale(const TitleText &title) const
+{
+    const QRectF frame = rect();
+    return std::min(frame.width() / title.frame.width(), frame.height() / title.frame.height());
+}
+
+QRectF ClipAdjustments::visibleRect() const
+{
+    const QRectF frame = rect();
+    const std::optional<TitleText> text = title();
+    if (!text) {
+        return frame;
+    }
+    const double scale = titleScale(*text);
+    const QPointF distance = text->center - QPointF(text->frame.width(), text->frame.height()) / 2;
+    QTransform rotation;
+    rotation.rotate(value(Setting::Rotation));
+    QRectF result(QPointF(), text->box().size() * scale);
+    result.moveCenter(frame.center() + rotation.map(distance * scale));
+    return result;
+}
+
+QRectF ClipAdjustments::rectFromVisible(const QRectF &visible) const
+{
+    const std::optional<TitleText> text = title();
+    if (!text) {
+        return visible;
+    }
+    const QRectF current = visibleRect();
+    if (visible.toRect().size() == current.toRect().size()) {
+        // Only moved, so it must not change its size because of rounded numbers
+        return rect().translated(visible.toRect().topLeft() - current.toRect().topLeft());
+    }
+    const double scale = visible.width() / text->box().width();
+    const QPointF distance = text->center - QPointF(text->frame.width(), text->frame.height()) / 2;
+    QTransform rotation;
+    rotation.rotate(value(Setting::Rotation));
+    QRectF result(QPointF(), QSizeF(text->frame) * scale);
+    result.moveCenter(visible.center() - rotation.map(distance * scale));
+    return result;
 }
 
 bool ClipAdjustments::setPicture(const QRectF &rect, double opacity, Fun &undo, Fun &redo)

@@ -5,6 +5,7 @@ set(kdenlive_SRCS
   ${kdenlive_SRCS}
   timeline2/model/builders/meltBuilder.cpp
   timeline2/model/clipadjustments.cpp
+  timeline2/model/cliptransitions.cpp
   timeline2/model/clipmodel.cpp
   timeline2/model/compositionmodel.cpp
   timeline2/model/groupsmodel.cpp
