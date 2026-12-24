@@ -1952,9 +1952,17 @@ void Monitor::refreshMonitor(bool directUpdate, bool slowRefresh)
         slotActivateMonitor();
         if (isActive()) {
             m_glMonitor->refresh();
-            // Monitor was not active, so we activate it, refresh and activate the other monitor once done
             QObject::disconnect(m_switchConnection);
+            if (m_id == Kdenlive::ProjectMonitor && !otherMonitorVisible) {
+                // Nobody sees the clip monitor. Switching back would only stop this one and lose the next changes
+                return;
+            }
+            // Monitor was not active, so we activate it, refresh and activate the other monitor once done
             m_switchConnection = connect(m_glMonitor, &VideoWidget::frameDisplayed, this, [this, otherMonitorVisible]() {
+                if (m_glMonitor->isRefreshPending()) {
+                    // There was another change in the meantime, wait until it is shown
+                    return;
+                }
                 m_monitorManager->activateMonitor(m_id == Kdenlive::ClipMonitor ? Kdenlive::ProjectMonitor : Kdenlive::ClipMonitor, otherMonitorVisible);
                 QObject::disconnect(m_switchConnection);
             });

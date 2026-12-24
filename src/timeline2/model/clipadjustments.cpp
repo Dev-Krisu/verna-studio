@@ -119,14 +119,23 @@ ClipAdjustments::ClipAdjustments(std::shared_ptr<TimelineItemModel> timeline, in
     Q_ASSERT(m_timeline->isClip(clip));
 }
 
-int ClipAdjustments::clipAt(const std::shared_ptr<TimelineItemModel> &timeline, int playhead, const QPointF &point)
+QList<int> ClipAdjustments::clipsAt(const std::shared_ptr<TimelineItemModel> &timeline, int playhead)
 {
+    QList<int> clips;
     for (int track = timeline->getTopVideoTrackIndex(); timeline->isTrack(track) && !timeline->isAudioTrack(track);
          track = timeline->getPreviousVideoTrackIndex(track)) {
         const int clip = timeline->getTrackById_const(track)->isHidden() ? -1 : timeline->getClipByPosition(track, playhead);
-        if (clip == -1 || timeline->getClipState(clip).first == PlaylistState::Disabled) {
-            continue;
+        if (clip != -1 && timeline->getClipState(clip).first != PlaylistState::Disabled) {
+            clips << clip;
         }
+    }
+    return clips;
+}
+
+int ClipAdjustments::clipAt(const std::shared_ptr<TimelineItemModel> &timeline, int playhead, const QPointF &point)
+{
+    const QList<int> clips = clipsAt(timeline, playhead);
+    for (int clip : clips) {
         const ClipAdjustments adjustments(timeline, clip, playhead);
         const QRectF frame = adjustments.rect();
         // The picture keeps its proportions inside of the frame

@@ -42,6 +42,8 @@ Q_SIGNALS:
     /** @brief The user wants to see the timeline instead of the clips. */
     void timelineRequested(bool show);
     void largePreviewRequested();
+    /** @brief The user starts to change the colors, so the changed clip has to be visible. This can also select another clip. */
+    void aboutToChange();
 
 protected:
     void showEvent(QShowEvent *event) override;
@@ -68,6 +70,8 @@ private:
     /** @brief The slider that the user is dragging, it must not be updated in the meantime. */
     DragValue *m_draggedSlider{nullptr};
     QList<int> m_shownClips;
+    /** @brief The controls show a new value that is not applied yet, they must not be updated in the meantime. */
+    bool m_preparing{false};
 
     /** @brief A part of the panel with a title, a button to reset it and the content below. */
     QWidget *addPart(QHBoxLayout *layout, const QString &title, Section section, QWidget *content, QWidget *headerWidget = nullptr);
@@ -75,6 +79,8 @@ private:
     QWidget *createWheels();
     void createCurve();
     Channel channel() const;
+    /** @brief Call this before a new value is applied. */
+    void prepareChange();
     void refresh();
     void refreshCurve(const ClipAdjustments &settings);
     /** @brief Fit the wheels and the curve into the available space. */

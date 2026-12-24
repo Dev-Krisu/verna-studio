@@ -18,6 +18,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QProgressDialog>
 #include <QShortcut>
 #include <QString>
+#include <QTimer>
 #include <QUndoView>
 #include <QUuid>
 
@@ -384,6 +385,8 @@ private:
     QWidget *m_timelineView{nullptr};
     ClipStrip *m_clipStrip{nullptr};
     ColorPanel *m_colorPanel{nullptr};
+    /** @brief Waits until the playhead stops before another clip is selected in the Color workspace. */
+    QTimer m_playheadTimer;
     QLabel *m_trimLabel;
     QActionGroup *m_scaleGroup;
     ToolType::ProjectTool m_activeTool;
@@ -399,11 +402,15 @@ private:
     /** @brief Fill the bar above the timeline.
      *  @param previewProgress shown while the timeline preview is rendered
      *  @param previewMenu commands of the timeline preview */
+    void setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects);
     /** @brief Put the tools of the Color workspace below the timeline. */
     void setupColorTools();
     /** @brief Show the timeline, the clip strip and the color tools as needed for the current workspace. */
     void updateColorTools();
-    void setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects);
+    /** @brief In the Color workspace, select the clip at the playhead if no selected clip is there. The user always changes the picture that he sees. */
+    void selectClipAtPlayhead();
+    /** @brief Make sure that a change of the colors is visible. */
+    void showColoredClip();
     void saveOptions();
 
     QStringList m_pluginFileNames;

@@ -69,6 +69,8 @@ public:
 
     ClipAdjustments(std::shared_ptr<TimelineItemModel> timeline, int clip, int playhead);
 
+    /** @brief The clips that are shown at a position, from top to bottom. */
+    static QList<int> clipsAt(const std::shared_ptr<TimelineItemModel> &timeline, int playhead);
     /** @brief The visible clip at a point of the picture, in pixels of the project, or -1. */
     static int clipAt(const std::shared_ptr<TimelineItemModel> &timeline, int playhead, const QPointF &point);
 

@@ -279,6 +279,8 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
         CHECK(ClipAdjustments::clipAt(timeline, 100, center) == upper);
         CHECK(ClipAdjustments::clipAt(timeline, 100, QPointF(-5, 5)) == -1);
         CHECK(ClipAdjustments::clipAt(timeline, 50, center) == -1);
+        CHECK(ClipAdjustments::clipsAt(timeline, 100) == QList<int>{upper, lower});
+        CHECK(ClipAdjustments::clipsAt(timeline, 50).isEmpty());
 
         // A smaller picture on top leaves the one below reachable
         REQUIRE(at(upper, 100).setValue(Setting::Scale, 50, undo, redo));

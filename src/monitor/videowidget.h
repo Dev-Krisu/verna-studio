@@ -92,6 +92,8 @@ public:
     int getCurrentPos() const;
     /** @brief Requests a monitor refresh */
     void requestRefresh(bool slowRefresh = false);
+    /** @brief True if a requested refresh has not started yet */
+    bool isRefreshPending() const { return m_refreshTimer.isActive(); }
     void setRulerInfo(int duration);
     MonitorProxy *getControllerProxy();
     bool playZone(bool startFromIn = true, bool loop = false);

@@ -527,6 +527,7 @@ void MainWindow::init()
     connect(m_workspaceShell, &WorkspaceShell::lockedChanged, this, []() { Q_EMIT pCore->hideBars(pCore->titleBarsHidden()); });
     // Opening a panel can give it the focus. Keep timeline shortcuts working when only switching to another workspace.
     connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::updateColorTools);
+    connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, &m_playheadTimer, qOverload<>(&QTimer::start));
     connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::slotRemoveFocus);
 
     initializeOptions();
@@ -795,7 +796,58 @@ void MainWindow::setupColorTools()
         m_projectMonitor->slotActivateMonitor();
         m_projectMonitor->slotSwitchFullScreen();
     });
+    connect(m_colorPanel, &ColorPanel::aboutToChange, this, &MainWindow::showColoredClip);
+
+    m_playheadTimer.setSingleShot(true);
+    m_playheadTimer.setInterval(100);
+    connect(&m_playheadTimer, &QTimer::timeout, this, [this]() {
+        if (m_colorPanel->isVisible() && !m_projectMonitor->isPlaying()) {
+            // The clip monitor is hidden, but it can still be the active one
+            m_projectMonitor->slotTemporaryActivateMonitor();
+            selectClipAtPlayhead();
+        }
+    });
+    connect(m_projectMonitor, &Monitor::seekPosition, &m_playheadTimer, qOverload<>(&QTimer::start));
+    connect(m_projectMonitor, &Monitor::playbackChanged, &m_playheadTimer, qOverload<>(&QTimer::start));
     updateColorTools();
+}
+
+void MainWindow::selectClipAtPlayhead()
+{
+    TimelineWidget *timeline = getCurrentTimeline();
+    const std::shared_ptr<TimelineItemModel> model = timeline ? timeline->model() : nullptr;
+    const ClipSelection *selection = m_assetPanel->clipSelection();
+    // Several clips were selected on purpose, and a change must stay with the clips where it started
+    if (!model || timeline->loading || selection->isChanging() || selection->clips(ClipSelection::Section::Colors).size() > 1) {
+        return;
+    }
+    const QList<int> clips = ClipAdjustments::clipsAt(model, m_projectMonitor->position());
+    const std::unordered_set<int> selected = model->getCurrentSelection();
+    if (clips.isEmpty() || std::any_of(clips.cbegin(), clips.cend(), [&selected](int clip) { return selected.count(clip) > 0; })) {
+        return;
+    }
+    // Below a title, the user wants to change the video
+    const auto picture = std::find_if(clips.cbegin(), clips.cend(), [&model](int clip) {
+        const auto type = model->data(model->makeClipIndexFromID(clip), TimelineModel::TypeRole).value<ClipType::ProducerType>();
+        return type != ClipType::Text && type != ClipType::TextTemplate;
+    });
+    const int clip = picture == clips.cend() ? clips.first() : *picture;
+    model->requestAddToSelection(clip, true);
+    timeline->controller()->showAsset(clip);
+}
+
+void MainWindow::showColoredClip()
+{
+    if (m_projectMonitor->isPlaying() || m_playheadTimer.isActive()) {
+        // The selection does not follow the playhead yet
+        m_playheadTimer.stop();
+        selectClipAtPlayhead();
+    }
+    const ClipSelection *selection = m_assetPanel->clipSelection();
+    const QList<int> clips = selection->clips(ClipSelection::Section::Colors);
+    if (!clips.isEmpty() && std::none_of(clips.cbegin(), clips.cend(), [selection](int clip) { return selection->settings(clip).isUnderPlayhead(); })) {
+        m_projectMonitor->requestSeek(getCurrentTimeline()->model()->getClipPosition(clips.first()));
+    }
 }
 
 void MainWindow::updateColorTools()

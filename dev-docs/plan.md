@@ -88,6 +88,8 @@ Wszystko opiera się na efektach, kołach, krzywych i wykresach, które Kdenlive
   Przycisk „Oś czasu” zamienia pasek na pełną oś czasu.
 - **Suwaki:** ekspozycja, kontrast, temperatura, odcień, nasycenie, jaskrawość.
 - **Krzywe:** jeden wykres z przełącznikiem: wszystkie kolory, czerwony, zielony, niebieski.
+- **Zaznaczenie idzie za głowicą:** gdy żaden zaznaczony klip nie jest pod głowicą, program zaznacza klip widoczny w podglądzie.
+  Kilka klipów zaznaczonych celowo zostaje. Zmiana koloru przenosi wtedy głowicę na pierwszy z nich, żeby było ją widać.
 - **Zmiany dotyczą tylko zaznaczonych klipów**, wszystkich naraz. Każdy klip ma jeden zestaw kolorów, kiedyś dojdą węzły.
 - **Przed/po:** przycisk pokazuje obraz bez zmienionych kolorów. Zapisany film i projekt zawsze mają kolory.
 - **Na razie nie ma:** gotowych stylów, kopiowania kolorów między klipami, klatek kluczowych dla kolorów.

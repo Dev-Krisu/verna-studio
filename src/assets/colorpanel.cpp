@@ -15,6 +15,7 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QScopedValueRollback>
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSlider>
@@ -227,6 +228,7 @@ QWidget *ColorPanel::createSliders()
         }
         connect(slider, &DragValue::customValueChanged, this, [this, changed = setting, slider](double value, bool, bool createUndoEntry) {
             m_draggedSlider = createUndoEntry ? nullptr : slider;
+            prepareChange();
             m_selection->setValue(changed, value, 0, createUndoEntry);
             if (createUndoEntry) {
                 // Show the value that is really used
@@ -258,6 +260,7 @@ QWidget *ColorPanel::createWheels()
         wheel->setColor(neutral);
         wheel->setToolTip(i18n("Drag the point to add a color, and the slider to change the brightness. Right-click to reset them."));
         connect(wheel, &ColorWheel::colorChange, this, [this, changed = tone](const NegQColor &, const NegQColor &color, bool createUndo) {
+            prepareChange();
             m_selection->setTone(changed, toneValues(changed, color), createUndo);
         });
         m_wheels[tone] = wheel;
@@ -286,6 +289,7 @@ void ColorPanel::createCurve()
     connect(m_curve, &KisCurveWidget::modified, this, [this]() {
         // The same signal while the user is dragging a point and in the end
         const bool finished = !(QApplication::mouseButtons() & Qt::LeftButton);
+        prepareChange();
         m_selection->setCurve(channel(), normalizedCurve(m_curve->toString()), finished);
     });
 }
@@ -312,10 +316,18 @@ ColorPanel::Channel ColorPanel::channel() const
     return Channel(m_channels->currentIndex());
 }
 
+void ColorPanel::prepareChange()
+{
+    if (!m_selection->isChanging()) {
+        const QScopedValueRollback<bool> preparing(m_preparing, true);
+        Q_EMIT aboutToChange();
+    }
+}
+
 void ColorPanel::refresh()
 {
-    if (!isVisible()) {
-        // Happens when the panel is shown
+    if (!isVisible() || m_preparing) {
+        // Happens when the panel is shown, or after the change
         return;
     }
     const QList<int> clips = m_selection->clips(Section::Colors);
