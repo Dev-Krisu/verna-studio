@@ -94,8 +94,6 @@ void ProjectManager::slotLoadOnOpen()
 {
     if (m_startUrl.isValid()) {
         slotOpenFile();
-    } else if (KdenliveSettings::openlastproject()) {
-        openLastFile();
     } else {
         newFile(false);
     }

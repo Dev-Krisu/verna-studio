@@ -2509,7 +2509,7 @@ function getTrackColor(audio, header) {
                                             if(dragProxy.masterObject.itemType === K.ClipType.Timeline) {
                                                 root.timeline.focusTimelineSequence(dragProxy.draggedItem)
                                             } else if(dragProxy.masterObject.itemType === K.ClipType.Text || dragProxy.masterObject.itemType === K.ClipType.TextTemplate) {
-                                                root.timeline.editTitleClip(dragProxy.draggedItem)
+                                                root.timeline.showTitleSettings(dragProxy.draggedItem)
                                             } else if (dragProxy.masterObject.itemType === K.ClipType.Animation) {
                                                 root.timeline.editAnimationClip(dragProxy.draggedItem)
                                             } else {

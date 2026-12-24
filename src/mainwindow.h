@@ -440,6 +440,8 @@ public Q_SLOTS:
     Q_SCRIPTABLE void addProjectClip(const QString &url, const QString &folder = QStringLiteral("-1"));
     Q_SCRIPTABLE void addTimelineClip(const QString &url);
     Q_SCRIPTABLE void addEffect(const QString &effectId);
+    /** @brief Show the settings of a title clip in the right panel. */
+    void showTitleSettings(int clip);
 #ifndef NODBUS
     Q_NOREPLY void exitApp();
 #endif

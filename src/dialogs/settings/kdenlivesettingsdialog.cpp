@@ -135,7 +135,6 @@ void KdenliveSettingsDialog::initGeneralPage()
 
     SettingsCard *start = page->addCard(i18n("Program start"));
     start->addSwitch(QStringLiteral("showWelcome"), i18n("Show Welcome screen at startup"));
-    start->addSwitch(QStringLiteral("openlastproject"), i18n("Open last project on startup"));
     start->addSwitch(QStringLiteral("checkForUpdate"), i18n("Check for updates"));
 
     SettingsCard *backup = page->addCard(i18n("Backup of the project"));

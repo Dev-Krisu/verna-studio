@@ -4789,6 +4789,23 @@ void TimelineController::editTitleClip(int id)
     pCore->bin()->showTitleWidget(binClip, id, m_model->uuid());
 }
 
+void TimelineController::showTitleSettings(int id)
+{
+    if (id == -1 || !m_model->isItem(id) || !m_model->isClip(id)) {
+        return;
+    }
+    std::shared_ptr<ProjectClip> binClip = pCore->projectItemModel()->getClipByBinID(getClipBinId(id));
+    if (!binClip || (binClip->clipType() != ClipType::Text && binClip->clipType() != ClipType::TextTemplate)) {
+        return;
+    }
+    if (!m_model->getCurrentSelection().contains(id)) {
+        selectItems({id});
+    }
+    if (MainWindow *window = pCore->window()) {
+        window->showTitleSettings(id);
+    }
+}
+
 void TimelineController::editAnimationClip(int id)
 {
     if (id == -1) {

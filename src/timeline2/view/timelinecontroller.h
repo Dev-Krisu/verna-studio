@@ -127,6 +127,9 @@ public:
     /** @brief Edit a title clip with a title widget
      */
     Q_INVOKABLE void editTitleClip(int itemId = -1);
+    /** @brief Show the settings of a title clip in the clip panel
+     */
+    Q_INVOKABLE void showTitleSettings(int itemId);
     /** @brief Open a sequence timeline
      */
     Q_INVOKABLE void focusTimelineSequence(int id);

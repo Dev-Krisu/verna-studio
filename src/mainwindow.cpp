@@ -1000,6 +1000,13 @@ void MainWindow::setupTopBar()
     connect(menu, &QMenu::aboutToShow, this, [this, menu]() {
         // The menus change when the toolbars or shortcuts are configured
         menu->clear();
+        // The most used actions first, then the short categories from the menu bar
+        for (const QString &name : {QStringLiteral("file_new"), QStringLiteral("file_open"), QStringLiteral("file_save"), QStringLiteral("project_render")}) {
+            if (QAction *action = actionCollection()->action(name)) {
+                menu->addAction(action);
+            }
+        }
+        menu->addSeparator();
         menu->addActions(menuBar()->actions());
     });
     menuButton->setMenu(menu);
@@ -1035,10 +1042,15 @@ void MainWindow::finishUiSetup()
     const bool firstTopBarStart = !windowConfig.readEntry("SingleTopBar", false);
     // This restores the size and state of the window, before it is shown by restoreLayout()
     setAutoSaveSettings();
+    // The menus live in the top bar button, the classic menu bar stays hidden
+    menuBar()->hide();
+    if (QAction *showMenuBarAction = actionCollection()->action(KStandardAction::name(KStandardAction::ShowMenubar))) {
+        showMenuBarAction->setChecked(false);
+        showMenuBarAction->setEnabled(false);
+        showMenuBarAction->setVisible(false);
+    }
     if (firstTopBarStart) {
-        // The top bar replaces the menu bar and these toolbars, which can still be enabled in the settings menu
-        menuBar()->hide();
-        actionCollection()->action(KStandardAction::name(KStandardAction::ShowMenubar))->setChecked(false);
+        // The top bar replaces these toolbars, which can still be enabled in the settings menu
         toolBar()->hide();
         toolBar(QStringLiteral("extraToolBar"))->hide();
         // There is no useful default size for the many panels of the window
@@ -2537,11 +2549,14 @@ void MainWindow::addTransition(const QString &transitionId)
 
 void MainWindow::addTitle(const QString &styleId)
 {
-    getCurrentTimeline()->controller()->addTitle(styleId, [this](int clip) {
-        m_workspaceShell->showPanel(m_effectStackDock->uniqueName());
-        // The panel gets the selected clip in the event loop
-        QMetaObject::invokeMethod(m_assetPanel, [this, clip]() { m_assetPanel->editTitle(clip); }, Qt::QueuedConnection);
-    });
+    getCurrentTimeline()->controller()->addTitle(styleId, [this](int clip) { showTitleSettings(clip); });
+}
+
+void MainWindow::showTitleSettings(int clip)
+{
+    m_workspaceShell->showPanel(m_effectStackDock->uniqueName());
+    // The panel gets the selected clip in the event loop
+    QMetaObject::invokeMethod(m_assetPanel, [this, clip]() { m_assetPanel->editTitle(clip); }, Qt::QueuedConnection);
 }
 
 void MainWindow::addEffectToSelection(const QString &effectId)

@@ -5,6 +5,7 @@
 */
 
 #include "assets/assetpanel.hpp"
+#include "assets/clipselection.h"
 #include "core.h"
 #include "kdenlivesettings.h"
 #include "mainwindow.h"
@@ -1132,11 +1133,28 @@ void MainWindow::setupActions()
     // cppcheck-suppress legacyUninitvar
     QAction *undo = KStandardAction::undo(m_commandStack, SLOT(undo()), actionCollection());
     undo->setEnabled(false);
+    // A title text being typed is one pending change: put it on the stack first, so that undo undoes it
+    if (QObject::disconnect(undo, SIGNAL(triggered(bool)), m_commandStack, SLOT(undo()))) {
+        connect(undo, &QAction::triggered, this, [this]() {
+            if (m_assetPanel && m_assetPanel->clipSelection()) {
+                m_assetPanel->clipSelection()->finishChange();
+            }
+            m_commandStack->undo();
+        });
+    }
     connect(m_commandStack, &QUndoGroup::canUndoChanged, undo, &QAction::setEnabled);
 
     // cppcheck-suppress legacyUninitvar
     QAction *redo = KStandardAction::redo(m_commandStack, SLOT(redo()), actionCollection());
     redo->setEnabled(false);
+    if (QObject::disconnect(redo, SIGNAL(triggered(bool)), m_commandStack, SLOT(redo()))) {
+        connect(redo, &QAction::triggered, this, [this]() {
+            if (m_assetPanel && m_assetPanel->clipSelection()) {
+                m_assetPanel->clipSelection()->finishChange();
+            }
+            m_commandStack->redo();
+        });
+    }
     connect(m_commandStack, &QUndoGroup::canRedoChanged, redo, &QAction::setEnabled);
     connect(this, &MainWindow::enableUndo, this, [this, undo, redo](bool enable) {
         bool undoEnabled = enable;

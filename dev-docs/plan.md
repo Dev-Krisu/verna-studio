@@ -91,7 +91,19 @@ Zachowanie:
   dostaje je przez plik fontconfig (`src/titler/titlefonts.cpp`). Paczka dla Windows potrzebuje własnego sposobu.
 - **Później:** pisanie wprost na podglądzie, przeciąganie stylów napisów na oś czasu, ruchome napisy, szablony całych filmów.
 
-Po tej części: nowe okno startowe (ostatnie projekty z miniaturami, wybór formatu) i porządek w menu.
+Po tej części: nowe okno startowe i porządek w menu.
+
+### Okno startowe i menu
+
+- **Okno startowe zawsze przy starcie.** Na pierwszym miejscu nowy projekt: kafelki formatu Poziomy, Pionowy i Kwadrat
+  z wyborem rozdzielczości, domyślnymi klatkami/s i przycisk tworzącego projekt. Przycisk „Więcej ustawień…” otwiera
+  dotychczasowy kreator z klatkami/s, ścieżkami i przeplotem. Ostatnie projekty są obok, jako kafelki z miniaturą
+  (renderowaną w tle przez MLT i trzymaną w cache programu), nazwą i datą.
+- **Menu pod przyciskiem ☰.** Na górze najważniejsze czynności: Nowy, Otwórz, Zapisz, Eksport. Poniżej krótkie kategorie:
+  Plik, Edycja, Widok, Oś czasu, Narzędzia, Ustawienia, Pomoc. W każdej kategorii najczęstsze pozycje, rzadkie
+  w podmenu „Więcej”. Kategorie Media, Sekwencja, Monitor i Znaczniki znikają jako osobne poziomy: ich czynności
+  trafiają do Pliku („Media”), Widoku („Monitor”) i Osi czasu („Znaczniki”).
+- **Stary pasek menu znika.** Zostaje tylko przycisk ☰ w górnym pasku.
 
 ### Zakładka Kolor
 

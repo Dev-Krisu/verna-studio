@@ -25861,7 +25861,8 @@ msgstr "Dodaj do bieżącego projektu"
 msgid "Open Containing Folder"
 msgstr "Otwórz jego katalog"
 
-#: src/dialogs/settings/kdenlivesettingsdialog.cpp:78 src/mainwindow.cpp:269
+#. i18n: ectx: Menu (sequence)
+#: src/dialogs/settings/kdenlivesettingsdialog.cpp:78 src/mainwindow.cpp:269 src/kdenliveui.rc:196
 #, kde-format
 msgid "Timeline"
 msgstr "Oś czasu"
@@ -51740,3 +51741,54 @@ msgstr "Zegar"
 
 msgid "The next clip uncovers like the hand of a clock"
 msgstr "Następny klip odsłania się jak wskazówka zegara"
+
+#. i18n: ectx: Menu (more_file)
+#. i18n: ectx: Menu (more_edit)
+#. i18n: ectx: Menu (more_monitor)
+#. i18n: ectx: Menu (more_view)
+#. i18n: ectx: Menu (more_sequence)
+#. i18n: ectx: Menu (more_settings)
+#: src/kdenliveui.rc:24
+#, kde-format
+msgid "More"
+msgstr "Więcej"
+
+#: src/dialogs/Splash.qml:1
+#, kde-format
+msgid "New Project"
+msgstr "Nowy projekt"
+
+#: src/dialogs/Splash.qml:1
+#, kde-format
+msgid "Create Project"
+msgstr "Utwórz projekt"
+
+#: src/dialogs/Splash.qml:1
+#, kde-format
+msgid "More Settings…"
+msgstr "Więcej ustawień…"
+
+#: src/dialogs/Splash.qml:1
+#, kde-format
+msgid "Back"
+msgstr "Wstecz"
+
+#: src/dialogs/Splash.qml:1
+#, kde-format
+msgid "Recent Projects"
+msgstr "Ostatnie projekty"
+
+#: src/dialogs/Splash.qml:1
+#, kde-format
+msgid "4K 2160x2160"
+msgstr "4K 2160x2160"
+
+#: src/dialogs/Splash.qml:1
+#, kde-format
+msgid "Full HD 1080x1080"
+msgstr "Full HD 1080x1080"
+
+#: src/dialogs/Splash.qml:1
+#, kde-format
+msgid "HD 720x720"
+msgstr "HD 720x720"

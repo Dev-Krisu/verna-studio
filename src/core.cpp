@@ -203,7 +203,7 @@ bool Core::build(KdenlivePackageType packageType, bool testMode, bool debugMode,
             KdenliveSettings::setLastSeenVersionMinor(currentVersion.at(1).toInt());
             KdenliveSettings::setLastSeenVersionMicro(currentVersion.at(2).toInt());
         }
-        m_self->buildSplash(firstRun, showWelcome && KdenliveSettings::showWelcome() && !KdenliveSettings::openlastproject(), showRecovery, wasUpgraded);
+        m_self->buildSplash(firstRun, showWelcome && KdenliveSettings::showWelcome(), showRecovery, wasUpgraded);
     }
     if (m_self->closing) {
         return true;
@@ -663,6 +663,11 @@ void Core::startFromGuessedProfile(QString descriptiveString, QString fps, bool 
     } else {
         qCDebug(KDENLIVE_LOG) << "COULD NOT FIND PROFILE BASED ON STRING: " << descriptiveString << ", FRAME RATE: " << fps
                  << ", INTERLACED: " << interlaced;
+        // Keep the chosen format as a custom profile instead of silently using another one
+        const QString customProfile = ProfileRepository::get()->saveProfile(&guessProfile);
+        if (!customProfile.isEmpty()) {
+            KdenliveSettings::setDefault_profile(customProfile);
+        }
     }
 
     KdenliveSettings::setVideotracks(vTracks);

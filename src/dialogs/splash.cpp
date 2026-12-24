@@ -7,9 +7,18 @@
 #include "splash.hpp"
 #include "core.h"
 #include "kdenlivesettings.h"
+#include "doc/kthumb.h"
 #include "project/projectmanager.h"
+#include <QCryptographicHash>
 #include <QDebug>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QImage>
+#include <QRegularExpression>
+#include <QStandardPaths>
+
+#include <mlt++/Mlt.h>
 
 #include <KColorSchemeManager>
 #include <KColorSchemeModel>
@@ -114,6 +123,57 @@ bool Splash::welcomeDisplayed() const
     return m_showWelcome;
 }
 
+namespace {
+/** Cache file for the start window thumbnail of a recent project. */
+QString recentThumbPath(const QString &file)
+{
+    const QFileInfo info(file);
+    const QString key = file + QLatin1Char('|') + QString::number(info.size()) + QLatin1Char('|') +
+                        QString::number(info.lastModified().toMSecsSinceEpoch());
+    const QString name = QString::fromLatin1(QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Md5).toHex()) + QStringLiteral(".png");
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).filePath(QStringLiteral("recent-thumbs/") + name);
+}
+
+/** Frame size ratio of a project file, read from its profile tag. Defaults to 16:9. */
+QSize projectThumbSize(const QString &file)
+{
+    QFile f(file);
+    if (f.open(QIODevice::ReadOnly)) {
+        const QString head = QString::fromUtf8(f.read(4096));
+        const QRegularExpression re(QStringLiteral("width=.(\d+).{0,40}height=.(\d+)."));
+        const auto match = re.match(head);
+        if (match.hasMatch()) {
+            const int w = match.captured(1).toInt();
+            const int h = match.captured(2).toInt();
+            if (w > 0 && h > 0) {
+                return QSize(320, qBound(80, 320 * h / w, 320));
+            }
+        }
+    }
+    return QSize(320, 180);
+}
+
+/** First frame of a project, rendered by MLT. An empty image when it cannot be read. */
+QImage projectThumb(const QString &file)
+{
+    const QFileInfo info(file);
+    if (!info.exists() || info.size() == 0 || info.size() > 200 * 1024 * 1024) {
+        return {};
+    }
+    Mlt::Profile profile;
+    Mlt::Producer producer(profile, file.toUtf8().constData());
+    if (!producer.is_valid()) {
+        return {};
+    }
+    const QSize size = projectThumbSize(file);
+    const QImage image = KThumb::getFrame(producer, 0, size.width(), size.height());
+    if (image.isNull() || image.width() <= 0) {
+        return {};
+    }
+    return image.scaled(size, Qt::KeepAspectRatioByExpanding);
+}
+} // namespace
+
 void Splash::calculateDates(QPromise<int> &promise, const QStringList filesList) const
 {
     QLocale locale;
@@ -124,6 +184,20 @@ void Splash::calculateDates(QPromise<int> &promise, const QStringList filesList)
         }
         QMetaObject::invokeMethod(m_rootObject, "updateDate", Q_ARG(QVariant, ix),
                                   Q_ARG(QVariant, locale.toString(QFileInfo(s).lastModified(), "dd/MM/yy HH:mm")));
+        const QString thumb = recentThumbPath(s);
+        if (QFileInfo::exists(thumb)) {
+            QMetaObject::invokeMethod(m_rootObject, "updateThumb", Q_ARG(QVariant, ix),
+                                      Q_ARG(QVariant, QUrl::fromLocalFile(thumb).toString()));
+        } else if (!promise.isCanceled()) {
+            const QImage image = projectThumb(s);
+            if (!image.isNull()) {
+                QDir().mkpath(QFileInfo(thumb).absolutePath());
+                if (image.save(thumb, "PNG")) {
+                    QMetaObject::invokeMethod(m_rootObject, "updateThumb", Q_ARG(QVariant, ix),
+                                              Q_ARG(QVariant, QUrl::fromLocalFile(thumb).toString()));
+                }
+            }
+        }
         ix++;
     }
 }
