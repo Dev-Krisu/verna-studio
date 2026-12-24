@@ -891,7 +891,9 @@ void MainWindow::updateWorkspaceTools()
     m_clipStrip->setVisible(!showTimeline);
     m_timelineView->setVisible(showTimeline);
     m_colorPanel->setVisible(isColor);
-    m_effectGallery->setSoundOnly(isAudio);
+    if (m_effectGallery) {
+        m_effectGallery->setSoundOnly(isAudio);
+    }
     updateSoundTracks();
     m_timelineContainer->setUpdatesEnabled(true);
     if (isExport && pCore->currentDoc()) {
