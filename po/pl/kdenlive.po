@@ -50541,3 +50541,7 @@ msgstr "Przesuń dźwięk w bok"
 #, kde-format
 msgid "Change equalizer"
 msgstr "Zmień korektor"
+
+#, kde-format
+msgid "Sound Tools"
+msgstr "Narzędzia dźwięku"

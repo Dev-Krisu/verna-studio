@@ -78,9 +78,12 @@ public:
     int trackHeight(int tid) const;
     /** @param height 0 for the default height */
     void setTrackHeight(int tid, int height);
-    /** @brief Show all sound tracks with one larger height. It belongs to the application, the heights in the project stay as they are. */
+    /** @brief Make the video tracks thin and let the sound tracks share the rest of the view. The heights in the project stay as they are. */
     void setLargeSoundTracks(bool large);
     bool hasLargeSoundTracks() const;
+    /** @brief The room that the large sound tracks share with the thin ones.
+        @param thinHeight the height of a video track or a collapsed track */
+    void setSoundViewHeight(int height, int thinHeight);
     /** @brief Sets a track name
        @param trackId is of the track to alter
        @param text is the new track name.
@@ -144,5 +147,11 @@ Q_SIGNALS:
 
 private:
     bool m_largeSoundTracks{false};
-    void soundTrackHeightChanged();
+    /** Height chosen by the user for the large sound tracks, 0 to fill the view */
+    int m_soundTrackHeight{0};
+    int m_soundViewHeight{0};
+    int m_thinTrackHeight{28};
+    bool isThinTrack(int tid) const;
+    /** @brief All tracks share the same room, so they all change together. */
+    void largeTracksChanged();
 };

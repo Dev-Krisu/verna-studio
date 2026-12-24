@@ -100,10 +100,12 @@ Kolory klipu są zapisane jako zwykłe efekty Kdenlive (`src/timeline2/model/cli
 
 Ten sam układ co w Kolorze, też na efektach, które Kdenlive, MLT i FFmpeg już mają.
 
-- **Układ:** mniejszy podgląd u góry, pod nim oś czasu z wysokimi ścieżkami dźwięku, na dole narzędzia. Mikser zawsze po prawej,
-  lewa strona zaczyna zwinięta i otwiera się ikonami.
-- **Wysokie ścieżki** są tylko w tej zakładce. Przeciągnięcie krawędzi zmienia wszystkie ścieżki dźwięku naraz, a wysokości zapisane
-  w projekcie zostają bez zmian. Opcja „Zmieść wszystkie ścieżki w widoku” tu nie działa.
+- **Układ:** u góry podgląd, obok niego suwaki z korektorem, po prawej mikser. Na dole tylko oś czasu, na całą szerokość okna.
+- **Panele z lewego paska** otwierają się po lewej i chowają mikser, po zamknięciu mikser wraca. Narzędzia i oś czasu nie zmieniają
+  wtedy rozmiaru. W innych zakładkach obie strony mogą być otwarte naraz tylko w szerokim oknie.
+- **Ścieżki:** obraz to cienkie paski, ścieżki dźwięku same wypełniają resztę. Przewijanie jest dopiero przy wielu ścieżkach.
+  Przeciągnięcie krawędzi zmienia wszystkie ścieżki dźwięku naraz, podwójne kliknięcie wraca do wypełniania. W projekcie nic się nie
+  zapisuje, inne zakładki mają swoje wysokości.
 - **Klip / Ścieżka:** przełącznik nad narzędziami. Klip to zaznaczone klipy, ścieżka to wszystkie klipy na wybranej ścieżce razem.
 - **Suwaki:** głośność, usuń szum, wyraźny głos, równa głośność, mniej syczenia, lewo/prawo. Bez technicznych nazw.
   Głośność i lewo/prawo ścieżki to te same wartości co w mikserze.

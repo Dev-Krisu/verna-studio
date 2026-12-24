@@ -490,20 +490,33 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
 
     SECTION("Higher sound tracks are not part of the project")
     {
-        KdenliveSettings::setTrackheight(60);
-        KdenliveSettings::setSoundtrackheight(0);
         const auto height = [&](int track) { return timeline->data(timeline->makeTrackIndexFromID(track), TimelineModel::HeightRole).toInt(); };
         timeline->setTrackHeight(audioTrack, 40);
         timeline->setTrackHeight(upperTrack, 70);
         timeline->setLargeSoundTracks(true);
-        CHECK(height(audioTrack) == 90);
-        CHECK(height(upperTrack) == 70);
+        int soundTracks = 0;
+        for (int i = 0; i < timeline->getTracksCount(); i++) {
+            soundTracks += timeline->isAudioTrack(timeline->getTrackIndexFromPosition(i)) ? 1 : 0;
+        }
+        const int videoTracks = timeline->getTracksCount() - soundTracks;
+
+        // The sound tracks share what the thin video tracks leave
+        timeline->setSoundViewHeight(videoTracks * 30 + soundTracks * 150, 30);
+        CHECK(height(audioTrack) == 150);
+        CHECK(height(upperTrack) == 30);
+        // The view scrolls when they would get too low
+        timeline->setSoundViewHeight(100, 30);
+        CHECK(height(audioTrack) == 75);
+
         timeline->setTrackProperty(audioTrack, QStringLiteral("kdenlive:trackheight"), QStringLiteral("120"));
         CHECK(height(audioTrack) == 120);
+        timeline->setTrackProperty(upperTrack, QStringLiteral("kdenlive:trackheight"), QStringLiteral("120"));
+        timeline->setTrackProperty(upperTrack, QStringLiteral("kdenlive:collapsed"), QStringLiteral("30"));
+        CHECK(height(upperTrack) == 30);
+
         timeline->setLargeSoundTracks(false);
         CHECK(height(audioTrack) == 40);
-        KdenliveSettings::setTrackheight(0);
-        KdenliveSettings::setSoundtrackheight(0);
+        CHECK(height(upperTrack) == 70);
     }
 
     SECTION("The graph of the equalizer")

@@ -6280,10 +6280,23 @@ void TimelineController::checkClipPosition(const QModelIndex &topLeft, const QMo
     }
 }
 
+void TimelineController::setLargeSoundTracks(bool large)
+{
+    if (m_model->hasLargeSoundTracks() != large) {
+        m_model->setLargeSoundTracks(large);
+        Q_EMIT largeSoundTracksChanged();
+    }
+}
+
+bool TimelineController::hasLargeSoundTracks() const
+{
+    return m_model && m_model->hasLargeSoundTracks();
+}
+
 void TimelineController::autofitTrackHeight(int timelineHeight, int collapsedHeight)
 {
     if (m_model->hasLargeSoundTracks()) {
-        // These don't fit on purpose
+        m_model->setSoundViewHeight(timelineHeight, collapsedHeight);
         return;
     }
     const int tracksCount = m_model->getTracksCount();

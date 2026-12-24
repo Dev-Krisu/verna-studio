@@ -42,6 +42,8 @@ Item {
     required property int inset
     readonly property int resizeInProgress: trimInMouseArea.pressed
     readonly property int rowHeight: collapsedHeight - 2 * inset
+    // The video tracks are only there for orientation in the Audio workspace
+    readonly property bool fixedHeight: !isAudio && timeline.largeSoundTracks
     readonly property bool hasSecondRow: height >= 2 * rowHeight + 2 * inset
     // In a wide head, the buttons are always beside the name on audio tracks, and below it on video tracks with enough room
     readonly property bool twoRows: !narrow && !isAudio && hasSecondRow
@@ -107,6 +109,10 @@ Item {
     onShowAudioRecordChanged: {
         if (showAudioRecord && trackHeadRoot.height < 2 * trackHeadRoot.collapsedHeight + Math.ceil(K.UiUtils.baseSizeMedium/3)) {
             // Ensure trackheight is large enough to have the vu-meter visible
+            if (timeline.largeSoundTracks) {
+                controller.setTrackProperty(trackHeadRoot.trackId, "kdenlive:collapsed", "0")
+                return
+            }
             timeline.adjustTrackHeight(trackHeadRoot.trackId, 2 * trackHeadRoot.collapsedHeight + Math.ceil(K.UiUtils.baseSizeMedium/3))
         }
     }
@@ -322,7 +328,7 @@ Item {
 
         ToolButton {
             id: expandButton
-            visible: !trackHeadRoot.narrow && (!trackHeadRoot.isAudio || trackHeadRoot.collapsed)
+            visible: !trackHeadRoot.narrow && !trackHeadRoot.fixedHeight && (!trackHeadRoot.isAudio || trackHeadRoot.collapsed)
             anchors.right: parent.right
             y: trackHeadColumn.firstRow
             width: trackHeadRoot.rowHeight
@@ -525,6 +531,7 @@ Item {
             height: Math.round(K.UiUtils.baseSizeMedium/3)
             color: activePalette.highlight
             opacity: 0
+            visible: !trackHeadRoot.fixedHeight
             Drag.active: trimInMouseArea.drag.active
             Drag.proposedAction: Qt.MoveAction
             width: trackHeadRoot.width

@@ -13,6 +13,7 @@
 #include "widgets/dragvalue.h"
 
 #include <KLocalizedString>
+#include <KSqueezedTextLabel>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -27,7 +28,7 @@
 
 namespace {
 
-constexpr int PartSpacing = 28;
+constexpr int PartSpacing = 24;
 
 /** The volume and balance of a track belong to the mixer */
 bool isMixerSetting(ClipSelection::Setting setting)
@@ -64,7 +65,8 @@ AudioPanel::AudioPanel(ClipSelection *clips, QWidget *parent)
     m_target->setTabToolTip(m_target->addTab(i18nc("@title:tab change the sound of a whole track", "Track")),
                             i18n("Change the sound of all clips on a track together"));
     bar->addWidget(m_target);
-    m_hint = new QLabel(this);
+    m_hint = new KSqueezedTextLabel(this);
+    m_hint->setTextElideMode(Qt::ElideRight);
     m_hint->setAlignment(Qt::AlignCenter);
     QPalette hintColors = palette();
     hintColors.setColor(QPalette::WindowText, VernaStyle::dimmedTextColor(hintColors));
@@ -93,13 +95,14 @@ AudioPanel::AudioPanel(ClipSelection *clips, QWidget *parent)
 
     m_scroll->setFrameShape(QFrame::NoFrame);
     m_scroll->setWidgetResizable(true);
+    m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_tools = new QWidget(m_scroll);
-    auto *parts = new QHBoxLayout(m_tools);
-    parts->setContentsMargins(16, 2, 16, 8);
-    parts->setSpacing(PartSpacing);
-    parts->addWidget(addPart(i18nc("@title:group basic settings of the sound", "Basic"), m_resetSliders, createSliders()), 2);
+    m_parts = new QHBoxLayout(m_tools);
+    m_parts->setContentsMargins(12, 2, 12, 8);
+    m_parts->setSpacing(PartSpacing);
+    m_parts->addWidget(addPart(i18nc("@title:group basic settings of the sound", "Basic"), m_resetSliders, createSliders()), 2);
     m_equalizer = new EqualizerGraph(m_tools);
-    parts->addWidget(addPart(i18nc("@title:group", "Equalizer"), m_resetEqualizer, m_equalizer), 3);
+    m_parts->addWidget(addPart(i18nc("@title:group", "Equalizer"), m_resetEqualizer, m_equalizer), 3);
     m_scroll->setWidget(m_tools);
     layout->addWidget(m_scroll, 1);
 
@@ -179,7 +182,7 @@ QWidget *AudioPanel::createSliders()
         {Setting::Balance, i18nc("@label:slider move the sound to one side", "Left / Right"), i18n("Moves the sound to the left or right loudspeaker"), -100, 100, QString()}};
     for (const Slider &row : settings) {
         auto *slider = new DragValue(row.label, 0, decimals(row.setting), row.minimum, row.maximum, -1, row.suffix, true, false, sliders);
-        slider->setMinimumWidth(190);
+        slider->setMinimumWidth(150);
         auto *label = new QLabel(row.label, sliders);
         const bool isAvailable = ClipAdjustments::isAvailable(row.setting);
         const QString toolTip = isAvailable ? row.toolTip : i18n("This tool is missing in the installed multimedia libraries");
@@ -358,7 +361,23 @@ void AudioPanel::clearSound()
 void AudioPanel::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
-    // The timeline above must not cover some of the sliders
-    m_scroll->setMinimumHeight(m_tools->minimumSizeHint().height());
+    arrangeParts();
     refresh();
+}
+
+void AudioPanel::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    arrangeParts();
+}
+
+void AudioPanel::arrangeParts()
+{
+    const QSize sliders = m_parts->itemAt(0)->widget()->minimumSizeHint();
+    const QSize equalizer = m_parts->itemAt(1)->widget()->minimumSizeHint();
+    const QMargins margins = m_parts->contentsMargins();
+    const bool isRow = width() >= sliders.width() + PartSpacing + equalizer.width() + margins.left() + margins.right();
+    m_parts->setDirection(isRow ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
+    // The timeline must not cover some of the sliders, scroll only when the equalizer is below them
+    m_scroll->setMinimumHeight(sliders.height() + margins.top() + margins.bottom());
 }

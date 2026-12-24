@@ -105,7 +105,7 @@ QSize EqualizerGraph::sizeHint() const
 
 QSize EqualizerGraph::minimumSizeHint() const
 {
-    return {300, 120};
+    return {240, 120};
 }
 
 double EqualizerGraph::response(const Bands &bands, double frequency)
@@ -393,16 +393,18 @@ void EqualizerGraph::paintEvent(QPaintEvent *)
     painter.drawPolyline(curve);
     painter.restore();
 
-    // The names stay where the points are in the beginning
+    // The names stay where the points are in the beginning, only moved to the left when the next name needs the room
     static const QStringList names{i18nc("@label very low tones of an equalizer", "Bass"), i18nc("@label low tones of an equalizer", "Warmth"),
                                    i18nc("@label middle tones of an equalizer", "Voice"), i18nc("@label high tones of an equalizer", "Clarity"),
                                    i18nc("@label very high tones of an equalizer", "Air")};
     const ClipAdjustments::Bands neutral = ClipAdjustments::neutralBands();
     painter.setPen(dimmed);
-    for (int index = 0; index < ClipAdjustments::BandCount; index++) {
+    double right = area.right();
+    for (int index = ClipAdjustments::BandCount - 1; index >= 0; index--) {
         const double width = fontMetrics().horizontalAdvance(names.at(index)) + 2;
-        const double x = qBound(area.left(), xOf(neutral[index].frequency) - width / 2, area.right() - width);
+        const double x = qBound(area.left(), xOf(neutral[index].frequency) - width / 2, qMax(area.left(), right - width));
         painter.drawText(QRectF(x, area.bottom(), width, height() - area.bottom()), Qt::AlignCenter, names.at(index));
+        right = x - 4;
     }
 
     const int active = !isEnabled() ? -1 : m_dragged != -1 ? m_dragged : m_hovered;

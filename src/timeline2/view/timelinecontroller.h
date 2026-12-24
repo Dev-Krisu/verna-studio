@@ -76,6 +76,7 @@ class TimelineController : public QObject
     Q_PROPERTY(bool subtitlesLocked READ subtitlesLocked NOTIFY subtitlesLockedChanged)
     Q_PROPERTY(int activeSubPosition MEMBER m_activeSubPosition NOTIFY activeSubtitlePositionChanged)
     Q_PROPERTY(bool autotrackHeight MEMBER m_autotrackHeight NOTIFY autotrackHeightChanged)
+    Q_PROPERTY(bool largeSoundTracks READ hasLargeSoundTracks NOTIFY largeSoundTracksChanged)
     Q_PROPERTY(QPoint effectZone MEMBER m_effectZone NOTIFY effectZoneChanged)
     Q_PROPERTY(int trimmingMainClip READ trimmingMainClip NOTIFY trimmingMainClipChanged)
     Q_PROPERTY(int multicamIn MEMBER multicamIn NOTIFY multicamInChanged)
@@ -839,6 +840,9 @@ public Q_SLOTS:
     void updateTrimmingMode();
     /** @brief When a clip or composition is moved, inform asset panel to update cursor position in keyframe views. */
     void checkClipPosition(const QModelIndex &topLeft, const QModelIndex &, const QVector<int> &roles);
+    /** @brief Thin video tracks, and sound tracks that fill the rest of the view. */
+    void setLargeSoundTracks(bool large);
+    bool hasLargeSoundTracks() const;
     /** @brief Adjust all tracks height to fit in view. */
     Q_INVOKABLE void autofitTrackHeight(int timelineHeight, int collapsedHeight);
     Q_INVOKABLE void subtitlesMenuActivatedAsync(int ix);
@@ -950,6 +954,7 @@ Q_SIGNALS:
     void subtitlesWarningChanged();
     void multicamInChanged();
     void autotrackHeightChanged();
+    void largeSoundTracksChanged();
     void seeked(int position);
     void zoneChanged();
     void subtitlesListChanged();

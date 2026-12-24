@@ -508,11 +508,6 @@
       <default>0</default>
     </entry>
 
-    <entry name="soundtrackheight" type="Int">
-      <label>Height of the sound tracks in the Audio workspace in pixel, 0 for the default height.</label>
-      <default>0</default>
-    </entry>
-
     <entry name="audiotracksbelow" type="Int">
         <label>Display audio tracks grouped below video tracks.</label>
         <default>1</default>

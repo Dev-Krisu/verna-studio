@@ -169,6 +169,8 @@ MainWindow::MainWindow(QWidget *parent)
     flags |= KDDockWidgets::Config::Flag_HideTitleBarWhenTabsVisible;
     flags |= KDDockWidgets::Config::Flag_AllowReorderTabs;
     flags |= KDDockWidgets::Config::Flag_TitleBarShowAutoHide;
+    // A double click on the tab of a monitor would take it out of the window, even when the panels are locked
+    flags |= KDDockWidgets::Config::Flag_DisableDoubleClick;
 
     KDDockWidgets::Config::self().setFlags(flags);
     KDDockWidgets::Core::FloatingWindow::s_windowFlagsOverride = Qt::Tool;
@@ -525,10 +527,12 @@ void MainWindow::init()
     m_projectBinDock->setAsCurrentTab();
 
     m_workspaceShell->setCenter(m_timelineDock, {m_projectMonitorDock, m_clipMonitorDock});
+    m_workspaceShell->addTools(QStringLiteral("audio"),
+                               addDock(i18n("Sound Tools"), QStringLiteral("audio_tools"), m_audioPanel, KDDockWidgets::Location_OnRight, m_projectMonitorDock));
     connect(m_workspaceShell, &WorkspaceShell::lockedChanged, this, []() { Q_EMIT pCore->hideBars(pCore->titleBarsHidden()); });
-    // Opening a panel can give it the focus. Keep timeline shortcuts working when only switching to another workspace.
-    connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::updateWorkspaceTools);
+    connect(m_workspaceShell, &WorkspaceShell::workspaceEntered, this, &MainWindow::updateWorkspaceTools);
     connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, &m_playheadTimer, qOverload<>(&QTimer::start));
+    // Opening a panel can give it the focus. Keep timeline shortcuts working when only switching to another workspace.
     connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::slotRemoveFocus);
 
     initializeOptions();
@@ -774,13 +778,13 @@ void MainWindow::setupWorkspaceTools()
     auto *splitter = new QSplitter(Qt::Vertical, m_timelineContainer);
     splitter->setChildrenCollapsible(false);
     m_colorPanel = new ColorPanel(m_assetPanel->clipSelection(), splitter);
-    m_audioPanel = new AudioPanel(m_assetPanel->clipSelection(), splitter);
+    // Gets its own dock
+    m_audioPanel = new AudioPanel(m_assetPanel->clipSelection(), this);
     m_clipStrip = new ClipStrip(m_projectMonitor, m_timelineContainer);
     splitter->addWidget(m_timelineView);
     splitter->addWidget(m_colorPanel);
-    splitter->addWidget(m_audioPanel);
     splitter->setStretchFactor(0, 1);
-    splitter->setSizes({400, 600, 300});
+    splitter->setSizes({400, 600});
 
     auto *layout = new QVBoxLayout(m_timelineContainer);
     layout->setSpacing(0);
@@ -872,7 +876,6 @@ void MainWindow::updateWorkspaceTools()
     m_clipStrip->setVisible(!showTimeline);
     m_timelineView->setVisible(showTimeline);
     m_colorPanel->setVisible(isColor);
-    m_audioPanel->setVisible(isAudio);
     updateSoundTracks();
     m_timelineContainer->setUpdatesEnabled(true);
     // The switches to compare the picture and the sound are only here
@@ -893,7 +896,7 @@ void MainWindow::updateSoundTracks()
         return;
     }
     const int track = timeline->controller()->activeTrack();
-    model->setLargeSoundTracks(m_workspaceShell->currentWorkspace() == QLatin1String("audio"));
+    timeline->controller()->setLargeSoundTracks(m_workspaceShell->currentWorkspace() == QLatin1String("audio"));
     m_audioPanel->setTrack(model, model->isTrack(track) && model->isAudioTrack(track) ? track : -1);
 }
 
@@ -3541,6 +3544,10 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
         otherDockWidget->addDockWidgetAsTab(dock, preferredSize);
     } else {
         mainDockWindow->addDockWidget(dock, area, otherDockWidget, preferredSize);
+    }
+    if (objectName == QLatin1String("audio_tools")) {
+        // Always open in its workspace and never in the others
+        return dock;
     }
     KActionCategory *guiActions = nullptr;
     if (kdenliveCategoryMap.contains(QStringLiteral("interface"))) {

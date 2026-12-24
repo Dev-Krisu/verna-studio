@@ -558,37 +558,55 @@ void TimelineItemModel::setTrackName(int trackId, const QString &text)
     PUSH_UNDO(undo_lambda, redo_lambda, i18n("Rename Track"));
 }
 
+bool TimelineItemModel::isThinTrack(int tid) const
+{
+    return !isAudioTrack(tid) || getTrackById_const(tid)->getProperty(QStringLiteral("kdenlive:collapsed")).toInt() > 0;
+}
+
 int TimelineItemModel::trackHeight(int tid) const
 {
     const bool isAudio = isAudioTrack(tid);
-    if (isAudio && m_largeSoundTracks) {
-        const int height = KdenliveSettings::soundtrackheight();
-        return height > 0 ? height : 3 * TrackModel::defaultHeight(true);
+    if (!m_largeSoundTracks) {
+        const int height = getTrackById_const(tid)->getProperty("kdenlive:trackheight").toInt();
+        return height > 0 ? height : TrackModel::defaultHeight(isAudio);
     }
-    const int height = getTrackById_const(tid)->getProperty("kdenlive:trackheight").toInt();
-    return height > 0 ? height : TrackModel::defaultHeight(isAudio);
+    if (!isAudio) {
+        return m_thinTrackHeight;
+    }
+    if (m_soundTrackHeight > 0) {
+        return m_soundTrackHeight;
+    }
+    int available = m_soundViewHeight;
+    int largeTracks = 0;
+    for (const auto &track : m_allTracks) {
+        if (isThinTrack(track->getId())) {
+            available -= m_thinTrackHeight;
+        } else {
+            largeTracks++;
+        }
+    }
+    // With many tracks they are not useful below this height, the view scrolls instead
+    return qMax(5 * m_thinTrackHeight / 2, available / qMax(1, largeTracks));
 }
 
 void TimelineItemModel::setTrackHeight(int tid, int height)
 {
-    if (!isAudioTrack(tid) || !m_largeSoundTracks) {
+    if (!m_largeSoundTracks) {
         const int newHeight = height > 0 ? height : TrackModel::defaultHeight(isAudioTrack(tid));
         getTrackById(tid)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(newHeight));
         const QModelIndex index = makeTrackIndexFromID(tid);
         Q_EMIT dataChanged(index, index, {HeightRole});
-    } else if (KdenliveSettings::soundtrackheight() != height || height == 0) {
-        KdenliveSettings::setSoundtrackheight(height);
-        soundTrackHeightChanged();
+    } else if (isAudioTrack(tid) && (m_soundTrackHeight != height || height == 0)) {
+        m_soundTrackHeight = height;
+        largeTracksChanged();
     }
 }
 
-void TimelineItemModel::soundTrackHeightChanged()
+void TimelineItemModel::largeTracksChanged()
 {
     for (const auto &track : m_allTracks) {
-        if (track->isAudioTrack()) {
-            const QModelIndex index = makeTrackIndexFromID(track->getId());
-            Q_EMIT dataChanged(index, index, {HeightRole});
-        }
+        const QModelIndex index = makeTrackIndexFromID(track->getId());
+        Q_EMIT dataChanged(index, index, {HeightRole});
     }
 }
 
@@ -596,7 +614,16 @@ void TimelineItemModel::setLargeSoundTracks(bool large)
 {
     if (m_largeSoundTracks != large) {
         m_largeSoundTracks = large;
-        soundTrackHeightChanged();
+        largeTracksChanged();
+    }
+}
+
+void TimelineItemModel::setSoundViewHeight(int height, int thinHeight)
+{
+    m_soundViewHeight = height;
+    m_thinTrackHeight = qMax(1, thinHeight);
+    if (m_largeSoundTracks) {
+        largeTracksChanged();
     }
 }
 
@@ -607,8 +634,16 @@ bool TimelineItemModel::hasLargeSoundTracks() const
 
 void TimelineItemModel::setTrackProperty(int trackId, const QString &name, const QString &value)
 {
-    if (m_largeSoundTracks && name == QLatin1String("kdenlive:trackheight") && isAudioTrack(trackId)) {
+    if (m_largeSoundTracks && name == QLatin1String("kdenlive:trackheight")) {
         setTrackHeight(trackId, qRound(value.toDouble()));
+        return;
+    }
+    if (m_largeSoundTracks && name == QLatin1String("kdenlive:collapsed")) {
+        // The video tracks are always thin here, keep the choice made in the project
+        if (isAudioTrack(trackId)) {
+            getTrackById(trackId)->setProperty(name, value);
+            largeTracksChanged();
+        }
         return;
     }
     std::shared_ptr<TrackModel> track = getTrackById(trackId);

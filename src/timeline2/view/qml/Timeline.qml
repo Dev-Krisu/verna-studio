@@ -625,14 +625,16 @@ function getTrackColor(audio, header) {
     readonly property int wideHeaderWidth: 6 * collapsedHeight
     readonly property bool narrowHeaders: headerWidth < wideHeaderWidth
     // Room above and below the tracks, where a dropped clip gets a new track
-    readonly property int trackMargin: collapsedHeight
+    readonly property int trackMargin: largeSoundTracks ? Math.round(collapsedHeight / 2) : collapsedHeight
     // Where the first track starts, below the subtitles. The tracks stay in the middle when they don't fill the view
     readonly property int tracksTop: subtitleTrack.height + Math.max(trackMargin, Math.floor((scrollView.height - subtitleTrack.height - trackHeaders.height) / 2))
     readonly property int contentHeight: Math.max(scrollView.height, tracksTop + trackHeaders.height + trackMargin)
     readonly property int maxVerticalScroll: Math.max(0, contentHeight - scrollView.height)
     // Space around the background of each track
     readonly property int trackInset: 2
-    readonly property bool autoTrackHeight: root.timeline.autotrackHeight
+    // The Audio workspace: thin video tracks, the sound tracks always fill the view
+    readonly property bool largeSoundTracks: root.timeline.largeSoundTracks
+    readonly property bool autoTrackHeight: root.timeline.autotrackHeight || largeSoundTracks
     readonly property color selectedTrackColor: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.1)
     // The other tracks are still visible on the background
     readonly property color trackTint: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.035)
@@ -690,11 +692,18 @@ function getTrackColor(audio, header) {
         subtitleTrack.height = showSubtitles? K.UiUtils.baseSizeMedium * 2.5 * ((maxSubLayer == 0)? 2: (maxSubLayer + 1)) : 0
     }
 
-    onAutoTrackHeightChanged: {
-        trackHeightTimer.stop()
+    function fitTracks() {
+        // It can be called later, when the heights belong to the user again
         if (root.autoTrackHeight) {
             root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height - 2 * root.trackMargin, root.collapsedHeight)
         }
+    }
+
+    onLargeSoundTracksChanged: Qt.callLater(root.fitTracks)
+
+    onAutoTrackHeightChanged: {
+        trackHeightTimer.stop()
+        root.fitTracks()
     }
 
     onSeekingFinishedChanged : {
@@ -703,18 +712,19 @@ function getTrackColor(audio, header) {
 
     onShowSubtitlesChanged: {
         subtitleTrack.height = showSubtitles? K.UiUtils.baseSizeMedium * 2.5 * ((maxSubLayer == 0)? 2: (maxSubLayer + 1)) : 0
-        if (root.autoTrackHeight) {
-            root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height - 2 * root.trackMargin, root.collapsedHeight)
-        }
+        root.fitTracks()
     }
     Timer {
         id: trackHeightTimer
         interval: 300; running: false; repeat: false
-        onTriggered: root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height - 2 * root.trackMargin, root.collapsedHeight)
+        onTriggered: root.fitTracks()
     }
 
     onHeightChanged: {
-        if (root.autoTrackHeight) {
+        if (root.largeSoundTracks) {
+            // The view gets its new height a bit later
+            Qt.callLater(root.fitTracks)
+        } else if (root.autoTrackHeight) {
             trackHeightTimer.restart()
         }
     }
@@ -1478,7 +1488,7 @@ function getTrackColor(audio, header) {
                                 }
 
                                 onAutofitTrackHeight: {
-                                    root.timeline.autofitTrackHeight(scrollView.height - subtitleTrack.height - 2 * root.trackMargin, root.collapsedHeight)
+                                    root.fitTracks()
                                 }
 
                                 onHandBackFocus: {

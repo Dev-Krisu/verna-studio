@@ -12,7 +12,8 @@
 
 class DragValue;
 class EqualizerGraph;
-class QLabel;
+class KSqueezedTextLabel;
+class QBoxLayout;
 class QScrollArea;
 class QTabBar;
 class QToolButton;
@@ -50,17 +51,22 @@ Q_SIGNALS:
 
 protected:
     void showEvent(QShowEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private:
     using Setting = ClipSelection::Setting;
     using Section = ClipSelection::Section;
 
+    /** @brief Put the sliders and the equalizer side by side, or below each other in a narrow panel. */
+    void arrangeParts();
+
     QScrollArea *m_scroll;
+    QBoxLayout *m_parts;
     ClipSelection *m_clips;
     /** @brief Contains the track. */
     ClipSelection *m_track;
     QTabBar *m_target;
-    QLabel *m_hint;
+    KSqueezedTextLabel *m_hint;
     QToolButton *m_resetButton;
     QToolButton *m_compareButton;
     QWidget *m_tools;
