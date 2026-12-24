@@ -20,6 +20,7 @@ set(KdenliveTest_SOURCES
     dynamictrackstest.cpp
     effectstest.cpp
     effectsgrouptest.cpp
+    exporttest.cpp
     ffttoolstest.cpp
     filetest.cpp # codespell:ignore filetest
     gradienteditwidgettest.cpp

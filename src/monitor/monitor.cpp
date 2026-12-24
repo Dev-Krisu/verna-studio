@@ -2536,6 +2536,17 @@ QPoint Monitor::getZoneInfo() const
     return m_glMonitor->getControllerProxy()->zone();
 }
 
+void Monitor::addOverlay(QWidget *overlay)
+{
+    static_cast<QGridLayout *>(m_glWidget->layout())->addWidget(overlay, 0, 0);
+    overlay->raise();
+}
+
+QRect Monitor::pictureRect() const
+{
+    return m_glMonitor->displayRect();
+}
+
 void Monitor::enableEffectScene(bool enable)
 {
     KdenliveSettings::setShowOnMonitorScene(enable);

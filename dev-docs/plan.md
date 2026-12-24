@@ -54,7 +54,7 @@ Na drugi monitor można przenieść podgląd lub dowolny odblokowany panel.
 | Montaż | Media, efekty, przejścia, tytuły, szablony | Właściwości klipu |
 | Kolor | Wykres (rodzaj z listy) | Efekty klipu: maski, LUT i reszta |
 | Dźwięk | Na początku zwinięta: media, efekty, widmo dźwięku | Mikser, obok niego efekty klipu |
-| Eksport | Gotowe ustawienia | Parametry i kolejka |
+| Eksport | Kafelki z gotowymi ustawieniami | Ustawienia, przycisk eksportu i lista eksportów |
 
 ### Oś czasu
 
@@ -116,6 +116,24 @@ Ten sam układ co w Kolorze, też na efektach, które Kdenlive, MLT i FFmpeg ju�
 
 Narzędzia opisuje `data/effects/soundtools.xml`, wartości przelicza `src/timeline2/model/clipadjustments.cpp`. Usuwanie szumu wymaga MLT
 z modułem `rnnoise`, bez niego suwak jest nieaktywny. W Codespaces nie słychać dźwięku, brzmienie trzeba sprawdzić na laptopie.
+
+### Zakładka Eksport
+
+- **Układ:** kafelki po lewej, podgląd na środku, ustawienia po prawej z przyciskiem „Eksportuj” na dole.
+  Na dole okna pasek klipów zamiast osi czasu.
+- **Kafelki** według miejsca publikacji: YouTube, TikTok i Reels, Instagram, najwyższa jakość, mały plik, GIF, sam dźwięk.
+  Kafelek ustawia wszystko naraz, a rodzaj pliku i resztę można potem zmienić w ustawieniach.
+- **Pasek klipów** ma uchwyty zakresu: eksportowana jest tylko część między nimi.
+- **Format obrazu** (jak w projekcie, poziomy, pionowy, kwadrat...) widać od razu w podglądzie. Puste miejsce wypełnia
+  rozmyte tło albo czarne pasy, można też przyciąć obraz.
+- **Liczba klatek** jest do wyboru, dźwięk zostaje równo z obrazem. Karta graficzna przyspiesza eksport, gdy umie zapisać ten rodzaj pliku.
+- **Sprawdzenie przed eksportem:** program mówi o problemach, zanim zacznie. Potem widać postęp i listę eksportów.
+- **Zaawansowane** (zwinięte): własne ustawienia, podział według znaczników, metadane. Reszta dawnych opcji znika
+  (dwa przebiegi, skrypty, ręczne parametry).
+- **Jeden eksport naraz:** kolejne czekają na liście. Przy zamykaniu programu można je zostawić w tle.
+
+Wybory i parametry zapisu: `src/render/exportsettings.cpp`, format obrazu i liczba klatek: `src/render/exportplaylist.cpp`,
+kolejka: `src/render/renderqueue.cpp`. Eksport z wiersza poleceń nadal używa dawnych gotowych ustawień Kdenlive.
 
 ### Okno ustawień
 

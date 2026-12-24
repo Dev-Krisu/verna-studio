@@ -78,7 +78,8 @@ public:
     {
         double frequency;
         double gain;
-        bool operator==(const Band &other) const = default;
+        // Not defaulted, the tests are built with an older standard
+        bool operator==(const Band &other) const { return frequency == other.frequency && gain == other.gain; }
     };
     /** @brief From low to high tones. */
     static constexpr int BandCount = 5;

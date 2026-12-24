@@ -184,7 +184,6 @@ public:
     /** @brief Set subtitle style (font, color, etc) */
     void setForceStyle(const QString &style);
     const QString getForceStyle() const;
-    void subtitleFileFromZone(int in, int out, const QString &outFile);
     /** @brief Edit the subtitle text*/
     Q_INVOKABLE void editSubtitle(int id, const QString &newText, const QString &oldText);
     /** @brief Edit the subtitle end */

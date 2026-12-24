@@ -324,11 +324,6 @@
       <default></default>
     </entry>
 
-    <entry name="parallelrender" type="Bool">
-      <label>Enable parallel processing for rendering.</label>
-      <default>false</default>
-    </entry>
-
     <entry name="renderInterp" type="String">
     <label>default interpolation for scaling operations.</label>
       <default>bilinear</default>
@@ -360,10 +355,6 @@
       <default></default>
     </entry>
 
-    <entry name="showRenderTextParameters" type="Bool">
-      <label>Show render preset parameters as editable text.</label>
-      <default>false</default>
-    </entry>
     </group>
 
   <group name="timeline">
@@ -716,19 +707,9 @@
       <default></default>
     </entry>
 
-    <entry name="processingthreads" type="Int">
-      <label>Processing thread count.</label>
-      <default>4</default>
-    </entry>
-
     <entry name="proxythreads" type="Int">
       <label>Proxy creation processing thread count.</label>
       <default>2</default>
-    </entry>
-
-    <entry name="encodethreads" type="Int">
-      <label>FFmpeg encoding thread count.</label>
-      <default>0</default>
     </entry>
 
     <entry name="currenttmpfolder" type="Path">
@@ -1153,13 +1134,17 @@
       <label>Apply group effect param change only to effects having the same param value.</label>
       <default>true</default>
     </entry>
-    <entry name="renderProfile" type="String">
-      <label>Default render profile.</label>
-      <default>MP4-H264/AAC</default>
-    </entry>
-    <entry name="keepRenderLogFiles" type="Bool">
-      <label>Should we delete log files after successful render.</label>
+    <entry name="exportWithGraphicsCard" type="Bool">
+      <label>Write exported videos with the graphics card if it can write the file type.</label>
       <default>false</default>
+    </entry>
+    <entry name="exportMetadata" type="Bool">
+      <label>Save title, author and copyright in exported files.</label>
+      <default>true</default>
+    </entry>
+    <entry name="afterExport" type="Int">
+      <label>What happens with an exported file, see RenderWidget::AfterExport.</label>
+      <default>0</default>
     </entry>
     <entry name="validated_luts" type="StringList">
       <label>The paths of lut files that have been validated.</label>
@@ -1329,16 +1314,6 @@
     <entry name="safeColor" type="Color">
       <label>Color to draw the safe zone.</label>
       <default>#ffcc00</default>
-    </entry>
-
-    <entry name="defaultrescalewidth" type="Int">
-      <label>default width for rendering rescale.</label>
-      <default>320</default>
-    </entry>
-
-    <entry name="defaultrescaleheight" type="Int">
-      <label>default width for rendering rescale.</label>
-      <default>240</default>
     </entry>
 
     <entry name="slideshowbymime" type="Bool">

@@ -60,7 +60,7 @@ PanelInfo panelInfo(const QString &id)
         {QStringLiteral("histogram"), {i18nc("@action:button Short panel name", "Histogram"), QStringLiteral("office-chart-bar"), Left}},
         {QStringLiteral("color_scopes"), {i18nc("@action:button Short panel name", "Scopes"), QStringLiteral("office-chart-line"), Left}},
         {QStringLiteral("audiospectrum"), {i18nc("@action:button Short panel name", "Spectrum"), QStringLiteral("view-media-equalizer"), Left}},
-        {QStringLiteral("export_presets"), {i18nc("@action:button Short panel name", "Presets"), QStringLiteral("view-list-details"), Left}},
+        {QStringLiteral("export_presets"), {i18nc("@action:button Short panel name", "Targets"), QStringLiteral("view-list-details"), Left}},
         {QStringLiteral("effect_stack"), {i18nc("@action:button Short panel name", "Settings"), QStringLiteral("adjustlevels"), Right}},
         {QStringLiteral("clip_properties"), {i18nc("@action:button Short panel name", "Clip"), QStringLiteral("documentinfo"), Right}},
         {QStringLiteral("mixer"), {i18nc("@action:button Short panel name", "Mixer"), QStringLiteral("player-volume"), Right}},
@@ -76,13 +76,20 @@ PanelInfo panelInfo(const QString &id)
 }
 
 /** The dock is inside a tab stack, itself inside the group that the layout resizes */
+KDDockWidgets::QtWidgets::Group *groupOf(QWidget *dock)
+{
+    for (QWidget *w = dock; w; w = w->parentWidget()) {
+        if (auto *group = qobject_cast<KDDockWidgets::QtWidgets::Group *>(w)) {
+            return group;
+        }
+    }
+    return nullptr;
+}
+
 QSize groupSize(QWidget *dock)
 {
-    QWidget *w = dock;
-    while (w && !qobject_cast<KDDockWidgets::QtWidgets::Group *>(w)) {
-        w = w->parentWidget();
-    }
-    return w ? w->size() : dock->size();
+    const QWidget *group = groupOf(dock);
+    return group ? group->size() : dock->size();
 }
 } // namespace
 
@@ -109,7 +116,13 @@ WorkspaceShell::WorkspaceShell(KDDockWidgets::QtWidgets::MainWindow *docks, QWid
          {QStringLiteral("mixer"), QStringLiteral("effect_stack")},
          Right,
          true},
-        {QStringLiteral("export"), i18nc("@title:tab Workspace name", "Export"), {QStringLiteral("export_presets")}, {QStringLiteral("export")}, Right},
+        {QStringLiteral("export"),
+         i18nc("@title:tab Workspace name", "Export"),
+         {QStringLiteral("export_presets")},
+         {QStringLiteral("export")},
+         {},
+         false,
+         true},
     };
 
     auto *panels = new QHBoxLayout;
@@ -407,6 +420,16 @@ double &WorkspaceShell::timelineRatio()
     return m_timelineRatios[m_timelineInColor ? 2 : 1];
 }
 
+int WorkspaceShell::timelineHeight() const
+{
+    if (workspace().withoutTimeline) {
+        // Only what it needs. The layout doesn't make it smaller than its minimum size.
+        const KDDockWidgets::QtWidgets::Group *group = groupOf(m_timeline);
+        return m_timeline->widget()->minimumSizeHint().height() + (group ? group->nonContentsHeight() : 0);
+    }
+    return qRound(m_docks->height() * const_cast<WorkspaceShell *>(this)->timelineRatio());
+}
+
 void WorkspaceShell::setTimelineInColor(bool visible)
 {
     if (visible == m_timelineInColor) {
@@ -436,8 +459,12 @@ void WorkspaceShell::storeSizes()
     if (m_docks->width() > 0 && m_applied.tools > 0 && qAbs(m_applied.tools - applied.tools) > 1) {
         m_toolsRatio = qBound(0.15, double(m_applied.tools) / m_docks->width(), 0.8);
     }
-    if (m_docks->height() > 0 && m_applied.timeline > 0 && qAbs(m_applied.timeline - applied.timeline) > 1) {
+    if (!workspace().withoutTimeline && m_docks->height() > 0 && m_applied.timeline > 0 && qAbs(m_applied.timeline - applied.timeline) > 1) {
         timelineRatio() = qBound(0.15, double(m_applied.timeline) / m_docks->height(), 0.8);
+    }
+    if (workspace().withoutTimeline) {
+        // More height would only be empty
+        applySizes();
     }
 }
 
@@ -461,7 +488,7 @@ void WorkspaceShell::applySizes()
     // The monitor gives or takes the space, but never gets smaller than its minimum size
     QWidget *monitor = m_monitors.constFirst();
     const QSize minimum = minimumSize(monitor);
-    const int timelineGrowth = qRound(m_docks->height() * timelineRatio()) - groupSize(m_timeline).height();
+    const int timelineGrowth = timelineHeight() - groupSize(m_timeline).height();
     m_timeline->dockWidget()->resizeInLayout(0, qMin(timelineGrowth, qMax(0, groupSize(monitor).height() - minimum.height())), 0, 0);
 
     struct Item
@@ -623,9 +650,8 @@ void WorkspaceShell::resetArrangement(bool defaultSizes)
         m_timeline->close();
         m_active = {};
         m_docks->addDockWidget(monitor, KDDockWidgets::Location_OnTop);
-        const int timelineHeight = qRound(m_docks->height() * timelineRatio());
         m_docks->addDockWidget(m_timeline, KDDockWidgets::Location_OnBottom, monitor,
-                               KDDockWidgets::InitialOption(KDDockWidgets::Size(0, timelineHeight)));
+                               KDDockWidgets::InitialOption(KDDockWidgets::Size(0, timelineHeight())));
         for (const auto &m : std::as_const(m_monitors)) {
             if (m && m != monitor) {
                 monitor->addDockWidgetAsTab(m);
@@ -687,7 +713,12 @@ void WorkspaceShell::enterWorkspace(int index)
 {
     m_current = index;
     Q_EMIT workspaceEntered(workspace().id);
-    // The new minimum size of the timeline has to be known before anything is arranged
+    // The new minimum size of the timeline has to be known before anything is arranged. Every widget around it remembers the old one.
+    const QWidget *group = m_timeline ? groupOf(m_timeline) : nullptr;
+    for (QWidget *w = group ? m_timeline->widget() : nullptr; w && w != group; w = w->parentWidget()) {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+        w->updateGeometry();
+    }
     QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
 }
 
@@ -747,6 +778,9 @@ void WorkspaceShell::openSides(std::array<bool, 2> open)
         m_openBefore = open;
         open = {};
         open[*workspace().mainSide] = true;
+    } else if (workspace().withoutTimeline) {
+        m_openBefore = open;
+        open = {true, true};
     } else {
         m_openBefore.reset();
     }
@@ -840,7 +874,7 @@ void WorkspaceShell::showPanel(const QString &id)
     const Side side = sideOf(id);
     storeSizes();
     m_docks->setUpdatesEnabled(false);
-    if (m_compact || workspace().onlyMainSide) {
+    if ((m_compact && !workspace().withoutTimeline) || workspace().onlyMainSide) {
         closeSide(side == Left ? Right : Left);
     }
     place(side, id);

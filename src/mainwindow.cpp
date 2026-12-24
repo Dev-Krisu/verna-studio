@@ -58,6 +58,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "filefilter.h"
 #include "lib/localeHandling.h"
 #include "mltcontroller/clipcontroller.h"
+#include "monitor/exportpreview.h"
 #include "monitor/monitor.h"
 #include "monitor/monitormanager.h"
 #include "monitor/scopes/audiographspectrum.h"
@@ -126,7 +127,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QMenuBar>
 #include <QProxyStyle>
 #include <QPushButton>
-#include <QScrollArea>
 #include <QScreen>
 #include <QSplitter>
 #include <QStandardPaths>
@@ -504,11 +504,10 @@ void MainWindow::init()
 
     // Export. The content is only built when it is needed, see createRenderWidget()
     auto buildExportDock = [this](const QString &title, const QString &name) {
-        auto *area = new QScrollArea(this);
-        area->setFrameShape(QFrame::NoFrame);
-        area->setWidgetResizable(true);
-        area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        auto *dock = addDock(title, name, area);
+        auto *container = new QWidget(this);
+        auto *layout = new QVBoxLayout(container);
+        layout->setContentsMargins(0, 0, 0, 0);
+        auto *dock = addDock(title, name, container);
         connect(dock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, [this](bool open) {
             if (open && !m_renderWidget) {
                 // Wait until the dock is in place
@@ -518,7 +517,7 @@ void MainWindow::init()
         dock->close();
         return dock;
     };
-    m_exportPresetsDock = buildExportDock(i18n("Export Presets"), QStringLiteral("export_presets"));
+    m_exportPresetsDock = buildExportDock(i18n("Export Targets"), QStringLiteral("export_presets"));
     m_exportDock = buildExportDock(i18n("Export"), QStringLiteral("export"));
 
     // Close non-general docks for the initial layout
@@ -794,6 +793,7 @@ void MainWindow::setupWorkspaceTools()
 
     connect(m_timelineTabs, &QTabWidget::currentChanged, m_clipStrip, &ClipStrip::refresh);
     connect(m_assetPanel->clipSelection(), &ClipSelection::changed, m_clipStrip, &ClipStrip::refresh);
+    m_exportPreview = new ExportPreview(m_projectMonitor);
     connect(m_colorPanel, &ColorPanel::timelineRequested, this, [this](bool show) {
         m_workspaceShell->setTimelineInColor(show);
         updateWorkspaceTools();
@@ -871,13 +871,20 @@ void MainWindow::updateWorkspaceTools()
 {
     const bool isColor = m_workspaceShell->currentWorkspace() == QLatin1String("color");
     const bool isAudio = m_workspaceShell->currentWorkspace() == QLatin1String("audio");
-    const bool showTimeline = !isColor || m_colorPanel->isTimelineRequested();
+    const bool isExport = m_workspaceShell->currentWorkspace() == QLatin1String("export");
+    const bool showTimeline = !isExport && (!isColor || m_colorPanel->isTimelineRequested());
     m_timelineContainer->setUpdatesEnabled(false);
+    m_clipStrip->setRangeVisible(isExport);
     m_clipStrip->setVisible(!showTimeline);
     m_timelineView->setVisible(showTimeline);
     m_colorPanel->setVisible(isColor);
     updateSoundTracks();
     m_timelineContainer->setUpdatesEnabled(true);
+    if (isExport && pCore->currentDoc()) {
+        // Only the project is exported, the clip monitor can still be the active one
+        m_projectMonitor->slotActivateMonitor();
+    }
+    m_exportPreview->setActive(isExport);
     // The switches to compare the picture and the sound are only here
     if (!isColor) {
         m_assetPanel->clipSelection()->setColorsHidden(false);
@@ -1152,9 +1159,10 @@ bool MainWindow::queryClose()
         int runningJobs = m_renderWidget->runningJobsCount();
         if (runningJobs > 0) {
             switch (KMessageBox::warningTwoActionsCancel(this,
-                                                         i18np("You have 1 rendering job running.\nWhat do you want to do with this job?",
-                                                               "You have %1 rendering jobs running.\nWhat do you want to do with these jobs?", runningJobs),
-                                                         QString(), KGuiItem(i18n("Continue rendering in the background")), KGuiItem(i18n("Abort rendering")),
+                                                         i18np("A video is still being exported.\nWhat do you want to do with it?",
+                                                               "%1 videos are still being exported.\nWhat do you want to do with them?",
+                                                               runningJobs + waitingJobs),
+                                                         QString(), KGuiItem(i18n("Continue in the background")), KGuiItem(i18n("Cancel the export")),
                                                          KStandardGuiItem::cancel(), QStringLiteral("warnOnRenderExit"))) {
             case KMessageBox::PrimaryAction:
                 // create script with waiting jobs and start it
@@ -1163,7 +1171,8 @@ bool MainWindow::queryClose()
                 }
                 break;
             case KMessageBox::SecondaryAction:
-                // Abort the jobs
+                // The next one would start as soon as the current one is canceled
+                m_renderWidget->removeWaitingRenderJobs();
                 Q_EMIT abortAllRenderJobs();
                 break;
             default:
@@ -1171,10 +1180,10 @@ bool MainWindow::queryClose()
             }
         } else if (waitingJobs > 0) {
             switch (KMessageBox::warningTwoActionsCancel(this,
-                                                         i18np("You have 1 rendering job waiting in the queue.\nWhat do you want to do with this job?",
-                                                               "You have %1 rendering jobs waiting in the queue.\nWhat do you want to do with these jobs?",
+                                                         i18np("A video was not exported yet.\nWhat do you want to do with it?",
+                                                               "%1 videos were not exported yet.\nWhat do you want to do with them?",
                                                                waitingJobs),
-                                                         QString(), KGuiItem(i18n("Start them now")), KGuiItem(i18n("Delete them")))) {
+                                                         QString(), KGuiItem(i18n("Export now")), KGuiItem(i18n("Do not export")))) {
             case KMessageBox::PrimaryAction:
                 // create script with waiting jobs and start it
                 if (!m_renderWidget->startWaitingRenderJobs()) {
@@ -1456,7 +1465,7 @@ void MainWindow::slotEditProjectSettings(int ix)
         if (w->metadata() != project->metadata()) {
             project->setMetadata(w->metadata());
             if (m_renderWidget) {
-                m_renderWidget->updateMetadataToolTip();
+                m_renderWidget->refresh();
             }
         }
 
@@ -1606,47 +1615,38 @@ void MainWindow::createRenderWidget()
     KdenliveDoc *project = pCore->currentDoc();
 
     if (!m_renderWidget && project && getCurrentTimeline()) {
-        m_renderWidget = new RenderWidget(project->useProxy(), this);
+        m_renderWidget = new RenderWidget(this);
         connect(m_renderWidget, &RenderWidget::shutdown, this, &MainWindow::slotShutdown);
         connect(m_renderWidget, &RenderWidget::closeAfterRender, this, &MainWindow::slotCloseAfterRender);
         connect(m_renderWidget, &RenderWidget::selectedRenderProfile, this, &MainWindow::slotSetDocumentRenderProfile);
         connect(m_renderWidget, &RenderWidget::abortProcess, this, &MainWindow::abortRenderJob);
+        connect(m_renderWidget, &RenderWidget::settingsChanged, m_exportPreview, &ExportPreview::setSettings);
+        connect(m_renderWidget, &RenderWidget::rangeChanged, m_clipStrip, &ClipStrip::setRange);
+        connect(m_clipStrip, &ClipStrip::rangeMoved, m_renderWidget, &RenderWidget::setRange);
         connect(pCore.get(), &Core::gotMissingClipsCount, m_renderWidget, &RenderWidget::updateMissingClipsCount);
-        connect(pCore.get(), &Core::updateRenderOffset, m_renderWidget, &RenderWidget::updateRenderOffset);
-        connect(this, &MainWindow::updateRenderWidgetProfile, m_renderWidget, &RenderWidget::adjustViewToProfile);
+        connect(pCore.get(), &Core::updateRenderOffset, m_renderWidget, &RenderWidget::refresh);
+        connect(this, &MainWindow::updateRenderWidgetProfile, m_renderWidget, &RenderWidget::updateControls);
+        connect(this, &MainWindow::updateRenderWidgetProfile, m_exportPreview, &ExportPreview::refresh);
         m_renderWidget->setGuides(project->getGuideModel(getCurrentTimeline()->getUuid()));
         m_renderWidget->updateDocumentPath();
         m_renderWidget->setRenderProfile(project->getRenderProperties());
-        static_cast<QScrollArea *>(m_exportPresetsDock->widget())->setWidget(m_renderWidget->presetsPanel());
-        static_cast<QScrollArea *>(m_exportDock->widget())->setWidget(m_renderWidget);
+        m_exportPresetsDock->widget()->layout()->addWidget(m_renderWidget->destinationsPanel());
+        m_exportDock->widget()->layout()->addWidget(m_renderWidget);
     }
 }
 
 void MainWindow::slotRenderProject()
 {
     createRenderWidget();
-    slotCheckRenderStatus();
     m_workspaceShell->setWorkspace(QStringLiteral("export"));
     showDock(m_exportDock);
-
-    // What are the following lines supposed to do?
-    // m_renderWidget->enableAudio(false);
-    // m_renderWidget->export_audio;
 }
 
-void MainWindow::slotCheckRenderStatus()
-{
-    // Make sure there are no missing clips
-    // TODO
-    /*if (m_renderWidget)
-        m_renderWidget->missingClips(pCore->bin()->hasMissingClips());*/
-}
-
-void MainWindow::setRenderingProgress(const QString &url, int progress, int frame, int totalFrames)
+void MainWindow::setRenderingProgress(const QString &url, int progress, int, int)
 {
     Q_EMIT setRenderProgress(progress);
     if (m_renderWidget) {
-        m_renderWidget->setRenderProgress(url, progress, frame, totalFrames);
+        m_renderWidget->setRenderProgress(url, progress);
     }
 }
 
@@ -1679,15 +1679,6 @@ void MainWindow::addTimelineClip(const QString &url)
             // The clip monitor opens the clip from the event queue. Inserting now would use the previous clip
             QMetaObject::invokeMethod(this, &MainWindow::slotInsertClipInsert, Qt::QueuedConnection);
         }
-    }
-}
-
-void MainWindow::scriptRender(const QString &url)
-{
-    Q_UNUSED(url)
-    slotRenderProject();
-    if (m_renderWidget) {
-        m_renderWidget->slotPrepareExport(true);
     }
 }
 
@@ -1736,7 +1727,7 @@ void MainWindow::slotUpdateProjectDuration(int duration)
         m_clipStrip->refresh();
     }
     if (m_renderWidget) {
-        m_renderWidget->projectDurationChanged(duration);
+        m_renderWidget->refresh();
     }
 }
 
@@ -1783,11 +1774,9 @@ void MainWindow::connectDocument()
         createRenderWidget();
     }
     if (m_renderWidget) {
-        slotCheckRenderStatus();
         m_renderWidget->setGuides(pCore->currentDoc()->getGuideModel(uuid));
         m_renderWidget->updateDocumentPath();
         m_renderWidget->setRenderProfile(project->getRenderProperties());
-        m_renderWidget->updateMetadataToolTip();
     }
 
     m_commandStack->setActiveStack(project->commandStack().get());
@@ -3430,10 +3419,6 @@ void MainWindow::slotInsertZoneToTree()
 
 void MainWindow::slotUpdateProxySettings()
 {
-    KdenliveDoc *project = pCore->currentDoc();
-    if (m_renderWidget) {
-        m_renderWidget->updateProxyConfig(project->useProxy());
-    }
     for (auto &b : m_binWidgets) {
         b->refreshProxySettings();
     }
@@ -3443,7 +3428,7 @@ void MainWindow::slotArchiveProject()
 {
     KdenliveDoc *doc = pCore->currentDoc();
     pCore->projectManager()->prepareSave();
-    QString sceneData = pCore->projectManager()->projectSceneList(doc->url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toLocalFile()).first;
+    QString sceneData = pCore->projectManager()->projectSceneList(doc->url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toLocalFile());
     if (sceneData.isEmpty()) {
         KMessageBox::error(this, i18n("Project file could not be saved for archiving."));
         return;
@@ -4541,9 +4526,8 @@ void MainWindow::connectTimeline()
     // Display timeline guides in the guides list
     pCore->guidesList()->setModel(project->getGuideModel(uuid), project->getFilteredGuideModel(uuid));
     if (m_renderWidget) {
-        slotCheckRenderStatus();
         m_renderWidget->setGuides(project->getGuideModel(uuid));
-        m_renderWidget->showRenderDuration();
+        m_renderWidget->refresh();
     }
 }
 

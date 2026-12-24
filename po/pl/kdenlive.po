@@ -50545,3 +50545,533 @@ msgstr "Zmień korektor"
 #, kde-format
 msgid "Sound Tools"
 msgstr "Narzędzia dźwięku"
+
+msgctxt "@action:button"
+msgid "YouTube"
+msgstr "YouTube"
+
+msgctxt "@action:button"
+msgid "TikTok and Reels"
+msgstr "TikTok i Reels"
+
+msgctxt "@action:button"
+msgid "Instagram"
+msgstr "Instagram"
+
+msgctxt "@action:button"
+msgid "Best Quality"
+msgstr "Najwyższa jakość"
+
+msgctxt "@action:button"
+msgid "Small File"
+msgstr "Mały plik"
+
+msgctxt "@action:button"
+msgid "GIF"
+msgstr "GIF"
+
+msgctxt "@action:button"
+msgid "Only Sound"
+msgstr "Sam dźwięk"
+
+msgctxt "@item file type"
+msgid "Smaller MP4"
+msgstr "Mniejszy MP4"
+
+msgctxt "@item shape of a picture"
+msgid "Horizontal"
+msgstr "Poziomy"
+
+msgctxt "@item shape of a picture"
+msgid "Vertical"
+msgstr "Pionowy"
+
+msgctxt "@item shape of a picture"
+msgid "Portrait 4:5"
+msgstr "Portret 4:5"
+
+msgctxt "@item shape of a picture"
+msgid "Square"
+msgstr "Kwadrat"
+
+msgctxt "@title:group"
+msgid "My Settings"
+msgstr "Moje ustawienia"
+
+msgid "Easy to send, 720p"
+msgstr "Łatwy do wysłania, 720p"
+
+msgid "Large file to keep"
+msgstr "Duży plik do zachowania"
+
+msgid "MP3 without picture"
+msgstr "MP3 bez obrazu"
+
+msgid "Post with 4:5 format"
+msgstr "Post w formacie 4:5"
+
+msgid "Remove this tile"
+msgstr "Usuń ten kafelek"
+
+msgid "Same format as the project"
+msgstr "Format taki jak w projekcie"
+
+msgid "Short video without sound"
+msgstr "Krótki film bez dźwięku"
+
+msgid "Vertical, also for Shorts"
+msgstr "Pionowy, także do Shorts"
+
+#, kde-format
+msgctxt "frames per second"
+msgid "%1 fps"
+msgstr "%1 kl./s"
+
+#, kde-format
+msgctxt "%1 is a time"
+msgid "Finished in %1"
+msgstr "Gotowe w %1"
+
+msgctxt "@info:tooltip"
+msgid "Cancel"
+msgstr "Anuluj"
+
+msgid "Add to Project"
+msgstr "Dodaj do projektu"
+
+msgid "Canceled"
+msgstr "Anulowano"
+
+msgid "Remove from the list, the file stays"
+msgstr "Usuń z listy, plik zostaje"
+
+msgid "Show in Folder"
+msgstr "Pokaż w katalogu"
+
+msgid "The export failed"
+msgstr "Eksport się nie udał"
+
+#, kde-format
+msgid "The file <b>%1</b> could not be exported. Choose another file type or restart the program, and try again."
+msgstr "Nie udało się wyeksportować pliku <b>%1</b>. Wybierz inny rodzaj pliku albo uruchom program ponownie i spróbuj jeszcze raz."
+
+msgid "There is no more information"
+msgstr "Nie ma więcej informacji"
+
+msgid "Waiting"
+msgstr "Czeka"
+
+msgid "What happened?"
+msgstr "Co się stało?"
+
+#, kde-format
+msgctxt "progress in percent and remaining time"
+msgid "%1% · %2 left"
+msgstr "%1% · zostało %2"
+
+#, kde-format
+msgctxt "progress in percent"
+msgid "%1%"
+msgstr "%1%"
+
+#, kde-format
+msgctxt "%1 is a rough file size"
+msgid "about %1"
+msgstr "około %1"
+
+msgctxt "@action:button convert clips"
+msgid "Convert"
+msgstr "Przekonwertuj"
+
+msgctxt "@action:button export after the other files"
+msgid "Add to Queue"
+msgstr "Dodaj do kolejki"
+
+msgctxt "@action:button jump to this place"
+msgid "Show"
+msgstr "Pokaż"
+
+msgctxt "@action:button keep the old and the new file"
+msgid "Keep Both"
+msgstr "Zachowaj oba"
+
+msgctxt "@action:button show rarely needed settings"
+msgid "Advanced"
+msgstr "Zaawansowane"
+
+msgctxt "@action:button title, author and copyright"
+msgid "Edit…"
+msgstr "Zmień…"
+
+msgctxt "@action:button"
+msgid "Export"
+msgstr "Eksportuj"
+
+msgctxt "@action:button"
+msgid "Open Mixer"
+msgstr "Otwórz mikser"
+
+msgctxt "@action:button"
+msgid "Replace"
+msgstr "Zastąp"
+
+msgctxt "@action:button"
+msgid "Save as Own Tile…"
+msgstr "Zapisz jako własny kafelek…"
+
+msgctxt "@item:inlistbox after the export"
+msgid "Add the file to the project"
+msgstr "Dodaj plik do projektu"
+
+msgctxt "@item:inlistbox after the export"
+msgid "Close the program"
+msgstr "Zamknij program"
+
+msgctxt "@item:inlistbox after the export"
+msgid "Do nothing"
+msgstr "Nic nie rób"
+
+msgctxt "@item:inlistbox after the export"
+msgid "Play the file"
+msgstr "Odtwórz plik"
+
+msgctxt "@item:inlistbox after the export"
+msgid "Show the file in its folder"
+msgstr "Pokaż plik w katalogu"
+
+msgctxt "@item:inlistbox after the export"
+msgid "Turn off the computer"
+msgstr "Wyłącz komputer"
+
+msgctxt "@item:inlistbox file type"
+msgid "GIF, without sound"
+msgstr "GIF, bez dźwięku"
+
+msgctxt "@item:inlistbox file type"
+msgid "MP3, only sound"
+msgstr "MP3, sam dźwięk"
+
+msgctxt "@item:inlistbox file type"
+msgid "MP4, plays everywhere"
+msgstr "MP4, działa wszędzie"
+
+msgctxt "@item:inlistbox file type"
+msgid "Smaller MP4 (H.265)"
+msgstr "Mniejszy MP4 (H.265)"
+
+msgctxt "@item:inlistbox file type"
+msgid "WAV, only sound"
+msgstr "WAV, sam dźwięk"
+
+msgctxt "@item:inlistbox file type"
+msgid "WebM, for web pages"
+msgstr "WebM, na strony internetowe"
+
+#, kde-format
+msgctxt "@item:inlistbox frame rate"
+msgid "As the project, %1"
+msgstr "Jak projekt, %1"
+
+msgctxt "@item:inlistbox quality"
+msgid "Best"
+msgstr "Najlepsza"
+
+msgctxt "@item:inlistbox quality"
+msgid "Good"
+msgstr "Dobra"
+
+msgctxt "@item:inlistbox quality"
+msgid "High"
+msgstr "Wysoka"
+
+msgctxt "@item:inlistbox quality"
+msgid "Small file"
+msgstr "Mały plik"
+
+msgctxt "@item:inlistbox shape of a picture"
+msgid "As in the project"
+msgstr "Taki jak w projekcie"
+
+msgctxt "@item:inlistbox shape of a picture"
+msgid "Horizontal 16:9"
+msgstr "Poziomy 16:9"
+
+msgctxt "@item:inlistbox shape of a picture"
+msgid "Portrait 4:5"
+msgstr "Portret 4:5"
+
+msgctxt "@item:inlistbox shape of a picture"
+msgid "Square 1:1"
+msgstr "Kwadrat 1:1"
+
+msgctxt "@item:inlistbox shape of a picture"
+msgid "Vertical 9:16"
+msgstr "Pionowy 9:16"
+
+#, kde-format
+msgctxt "@item:inlistbox short name of a size and the size"
+msgid "%1p, %2"
+msgstr "%1p, %2"
+
+msgctxt "@item:inlistbox"
+msgid "Black bars"
+msgstr "Czarne pasy"
+
+msgctxt "@item:inlistbox"
+msgid "Blurred picture"
+msgstr "Rozmyty obraz"
+
+msgctxt "@item:inlistbox"
+msgid "None, crop the picture"
+msgstr "Brak, przytnij obraz"
+
+msgctxt "@item:inlistbox"
+msgid "Selected part"
+msgstr "Wybrany fragment"
+
+msgctxt "@item:inlistbox"
+msgid "Whole video"
+msgstr "Cały film"
+
+msgctxt "@label folder of a file"
+msgid "Folder"
+msgstr "Katalog"
+
+msgctxt "@label:listbox category of the markers"
+msgid "Markers"
+msgstr "Znaczniki"
+
+msgctxt "@label:listbox shape of a picture"
+msgid "Format"
+msgstr "Format"
+
+msgctxt "@label:listbox size of a picture"
+msgid "Size"
+msgstr "Rozmiar"
+
+msgctxt "@label:listbox what is exported"
+msgid "Export"
+msgstr "Eksportuj"
+
+msgctxt "@label:listbox what is next to the picture"
+msgid "Empty Space"
+msgstr "Puste miejsce"
+
+msgctxt "@label:listbox what to do then"
+msgid "After the Export"
+msgstr "Po eksporcie"
+
+msgctxt "@label:listbox"
+msgid "File Type"
+msgstr "Rodzaj pliku"
+
+msgctxt "@label:listbox"
+msgid "Frame Rate"
+msgstr "Klatki"
+
+msgctxt "@label:listbox"
+msgid "Quality"
+msgstr "Jakość"
+
+msgctxt "@label:textbox name of a file"
+msgid "Name"
+msgstr "Nazwa"
+
+msgctxt "@option:check encode with the graphics card"
+msgid "Graphics Card"
+msgstr "Karta graficzna"
+
+msgctxt "@option:check export several files"
+msgid "Split at Markers"
+msgstr "Podziel na znacznikach"
+
+msgctxt "@option:check save title, author and copyright in the file"
+msgid "Title and Author"
+msgstr "Tytuł i autor"
+
+msgctxt "@title:group which part of the video is exported"
+msgid "Range"
+msgstr "Zakres"
+
+msgctxt "@title:group"
+msgid "File"
+msgstr "Plik"
+
+msgctxt "@title:group"
+msgid "Picture"
+msgstr "Obraz"
+
+msgctxt "@title:window"
+msgid "Folder for Exported Files"
+msgstr "Katalog na wyeksportowane pliki"
+
+msgctxt "@title:window"
+msgid "Replace the File?"
+msgstr "Zastąpić plik?"
+
+msgctxt "@title:window"
+msgid "Save as Own Tile"
+msgstr "Zapisz jako własny kafelek"
+
+msgid "A better quality needs a larger file"
+msgstr "Lepsza jakość to większy plik"
+
+msgid "Add a clip to the timeline first"
+msgstr "Najpierw dodaj klip na oś czasu"
+
+msgid "Creates one file for each part between two markers"
+msgstr "Tworzy osobny plik z każdej części między znacznikami"
+
+msgid "Drag the handles below the preview to export only a part"
+msgstr "Przeciągnij uchwyty pod podglądem, żeby wyeksportować tylko część"
+
+msgid "Enter a name for the file"
+msgstr "Wpisz nazwę pliku"
+
+msgid "Faster, but the file gets larger with the same quality"
+msgstr "Szybciej, ale plik jest większy przy tej samej jakości"
+
+msgid "Frames per second. The speed of the video and the sound stay the same."
+msgstr "Klatki na sekundę. Szybkość filmu i dźwięk się nie zmieniają."
+
+msgid "It is not possible to save files in this folder, choose another one"
+msgstr "W tym katalogu nie można zapisywać plików, wybierz inny"
+
+msgid "Name of the file"
+msgstr "Nazwa pliku"
+
+msgid "Name of the tile:"
+msgstr "Nazwa kafelka:"
+
+msgid "No graphics card that can write videos was found"
+msgstr "Nie znaleziono karty graficznej, która zapisuje filmy"
+
+#, kde-format
+msgid "Only %1 MB of memory are free, close other programs"
+msgstr "Wolne jest tylko %1 MB pamięci, zamknij inne programy"
+
+msgid "Save title, author and copyright in the file"
+msgstr "Zapisz w pliku tytuł, autora i prawa autorskie"
+
+msgid "Some clips have a changing frame rate, sound and picture can drift apart"
+msgstr "Niektóre klipy mają zmienną liczbę klatek, dźwięk i obraz mogą się rozjechać"
+
+#, kde-format
+msgid "The encoder %1 for this file type is not installed, choose another file type"
+msgstr "Brakuje kodera %1 dla tego rodzaju pliku, wybierz inny rodzaj"
+
+msgid "The export could not be started"
+msgstr "Nie udało się rozpocząć eksportu"
+
+#, kde-format
+msgid "The file <b>%1</b> already exists."
+msgstr "Plik <b>%1</b> już istnieje."
+
+#, kde-format
+msgid "The folder %1 could not be created."
+msgstr "Nie udało się utworzyć katalogu %1."
+
+msgid "The graphics card cannot write this file type"
+msgstr "Karta graficzna nie zapisuje tego rodzaju pliku"
+
+msgid "The program for the export was not found, install it again"
+msgstr "Nie znaleziono programu do eksportu, zainstaluj go ponownie"
+
+msgid "The sound of the whole project is turned off"
+msgstr "Dźwięk całego projektu jest wyłączony"
+
+msgid "The waiting exports could not be started"
+msgstr "Nie udało się rozpocząć czekających eksportów"
+
+msgid "There are no markers, so the video is not split"
+msgstr "Nie ma znaczników, więc film nie będzie podzielony"
+
+#, kde-format
+msgid "There is no clip at %1, the picture is black there"
+msgstr "W miejscu %1 nie ma klipu, obraz jest tam czarny"
+
+#, kde-format
+msgid "There is only %1 of free space, the file might not fit"
+msgstr "Wolne jest tylko %1, plik może się nie zmieścić"
+
+msgid "Use these settings again with one click"
+msgstr "Użyj tych ustawień ponownie jednym kliknięciem"
+
+msgid "What is shown where the video does not cover the new format"
+msgstr "Co widać tam, gdzie film nie wypełnia nowego formatu"
+
+msgctxt "name of a file"
+msgid "untitled"
+msgstr "bez-nazwy"
+
+msgctxt "@action:button Short panel name"
+msgid "Targets"
+msgstr "Miejsca"
+
+msgid "Export Targets"
+msgstr "Miejsca publikacji"
+
+#, kde-format
+msgid "Cannot start the program %1"
+msgstr "Nie można uruchomić programu %1"
+
+msgid "The project could not be prepared for the export"
+msgstr "Nie udało się przygotować projektu do eksportu"
+
+#, kde-format
+msgid "The file of 1 clip is missing, it will not be visible"
+msgid_plural "The files of %1 clips are missing, they will not be visible"
+msgstr[0] "Brakuje pliku %1 klipu, nie będzie go widać"
+msgstr[1] "Brakuje plików %1 klipów, nie będzie ich widać"
+msgstr[2] "Brakuje plików %1 klipów, nie będzie ich widać"
+
+#, kde-format
+msgctxt "@item:inlistbox size of a picture"
+msgid "Project, %1"
+msgstr "Projekt, %1"
+
+#, kde-format
+msgid "The export of %1 has started"
+msgstr "Rozpoczęto eksport %1"
+
+#, kde-format
+msgid "%1 was exported in %2"
+msgstr "Wyeksportowano %1 w czasie %2"
+
+msgid "Continue in the background"
+msgstr "Eksportuj dalej w tle"
+
+msgid "Cancel the export"
+msgstr "Anuluj eksport"
+
+msgid "Export now"
+msgstr "Eksportuj teraz"
+
+msgid "Do not export"
+msgstr "Nie eksportuj"
+
+msgid "These files will be replaced:"
+msgstr "Te pliki zostaną zastąpione:"
+
+msgctxt "@title:window"
+msgid "Replace Files?"
+msgstr "Zastąpić pliki?"
+
+#, kde-format
+msgid "A video is still being exported.\nWhat do you want to do with it?"
+msgid_plural "%1 videos are still being exported.\nWhat do you want to do with them?"
+msgstr[0] "Trwa eksport filmu.\nCo z nim zrobić?"
+msgstr[1] "Trwa eksport %1 filmów.\nCo z nimi zrobić?"
+msgstr[2] "Trwa eksport %1 filmów.\nCo z nimi zrobić?"
+
+#, kde-format
+msgid "A video was not exported yet.\nWhat do you want to do with it?"
+msgid_plural "%1 videos were not exported yet.\nWhat do you want to do with them?"
+msgstr[0] "Jeden film nie jest jeszcze wyeksportowany.\nCo z nim zrobić?"
+msgstr[1] "%1 filmy nie są jeszcze wyeksportowane.\nCo z nimi zrobić?"
+msgstr[2] "%1 filmów nie jest jeszcze wyeksportowanych.\nCo z nimi zrobić?"
+
+#: src/render/renderserver.cpp
+#, kde-format
+msgid "The export stopped unexpectedly"
+msgstr "Eksport niespodziewanie się zatrzymał"

@@ -425,7 +425,9 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
         std::map<Setting, double> values{
             {Setting::Noise, 80}, {Setting::Voice, 50}, {Setting::Leveling, 40}, {Setting::Hissing, 30}, {Setting::Balance, -60}};
         // Some of them need modules that can be missing
-        std::erase_if(values, [](const auto &item) { return !ClipAdjustments::isAvailable(item.first); });
+        for (auto it = values.begin(); it != values.end();) {
+            it = ClipAdjustments::isAvailable(it->first) ? std::next(it) : values.erase(it);
+        }
         ClipAdjustments::Bands bands = ClipAdjustments::neutralBands();
         bands[0] = {80, 6};
         bands[4] = {9000, -3.5};

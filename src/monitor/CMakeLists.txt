@@ -24,6 +24,7 @@ endif()
 set(kdenlive_SRCS
     ${kdenlive_SRCS}
     monitor/abstractmonitor.cpp
+    monitor/exportpreview.cpp
     monitor/monitor.cpp
     monitor/monitormanager.cpp
     monitor/recmanager.cpp

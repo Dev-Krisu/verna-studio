@@ -538,6 +538,16 @@ void VernaStyle::drawControl(ControlElement element, const QStyleOption *option,
             return;
         }
         break;
+    case CE_ComboBoxLabel:
+        // Do not cut off a long text in the middle of a letter
+        if (const auto *box = qstyleoption_cast<const QStyleOptionComboBox *>(option); box && !box->editable) {
+            QStyleOptionComboBox copy(*box);
+            const int width = subControlRect(CC_ComboBox, box, SC_ComboBoxEditField, widget).width() - (box->currentIcon.isNull() ? 2 : box->iconSize.width() + 6);
+            copy.currentText = box->fontMetrics.elidedText(box->currentText, Qt::ElideRight, width);
+            QProxyStyle::drawControl(element, &copy, painter, widget);
+            return;
+        }
+        break;
     case CE_ToolButtonLabel:
         if (const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option); button && isAccented(widget)) {
             QStyleOptionToolButton copy(*button);

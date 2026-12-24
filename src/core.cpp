@@ -2070,7 +2070,7 @@ void Core::updateProjectTags(int previousCount, const QMap<int, QStringList> &ta
 std::unique_ptr<Mlt::Producer> Core::getMasterProducerInstance()
 {
     if (m_guiConstructed && m_mainWindow->getCurrentTimeline()) {
-        const QString scene = m_projectManager->projectSceneList(QString(), true).first;
+        const QString scene = m_projectManager->projectSceneList(QString(), true);
         std::unique_ptr<Mlt::Producer> producer(new Mlt::Producer(pCore->getProjectProfile(), "xml-string", scene.toUtf8().constData()));
         return producer;
     }

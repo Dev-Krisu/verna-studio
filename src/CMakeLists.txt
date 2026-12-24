@@ -291,8 +291,6 @@ target_link_libraries(kdenliveLib PUBLIC
     KF${KF_MAJOR}::IconThemes
     KF${KF_MAJOR}::Solid
     KF${KF_MAJOR}::FileMetaData
-    KF${KF_MAJOR}::Purpose
-    KF${KF_MAJOR}::PurposeWidgets
     ${OPENGL_LIBRARIES}
     ${OPENGLES_LIBRARIES}
     Mlt7::mlt++

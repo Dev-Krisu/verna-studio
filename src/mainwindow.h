@@ -62,6 +62,7 @@ class TimelineBar;
 class TimelineContainer;
 class AudioPanel;
 class ClipStrip;
+class ExportPreview;
 class ColorPanel;
 class Transition;
 class TimelineItemModel;
@@ -383,6 +384,7 @@ private:
     /** @brief The timeline with its toolbar, hidden while the clips are shown as a strip. */
     QWidget *m_timelineView{nullptr};
     ClipStrip *m_clipStrip{nullptr};
+    ExportPreview *m_exportPreview{nullptr};
     ColorPanel *m_colorPanel{nullptr};
     AudioPanel *m_audioPanel{nullptr};
     /** @brief Waits until the playhead stops before another clip is selected in the Color workspace. */
@@ -436,7 +438,6 @@ public Q_SLOTS:
     Q_SCRIPTABLE void addProjectClip(const QString &url, const QString &folder = QStringLiteral("-1"));
     Q_SCRIPTABLE void addTimelineClip(const QString &url);
     Q_SCRIPTABLE void addEffect(const QString &effectId);
-    Q_SCRIPTABLE void scriptRender(const QString &url);
 #ifndef NODBUS
     Q_NOREPLY void exitApp();
 #endif
@@ -627,7 +628,6 @@ private Q_SLOTS:
     void slotSwitchMonitors();
     void slotSwitchMonitorOverlay(QAction *);
     void slotSwitchDropFrames(bool drop);
-    void slotCheckRenderStatus();
     void slotInsertZoneToTree();
     /** @brief Focus the timecode widget of current monitor. */
     void slotFocusTimecode();

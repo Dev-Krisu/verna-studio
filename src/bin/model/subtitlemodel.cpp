@@ -1204,42 +1204,6 @@ int SubtitleModel::getNextSub(int id) const
     return -1;
 }
 
-void SubtitleModel::subtitleFileFromZone(int in, int out, const QString &outFile)
-{
-    QJsonArray list;
-    double fps = pCore->getCurrentFps();
-    GenTime zoneIn(in, fps);
-    GenTime zoneOut(out, fps);
-    for (const auto &subtitle : m_subtitleList) {
-        int layer = subtitle.first.first;
-        GenTime inTime = subtitle.first.second;
-        GenTime outTime = subtitle.second.endTime();
-        if (outTime < zoneIn) {
-            // Outside zone
-            continue;
-        }
-        if (zoneOut > GenTime() && inTime > zoneOut) {
-            // Outside zone
-            continue;
-        }
-        if (inTime < zoneIn) {
-            inTime = zoneIn;
-        }
-        if (zoneOut > GenTime() && outTime > zoneOut) {
-            outTime = zoneOut;
-        }
-        inTime -= zoneIn;
-        outTime -= zoneIn;
-
-        QJsonObject currentSubtitle;
-        currentSubtitle.insert(QLatin1String("layer"), QJsonValue(layer));
-        currentSubtitle.insert(QLatin1String("startPos"), QJsonValue(inTime.seconds()));
-        currentSubtitle.insert(QLatin1String("dialogue"), QJsonValue(subtitle.second.toString(layer, inTime)));
-        list.push_back(currentSubtitle);
-    }
-    saveSubtitleData(list, outFile);
-}
-
 const QJsonArray SubtitleModel::toJson()
 {
     QJsonArray list;

@@ -76,12 +76,8 @@ public:
      * @param outputFolder The output folder for the project scene.
      * @param timelineProducerOnly If true, we will return a direct instance of our timeline producer with black track duration adjusted to project's duration,
      * for use in tasks'
-     * @param overlayData The overlay data for the project.
-     * @param aspectRation The aspect ratio for the project (e.g. square).
-     * @returns a string pair as: {xml data; path for tmp file if an aspect ratio change was requested}
      */
-    std::pair<QString, QString> projectSceneList(const QString &outputFolder, bool timelineProducerOnly = false, const QString &overlayData = QString(),
-                                                 const QString &aspectRation = QString());
+    QString projectSceneList(const QString &outputFolder, bool timelineProducerOnly = false);
     /** @brief returns a default hd profile depending on timezone*/
     static const QString getDefaultProjectFormat();
     void saveZone(const QStringList &info, const QDir &dir);

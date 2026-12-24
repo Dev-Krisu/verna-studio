@@ -32,6 +32,7 @@ constexpr int ThumbnailHeight = 44;
 constexpr int Margin = 10;
 constexpr int Spacing = 6;
 constexpr int CornerRadius = 4;
+constexpr int HandleWidth = 8;
 } // namespace
 
 ClipStrip::ClipStrip(Monitor *monitor, QWidget *parent)
@@ -87,6 +88,94 @@ int ClipStrip::itemAt(const QPoint &position) const
         }
     }
     return -1;
+}
+
+QList<std::pair<int, int>> ClipStrip::edges() const
+{
+    QList<std::pair<int, int>> result;
+    int end = 0;
+    for (int i = 0; i < m_items.size(); i++) {
+        // Between two pictures
+        result.append({itemRect(i).left() - Spacing / 2, m_items.at(i).start});
+        end = qMax(end, m_items.at(i).end);
+    }
+    if (!result.isEmpty()) {
+        // Sound can be longer than the picture, and there can be nothing at the beginning
+        result.first().second = 0;
+        result.append({itemRect(int(m_items.size()) - 1).right() + 1 + Spacing / 2, qMax(end, m_model ? m_model->duration() : 0)});
+    }
+    return result;
+}
+
+int ClipStrip::xAt(int frame) const
+{
+    const QList<std::pair<int, int>> all = edges();
+    for (int i = 1; i < all.size(); i++) {
+        const auto &[left, start] = all.at(i - 1);
+        const auto &[right, end] = all.at(i);
+        if (frame <= start) {
+            return left;
+        }
+        if (frame < end) {
+            return left + qRound(double(right - left) * (frame - start) / (end - start));
+        }
+    }
+    return all.isEmpty() ? 0 : all.last().first;
+}
+
+int ClipStrip::frameAt(int x) const
+{
+    // It is easier to hit the start or end of a clip
+    constexpr int SnapDistance = 6;
+    const QList<std::pair<int, int>> all = edges();
+    for (int i = 0; i < all.size(); i++) {
+        if (x <= all.at(i).first + SnapDistance) {
+            if (i == 0 || x >= all.at(i).first - SnapDistance) {
+                return all.at(i).second;
+            }
+            const auto &[left, start] = all.at(i - 1);
+            const auto &[right, end] = all.at(i);
+            return start + qRound(double(end - start) * (x - left) / (right - left));
+        }
+    }
+    return all.isEmpty() ? 0 : all.last().second;
+}
+
+QRect ClipStrip::handleRect(Handle handle) const
+{
+    const int x = xAt(handle == Handle::Start ? m_range.x() : m_range.y());
+    return QRect(x - HandleWidth / 2, Margin / 2 - 2, HandleWidth, ThumbnailHeight + 4);
+}
+
+ClipStrip::Handle ClipStrip::handleAt(const QPoint &position) const
+{
+    if (!m_isRangeVisible || m_items.isEmpty()) {
+        return Handle::None;
+    }
+    // The area for the mouse is larger. A very short range must still be possible to enlarge.
+    const QRect start = handleRect(Handle::Start).adjusted(-6, -4, 2, 4);
+    const QRect end = handleRect(Handle::End).adjusted(-2, -4, 6, 4);
+    if (end.contains(position)) {
+        return Handle::End;
+    }
+    return start.contains(position) ? Handle::Start : Handle::None;
+}
+
+void ClipStrip::setRangeVisible(bool visible)
+{
+    m_isRangeVisible = visible;
+    m_dragged = Handle::None;
+    viewport()->setMouseTracking(visible);
+    viewport()->unsetCursor();
+    viewport()->update();
+}
+
+void ClipStrip::setRange(const QPoint &range)
+{
+    if (range != m_range) {
+        m_range = range;
+        viewport()->update();
+    }
 }
 
 void ClipStrip::refresh()
@@ -178,7 +267,7 @@ void ClipStrip::updatePlayhead(int position)
         return;
     }
     m_current = current;
-    if (current != -1) {
+    if (current != -1 && m_dragged == Handle::None) {
         const QRect rect = itemRect(current);
         const int hidden = rect.left() < Margin ? rect.left() - Margin : qMax(0, rect.right() + Margin - viewport()->width());
         horizontalScrollBar()->setValue(horizontalScrollBar()->value() + hidden);
@@ -265,6 +354,35 @@ void ClipStrip::paintEvent(QPaintEvent *)
         const QRect label(picture.left(), picture.bottom() + 3, picture.width(), fontMetrics().height());
         painter.drawText(label, Qt::AlignLeft | Qt::AlignVCenter, fontMetrics().elidedText(item.name, Qt::ElideRight, label.width()));
     }
+    if (m_isRangeVisible) {
+        drawRange(painter);
+    }
+}
+
+void ClipStrip::drawRange(QPainter &painter) const
+{
+    const QRect start = handleRect(Handle::Start);
+    const QRect end = handleRect(Handle::End);
+    const int left = start.center().x();
+    const int right = end.center().x();
+    // What is not exported
+    QColor cover = palette().color(QPalette::Window);
+    cover.setAlpha(190);
+    painter.fillRect(QRect(QPoint(0, 0), QPoint(left, viewport()->height())), cover);
+    painter.fillRect(QRect(QPoint(right, 0), QPoint(viewport()->width(), viewport()->height())), cover);
+
+    const QColor accent = palette().color(QPalette::Highlight);
+    painter.setPen(QPen(accent, 2));
+    painter.drawLine(left, start.top() + 1, right, start.top() + 1);
+    painter.drawLine(left, start.bottom(), right, start.bottom());
+    for (const QRect &handle : {start, end}) {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(accent);
+        painter.drawRoundedRect(handle, 3, 3);
+        painter.setPen(QPen(palette().color(QPalette::HighlightedText), 1.5, Qt::SolidLine, Qt::RoundCap));
+        const QPointF center = QRectF(handle).center();
+        painter.drawLine(center - QPointF(0, 6), center + QPointF(0, 6));
+    }
 }
 
 void ClipStrip::resizeEvent(QResizeEvent *event)
@@ -281,6 +399,11 @@ void ClipStrip::showEvent(QShowEvent *event)
 
 void ClipStrip::mousePressEvent(QMouseEvent *event)
 {
+    if (const Handle handle = event->button() == Qt::LeftButton ? handleAt(event->position().toPoint()) : Handle::None; handle != Handle::None) {
+        m_dragged = handle;
+        m_dragOffset = event->position().toPoint().x() - handleRect(handle).center().x();
+        return;
+    }
     const int index = itemAt(event->position().toPoint());
     TimelineController *timeline = controller();
     if (event->button() != Qt::LeftButton || index == -1 || !timeline || !m_model || !m_model->isClip(m_items.at(index).clip)) {
@@ -313,6 +436,48 @@ void ClipStrip::mousePressEvent(QMouseEvent *event)
     }
 }
 
+void ClipStrip::mouseMoveEvent(QMouseEvent *event)
+{
+    const QPoint position = event->position().toPoint();
+    if (m_dragged == Handle::None) {
+        if (handleAt(position) == Handle::None) {
+            viewport()->unsetCursor();
+        } else {
+            viewport()->setCursor(Qt::SizeHorCursor);
+        }
+        return;
+    }
+    // Reach the clips outside of the visible area
+    QScrollBar *bar = horizontalScrollBar();
+    bar->setValue(bar->value() + qMin(0, position.x() - Margin) / 2 + qMax(0, position.x() - viewport()->width() + Margin) / 2);
+    // At least one frame
+    const int frame = frameAt(position.x() - m_dragOffset);
+    QPoint range = m_range;
+    if (m_dragged == Handle::Start) {
+        range.setX(qBound(0, frame, m_range.y() - 1));
+    } else {
+        range.setY(qMax(m_range.x() + 1, frame));
+    }
+    if (range == m_range) {
+        return;
+    }
+    setRange(range);
+    // Show where the video starts or ends
+    const int shown = m_dragged == Handle::Start ? range.x() : range.y() - 1;
+    m_monitor->requestSeek(shown);
+    QToolTip::showText(event->globalPosition().toPoint(), pCore->timecode().getDisplayTimecodeFromFrames(shown, false), viewport());
+    Q_EMIT rangeMoved(range, false);
+}
+
+void ClipStrip::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton && m_dragged != Handle::None) {
+        m_dragged = Handle::None;
+        QToolTip::hideText();
+        Q_EMIT rangeMoved(m_range, true);
+    }
+}
+
 void ClipStrip::wheelEvent(QWheelEvent *event)
 {
     // Also scroll with a mouse that only has a normal wheel
@@ -323,7 +488,7 @@ void ClipStrip::wheelEvent(QWheelEvent *event)
 
 bool ClipStrip::viewportEvent(QEvent *event)
 {
-    if (event->type() == QEvent::ToolTip) {
+    if (event->type() == QEvent::ToolTip && m_dragged == Handle::None) {
         auto *help = static_cast<QHelpEvent *>(event);
         const int index = itemAt(help->pos());
         if (index == -1) {

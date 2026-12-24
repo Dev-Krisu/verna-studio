@@ -1086,19 +1086,7 @@ QStringList KdenliveDoc::getAllSubtitlesPath(bool final)
     return result;
 }
 
-void KdenliveDoc::prepareRenderAssets(const QDir &destFolder)
-{
-    // Copy current subtitles to assets render folder
-    updateWorkFilesBeforeSave(destFolder.absoluteFilePath(m_url.fileName()), true);
-}
-
-void KdenliveDoc::restoreRenderAssets()
-{
-    // Copy current subtitles to assets render folder
-    updateWorkFilesAfterSave();
-}
-
-void KdenliveDoc::updateWorkFilesBeforeSave(const QString &newUrl, bool onRender)
+void KdenliveDoc::updateWorkFilesBeforeSave(const QString &newUrl)
 {
     QMapIterator<QUuid, std::shared_ptr<TimelineItemModel>> j(m_timelines);
     bool checkOverwrite = QUrl::fromLocalFile(newUrl) != m_url;
@@ -1124,18 +1112,11 @@ void KdenliveDoc::updateWorkFilesBeforeSave(const QString &newUrl, bool onRender
             }
         }
     }
-    QDir sequenceFolder;
-    if (onRender) {
-        sequenceFolder = QFileInfo(newUrl).dir();
-        sequenceFolder.mkpath(QFileInfo(newUrl).baseName());
-        sequenceFolder.cd(QFileInfo(newUrl).baseName());
-    } else {
-        bool ok;
-        sequenceFolder = getCacheDir(CacheSequence, &ok);
-        if (!ok) {
-            // Warning, could not access project folder...
-            qCWarning(KDENLIVE_LOG) << "Cannot write to cache folder: " << sequenceFolder.absolutePath();
-        }
+    bool ok;
+    const QDir sequenceFolder = getCacheDir(CacheSequence, &ok);
+    if (!ok) {
+        // Warning, could not access project folder...
+        qCWarning(KDENLIVE_LOG) << "Cannot write to cache folder: " << sequenceFolder.absolutePath();
     }
     pCore->bin()->moveTimeWarpToFolder(sequenceFolder, true);
 }
@@ -2906,25 +2887,6 @@ std::map<QString, SubtitleStyle> KdenliveDoc::globalSubtitleStyles(const QUuid &
     return results;
 }
 
-bool KdenliveDoc::hasSubtitles() const
-{
-    QMapIterator<QUuid, std::shared_ptr<TimelineItemModel>> j(m_timelines);
-    while (j.hasNext()) {
-        j.next();
-        if (j.value()->hasSubtitleModel()) {
-            return true;
-        }
-    }
-    return false;
-}
-
-void KdenliveDoc::generateRenderSubtitleFile(const QUuid &uuid, int in, int out, const QString &subtitleFile)
-{
-    if (m_timelines.contains(uuid)) {
-        m_timelines.value(uuid)->getSubtitleModel()->subtitleFileFromZone(in, out, subtitleFile);
-    }
-}
-
 // static
 void KdenliveDoc::useOriginals(QDomDocument &doc)
 {
@@ -2942,17 +2904,6 @@ void KdenliveDoc::useOriginals(QDomDocument &doc)
 }
 
 // static
-void KdenliveDoc::disableSubtitles(QDomDocument &doc)
-{
-    QDomNodeList filters = doc.elementsByTagName(QStringLiteral("filter"));
-    for (int i = 0; i < filters.length(); ++i) {
-        auto filter = filters.at(i).toElement();
-        if (Xml::getXmlProperty(filter, QStringLiteral("mlt_service")) == QLatin1String("avfilter.subtitles")) {
-            Xml::setXmlProperty(filter, QStringLiteral("disable"), QStringLiteral("1"));
-        }
-    }
-}
-
 void KdenliveDoc::makeBackgroundTrackTransparent(QDomDocument &doc)
 {
     QDomNodeList prods = doc.elementsByTagName(QStringLiteral("producer"));

@@ -105,7 +105,6 @@ find_package(KF${KF_MAJOR} ${KF_DEP_VERSION}
     IconThemes
     Solid
     FileMetaData
-    Purpose
 
     OPTIONAL_COMPONENTS
     Crash

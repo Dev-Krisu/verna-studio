@@ -54,6 +54,8 @@ public:
         std::optional<Side> mainSide;
         /** Never open both sides, not even in a large window. The main one comes back when the other one is closed. */
         bool onlyMainSide{false};
+        /** The timeline is replaced by something low, which leaves enough space for both sides. They are always open at first. */
+        bool withoutTimeline{false};
     };
 
     /** Below this window width, side panels are collapsed to icons and only one can be open at a time. */
@@ -181,6 +183,8 @@ private:
     void windowResized();
     void updateRails();
     double &timelineRatio();
+    /** @brief The wanted height below the monitor. */
+    int timelineHeight() const;
     /** @brief The sides that should be open the next time in a large window. */
     std::array<bool, 2> sidesToRemember() const;
 
