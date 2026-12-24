@@ -6,6 +6,7 @@
 
 #include "kdenlive_debug.h"
 #include "previewmanager.h"
+#include "assets/clipselection.h"
 #include "bin/projectitemmodel.h"
 #include "core.h"
 #include "dialogs/wizard.h"
@@ -639,6 +640,7 @@ void PreviewManager::startPreviewRender()
                 return;
             }
         } else {
+            const ClipSelection::SavedColors colors(pCore->window()->clipSelection());
             pCore->currentDoc()->getTimeline(m_uuid)->sceneList(m_cacheDir.absolutePath(), sceneList);
         }
         m_previewTimer.stop();

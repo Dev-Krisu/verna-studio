@@ -25,6 +25,33 @@ const QString RectParameter = QStringLiteral("rect");
 const QString RotationParameter = QStringLiteral("rotation");
 const QString VolumeParameter = QStringLiteral("level");
 
+// The colors, in the order in which EffectStackModel::builtInOrder() applies them
+const QString BalanceEffect = QStringLiteral("avfilter.colorcorrect");
+const QString ExposureEffect = QStringLiteral("avfilter.exposure");
+const QString LevelsEffect = QStringLiteral("avfilter.colorlevels");
+const QString VibranceEffect = QStringLiteral("avfilter.vibrance");
+const QString WheelsEffect = QStringLiteral("lift_gamma_gain");
+const QString CurvesEffect = QStringLiteral("avfilter.curves");
+
+const QString ExposureParameter = QStringLiteral("av.exposure");
+const QString SaturationParameter = QStringLiteral("av.saturation");
+const QString RedBalanceParameter = QStringLiteral("av.rh");
+const QString BlueBalanceParameter = QStringLiteral("av.bh");
+const QString VibranceParameter = QStringLiteral("av.intensity");
+
+/** What a full temperature and tint add to the color differences of white. Warm is more red and less blue, magenta is more of both.
+    That is close to what a camera does for another white balance, but the picture keeps its brightness. */
+constexpr double WarmRed = 0.16;
+constexpr double WarmBlue = -0.18;
+constexpr double MagentaRed = 0.16;
+constexpr double MagentaBlue = 0.14;
+
+/** Aperture stops of a full exposure, each of them doubles the light */
+constexpr double ExposureRange = 2;
+
+/** Part of the brightness range that a full contrast cuts off, or leaves unused, at each end */
+constexpr double ContrastRange = 0.25;
+
 /** Set when the user asked for an animation that has a single keyframe so far */
 constexpr const char *AnimatedProperty = "kdenlive:animated";
 
@@ -38,6 +65,19 @@ constexpr double MinimumPicture = 1;
 QString flipEffect(Qt::Orientation orientation)
 {
     return orientation == Qt::Horizontal ? QStringLiteral("avfilter.hflip") : QStringLiteral("avfilter.vflip");
+}
+
+QString toneParameter(ClipAdjustments::Tone tone, int channel)
+{
+    static const QStringList tones{QStringLiteral("lift_"), QStringLiteral("gamma_"), QStringLiteral("gain_")};
+    static const QStringList channels{QStringLiteral("r"), QStringLiteral("g"), QStringLiteral("b")};
+    return tones.at(int(tone)) + channels.at(channel);
+}
+
+QString curveParameter(ClipAdjustments::Channel channel)
+{
+    static const QStringList names{QStringLiteral("av.master"), QStringLiteral("av.r"), QStringLiteral("av.g"), QStringLiteral("av.b")};
+    return names.at(int(channel));
 }
 
 struct Picture
@@ -163,6 +203,14 @@ double ClipAdjustments::value(Setting setting) const
         return parameter(effect(Section::Sound), VolumeParameter).toDouble();
     case Setting::Speed:
         return 100 * qAbs(m_timeline->getClipSpeed(m_clip));
+    case Setting::Exposure:
+    case Setting::Contrast:
+    case Setting::Temperature:
+    case Setting::Tint:
+    case Setting::Saturation:
+    case Setting::Vibrance:
+        // Saved values have a limited precision
+        return qRound(100 * colorValue(setting)) / 100.;
     }
     return 0;
 }
@@ -208,6 +256,13 @@ bool ClipAdjustments::setValue(Setting setting, double value, Fun &undo, Fun &re
         return setParameter(requireEffect(Section::Sound, undo, redo), VolumeParameter, value, undo, redo);
     case Setting::Speed:
         return setSpeed(value, undo, redo);
+    case Setting::Exposure:
+    case Setting::Contrast:
+    case Setting::Temperature:
+    case Setting::Tint:
+    case Setting::Saturation:
+    case Setting::Vibrance:
+        return setColorValue(setting, value, undo, redo);
     }
     return false;
 }
@@ -309,10 +364,188 @@ bool ClipAdjustments::setSpeed(double percent, Fun &undo, Fun &redo)
     return m_timeline->requestClipTimeWarp(m_clip, speed, keepPitch, true, undo, redo);
 }
 
+double ClipAdjustments::colorValue(Setting setting) const
+{
+    const auto number = [this](const QString &id, const QString &name, double defaultValue = 0) {
+        const auto effect = stack()->getBuiltInEffect(id);
+        return effect ? parameter(effect, name).toDouble() : defaultValue;
+    };
+    const auto constant = [this](const QString &id, const QString &name) {
+        const auto effect = stack()->getBuiltInEffect(id);
+        return effect ? effect->getParamFromName(name).toDouble() : 0;
+    };
+    switch (setting) {
+    case Setting::Exposure:
+        return 100 * number(ExposureEffect, ExposureParameter) / ExposureRange;
+    case Setting::Contrast:
+        return 100 * (constant(LevelsEffect, QStringLiteral("av.rimin")) - constant(LevelsEffect, QStringLiteral("av.romin"))) / ContrastRange;
+    case Setting::Temperature:
+    case Setting::Tint: {
+        const double red = number(BalanceEffect, RedBalanceParameter);
+        const double blue = number(BalanceEffect, BlueBalanceParameter);
+        constexpr double determinant = WarmRed * MagentaBlue - WarmBlue * MagentaRed;
+        return 100 * (setting == Setting::Temperature ? MagentaBlue * red - MagentaRed * blue : WarmRed * blue - WarmBlue * red) / determinant;
+    }
+    case Setting::Saturation:
+        return 100 * (number(BalanceEffect, SaturationParameter, 1) - 1);
+    case Setting::Vibrance: {
+        const double intensity = constant(VibranceEffect, VibranceParameter);
+        return intensity < 0 ? 200 * intensity : 100 * intensity;
+    }
+    default:
+        return 0;
+    }
+}
+
+bool ClipAdjustments::setColorValue(Setting setting, double value, Fun &undo, Fun &redo)
+{
+    const double part = value / 100;
+    switch (setting) {
+    case Setting::Exposure:
+        return setParameter(requireColorEffect(ExposureEffect, undo, redo), ExposureParameter, ExposureRange * part, undo, redo);
+    case Setting::Contrast: {
+        // More contrast stretches the middle of the brightness range, less contrast squeezes everything into it
+        const double input = qMax(0., part) * ContrastRange;
+        const double output = qMax(0., -part) * ContrastRange;
+        QMap<QString, QString> values;
+        for (const char *channel : {"r", "g", "b"}) {
+            const QString prefix = QStringLiteral("av.") + QLatin1String(channel);
+            values.insert(prefix + QStringLiteral("imin"), QString::number(input));
+            values.insert(prefix + QStringLiteral("imax"), QString::number(1 - input));
+            values.insert(prefix + QStringLiteral("omin"), QString::number(output));
+            values.insert(prefix + QStringLiteral("omax"), QString::number(1 - output));
+        }
+        return setConstants(requireColorEffect(LevelsEffect, undo, redo), values, undo, redo);
+    }
+    case Setting::Temperature:
+    case Setting::Tint: {
+        const double warm = setting == Setting::Temperature ? part : this->value(Setting::Temperature) / 100;
+        const double magenta = setting == Setting::Tint ? part : this->value(Setting::Tint) / 100;
+        const auto effect = requireColorEffect(BalanceEffect, undo, redo);
+        return setParameter(effect, RedBalanceParameter, WarmRed * warm + MagentaRed * magenta, undo, redo) &&
+               setParameter(effect, BlueBalanceParameter, WarmBlue * warm + MagentaBlue * magenta, undo, redo);
+    }
+    case Setting::Saturation:
+        return setParameter(requireColorEffect(BalanceEffect, undo, redo), SaturationParameter, 1 + part, undo, redo);
+    case Setting::Vibrance: {
+        // The effect has no useful defaults: it needs to know how bright the colors are, and only the alternate mode prefers pale colors.
+        // Without a limit, strong colors would be inverted.
+        const bool used = !qFuzzyIsNull(part);
+        const QMap<QString, QString> values{{VibranceParameter, QString::number(part < 0 ? part / 2 : part)},
+                                            {QStringLiteral("av.rlum"), used ? QStringLiteral("0.2126") : QStringLiteral("0")},
+                                            {QStringLiteral("av.glum"), used ? QStringLiteral("0.7152") : QStringLiteral("0")},
+                                            {QStringLiteral("av.blum"), used ? QStringLiteral("0.0722") : QStringLiteral("0")},
+                                            {QStringLiteral("av.alternate"), used ? QStringLiteral("1") : QStringLiteral("0")}};
+        return setConstants(requireColorEffect(VibranceEffect, undo, redo), values, undo, redo);
+    }
+    default:
+        return false;
+    }
+}
+
+ClipAdjustments::Rgb ClipAdjustments::neutralTone(Tone tone)
+{
+    return tone == Tone::Shadows ? Rgb{0, 0, 0} : Rgb{1, 1, 1};
+}
+
+ClipAdjustments::Rgb ClipAdjustments::tone(Tone tone) const
+{
+    Rgb values = neutralTone(tone);
+    if (const auto effect = stack()->getBuiltInEffect(WheelsEffect)) {
+        for (int channel = 0; channel < 3; channel++) {
+            values[channel] = parameter(effect, toneParameter(tone, channel)).toDouble();
+        }
+    }
+    return values;
+}
+
+bool ClipAdjustments::setTone(Tone tone, const Rgb &values, Fun &undo, Fun &redo)
+{
+    const auto effect = requireColorEffect(WheelsEffect, undo, redo);
+    for (int channel = 0; channel < 3; channel++) {
+        if (!setParameter(effect, toneParameter(tone, channel), values[channel], undo, redo)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+QString ClipAdjustments::curve(Channel channel) const
+{
+    const auto effect = stack()->getBuiltInEffect(CurvesEffect);
+    return effect ? effect->getParamFromName(curveParameter(channel)).toString() : QString();
+}
+
+bool ClipAdjustments::setCurve(Channel channel, const QString &points, Fun &undo, Fun &redo)
+{
+    return setConstants(requireColorEffect(CurvesEffect, undo, redo), {{curveParameter(channel), points}}, undo, redo);
+}
+
+std::shared_ptr<EffectItemModel> ClipAdjustments::requireColorEffect(const QString &id, Fun &undo, Fun &redo)
+{
+    return has(Section::Picture) ? requireEffect(stack()->getBuiltInEffect(id), id, HiddenBuiltIn, undo, redo) : nullptr;
+}
+
+bool ClipAdjustments::setConstants(const std::shared_ptr<EffectItemModel> &effect, const QMap<QString, QString> &values, Fun &undo, Fun &redo)
+{
+    if (!effect) {
+        return false;
+    }
+    // Include values that stay the same. While the user is dragging, they can still change before this becomes an undo step.
+    QMap<QString, QString> previous;
+    for (auto it = values.cbegin(); it != values.cend(); ++it) {
+        previous.insert(it.key(), effect->getParamFromName(it.key()).toString());
+    }
+    const auto apply = [effect](const QMap<QString, QString> &parameters) {
+        return [effect, parameters]() {
+            for (auto it = parameters.cbegin(); it != parameters.cend(); ++it) {
+                if (effect->getParamFromName(it.key()).toString() != it.value()) {
+                    effect->AssetParameterModel::setParameter(it.key(), it.value());
+                }
+            }
+            return true;
+        };
+    };
+    Fun local_redo = apply(values);
+    Fun local_undo = apply(previous);
+    local_redo();
+    UPDATE_UNDO_REDO_NOLOCK(local_redo, local_undo, undo, redo);
+    return true;
+}
+
+bool ClipAdjustments::hasColors() const
+{
+    return std::any_of(ColorSections.cbegin(), ColorSections.cend(), [this](Section section) { return isChanged(section); });
+}
+
+void ClipAdjustments::setColorsHidden(bool hidden)
+{
+    for (Section section : ColorSections) {
+        for (const auto &effect : effects(section)) {
+            Mlt::Properties &filter = effect->filter();
+            if ((filter.get_int(ComparedProperty) == 1) == hidden || (hidden && filter.get_int("disable") == 1)) {
+                continue;
+            }
+            if (hidden) {
+                filter.set("disable", 1);
+                filter.set(ComparedProperty, 1);
+            } else {
+                filter.clear("disable");
+                filter.clear(ComparedProperty);
+            }
+        }
+    }
+}
+
 bool ClipAdjustments::isChanged(Section section) const
 {
     const auto list = effects(section);
-    return std::any_of(list.cbegin(), list.cend(), [](const auto &effect) { return effect->isAssetEnabled(); });
+    // Built-in effects that got their default values back are kept, but don't do anything
+    const bool isColor = std::find(ColorSections.cbegin(), ColorSections.cend(), section) != ColorSections.cend();
+    return std::any_of(list.cbegin(), list.cend(), [isColor](const auto &effect) {
+        const bool isEnabled = effect->isAssetEnabled() || effect->filter().get_int(ComparedProperty) == 1;
+        return isEnabled && !(isColor && effect->isDefault());
+    });
 }
 
 bool ClipAdjustments::reset(Section section, Fun &undo, Fun &redo)
@@ -410,19 +643,38 @@ std::shared_ptr<EffectStackModel> ClipAdjustments::stack() const
 
 std::shared_ptr<EffectItemModel> ClipAdjustments::effect(Section section) const
 {
-    if (section == Section::Picture) {
+    switch (section) {
+    case Section::Picture:
         return stack()->getBuiltInEffect(TransformEffect);
+    case Section::Sound:
+        return std::static_pointer_cast<EffectItemModel>(stack()->getAssetModelById(VolumeEffect));
+    default:
+        return nullptr;
     }
-    return std::static_pointer_cast<EffectItemModel>(stack()->getAssetModelById(VolumeEffect));
 }
 
 QList<std::shared_ptr<EffectItemModel>> ClipAdjustments::effects(Section section) const
 {
+    QStringList ids;
+    switch (section) {
+    case Section::Picture:
+        ids = {CropEffect, flipEffect(Qt::Horizontal), flipEffect(Qt::Vertical)};
+        break;
+    case Section::Sound:
+        break;
+    case Section::Colors:
+        ids = {BalanceEffect, ExposureEffect, LevelsEffect, VibranceEffect};
+        break;
+    case Section::Wheels:
+        ids = {WheelsEffect};
+        break;
+    case Section::Curves:
+        ids = {CurvesEffect};
+        break;
+    }
     QList<std::shared_ptr<EffectItemModel>> result{effect(section)};
-    if (section == Section::Picture) {
-        for (const QString &id : {CropEffect, flipEffect(Qt::Horizontal), flipEffect(Qt::Vertical)}) {
-            result << stack()->getBuiltInEffect(id);
-        }
+    for (const QString &id : std::as_const(ids)) {
+        result << stack()->getBuiltInEffect(id);
     }
     result.removeAll(nullptr);
     return result;

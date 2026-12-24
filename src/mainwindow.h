@@ -59,6 +59,9 @@ class TimelineTabs;
 class TimelineWidget;
 class TimelineBar;
 class TimelineContainer;
+class ClipSelection;
+class ClipStrip;
+class ColorPanel;
 class Transition;
 class TimelineItemModel;
 class MonitorProxy;
@@ -146,6 +149,7 @@ public:
     bool isMixedTabbed() const;
     /** @brief The panels around the monitor and timeline. */
     WorkspaceShell *workspaceShell() const;
+    ClipSelection *clipSelection() const;
     /** @brief Open a dock, on its side of the monitor if it is a panel, and bring it to front. */
     void showDock(KDDockWidgets::QtWidgets::DockWidget *dock);
     /** @brief Restore the last used workspace and panels. */
@@ -376,6 +380,10 @@ private:
     KIconLoader *m_iconLoader;
     TimelineBar *m_timelineBar;
     TimelineContainer *m_timelineContainer;
+    /** @brief The timeline with its toolbar, hidden while the clips are shown as a strip. */
+    QWidget *m_timelineView{nullptr};
+    ClipStrip *m_clipStrip{nullptr};
+    ColorPanel *m_colorPanel{nullptr};
     QLabel *m_trimLabel;
     QActionGroup *m_scaleGroup;
     ToolType::ProjectTool m_activeTool;
@@ -391,6 +399,10 @@ private:
     /** @brief Fill the bar above the timeline.
      *  @param previewProgress shown while the timeline preview is rendered
      *  @param previewMenu commands of the timeline preview */
+    /** @brief Put the tools of the Color workspace below the timeline. */
+    void setupColorTools();
+    /** @brief Show the timeline, the clip strip and the color tools as needed for the current workspace. */
+    void updateColorTools();
     void setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects);
     void saveOptions();
 

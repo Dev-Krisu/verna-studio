@@ -12,6 +12,7 @@ set(kdenlive_SRCS
   assets/clipframe.cpp
   assets/clippanel.cpp
   assets/clipselection.cpp
+  assets/colorpanel.cpp
   assets/projectoverview.cpp
   assets/keyframes/model/automask/automaskhelper.cpp
   assets/keyframes/model/keyframemonitorhelper.cpp

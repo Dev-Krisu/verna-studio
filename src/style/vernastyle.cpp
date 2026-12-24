@@ -718,7 +718,11 @@ void VernaStyle::drawSlider(const QStyleOptionSlider *option, QPainter *painter,
         fillRounded(painter, track, 2, pressedColor(option->palette));
         if (isEnabled(option)) {
             QRectF filled(track);
-            if (horizontal) {
+            if (horizontal && widget && widget->property("fillFromCenter").toBool()) {
+                const double middle = track.center().x();
+                filled.setLeft(qMin(middle, center.x()));
+                filled.setRight(qMax(middle, center.x()));
+            } else if (horizontal) {
                 option->upsideDown ? filled.setLeft(center.x()) : filled.setRight(center.x());
             } else {
                 option->upsideDown ? filled.setTop(center.y()) : filled.setBottom(center.y());

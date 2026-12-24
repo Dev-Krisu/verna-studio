@@ -17,6 +17,7 @@
 #include <QFrame>
 #include <QGridLayout>
 #include <QLabel>
+#include <QSignalBlocker>
 #include <QVBoxLayout>
 
 #include <qmath.h>
@@ -37,6 +38,20 @@ WheelContainer::WheelContainer(QString id, QString name, NegQColor color, int un
     , m_sliderFocus(false)
 {
     setMouseTracking(true);
+    updateSize();
+}
+
+void WheelContainer::setUnitSize(int unitSize)
+{
+    if (unitSize != m_unitSize) {
+        m_unitSize = unitSize;
+        updateSize();
+        update();
+    }
+}
+
+void WheelContainer::updateSize()
+{
     m_sliderWidth = int(m_unitSize * 1.2);
     m_sliderBorder = qMax(1, int(m_unitSize * .2));
     setFixedWidth(m_unitSize * 11);
@@ -514,7 +529,6 @@ ColorWheel::ColorWheel(const QString &id, const QString &name, const NegQColor &
     hb->addWidget(m_wheelName, 0, 0, 1, -1, Qt::AlignLeft);
     m_container = new WheelContainer(id, name, color, unitSize, this);
     m_redEdit = new QDoubleSpinBox(this);
-    m_redEdit->setFrame(QFrame::NoFrame);
     m_redEdit->setButtonSymbols(QAbstractSpinBox::NoButtons);
     m_redEdit->setAlignment(Qt::AlignCenter);
     m_redEdit->setFixedHeight(m_redEdit->sizeHint().height());
@@ -546,11 +560,11 @@ ColorWheel::ColorWheel(const QString &id, const QString &name, const NegQColor &
     gFrame->setAutoFillBackground(true);
     bFrame->setAutoFillBackground(true);
     QPalette pal = palette();
-    pal.setColor(QPalette::Active, QPalette::Base, Qt::red);
+    pal.setColor(QPalette::Window, QColor(0xff, 0x5c, 0x5c));
     rFrame->setPalette(pal);
-    pal.setColor(QPalette::Active, QPalette::Base, Qt::green);
+    pal.setColor(QPalette::Window, QColor(0x4c, 0xd1, 0x64));
     gFrame->setPalette(pal);
-    pal.setColor(QPalette::Active, QPalette::Base, Qt::blue);
+    pal.setColor(QPalette::Window, QColor(0x5a, 0x9b, 0xff));
     bFrame->setPalette(pal);
     int patchHeight = info.ascent();
     rFrame->setFixedWidth(3);
@@ -568,26 +582,58 @@ ColorWheel::ColorWheel(const QString &id, const QString &name, const NegQColor &
     hb->setSpacing(2);
     hb->setContentsMargins(0, 0, 0, 0);
     connect(m_container, &WheelContainer::colorChange, this, [&](const NegQColor &sourceCol, const NegQColor &col, bool createUndo) {
-        QList<double> vals = m_container->getNiceParamValues();
-        m_redEdit->blockSignals(true);
-        m_greenEdit->blockSignals(true);
-        m_blueEdit->blockSignals(true);
-        m_redEdit->setValue(vals.at(0));
-        m_greenEdit->setValue(vals.at(1));
-        m_blueEdit->setValue(vals.at(2));
-        m_redEdit->blockSignals(false);
-        m_greenEdit->blockSignals(false);
-        m_blueEdit->blockSignals(false);
+        showNumbers(m_container->getNiceParamValues());
         Q_EMIT colorChange(sourceCol, col, createUndo);
     });
     connect(m_redEdit, static_cast<void (QDoubleSpinBox::*)(double)>(&QDoubleSpinBox::valueChanged), this,
-            [&]() { m_container->setRedColor(m_redEdit->value()); });
+            [&]() { m_container->setRedColor((m_redEdit->value() - m_numberOffset) / m_numberScale); });
     connect(m_greenEdit, static_cast<void (QDoubleSpinBox::*)(double)>(&QDoubleSpinBox::valueChanged), this,
-            [&]() { m_container->setGreenColor(m_greenEdit->value()); });
+            [&]() { m_container->setGreenColor((m_greenEdit->value() - m_numberOffset) / m_numberScale); });
     connect(m_blueEdit, static_cast<void (QDoubleSpinBox::*)(double)>(&QDoubleSpinBox::valueChanged), this,
-            [&]() { m_container->setBlueColor(m_blueEdit->value()); });
+            [&]() { m_container->setBlueColor((m_blueEdit->value() - m_numberOffset) / m_numberScale); });
+    updateSize();
+}
+
+void ColorWheel::updateSize()
+{
     m_initialSize = QSize(m_container->width(), m_container->height() + m_wheelName->height() + m_redEdit->height() + 2);
     setFixedSize(m_initialSize);
+}
+
+void ColorWheel::fitInto(const QSize &available)
+{
+    const int normal = QFontMetrics(font()).ascent();
+    // The wheel is a bit lower than wide, because the slider is next to it
+    constexpr double unitsHigh = 9.3;
+    const int height = available.height() - m_wheelName->height() - m_redEdit->height() - 2;
+    m_container->setUnitSize(qBound(normal * 4 / 5, qMin(available.width() / 11, int(height / unitsHigh)), normal * 2));
+    updateSize();
+    // The numbers stay readable below a small wheel
+    const int numbers = 3 * (m_redEdit->minimumSizeHint().width() + 7);
+    m_initialSize.setWidth(qMax(m_initialSize.width(), numbers));
+    setFixedSize(m_initialSize);
+}
+
+void ColorWheel::showNumbers(const QList<double> &values)
+{
+    const QList<QDoubleSpinBox *> edits{m_redEdit, m_greenEdit, m_blueEdit};
+    for (int i = 0; i < edits.size(); i++) {
+        const QSignalBlocker blocker(edits.at(i));
+        edits.at(i)->setValue(values.at(i) * m_numberScale + m_numberOffset);
+    }
+}
+
+void ColorWheel::setNumberRange(double minimum, double maximum)
+{
+    m_numberScale = (maximum - minimum) / m_redEdit->maximum();
+    m_numberOffset = minimum;
+    for (QDoubleSpinBox *edit : {m_redEdit, m_greenEdit, m_blueEdit}) {
+        const QSignalBlocker blocker(edit);
+        edit->setRange(minimum, maximum);
+        // The fields are narrow, and nobody sees a smaller difference
+        edit->setDecimals(2);
+    }
+    showNumbers(m_container->getNiceParamValues());
 }
 
 NegQColor ColorWheel::color() const
@@ -598,15 +644,7 @@ NegQColor ColorWheel::color() const
 void ColorWheel::setColor(const QList<double> &values)
 {
     m_container->setColor(values);
-    m_redEdit->blockSignals(true);
-    m_greenEdit->blockSignals(true);
-    m_blueEdit->blockSignals(true);
-    m_redEdit->setValue(values.at(0));
-    m_greenEdit->setValue(values.at(1));
-    m_blueEdit->setValue(values.at(2));
-    m_redEdit->blockSignals(false);
-    m_greenEdit->blockSignals(false);
-    m_blueEdit->blockSignals(false);
+    showNumbers(values);
 }
 
 void ColorWheel::setFactorDefaultZero(qreal factor, qreal defvalue, qreal zero)

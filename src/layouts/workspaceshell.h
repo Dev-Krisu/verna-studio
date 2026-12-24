@@ -14,6 +14,7 @@
 #include <QTimer>
 #include <QWidget>
 #include <array>
+#include <optional>
 
 #include <kddockwidgets/DockWidget.h>
 #include <kddockwidgets/MainWindow.h>
@@ -27,6 +28,7 @@ class WorkspaceRail;
     The monitor and the timeline never move. Each workspace (Edit, Color, Audio, Export) only decides which panels
     are offered on the left and on the right of the monitor. Each side shows one panel at a time, chosen from the
     icon rail at the edge of the window. When the window is narrow both sides start collapsed to their rail.
+    The Color workspace has its tools next to the timeline, so it remembers another height for them.
 
     This is the "managed" arrangement. Once the user unlocks the panels and drags one somewhere else, the
     arrangement becomes custom: the shell stops placing panels and remembers one layout per workspace instead.
@@ -46,12 +48,17 @@ public:
         /** Panel ids, the first one available is shown by default */
         QStringList left;
         QStringList right;
+        /** Side that is also opened in a small window, because the workspace is not useful without it */
+        std::optional<Side> mainSide;
     };
 
     /** Below this window width, side panels are collapsed to icons and only one can be open at a time. */
     static constexpr int CompactWidth = 1500;
     /** Part of the height used by the timeline */
     static constexpr double DefaultTimelineRatio = 0.42;
+    /** Part of the height used by the tools for colors, without and with the timeline above them */
+    static constexpr double DefaultColorRatio = 0.5;
+    static constexpr double DefaultColorTimelineRatio = 0.64;
 
     explicit WorkspaceShell(KDDockWidgets::QtWidgets::MainWindow *docks, QWidget *parent = nullptr);
     ~WorkspaceShell() override;
@@ -73,6 +80,8 @@ public:
     /** @brief False once the user has moved panels around. */
     bool isManaged() const;
     bool isLocked() const;
+    /** @brief The Color workspace can show the timeline above its tools, which needs more height. */
+    void setTimelineInColor(bool visible);
 
     /** @brief Leave the managed arrangement, keeping panels where they are. */
     void setCustom();
@@ -138,6 +147,11 @@ private:
     /** @brief Called once the user is done resizing the window. */
     void windowResized();
     void updateRails();
+    double &timelineRatio();
+    /** @brief In a small window, open the most important side of the current workspace if both sides are collapsed or only the other one is open. */
+    void openMainSide();
+    /** @brief Undo openMainSide() before switching to another workspace. */
+    void closeMainSide();
 
     KDDockWidgets::QtWidgets::MainWindow *m_docks;
     TopBar *m_topBar;
@@ -154,7 +168,9 @@ private:
     std::array<bool, 2> m_wideOpen{true, true};
     /** Width of the side panels, in a wide and in a compact window. 0 for the default width */
     std::array<std::array<int, 2>, 2> m_width{};
-    double m_timelineRatio{DefaultTimelineRatio};
+    /** Height of what is below the monitor: normally, for colors, and for colors together with the timeline */
+    std::array<double, 3> m_timelineRatios{DefaultTimelineRatio, DefaultColorRatio, DefaultColorTimelineRatio};
+    bool m_timelineInColor{false};
     /** Last used panel by workspace and side */
     QMap<QString, QString> m_lastPanel;
     /** Custom arrangement of each workspace */
@@ -168,7 +184,7 @@ private:
     bool m_managed{true};
     bool m_locked{true};
     bool m_compact{false};
-    /** The export panel was opened together with its workspace, in a small window */
-    bool m_openedForExport{false};
-    bool m_leftClosedForExport{false};
+    /** The side that was opened together with its workspace, in a small window */
+    std::optional<Side> m_openedSide;
+    bool m_otherSideWasOpen{false};
 };

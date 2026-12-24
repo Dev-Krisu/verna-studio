@@ -8,6 +8,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "assets/assetpanel.hpp"
 #include "assets/clipframe.h"
 #include "assets/clipselection.h"
+#include "assets/colorpanel.h"
 #include "audiomixer/mixermanager.hpp"
 #include "bin/clipcreator.hpp"
 #include "bin/generators/generators.h"
@@ -70,6 +71,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "project/projectmanager.h"
 #include "scopes/scopemanager.h"
 #include "style/vernastyle.h"
+#include "timeline2/view/clipstrip.h"
 #include "timeline2/view/timelinebar.h"
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinetabs.hpp"
@@ -125,6 +127,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScreen>
+#include <QSplitter>
 #include <QStandardPaths>
 #include <QStyleFactory>
 #include <QThread>
@@ -230,11 +233,11 @@ void MainWindow::init()
 
     /// Add Widgets
     m_timelineContainer = new TimelineContainer(this);
-    auto *ctnLay = new QVBoxLayout;
+    m_timelineView = new QWidget(m_timelineContainer);
+    auto *ctnLay = new QVBoxLayout(m_timelineView);
     ctnLay->setSpacing(0);
     ctnLay->setContentsMargins(0, 0, 0, 0);
-    m_timelineContainer->setLayout(ctnLay);
-    m_timelineBar = new TimelineBar(m_timelineContainer);
+    m_timelineBar = new TimelineBar(m_timelineView);
     ctnLay->addWidget(m_timelineBar);
     setupActions();
     auto *layoutManager = new LayoutManagement(this);
@@ -282,6 +285,7 @@ void MainWindow::init()
     connect(m_timelineTabs, &TimelineTabs::timelineCreated, this, &MainWindow::connectTimelineApplication);
     connect(m_timelineTabs, &TimelineTabs::selectionStateChanged, this, &MainWindow::updateTimelineSelectionActions);
     ctnLay->addWidget(m_timelineTabs);
+    setupColorTools();
 
     // Timeline dock
     const QSize firstWindowSize = mainDockWindow->size();
@@ -522,6 +526,7 @@ void MainWindow::init()
     m_workspaceShell->setCenter(m_timelineDock, {m_projectMonitorDock, m_clipMonitorDock});
     connect(m_workspaceShell, &WorkspaceShell::lockedChanged, this, []() { Q_EMIT pCore->hideBars(pCore->titleBarsHidden()); });
     // Opening a panel can give it the focus. Keep timeline shortcuts working when only switching to another workspace.
+    connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::updateColorTools);
     connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::slotRemoveFocus);
 
     initializeOptions();
@@ -759,6 +764,52 @@ void MainWindow::init()
 
         // connect to a custom slot
         connect(tbAction, &QAction::triggered, this, &MainWindow::slotEditToolbars);
+    }
+}
+
+void MainWindow::setupColorTools()
+{
+    auto *splitter = new QSplitter(Qt::Vertical, m_timelineContainer);
+    splitter->setChildrenCollapsible(false);
+    m_colorPanel = new ColorPanel(m_assetPanel->clipSelection(), splitter);
+    m_clipStrip = new ClipStrip(m_projectMonitor, m_timelineContainer);
+    splitter->addWidget(m_timelineView);
+    splitter->addWidget(m_colorPanel);
+    splitter->setStretchFactor(0, 1);
+    splitter->setSizes({400, 600});
+
+    auto *layout = new QVBoxLayout(m_timelineContainer);
+    layout->setSpacing(0);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(m_clipStrip);
+    layout->addWidget(splitter, 1);
+
+    connect(m_timelineTabs, &QTabWidget::currentChanged, m_clipStrip, &ClipStrip::refresh);
+    connect(m_assetPanel->clipSelection(), &ClipSelection::changed, m_clipStrip, &ClipStrip::refresh);
+    connect(m_colorPanel, &ColorPanel::timelineRequested, this, [this](bool show) {
+        m_workspaceShell->setTimelineInColor(show);
+        updateColorTools();
+        slotRemoveFocus();
+    });
+    connect(m_colorPanel, &ColorPanel::largePreviewRequested, this, [this]() {
+        m_projectMonitor->slotActivateMonitor();
+        m_projectMonitor->slotSwitchFullScreen();
+    });
+    updateColorTools();
+}
+
+void MainWindow::updateColorTools()
+{
+    const bool isColor = m_workspaceShell->currentWorkspace() == QLatin1String("color");
+    const bool showTimeline = !isColor || m_colorPanel->isTimelineRequested();
+    m_timelineContainer->setUpdatesEnabled(false);
+    m_clipStrip->setVisible(!showTimeline);
+    m_timelineView->setVisible(showTimeline);
+    m_colorPanel->setVisible(isColor);
+    m_timelineContainer->setUpdatesEnabled(true);
+    if (!isColor) {
+        // The switch to compare the picture is only here
+        m_assetPanel->clipSelection()->setColorsHidden(false);
     }
 }
 
@@ -1595,6 +1646,7 @@ void MainWindow::slotUpdateProjectDuration(int duration)
     if (pCore->currentDoc()) {
         slotUpdateTimelinePosition(-1, duration);
         m_assetPanel->updateProjectInfo();
+        m_clipStrip->refresh();
     }
     if (m_renderWidget) {
         m_renderWidget->projectDurationChanged(duration);
@@ -1951,6 +2003,10 @@ QAction *MainWindow::focusedDeleteAction() const
             Q_ASSERT(editor);
             return editor->deleteAction;
         }
+        if (m_colorPanel && m_colorPanel->contains(focus)) {
+            // Points of the curves, the clip must not disappear while working on its colors
+            return nullptr;
+        }
         for (QWidget *widget = focus; widget != nullptr && widget != this; widget = widget->parentWidget()) {
             if (widget == m_effectStackDock && !m_assetPanel->showsClipSettings()) {
                 // This command has no shared action presentation.
@@ -1981,6 +2037,10 @@ void MainWindow::slotDeleteItem()
     QWidget *focus = QApplication::focusWidget();
     if (focus && (focus == pCore->guidesList() || pCore->guidesList()->isAncestorOf(focus))) {
         pCore->guidesList()->removeGuide();
+        return;
+    }
+    if (m_colorPanel->contains(focus)) {
+        m_colorPanel->deletePoint();
         return;
     }
     QAction *target = focusedDeleteAction();
@@ -3191,8 +3251,11 @@ void MainWindow::applyZoomLevelButtonStyling()
 
 void MainWindow::slotRemoveFocus()
 {
-    if (TimelineWidget *timeline = getCurrentTimeline()) {
+    TimelineWidget *timeline = getCurrentTimeline();
+    if (timeline && timeline->isVisible()) {
         timeline->setFocus();
+    } else {
+        m_projectMonitor->setFocus();
     }
 }
 
@@ -3421,6 +3484,11 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
     guiActions->addAction("raise_" + dock->objectName(), action);
     kdenliveCategoryMap.insert(QStringLiteral("interface"), guiActions);
     return dock;
+}
+
+ClipSelection *MainWindow::clipSelection() const
+{
+    return m_assetPanel->clipSelection();
 }
 
 WorkspaceShell *MainWindow::workspaceShell() const

@@ -17,6 +17,7 @@
     canvas: use canvasColor() for everything that is not inside a card.
 
     A widget with the dynamic property "accent" set to true, like the export button, is filled with the accent color.
+    With "fillFromCenter", the bar of a horizontal slider starts in the middle, for values that can be negative.
  */
 class VernaStyle : public QProxyStyle
 {

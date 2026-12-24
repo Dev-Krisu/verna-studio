@@ -7,5 +7,6 @@ set(kdenlive_SRCS
   ${kdenlive_SRCS}
   scopes/scopemanager.cpp
   scopes/abstractscopewidget.cpp
+  scopes/scopepanel.cpp
   PARENT_SCOPE)
 

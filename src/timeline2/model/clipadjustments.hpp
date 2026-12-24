@@ -12,6 +12,7 @@
 #include <QMarginsF>
 #include <QRectF>
 #include <memory>
+#include <array>
 #include <optional>
 
 class EffectItemModel;
@@ -24,19 +25,47 @@ class TimelineItemModel;
     @brief The basic settings of a clip in the timeline: its picture, sound and speed.
 
     The settings are stored in ordinary effects: position, size, rotation and opacity in the built-in transform, the volume
-    in the volume effect, crop and flip in built-in effects that don't show up in the list of effects. The effects are added
-    when a setting is changed for the first time.
+    in the volume effect, crop, flip and colors in built-in effects that don't show up in the list of effects. The effects are
+    added when a setting is changed for the first time.
 
     Values can be animated with keyframes, separately for picture and sound. As long as a section is not animated, a change
     applies to the whole clip. Afterwards it applies to the position of the playhead, where a keyframe is added if necessary.
+    Colors are not animated.
 
     Objects of this class are meant to be used right away, they don't notice when the clip is deleted.
  */
 class ClipAdjustments
 {
 public:
-    enum class Setting { PositionX, PositionY, Scale, Rotation, Opacity, CropLeft, CropTop, CropRight, CropBottom, Volume, Speed };
-    enum class Section { Picture, Sound };
+    enum class Setting {
+        PositionX,
+        PositionY,
+        Scale,
+        Rotation,
+        Opacity,
+        CropLeft,
+        CropTop,
+        CropRight,
+        CropBottom,
+        Volume,
+        Speed,
+        Exposure,
+        Contrast,
+        Temperature,
+        Tint,
+        Saturation,
+        Vibrance
+    };
+    /** @brief Colors are divided into the settings above, the color wheels and the curves. */
+    enum class Section { Picture, Sound, Colors, Wheels, Curves };
+    static constexpr std::array ColorSections{Section::Colors, Section::Wheels, Section::Curves};
+    /** @brief The part of the picture that a color wheel changes. */
+    enum class Tone { Shadows, Midtones, Highlights };
+    enum class Channel { All, Red, Green, Blue };
+    /** @brief Red, green and blue */
+    using Rgb = std::array<double, 3>;
+    /** @brief Marks effects that are only switched off to compare the picture. */
+    static constexpr const char *ComparedProperty = "_compared";
 
     ClipAdjustments(std::shared_ptr<TimelineItemModel> timeline, int clip, int playhead);
 
@@ -49,7 +78,7 @@ public:
     bool isUnderPlayhead() const;
 
     /** @brief The position is the distance to the center of the frame in pixels, the volume is in decibels, the rotation in
-        degrees, and all other values are percentages. */
+        degrees, and all other values are percentages. Colors are between -100 and 100, where 0 is the unchanged picture. */
     double value(Setting setting) const;
     /** @brief Change a setting. If that fails, nothing is changed. */
     bool setValue(Setting setting, double value, Fun &undo, Fun &redo);
@@ -60,6 +89,19 @@ public:
     /** @brief The frame of the picture in pixels of the project, before rotation. */
     QRectF rect() const;
     bool setRect(const QRectF &rect, Fun &undo, Fun &redo);
+
+    /** @brief What a color wheel adds to the shadows, or the factors for midtones and highlights. */
+    Rgb tone(Tone tone) const;
+    bool setTone(Tone tone, const Rgb &values, Fun &undo, Fun &redo);
+    static Rgb neutralTone(Tone tone);
+
+    /** @brief The points of a curve as "x/y;x/y;", empty for the unchanged picture. */
+    QString curve(Channel channel) const;
+    bool setCurve(Channel channel, const QString &points, Fun &undo, Fun &redo);
+
+    bool hasColors() const;
+    /** @brief Show the clip without its colors for a moment. That is not an undo step. */
+    void setColorsHidden(bool hidden);
 
     /** @brief Whether there is something to reset. */
     bool isChanged(Section section) const;
@@ -82,6 +124,7 @@ private:
     int m_playhead;
 
     std::shared_ptr<EffectStackModel> stack() const;
+    /** @brief The effect with the keyframes of the section, or nullptr. */
     std::shared_ptr<EffectItemModel> effect(Section section) const;
     /** @brief All effects that store settings of the section. */
     QList<std::shared_ptr<EffectItemModel>> effects(Section section) const;
@@ -103,4 +146,11 @@ private:
     QMarginsF crop() const;
     bool setCrop(const QMarginsF &crop, Fun &undo, Fun &redo);
     bool setSpeed(double percent, Fun &undo, Fun &redo);
+
+    double colorValue(Setting setting) const;
+    bool setColorValue(Setting setting, double value, Fun &undo, Fun &redo);
+    /** @brief A built-in effect for colors, which is added if necessary. */
+    std::shared_ptr<EffectItemModel> requireColorEffect(const QString &id, Fun &undo, Fun &redo);
+    /** @brief Change parameters that can't have keyframes. */
+    static bool setConstants(const std::shared_ptr<EffectItemModel> &effect, const QMap<QString, QString> &values, Fun &undo, Fun &redo);
 };

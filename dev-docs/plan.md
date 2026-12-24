@@ -52,7 +52,7 @@ Na drugi monitor można przenieść podgląd lub dowolny odblokowany panel.
 | Zakładka | Lewa strona | Prawa strona |
 |---|---|---|
 | Montaż | Media, efekty, przejścia, tytuły, szablony | Właściwości klipu |
-| Kolor | Węzły koloru, zapisane style | Koła, krzywe, maski, wykresy |
+| Kolor | Wykres (rodzaj z listy) | Efekty klipu: maski, LUT i reszta |
 | Dźwięk | Efekty dźwiękowe, nagrywanie | Mikser, szyny, pomiar głośności |
 | Eksport | Gotowe ustawienia | Parametry i kolejka |
 
@@ -77,6 +77,23 @@ Zachowanie:
 - **Skróty klawiszowe:** gotowe zestawy do wyboru w ustawieniach: obecny, jak w CapCut, jak w DaVinci Resolve.
   Zestaw zmienia tylko skróty do cięcia i przycinania, reszta zostaje. Strona ustawień: Oś czasu.
 
+### Zakładka Kolor
+
+Wszystko opiera się na efektach, kołach, krzywych i wykresach, które Kdenlive już ma. Nowy jest układ.
+
+- **Układ:** podgląd na środku u góry, pod nim pasek klipów, na dole obok siebie suwaki, trzy koła i krzywe.
+- **Podgląd** ma na początku połowę wysokości. Granicę można przeciągnąć, program ją pamięta osobno dla tej zakładki.
+  Przycisk pokazuje obraz na całym ekranie.
+- **Pasek klipów:** miniatury w kolejności odtwarzania. Kropki na miniaturze znaczą, że klip ma zmienione kolory.
+  Przycisk „Oś czasu” zamienia pasek na pełną oś czasu.
+- **Suwaki:** ekspozycja, kontrast, temperatura, odcień, nasycenie, jaskrawość.
+- **Krzywe:** jeden wykres z przełącznikiem: wszystkie kolory, czerwony, zielony, niebieski.
+- **Zmiany dotyczą tylko zaznaczonych klipów**, wszystkich naraz. Każdy klip ma jeden zestaw kolorów, kiedyś dojdą węzły.
+- **Przed/po:** przycisk pokazuje obraz bez zmienionych kolorów. Zapisany film i projekt zawsze mają kolory.
+- **Na razie nie ma:** gotowych stylów, kopiowania kolorów między klipami, klatek kluczowych dla kolorów.
+
+Kolory klipu są zapisane jako zwykłe efekty Kdenlive (`src/timeline2/model/clipadjustments.cpp`), ukryte na liście efektów.
+
 ## Etapy
 
 1. **Fundament:** kod się kompiluje, testy przechodzą na GitHubie.
@@ -84,7 +101,7 @@ Zachowanie:
 3. **Panel właściwości:** jeden panel zależny od zaznaczenia. Zakładka „Klip” jest zrobiona. Proste kolory, jeśli powstaną, trafią do zakładki Kolor.
 4. **Oś czasu**, w dwóch częściach, każda sprawdzana osobno: najpierw wygląd (klipy, nagłówki, tryb lekki), potem zachowanie (klikanie,
    upuszczanie, tryb magnetyczny, skróty). Płynność i tworzenie tylko widocznych klipów na końcu.
-5. **Kolor:** koła, krzywe i wykresy, potem maski ze śledzeniem i węzły.
+5. **Kolor:** najpierw układ, suwaki, koła, krzywe i wykresy, potem maski ze śledzeniem i węzły.
 6. **Szablony i animacje.**
 7. **Dźwięk:** szyny, automatyka, wtyczki, pomiar głośności.
 8. **Nowy format projektu** z importem `.kdenlive`.

@@ -13,6 +13,7 @@
 #include "kdenlive_debug.h"
 #include "macros.hpp"
 #include "mainwindow.h"
+#include "timeline2/model/clipadjustments.hpp"
 #include "timeline2/model/timelinemodel.hpp"
 #include <profiles/profilemodel.hpp>
 #include <stack>
@@ -341,6 +342,10 @@ QDomElement EffectStackModel::toXml(QDomDocument &document)
         QStringList passProps{QStringLiteral("disable"), QStringLiteral("kdenlive:collapsed"), QStringLiteral("kdenlive:builtin"),
                               QStringLiteral("kdenlive:hiddenbuiltin"), QStringLiteral("kdenlive:keepenabled"),
                               QStringLiteral("kdenlive:kfrhidden")};
+        if (sourceEffect->filter().get_int(ClipAdjustments::ComparedProperty) == 1) {
+            // Only switched off for a moment
+            passProps.removeAll(QStringLiteral("disable"));
+        }
         for (const QString &param : passProps) {
             int paramVal = sourceEffect->filter().get_int(param.toUtf8().constData());
             if (paramVal > 0) {
@@ -626,7 +631,9 @@ bool EffectStackModel::copyEffectWithUndo(const std::shared_ptr<AbstractEffectIt
         return false;
     }
     bool builtIn = sourceEffect->isBuiltIn();
-    bool enabled = sourceEffect->isAssetEnabled();
+    const bool isCompared = sourceEffect->filter().get_int(ClipAdjustments::ComparedProperty) == 1;
+    // An effect that is only switched off for a moment is not disabled
+    bool enabled = sourceEffect->isAssetEnabled() || isCompared;
     if (alreadyHasEffects && builtIn) {
         // Check if the built in effect already exists
         auto destEffect = getBuiltInEffect(effectId);
@@ -1348,6 +1355,11 @@ void EffectStackModel::registerItem(const std::shared_ptr<TreeItem> &item)
     QWriteLocker locker(&m_lock);
     if (!item->isRoot()) {
         auto effectItem = std::static_pointer_cast<EffectItemModel>(item);
+        if (effectItem->filter().get_int(ClipAdjustments::ComparedProperty) == 1) {
+            // Removed while it was switched off for a moment, and now it's back
+            effectItem->filter().clear("disable");
+            effectItem->filter().clear(ClipAdjustments::ComparedProperty);
+        }
         if (effectItem->data(QModelIndex(), AssetParameterModel::RequiresInOut).toBool() == true) {
             int in = pCore->getItemIn(m_ownerId);
             int out = in + pCore->getItemDuration(m_ownerId) - 1;
@@ -2287,6 +2299,21 @@ bool EffectStackModel::hasDisabledBuiltInTransform()
     return false;
 }
 
+int EffectStackModel::builtInOrder(const QString &effectId)
+{
+    // Colors are corrected from the camera to the look: white balance, brightness, and then the finer tools. That happens to the finished picture.
+    static const QStringList colors{QStringLiteral("avfilter.colorcorrect"), QStringLiteral("avfilter.exposure"), QStringLiteral("avfilter.colorlevels"),
+                                    QStringLiteral("avfilter.vibrance"),     QStringLiteral("lift_gamma_gain"),   QStringLiteral("avfilter.curves")};
+    if (effectId.contains(QLatin1String("flip"))) {
+        return 0;
+    }
+    if (effectId == QLatin1String("qtcrop")) {
+        // Crop cuts what flip shows, and the transform moves the result
+        return 1;
+    }
+    return 2 + colors.indexOf(effectId) + 1;
+}
+
 Fun EffectStackModel::checkLambdaOrder(const std::shared_ptr<EffectItemModel> &effect)
 {
     Fun sub = []() { return true; };
@@ -2298,33 +2325,18 @@ Fun EffectStackModel::checkLambdaOrder(const std::shared_ptr<EffectItemModel> &e
                 // Flip effect, must go on top
                 sub = moveItem_lambda(effect->getId(), 0, false);
                 return sub;
-            } else if (effect->getAssetId() == QLatin1String("qtcrop")) {
-                // Crop cuts what flip shows, and the transform moves the result
-                int i = 0;
-                while (i < row && std::static_pointer_cast<EffectItemModel>(getEffectStackRow(i))->isBuiltIn() &&
-                       std::static_pointer_cast<EffectItemModel>(getEffectStackRow(i))->getAssetId().contains(QLatin1String("flip"))) {
-                    i++;
+            }
+            // The new effect is the last one, move it to its place among the built-in effects, which go before others
+            const int order = builtInOrder(effect->getAssetId());
+            int i = 0;
+            for (; i < row; i++) {
+                const auto item = std::static_pointer_cast<EffectItemModel>(getEffectStackRow(i));
+                if (!item || !item->isBuiltIn() || builtInOrder(item->getAssetId()) > order) {
+                    break;
                 }
-                if (i < row) {
-                    sub = moveItem_lambda(effect->getId(), i, false);
-                }
-                return sub;
-            } else {
-                int i = 0;
-                for (; i < row; i++) {
-                    auto item = getEffectStackRow(i);
-                    if (!item) {
-                        break;
-                    }
-                    if (!std::static_pointer_cast<EffectItemModel>(item)->isBuiltIn()) {
-                        break;
-                    }
-                }
-                if (i < row) {
-                    // Built in effect must go before others
-                    sub = moveItem_lambda(effect->getId(), i, false);
-                    return sub;
-                }
+            }
+            if (i < row) {
+                sub = moveItem_lambda(effect->getId(), i, false);
             }
         }
     }

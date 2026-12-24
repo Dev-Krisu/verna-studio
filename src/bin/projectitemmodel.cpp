@@ -9,6 +9,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
 #include "projectitemmodel.h"
 #include "abstractprojectitem.h"
+#include "assets/clipselection.h"
 #include "binplaylist.hpp"
 #include "core.h"
 #include "cropcalculator.h"
@@ -19,6 +20,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "kdenlivesettings.h"
 #include "lib/localeHandling.h"
 #include "macros.hpp"
+#include "mainwindow.h"
 #include "playlistclip.h"
 #include "playlistsubclip.h"
 #include "profiles/profilemodel.hpp"
@@ -1766,6 +1768,7 @@ std::shared_ptr<Mlt::Tractor> ProjectItemModel::projectTractor()
 const std::pair<QString, QString> ProjectItemModel::sceneList(const QString &root, const QString &filterData, Mlt::Tractor *activeTractor, int duration,
                                                               bool timelineProducerOnly, const QString &aspectRatio)
 {
+    const ClipSelection::SavedColors colors(pCore->window() ? pCore->window()->clipSelection() : nullptr);
     QWriteLocker lock(&pCore->xmlMutex);
     LocaleHandling::resetLocale();
     QString playlist;

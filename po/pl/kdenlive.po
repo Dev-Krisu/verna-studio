@@ -49535,3 +49535,158 @@ msgstr "Przytnij do głowicy: początek %1, koniec %2"
 msgctxt "@info keyboard shortcuts"
 msgid "Selection tool: %1, razor tool: %2, snapping: %3"
 msgstr "Narzędzie zaznaczania: %1, żyletka: %2, przyciąganie: %3"
+
+#, kde-format
+msgid "Show the timeline instead of the clips"
+msgstr "Pokaż oś czasu zamiast paska klipów"
+
+#, kde-format
+msgctxt "@action:button remove all changes of the colors"
+msgid "Reset All"
+msgstr "Wyzeruj wszystko"
+
+#, kde-format
+msgid "Go back to the original colors of the clip"
+msgstr "Wróć do oryginalnych kolorów klipu"
+
+#, kde-format
+msgctxt "@action:button compare the picture with and without changed colors"
+msgid "Before/After"
+msgstr "Przed/po"
+
+#, kde-format
+msgid "Show the picture without the changed colors, click again to go back"
+msgstr "Pokaż obraz bez zmienionych kolorów, kliknij jeszcze raz, żeby wrócić"
+
+#, kde-format
+msgctxt "@action:button"
+msgid "Large Preview"
+msgstr "Duży podgląd"
+
+#, kde-format
+msgid "Show the picture on the whole screen, press F11 to go back"
+msgstr "Pokaż obraz na całym ekranie, F11 wraca do okna"
+
+#, kde-format
+msgctxt "@title:group basic settings of the colors"
+msgid "Basic"
+msgstr "Podstawowe"
+
+#, kde-format
+msgctxt "@title:group"
+msgid "Color Wheels"
+msgstr "Koła kolorów"
+
+#, kde-format
+msgctxt "@title:group"
+msgid "Curves"
+msgstr "Krzywe"
+
+#, kde-format
+msgctxt "@label brightness of a picture"
+msgid "Exposure"
+msgstr "Ekspozycja"
+
+#, kde-format
+msgctxt "@label white balance of a picture, blue to yellow"
+msgid "Temperature"
+msgstr "Temperatura"
+
+#, kde-format
+msgctxt "@label white balance of a picture, green to magenta"
+msgid "Tint"
+msgstr "Odcień"
+
+#, kde-format
+msgctxt "@label saturation of pale colors"
+msgid "Vibrance"
+msgstr "Jaskrawość"
+
+#, kde-format
+msgctxt "@label dark parts of a picture"
+msgid "Shadows"
+msgstr "Cienie"
+
+#, kde-format
+msgctxt "@label parts of a picture between dark and bright"
+msgid "Midtones"
+msgstr "Półcienie"
+
+#, kde-format
+msgctxt "@label bright parts of a picture"
+msgid "Highlights"
+msgstr "Światła"
+
+#, kde-format
+msgid "Drag the point to add a color, and the slider to change the brightness. Right-click to reset them."
+msgstr "Przeciągnij punkt, żeby dodać kolor, a suwak, żeby zmienić jasność. Prawy przycisk je zeruje."
+
+#, kde-format
+msgctxt "@title:tab all colors"
+msgid "All"
+msgstr "Wszystkie"
+
+#, kde-format
+msgid "All colors"
+msgstr "Wszystkie kolory"
+
+#, kde-format
+msgctxt "@title:tab red, one letter"
+msgid "R"
+msgstr "R"
+
+#, kde-format
+msgctxt "@title:tab green, one letter"
+msgid "G"
+msgstr "G"
+
+#, kde-format
+msgctxt "@title:tab blue, one letter"
+msgid "B"
+msgstr "B"
+
+#, kde-format
+msgid "Dark parts are on the left and bright parts on the right. Click to add a point, right-click to delete it."
+msgstr "Ciemne miejsca są po lewej, jasne po prawej. Kliknij, żeby dodać punkt, prawy przycisk go usuwa."
+
+#, kde-format
+msgid "Select a clip to change its colors"
+msgstr "Zaznacz klip, żeby zmienić jego kolory"
+
+#, kde-format
+msgid "The picture is shown without the changed colors"
+msgstr "Widzisz obraz bez zmienionych kolorów"
+
+#, kde-format
+msgid "Change colors"
+msgstr "Zmień kolory"
+
+#, kde-format
+msgid "Reset colors"
+msgstr "Wyzeruj kolory"
+
+#, kde-format
+msgid "Clips of the timeline"
+msgstr "Klipy na osi czasu"
+
+#, kde-format
+msgid "There are no clips in the timeline"
+msgstr "Na osi czasu nie ma klipów"
+
+#, kde-format
+msgctxt "@info:tooltip name of a clip, track and position"
+msgid "%1 (%2, %3)"
+msgstr "%1 (%2, %3)"
+
+#, kde-format
+msgid "Kind of scope"
+msgstr "Rodzaj wykresu"
+
+#, kde-format
+msgid "Color Scopes"
+msgstr "Wykresy kolorów"
+
+#, kde-format
+msgctxt "@action:button Short panel name"
+msgid "Scopes"
+msgstr "Wykresy"

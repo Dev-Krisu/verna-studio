@@ -56,6 +56,13 @@ public:
     void setFlipped(Qt::Orientation orientation, bool flipped);
     /** @brief Move and scale the picture of all clips. */
     void setRect(const QRectF &rect);
+    void setTone(ClipAdjustments::Tone tone, const ClipAdjustments::Rgb &values, bool finished);
+    void setCurve(ClipAdjustments::Channel channel, const QString &points, bool finished);
+    /** @brief Remove everything that changes the colors. */
+    void resetColors();
+    /** @brief Show the clips without their colors, until something else is selected or changed. */
+    void setColorsHidden(bool hidden);
+    bool areColorsHidden() const;
     /** @brief Add or remove a keyframe, depending on what the shown clip has at the playhead. */
     void toggleKeyframe(Section section);
     /** @brief Remove all changes of the section. */
@@ -64,6 +71,18 @@ public:
     bool isChanging() const;
     /** @brief The user released the mouse, so the changes made in the meantime are one undo step. */
     void finishChange();
+
+    /** @brief Colors that are only hidden to compare the picture are part of the saved project, as long as this object exists. */
+    class SavedColors
+    {
+    public:
+        explicit SavedColors(ClipSelection *selection);
+        ~SavedColors();
+        Q_DISABLE_COPY_MOVE(SavedColors)
+
+    private:
+        ClipSelection *m_selection;
+    };
 
 Q_SIGNALS:
     /** @brief The selection or a value changed. */
@@ -84,8 +103,10 @@ private:
     QList<int> m_clips;
     int m_mainClip{-1};
     std::optional<Pending> m_pending;
+    QList<int> m_clipsWithoutColors;
 
     /** @brief The clips together with linked clips, which have to keep the same speed. */
     QList<int> speedClips() const;
+    void applyColorsHidden(bool hidden);
     bool change(const QList<int> &clips, const QString &text, const Change &change, bool finished = true);
 };

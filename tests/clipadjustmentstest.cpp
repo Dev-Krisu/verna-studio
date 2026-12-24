@@ -11,6 +11,8 @@
 #include "effects/effectstack/model/effectitemmodel.hpp"
 #include "timeline2/model/clipadjustments.hpp"
 
+#include <map>
+
 using Setting = ClipAdjustments::Setting;
 using Section = ClipAdjustments::Section;
 
@@ -335,6 +337,77 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
         CHECK(undoStack->index() == step + 3);
         undoStack->undo();
         CHECK(at(upper, 100).rect() == rect);
+    }
+
+    SECTION("Colors")
+    {
+        using Tone = ClipAdjustments::Tone;
+        using Channel = ClipAdjustments::Channel;
+        const std::map<Setting, double> values{{Setting::Exposure, 50}, {Setting::Contrast, -40},  {Setting::Temperature, 30},
+                                               {Setting::Tint, -20},    {Setting::Saturation, 60}, {Setting::Vibrance, -50}};
+        const ClipAdjustments::Rgb midtones{1.2, 1, 0.9};
+        const QString points = QStringLiteral("0/0;0.5/0.7;1/1;");
+        CHECK_FALSE(at(upper, 100).hasColors());
+        CHECK_FALSE(at(sound, 100).has(Section::Colors));
+
+        auto clip = at(upper, 100);
+        for (const auto &[setting, value] : values) {
+            CHECK(clip.value(setting) == 0);
+            REQUIRE(clip.setValue(setting, value, undo, redo));
+        }
+        CHECK(clip.isChanged(Section::Colors));
+        CHECK_FALSE(clip.isChanged(Section::Wheels));
+        CHECK_FALSE(clip.isChanged(Section::Curves));
+        REQUIRE(clip.setTone(Tone::Midtones, midtones, undo, redo));
+        REQUIRE(clip.setCurve(Channel::Red, points, undo, redo));
+        const auto check = [&]() {
+            for (const auto &[setting, value] : values) {
+                CHECK(at(upper, 110).value(setting) == Approx(value).margin(0.5));
+            }
+            for (size_t channel = 0; channel < midtones.size(); channel++) {
+                CHECK(at(upper, 110).tone(Tone::Midtones)[channel] == Approx(midtones[channel]).margin(0.001));
+                CHECK(at(upper, 110).tone(Tone::Shadows)[channel] == Approx(0).margin(0.001));
+            }
+            CHECK(at(upper, 110).curve(Channel::Red) == points);
+            CHECK(at(upper, 110).curve(Channel::Blue).isEmpty());
+            CHECK(at(upper, 110).hasColors());
+        };
+        check();
+        REQUIRE(undo());
+        CHECK(stack->rowCount() == 0);
+        CHECK_FALSE(at(upper, 100).hasColors());
+        REQUIRE(redo());
+        check();
+    }
+
+    SECTION("Compare the picture without colors")
+    {
+        ClipSelection selection;
+        selection.setClips(timeline, {upper});
+        selection.setValue(Setting::Exposure, 50, 0);
+        const auto exposure = stack->getBuiltInEffect("avfilter.exposure");
+        REQUIRE(isEnabled(exposure));
+
+        selection.setColorsHidden(true);
+        CHECK(selection.areColorsHidden());
+        CHECK_FALSE(isEnabled(exposure));
+        CHECK(at(upper, 100).value(Setting::Exposure) == Approx(50).margin(0.5));
+        CHECK(at(upper, 100).hasColors());
+        {
+            // The project is saved with its colors
+            const ClipSelection::SavedColors saved(&selection);
+            CHECK(isEnabled(exposure));
+        }
+        CHECK_FALSE(isEnabled(exposure));
+
+        // A change is always visible
+        selection.setValue(Setting::Saturation, 20, 0);
+        CHECK_FALSE(selection.areColorsHidden());
+        CHECK(isEnabled(exposure));
+
+        selection.resetColors();
+        CHECK_FALSE(at(upper, 100).hasColors());
+        CHECK(stack->rowCount() == 0);
     }
 
     timeline.reset();

@@ -8,6 +8,7 @@
 #include "timeline2/model/timelineitemmodel.hpp"
 
 #include <KLocalizedString>
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -15,7 +16,21 @@ namespace {
 
 ClipSelection::Section sectionOf(ClipSelection::Setting setting)
 {
-    return setting == ClipSelection::Setting::Volume ? ClipSelection::Section::Sound : ClipSelection::Section::Picture;
+    using Setting = ClipSelection::Setting;
+    using Section = ClipSelection::Section;
+    switch (setting) {
+    case Setting::Volume:
+        return Section::Sound;
+    case Setting::Exposure:
+    case Setting::Contrast:
+    case Setting::Temperature:
+    case Setting::Tint:
+    case Setting::Saturation:
+    case Setting::Vibrance:
+        return Section::Colors;
+    default:
+        return Section::Picture;
+    }
 }
 
 QString changeText(ClipSelection::Setting setting)
@@ -40,6 +55,13 @@ QString changeText(ClipSelection::Setting setting)
         return i18n("Change clip volume");
     case Setting::Speed:
         return i18n("Change clip speed");
+    case Setting::Exposure:
+    case Setting::Contrast:
+    case Setting::Temperature:
+    case Setting::Tint:
+    case Setting::Saturation:
+    case Setting::Vibrance:
+        return i18n("Change colors");
     }
     return {};
 }
@@ -57,6 +79,7 @@ bool ClipSelection::setClips(const std::shared_ptr<TimelineItemModel> &timeline,
         return false;
     }
     finishChange();
+    setColorsHidden(false);
     m_timeline = timeline;
     m_clips = clips;
     Q_EMIT changed();
@@ -170,6 +193,73 @@ void ClipSelection::setRect(const QRectF &rect)
         false);
 }
 
+void ClipSelection::setTone(ClipAdjustments::Tone tone, const ClipAdjustments::Rgb &values, bool finished)
+{
+    const QList<int> targets = clips(Section::Wheels);
+    if (!m_pending && std::all_of(targets.cbegin(), targets.cend(), [&](int clip) { return settings(clip).tone(tone) == values; })) {
+        return;
+    }
+    change(
+        targets, i18n("Change colors"),
+        [tone, values](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setTone(tone, values, undo, redo); }, finished);
+}
+
+void ClipSelection::setCurve(ClipAdjustments::Channel channel, const QString &points, bool finished)
+{
+    const QList<int> targets = clips(Section::Curves);
+    if (!m_pending && std::all_of(targets.cbegin(), targets.cend(), [&](int clip) { return settings(clip).curve(channel) == points; })) {
+        return;
+    }
+    change(
+        targets, i18n("Change colors"),
+        [channel, points](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setCurve(channel, points, undo, redo); }, finished);
+}
+
+void ClipSelection::resetColors()
+{
+    QList<int> targets = clips(Section::Colors);
+    targets.removeIf([this](int clip) { return !settings(clip).hasColors(); });
+    if (!targets.isEmpty()) {
+        change(targets, i18n("Reset colors"), [](ClipAdjustments &clip, Fun &undo, Fun &redo) {
+            return std::all_of(ClipAdjustments::ColorSections.cbegin(), ClipAdjustments::ColorSections.cend(),
+                               [&](Section section) { return clip.reset(section, undo, redo); });
+        });
+    }
+}
+
+void ClipSelection::setColorsHidden(bool hidden)
+{
+    if (hidden == areColorsHidden()) {
+        return;
+    }
+    finishChange();
+    m_clipsWithoutColors = hidden ? clips(Section::Colors) : m_clipsWithoutColors;
+    applyColorsHidden(hidden);
+    if (!hidden) {
+        m_clipsWithoutColors.clear();
+    }
+    pCore->refreshProjectMonitorOnce();
+    Q_EMIT changed();
+}
+
+bool ClipSelection::areColorsHidden() const
+{
+    return !m_clipsWithoutColors.isEmpty();
+}
+
+void ClipSelection::applyColorsHidden(bool hidden)
+{
+    const auto timeline = m_timeline.lock();
+    if (!timeline) {
+        return;
+    }
+    for (int clip : std::as_const(m_clipsWithoutColors)) {
+        if (timeline->isClip(clip)) {
+            settings(clip).setColorsHidden(hidden);
+        }
+    }
+}
+
 void ClipSelection::toggleKeyframe(Section section)
 {
     const int shown = shownClip(section);
@@ -199,6 +289,8 @@ void ClipSelection::reset(Section section)
 
 bool ClipSelection::change(const QList<int> &clips, const QString &text, const Change &change, bool finished)
 {
+    // Show what is changed
+    setColorsHidden(false);
     const int playhead = pCore->getMonitorPosition();
     if (m_pending && (m_pending->text != text || m_pending->playhead != playhead)) {
         finishChange();
@@ -243,4 +335,19 @@ void ClipSelection::finishChange()
     }
     const Fun redo = pending.lastRedo ? Fun([pending]() { return pending.firstRedo() && pending.lastRedo(); }) : pending.firstRedo;
     pCore->pushUndo(pending.undo, redo, pending.text);
+}
+
+ClipSelection::SavedColors::SavedColors(ClipSelection *selection)
+    : m_selection(selection && selection->areColorsHidden() ? selection : nullptr)
+{
+    if (m_selection) {
+        m_selection->applyColorsHidden(false);
+    }
+}
+
+ClipSelection::SavedColors::~SavedColors()
+{
+    if (m_selection) {
+        m_selection->applyColorsHidden(true);
+    }
 }

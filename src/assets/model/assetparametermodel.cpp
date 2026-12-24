@@ -2064,7 +2064,14 @@ bool AssetParameterModel::isDefault() const
                     }
                     ix++;
                 }
-                return true;
+                continue;
+            }
+        }
+        if (currentRow.value.typeId() == QMetaType::Double) {
+            // Changed numbers are not stored as text
+            bool ok = false;
+            if (value.toDouble(&ok) == currentRow.value.toDouble() && ok) {
+                continue;
             }
         }
         if (currentRow.value != value) {
