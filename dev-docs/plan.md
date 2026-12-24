@@ -53,7 +53,7 @@ Na drugi monitor można przenieść podgląd lub dowolny odblokowany panel.
 |---|---|---|
 | Montaż | Media, efekty, przejścia, tytuły, szablony | Właściwości klipu |
 | Kolor | Wykres (rodzaj z listy) | Efekty klipu: maski, LUT i reszta |
-| Dźwięk | Efekty dźwiękowe, nagrywanie | Mikser, szyny, pomiar głośności |
+| Dźwięk | Na początku zwinięta: media, efekty, widmo dźwięku | Mikser, obok niego efekty klipu |
 | Eksport | Gotowe ustawienia | Parametry i kolejka |
 
 ### Oś czasu
@@ -96,6 +96,25 @@ Wszystko opiera się na efektach, kołach, krzywych i wykresach, które Kdenlive
 
 Kolory klipu są zapisane jako zwykłe efekty Kdenlive (`src/timeline2/model/clipadjustments.cpp`), ukryte na liście efektów.
 
+### Zakładka Dźwięk
+
+Ten sam układ co w Kolorze, też na efektach, które Kdenlive, MLT i FFmpeg już mają.
+
+- **Układ:** mniejszy podgląd u góry, pod nim oś czasu z wysokimi ścieżkami dźwięku, na dole narzędzia. Mikser zawsze po prawej,
+  lewa strona zaczyna zwinięta i otwiera się ikonami.
+- **Wysokie ścieżki** są tylko w tej zakładce. Przeciągnięcie krawędzi zmienia wszystkie ścieżki dźwięku naraz, a wysokości zapisane
+  w projekcie zostają bez zmian. Opcja „Zmieść wszystkie ścieżki w widoku” tu nie działa.
+- **Klip / Ścieżka:** przełącznik nad narzędziami. Klip to zaznaczone klipy, ścieżka to wszystkie klipy na wybranej ścieżce razem.
+- **Suwaki:** głośność, usuń szum, wyraźny głos, równa głośność, mniej syczenia, lewo/prawo. Bez technicznych nazw.
+  Głośność i lewo/prawo ścieżki to te same wartości co w mikserze.
+- **Korektor:** pięć gotowych punktów od niskich do wysokich tonów, w tle widmo odtwarzanego dźwięku. Podwójne kliknięcie zeruje punkt.
+- **Przed/po:** przycisk odtwarza dźwięk bez tych narzędzi. Zapisany film i projekt zawsze je mają.
+- **Mikser:** jeden pionowy suwak na ścieżkę z miernikiem, wyciszenie i solo. Balans, nagrywanie i efekty są w menu ścieżki.
+- **Na razie nie ma:** automatycznego ściszania muzyki pod mową, pomiaru głośności do publikacji i przycisku „Nagraj głos”.
+
+Narzędzia opisuje `data/effects/soundtools.xml`, wartości przelicza `src/timeline2/model/clipadjustments.cpp`. Usuwanie szumu wymaga MLT
+z modułem `rnnoise`, bez niego suwak jest nieaktywny. W Codespaces nie słychać dźwięku, brzmienie trzeba sprawdzić na laptopie.
+
 ### Okno ustawień
 
 - **Strony według tego, co się robi:** Ogólne, Wygląd, Nowe projekty, Import i klipy, Oś czasu, Podgląd i dźwięk, Nagrywanie,
@@ -116,7 +135,8 @@ Karty i wiersze tworzy `src/dialogs/settings/settingspage.cpp`, strony układa `
    upuszczanie, tryb magnetyczny, skróty). Płynność i tworzenie tylko widocznych klipów na końcu.
 5. **Kolor:** najpierw układ, suwaki, koła, krzywe i wykresy, potem maski ze śledzeniem i węzły.
 6. **Szablony i animacje.**
-7. **Dźwięk:** szyny, automatyka, wtyczki, pomiar głośności.
+7. **Dźwięk:** najpierw układ, suwaki, korektor i mikser. Potem ściszanie muzyki pod mową, pomiar głośności do publikacji, nagrywanie głosu
+   jednym przyciskiem, dowolna liczba punktów korektora. Na końcu szyny i wtyczki.
 8. **Nowy format projektu** z importem `.kdenlive`.
 
 Równolegle, przy okazji każdego etapu: rozbijanie `pCore` i największych plików oraz pomiary wydajności.

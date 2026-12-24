@@ -50326,3 +50326,218 @@ msgstr "Szerokość kopii filmów"
 #, kde-format
 msgid "With a second screen, the picture is then visible in both places."
 msgstr "Przy drugim ekranie obraz jest wtedy widoczny w obu miejscach."
+
+#, kde-format
+msgctxt "@title:tab change the sound of the selected clips"
+msgid "Clip"
+msgstr "Klip"
+
+#, kde-format
+msgid "Change the sound of the selected clips"
+msgstr "Zmieniaj dźwięk zaznaczonych klipów"
+
+#, kde-format
+msgctxt "@title:tab change the sound of a whole track"
+msgid "Track"
+msgstr "Ścieżka"
+
+#, kde-format
+msgid "Change the sound of all clips on a track together"
+msgstr "Zmieniaj razem dźwięk wszystkich klipów na ścieżce"
+
+#, kde-format
+msgctxt "@action:button remove all changes of the sound"
+msgid "Reset All"
+msgstr "Wyzeruj wszystko"
+
+#, kde-format
+msgid "Go back to the original sound"
+msgstr "Wróć do oryginalnego dźwięku"
+
+#, kde-format
+msgctxt "@action:button compare the sound with and without the changes"
+msgid "Before/After"
+msgstr "Przed/po"
+
+#, kde-format
+msgid "Play the sound without these tools at the same volume, click again to go back"
+msgstr "Odtwarzaj dźwięk bez tych narzędzi, z tą samą głośnością. Kliknij ponownie, żeby wrócić"
+
+#, kde-format
+msgctxt "@title:group basic settings of the sound"
+msgid "Basic"
+msgstr "Podstawowe"
+
+#, kde-format
+msgctxt "@title:group"
+msgid "Equalizer"
+msgstr "Korektor"
+
+#, kde-format
+msgid "Reset equalizer"
+msgstr "Wyzeruj korektor"
+
+#, kde-format
+msgctxt "@label:slider"
+msgid "Remove Noise"
+msgstr "Usuń szum"
+
+#, kde-format
+msgid "Removes hum, fans and other steady noise behind a voice. Music gets worse with it."
+msgstr "Usuwa buczenie, wentylatory i inny jednostajny szum za głosem. Muzyka brzmi z tym gorzej."
+
+#, kde-format
+msgctxt "@label:slider"
+msgid "Clear Voice"
+msgstr "Wyraźny głos"
+
+#, kde-format
+msgid "Makes words easier to understand"
+msgstr "Ułatwia zrozumienie słów"
+
+#, kde-format
+msgctxt "@label:slider"
+msgid "Even Loudness"
+msgstr "Równa głośność"
+
+#, kde-format
+msgid "Raises quiet parts and lowers loud ones"
+msgstr "Podgłaśnia ciche miejsca i ścisza głośne"
+
+#, kde-format
+msgctxt "@label:slider"
+msgid "Less Hissing"
+msgstr "Mniej syczenia"
+
+#, kde-format
+msgid "Softens sharp s and sh sounds of a voice"
+msgstr "Łagodzi ostre głoski s i sz w głosie"
+
+#, kde-format
+msgctxt "@label:slider move the sound to one side"
+msgid "Left / Right"
+msgstr "Lewo / prawo"
+
+#, kde-format
+msgid "Moves the sound to the left or right loudspeaker"
+msgstr "Przesuwa dźwięk do lewego lub prawego głośnika"
+
+#, kde-format
+msgid "This tool is missing in the installed multimedia libraries"
+msgstr "Brakuje tego narzędzia w zainstalowanych bibliotekach multimedialnych"
+
+#, kde-format
+msgctxt "%1 is the number of a track and %2 its name"
+msgid "%1 %2"
+msgstr "%1 %2"
+
+#, kde-format
+msgid "Reset sound"
+msgstr "Wyzeruj dźwięk"
+
+#, kde-format
+msgid "Click the header of a sound track to change it"
+msgstr "Kliknij nagłówek ścieżki dźwiękowej, żeby ją zmienić"
+
+#, kde-format
+msgid "Select a clip with sound to change it"
+msgstr "Zaznacz klip z dźwiękiem, żeby go zmienić"
+
+#, kde-format
+msgid "You hear the sound without these tools"
+msgstr "Słyszysz dźwięk bez tych narzędzi"
+
+#, kde-format
+msgid "Changes apply to all clips on the track %1."
+msgstr "Zmiany dotyczą wszystkich klipów na ścieżce %1."
+
+#, kde-format
+msgctxt "@info frequency of a tone in hertz"
+msgid "%1 Hz"
+msgstr "%1 Hz"
+
+#, kde-format
+msgctxt "@info frequency of a tone in kilohertz"
+msgid "%1 kHz"
+msgstr "%1 kHz"
+
+#, kde-format
+msgctxt "@info how much louder a tone gets in decibels, %1 has a sign"
+msgid "%1 dB"
+msgstr "%1 dB"
+
+#, kde-format
+msgid "Low tones are on the left and high tones on the right. Drag a point up to make its tones louder, or sideways to choose others. Double-click a point to reset it."
+msgstr "Niskie tony są po lewej, wysokie po prawej. Przeciągnij punkt w górę, żeby podgłośnić jego tony, albo w bok, żeby wybrać inne. Kliknij punkt dwa razy, żeby go wyzerować."
+
+#, kde-format
+msgctxt "@label very low tones of an equalizer"
+msgid "Bass"
+msgstr "Bas"
+
+#, kde-format
+msgctxt "@label low tones of an equalizer"
+msgid "Warmth"
+msgstr "Ciepło"
+
+#, kde-format
+msgctxt "@label middle tones of an equalizer"
+msgid "Voice"
+msgstr "Głos"
+
+#, kde-format
+msgctxt "@label high tones of an equalizer"
+msgid "Clarity"
+msgstr "Wyrazistość"
+
+#, kde-format
+msgctxt "@label very high tones of an equalizer"
+msgid "Air"
+msgstr "Powietrze"
+
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Record to This Track"
+msgstr "Nagrywaj na tę ścieżkę"
+
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Show Effects"
+msgstr "Pokaż efekty"
+
+#, kde-format
+msgctxt "@action:inmenu hide the audio tracks in the mixer"
+msgid "Show Only Master"
+msgstr "Pokaż tylko całość"
+
+#, kde-format
+msgid "Balance, recording and effects of the track"
+msgstr "Balans, nagrywanie i efekty ścieżki"
+
+#, kde-format
+msgid "Balance and effects of the whole sound"
+msgstr "Balans i efekty całego dźwięku"
+
+#, kde-format
+msgid "Remove noise"
+msgstr "Usuń szum"
+
+#, kde-format
+msgid "Make voice clearer"
+msgstr "Popraw wyrazistość głosu"
+
+#, kde-format
+msgid "Even out loudness"
+msgstr "Wyrównaj głośność"
+
+#, kde-format
+msgid "Reduce hissing"
+msgstr "Zmniejsz syczenie"
+
+#, kde-format
+msgid "Move sound to the side"
+msgstr "Przesuń dźwięk w bok"
+
+#, kde-format
+msgid "Change equalizer"
+msgstr "Zmień korektor"

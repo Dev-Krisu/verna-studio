@@ -360,7 +360,8 @@ template <typename AssetType> QVector<QPair<QString, QString>> AbstractAssetsRep
     QVector<QPair<QString, QString>> res;
     res.reserve(int(m_assets.size()));
     for (const auto &asset : m_assets) {
-        if ((int(asset.second.type) == -1) || (!KdenliveSettings::gpu_accel() && asset.first.contains(QLatin1String("movit.")))) {
+        if ((int(asset.second.type) == -1) || asset.second.internal ||
+            (!KdenliveSettings::gpu_accel() && asset.first.contains(QLatin1String("movit.")))) {
             // Hide GPU effects/compositions when movit disabled
             continue;
         }
@@ -376,7 +377,8 @@ template <typename AssetType> QVector<QPair<QString, QString>> AbstractAssetsRep
     res.reserve(int(m_assets.size()));
     std::set<AssetType> audioTypes = {AssetType::Audio, AssetType::CustomAudio, AssetType::TemplateAudio, AssetType::TemplateCustomAudio, AssetType::AudioComposition, AssetType::AudioTransition};
     for (const auto &asset : m_assets) {
-        if ((int(asset.second.type) == -1) || (!KdenliveSettings::gpu_accel() && asset.first.contains(QLatin1String("movit.")))) {
+        if ((int(asset.second.type) == -1) || asset.second.internal ||
+            (!KdenliveSettings::gpu_accel() && asset.first.contains(QLatin1String("movit.")))) {
             // Hide GPU effects/compositions when movit disabled
             continue;
         }
@@ -475,6 +477,7 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::parseInf
     res.isGroupAsset = false;
     res.groupEffects.clear();
     res.uniqueAsset = assetXml.hasAttribute(QStringLiteral("unique"));
+    res.internal = assetXml.attribute(QStringLiteral("internal")) == QLatin1String("1");
     res.dependency = assetXml.attribute(QStringLiteral("dependency"), QString());
 
     // Update name if the xml provide one

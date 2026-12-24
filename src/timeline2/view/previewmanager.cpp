@@ -640,7 +640,7 @@ void PreviewManager::startPreviewRender()
                 return;
             }
         } else {
-            const ClipSelection::SavedColors colors(pCore->window()->clipSelection());
+            const ClipSelection::CompleteProject complete;
             pCore->currentDoc()->getTimeline(m_uuid)->sceneList(m_cacheDir.absolutePath(), sceneList);
         }
         m_previewTimer.stop();

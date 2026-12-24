@@ -60,7 +60,7 @@ class TimelineTabs;
 class TimelineWidget;
 class TimelineBar;
 class TimelineContainer;
-class ClipSelection;
+class AudioPanel;
 class ClipStrip;
 class ColorPanel;
 class Transition;
@@ -150,7 +150,6 @@ public:
     bool isMixedTabbed() const;
     /** @brief The panels around the monitor and timeline. */
     WorkspaceShell *workspaceShell() const;
-    ClipSelection *clipSelection() const;
     /** @brief Open a dock, on its side of the monitor if it is a panel, and bring it to front. */
     void showDock(KDDockWidgets::QtWidgets::DockWidget *dock);
     /** @brief Restore the last used workspace and panels. */
@@ -385,6 +384,7 @@ private:
     QWidget *m_timelineView{nullptr};
     ClipStrip *m_clipStrip{nullptr};
     ColorPanel *m_colorPanel{nullptr};
+    AudioPanel *m_audioPanel{nullptr};
     /** @brief Waits until the playhead stops before another clip is selected in the Color workspace. */
     QTimer m_playheadTimer;
     QLabel *m_trimLabel;
@@ -403,10 +403,12 @@ private:
      *  @param previewProgress shown while the timeline preview is rendered
      *  @param previewMenu commands of the timeline preview */
     void setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects);
-    /** @brief Put the tools of the Color workspace below the timeline. */
-    void setupColorTools();
-    /** @brief Show the timeline, the clip strip and the color tools as needed for the current workspace. */
-    void updateColorTools();
+    /** @brief Put the tools of the Color and Audio workspaces below the timeline. */
+    void setupWorkspaceTools();
+    /** @brief Show the timeline, the clip strip and the tools for colors and sound as needed for the current workspace. */
+    void updateWorkspaceTools();
+    /** @brief In the Audio workspace, show higher sound tracks and let the user change the sound of the active track. */
+    void updateSoundTracks();
     /** @brief In the Color workspace, select the clip at the playhead if no selected clip is there. The user always changes the picture that he sees. */
     void selectClipAtPlayhead();
     /** @brief Make sure that a change of the colors is visible. */

@@ -22,15 +22,17 @@ class KeyframeModelList;
 class TimelineItemModel;
 
 /** @class ClipAdjustments
-    @brief The basic settings of a clip in the timeline: its picture, sound and speed.
+    @brief The basic settings of a clip in the timeline: its picture, sound and speed. Also the sound of a whole track.
 
     The settings are stored in ordinary effects: position, size, rotation and opacity in the built-in transform, the volume
-    in the volume effect, crop, flip and colors in built-in effects that don't show up in the list of effects. The effects are
-    added when a setting is changed for the first time.
+    in the volume effect, crop, flip, colors and the sound tools in built-in effects that don't show up in the list of effects.
+    The effects are added when a setting is changed for the first time.
 
     Values can be animated with keyframes, separately for picture and sound. As long as a section is not animated, a change
     applies to the whole clip. Afterwards it applies to the position of the playhead, where a keyframe is added if necessary.
-    Colors are not animated.
+    Colors and the sound tools are not animated.
+
+    A sound track has the sound tools too, there they change all of its clips. Its volume belongs to the audio mixer.
 
     Objects of this class are meant to be used right away, they don't notice when the clip is deleted.
  */
@@ -54,20 +56,38 @@ public:
         Temperature,
         Tint,
         Saturation,
-        Vibrance
+        Vibrance,
+        Noise,
+        Voice,
+        Leveling,
+        Hissing,
+        Balance
     };
-    /** @brief Colors are divided into the settings above, the color wheels and the curves. */
-    enum class Section { Picture, Sound, Colors, Wheels, Curves };
+    /** @brief Colors are divided into the settings above, the color wheels and the curves. The section for sound is its volume, the
+        sound tools are divided into the settings above and the equalizer. */
+    enum class Section { Picture, Sound, Colors, Wheels, Curves, SoundTools, Equalizer };
     static constexpr std::array ColorSections{Section::Colors, Section::Wheels, Section::Curves};
+    static constexpr std::array SoundSections{Section::SoundTools, Section::Equalizer};
     /** @brief The part of the picture that a color wheel changes. */
     enum class Tone { Shadows, Midtones, Highlights };
     enum class Channel { All, Red, Green, Blue };
     /** @brief Red, green and blue */
     using Rgb = std::array<double, 3>;
-    /** @brief Marks effects that are only switched off to compare the picture. */
+    /** @brief A point of the equalizer, in hertz and decibels. */
+    struct Band
+    {
+        double frequency;
+        double gain;
+        bool operator==(const Band &other) const = default;
+    };
+    /** @brief From low to high tones. */
+    static constexpr int BandCount = 5;
+    using Bands = std::array<Band, BandCount>;
+    /** @brief Marks effects that are only switched off to compare the picture or the sound. */
     static constexpr const char *ComparedProperty = "_compared";
 
-    ClipAdjustments(std::shared_ptr<TimelineItemModel> timeline, int clip, int playhead);
+    /** @param item a clip or a track */
+    ClipAdjustments(std::shared_ptr<TimelineItemModel> timeline, int item, int playhead);
 
     /** @brief The clips that are shown at a position, from top to bottom. */
     static QList<int> clipsAt(const std::shared_ptr<TimelineItemModel> &timeline, int playhead);
@@ -80,7 +100,8 @@ public:
     bool isUnderPlayhead() const;
 
     /** @brief The position is the distance to the center of the frame in pixels, the volume is in decibels, the rotation in
-        degrees, and all other values are percentages. Colors are between -100 and 100, where 0 is the unchanged picture. */
+        degrees, and all other values are percentages. Colors are between -100 and 100, where 0 is the unchanged picture. The sound
+        tools begin at 0 for the unchanged sound, only the balance is between -100 for the left and 100 for the right side. */
     double value(Setting setting) const;
     /** @brief Change a setting. If that fails, nothing is changed. */
     bool setValue(Setting setting, double value, Fun &undo, Fun &redo);
@@ -101,9 +122,20 @@ public:
     QString curve(Channel channel) const;
     bool setCurve(Channel channel, const QString &points, Fun &undo, Fun &redo);
 
+    /** @brief Whether the installed multimedia libraries can do that. */
+    static bool isAvailable(Setting setting);
+    Bands bands() const;
+    bool setBand(int index, const Band &band, Fun &undo, Fun &redo);
+    /** @brief The points of the equalizer for the unchanged sound. */
+    static Bands neutralBands();
+
     bool hasColors() const;
     /** @brief Show the clip without its colors for a moment. That is not an undo step. */
     void setColorsHidden(bool hidden);
+    /** @brief Whether the sound tools or the equalizer change something. */
+    bool hasSoundTools() const;
+    /** @brief The same for the sound tools and the equalizer. */
+    void setSoundToolsHidden(bool hidden);
 
     /** @brief Whether there is something to reset. */
     bool isChanged(Section section) const;
@@ -122,7 +154,8 @@ public:
 
 private:
     std::shared_ptr<TimelineItemModel> m_timeline;
-    int m_clip;
+    int m_item;
+    bool m_isTrack;
     int m_playhead;
 
     std::shared_ptr<EffectStackModel> stack() const;
@@ -153,6 +186,12 @@ private:
     bool setColorValue(Setting setting, double value, Fun &undo, Fun &redo);
     /** @brief A built-in effect for colors, which is added if necessary. */
     std::shared_ptr<EffectItemModel> requireColorEffect(const QString &id, Fun &undo, Fun &redo);
+
+    double soundValue(Setting setting) const;
+    bool setSoundValue(Setting setting, double value, Fun &undo, Fun &redo);
+    /** @brief A built-in effect for sound, which is added if necessary. */
+    std::shared_ptr<EffectItemModel> requireSoundEffect(const QString &id, Fun &undo, Fun &redo);
+    void setHidden(Section section, bool hidden);
     /** @brief Change parameters that can't have keyframes. */
     static bool setConstants(const std::shared_ptr<EffectItemModel> &effect, const QMap<QString, QString> &values, Fun &undo, Fun &redo);
 };

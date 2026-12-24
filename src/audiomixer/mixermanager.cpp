@@ -77,6 +77,32 @@ QList<int> MixerManager::soloTracks() const
     return m_soloTracks;
 }
 
+double MixerManager::trackVolume(int tid) const
+{
+    const auto mixer = m_mixers.find(tid);
+    return mixer == m_mixers.end() ? 0 : mixer->second->volume();
+}
+
+void MixerManager::setTrackVolume(int tid, double decibels)
+{
+    if (const auto mixer = m_mixers.find(tid); mixer != m_mixers.end()) {
+        mixer->second->setVolume(decibels);
+    }
+}
+
+double MixerManager::trackBalance(int tid) const
+{
+    const auto mixer = m_mixers.find(tid);
+    return mixer == m_mixers.end() ? 0 : 2 * mixer->second->balance();
+}
+
+void MixerManager::setTrackBalance(int tid, double balance)
+{
+    if (const auto mixer = m_mixers.find(tid); mixer != m_mixers.end()) {
+        mixer->second->setBalance(qRound(balance / 2));
+    }
+}
+
 void MixerManager::monitorAudio(int tid, bool monitor)
 {
     if (!monitor) {
@@ -134,6 +160,7 @@ void MixerManager::registerTrack(int tid, Mlt::Tractor *service, const QString &
 
     connect(mixer.get(), &MixerWidget::muteTrack, this,
             [&](int id, bool mute) { m_model->setTrackProperty(id, "hide", mute ? QStringLiteral("1") : QStringLiteral("3")); });
+    connect(mixer.get(), &MixerWidget::mixChanged, this, [this, tid]() { Q_EMIT trackMixChanged(tid); });
     if (m_visibleMixerManager) {
         mixer->connectMixer(!KdenliveSettings::mixerCollapse());
     }

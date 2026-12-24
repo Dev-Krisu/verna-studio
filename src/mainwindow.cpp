@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
 #include "mainwindow.h"
 #include "assets/assetpanel.hpp"
+#include "assets/audiopanel.h"
 #include "assets/clipframe.h"
 #include "assets/clipselection.h"
 #include "assets/colorpanel.h"
@@ -285,7 +286,7 @@ void MainWindow::init()
     connect(m_timelineTabs, &TimelineTabs::timelineCreated, this, &MainWindow::connectTimelineApplication);
     connect(m_timelineTabs, &TimelineTabs::selectionStateChanged, this, &MainWindow::updateTimelineSelectionActions);
     ctnLay->addWidget(m_timelineTabs);
-    setupColorTools();
+    setupWorkspaceTools();
 
     // Timeline dock
     const QSize firstWindowSize = mainDockWindow->size();
@@ -526,7 +527,7 @@ void MainWindow::init()
     m_workspaceShell->setCenter(m_timelineDock, {m_projectMonitorDock, m_clipMonitorDock});
     connect(m_workspaceShell, &WorkspaceShell::lockedChanged, this, []() { Q_EMIT pCore->hideBars(pCore->titleBarsHidden()); });
     // Opening a panel can give it the focus. Keep timeline shortcuts working when only switching to another workspace.
-    connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::updateColorTools);
+    connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::updateWorkspaceTools);
     connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, &m_playheadTimer, qOverload<>(&QTimer::start));
     connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::slotRemoveFocus);
 
@@ -768,16 +769,18 @@ void MainWindow::init()
     }
 }
 
-void MainWindow::setupColorTools()
+void MainWindow::setupWorkspaceTools()
 {
     auto *splitter = new QSplitter(Qt::Vertical, m_timelineContainer);
     splitter->setChildrenCollapsible(false);
     m_colorPanel = new ColorPanel(m_assetPanel->clipSelection(), splitter);
+    m_audioPanel = new AudioPanel(m_assetPanel->clipSelection(), splitter);
     m_clipStrip = new ClipStrip(m_projectMonitor, m_timelineContainer);
     splitter->addWidget(m_timelineView);
     splitter->addWidget(m_colorPanel);
+    splitter->addWidget(m_audioPanel);
     splitter->setStretchFactor(0, 1);
-    splitter->setSizes({400, 600});
+    splitter->setSizes({400, 600, 300});
 
     auto *layout = new QVBoxLayout(m_timelineContainer);
     layout->setSpacing(0);
@@ -789,7 +792,7 @@ void MainWindow::setupColorTools()
     connect(m_assetPanel->clipSelection(), &ClipSelection::changed, m_clipStrip, &ClipStrip::refresh);
     connect(m_colorPanel, &ColorPanel::timelineRequested, this, [this](bool show) {
         m_workspaceShell->setTimelineInColor(show);
-        updateColorTools();
+        updateWorkspaceTools();
         slotRemoveFocus();
     });
     connect(m_colorPanel, &ColorPanel::largePreviewRequested, this, [this]() {
@@ -809,7 +812,17 @@ void MainWindow::setupColorTools()
     });
     connect(m_projectMonitor, &Monitor::seekPosition, &m_playheadTimer, qOverload<>(&QTimer::start));
     connect(m_projectMonitor, &Monitor::playbackChanged, &m_playheadTimer, qOverload<>(&QTimer::start));
-    updateColorTools();
+
+    // The volume can have keyframes
+    connect(m_projectMonitor, &Monitor::seekPosition, m_audioPanel, &AudioPanel::refresh);
+    connect(pCore->monitorManager(), &MonitorManager::frameDisplayed, m_audioPanel, &AudioPanel::showSound);
+    connect(m_projectMonitor, &Monitor::playbackChanged, m_audioPanel, [this](bool playing) {
+        if (!playing) {
+            m_audioPanel->clearSound();
+        }
+    });
+    connect(m_audioPanel, &AudioPanel::soundSwitched, m_projectMonitor, &Monitor::purgeCache);
+    updateWorkspaceTools();
 }
 
 void MainWindow::selectClipAtPlayhead()
@@ -850,19 +863,38 @@ void MainWindow::showColoredClip()
     }
 }
 
-void MainWindow::updateColorTools()
+void MainWindow::updateWorkspaceTools()
 {
     const bool isColor = m_workspaceShell->currentWorkspace() == QLatin1String("color");
+    const bool isAudio = m_workspaceShell->currentWorkspace() == QLatin1String("audio");
     const bool showTimeline = !isColor || m_colorPanel->isTimelineRequested();
     m_timelineContainer->setUpdatesEnabled(false);
     m_clipStrip->setVisible(!showTimeline);
     m_timelineView->setVisible(showTimeline);
     m_colorPanel->setVisible(isColor);
+    m_audioPanel->setVisible(isAudio);
+    updateSoundTracks();
     m_timelineContainer->setUpdatesEnabled(true);
+    // The switches to compare the picture and the sound are only here
     if (!isColor) {
-        // The switch to compare the picture is only here
         m_assetPanel->clipSelection()->setColorsHidden(false);
     }
+    if (!isAudio) {
+        m_audioPanel->stopComparing();
+    }
+}
+
+void MainWindow::updateSoundTracks()
+{
+    TimelineWidget *timeline = getCurrentTimeline();
+    const std::shared_ptr<TimelineItemModel> model = timeline ? timeline->model() : nullptr;
+    if (!model) {
+        m_audioPanel->setTrack(nullptr, -1);
+        return;
+    }
+    const int track = timeline->controller()->activeTrack();
+    model->setLargeSoundTracks(m_workspaceShell->currentWorkspace() == QLatin1String("audio"));
+    m_audioPanel->setTrack(model, model->isTrack(track) && model->isAudioTrack(track) ? track : -1);
 }
 
 void MainWindow::setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects)
@@ -1794,6 +1826,7 @@ void MainWindow::connectDocument()
     connect(m_clipMonitorDock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, m_clipMonitor, &Monitor::slotRefreshMonitor, Qt::UniqueConnection);
     // Initialize audio mixer
     getCurrentTimeline()->model()->rebuildMixer();
+    updateSoundTracks();
     getCurrentTimeline()->focusTimeline();
 }
 
@@ -2055,8 +2088,8 @@ QAction *MainWindow::focusedDeleteAction() const
             Q_ASSERT(editor);
             return editor->deleteAction;
         }
-        if (m_colorPanel && m_colorPanel->contains(focus)) {
-            // Points of the curves, the clip must not disappear while working on its colors
+        if ((m_colorPanel && m_colorPanel->contains(focus)) || (m_audioPanel && m_audioPanel->contains(focus))) {
+            // Points of the curves, the clip must not disappear while working on its colors or sound
             return nullptr;
         }
         for (QWidget *widget = focus; widget != nullptr && widget != this; widget = widget->parentWidget()) {
@@ -2093,6 +2126,9 @@ void MainWindow::slotDeleteItem()
     }
     if (m_colorPanel->contains(focus)) {
         m_colorPanel->deletePoint();
+        return;
+    }
+    if (m_audioPanel->contains(focus)) {
         return;
     }
     QAction *target = focusedDeleteAction();
@@ -3538,11 +3574,6 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
     return dock;
 }
 
-ClipSelection *MainWindow::clipSelection() const
-{
-    return m_assetPanel->clipSelection();
-}
-
 WorkspaceShell *MainWindow::workspaceShell() const
 {
     return m_workspaceShell;
@@ -4426,6 +4457,7 @@ void MainWindow::connectTimelineApplication(TimelineWidget *timeline)
     connect(timeline, &TimelineWidget::zoomOut, this, &MainWindow::slotZoomOut);
     connect(timeline, &TimelineWidget::processingDrag, this, &MainWindow::enableUndo);
     connect(timeline, &TimelineWidget::markerActivated, pCore->guidesList(), &GuidesList::markerActivated);
+    connect(timeline->controller(), &TimelineController::activeTrackChanged, this, &MainWindow::updateSoundTracks);
 }
 
 void MainWindow::connectTimeline()
@@ -4479,6 +4511,7 @@ void MainWindow::connectTimeline()
     getCurrentTimeline()->model()->makeTransparentBg(false);
     // Initialize audio mixer
     getCurrentTimeline()->model()->rebuildMixer();
+    updateSoundTracks();
 
     // Audio record actions
     connect(pCore.get(), &Core::recordAudio, getCurrentTimeline()->controller(), &TimelineController::switchRecording, Qt::DirectConnection);

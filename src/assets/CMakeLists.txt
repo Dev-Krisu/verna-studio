@@ -8,11 +8,13 @@ set(kdenlive_SRCS
   assets/assetlist/model/assetfilter.cpp
   assets/assetlist/model/assettreemodel.cpp
   assets/assetpanel.cpp
+  assets/audiopanel.cpp
   assets/bpoint.cpp
   assets/clipframe.cpp
   assets/clippanel.cpp
   assets/clipselection.cpp
   assets/colorpanel.cpp
+  assets/equalizergraph.cpp
   assets/projectoverview.cpp
   assets/keyframes/model/automask/automaskhelper.cpp
   assets/keyframes/model/keyframemonitorhelper.cpp

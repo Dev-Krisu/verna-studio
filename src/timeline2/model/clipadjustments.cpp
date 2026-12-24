@@ -7,6 +7,7 @@
 #include "assets/keyframes/model/keyframemodellist.hpp"
 #include "clipmodel.hpp"
 #include "core.h"
+#include "effects/effectsrepository.hpp"
 #include "effects/effectstack/model/effectitemmodel.hpp"
 #include "effects/effectstack/model/effectstackmodel.hpp"
 #include "macros.hpp"
@@ -38,6 +39,36 @@ const QString SaturationParameter = QStringLiteral("av.saturation");
 const QString RedBalanceParameter = QStringLiteral("av.rh");
 const QString BlueBalanceParameter = QStringLiteral("av.bh");
 const QString VibranceParameter = QStringLiteral("av.intensity");
+
+// The sound tools from data/effects/soundtools.xml, EffectStackModel::builtInOrder() applies them in this order
+const QString NoiseEffect = QStringLiteral("verna.noise");
+const QString RumbleEffect = QStringLiteral("verna.lowcut");
+const QString WarmthEffect = QStringLiteral("verna.warmth");
+const QString PresenceEffect = QStringLiteral("verna.presence");
+const QString HissingEffect = QStringLiteral("verna.hissing");
+const QString LevelingEffect = QStringLiteral("verna.leveling");
+const QString SidesEffect = QStringLiteral("verna.balance");
+
+const QString FrequencyParameter = QStringLiteral("av.f");
+const QString GainParameter = QStringLiteral("av.g");
+
+/** Decibels that a full setting for clear voices adds to the tones that make words clear, and takes away from the dull ones */
+constexpr double PresenceGain = 6;
+constexpr double WarmthGain = -4;
+
+/** Quiet parts are raised by up to that many decibels with the full setting, and loud ones lowered */
+constexpr double LevelingGain = 15;
+
+/** The part of the high tones that the full setting takes away from sharp sounds. Together with the sensitivity that is about -12 dB,
+    and other sounds stay as they are. */
+constexpr double HissingReduction = 0.45;
+constexpr double LowestHissingSensitivity = 0.3;
+constexpr double HighestHissingSensitivity = 0.8;
+
+QString bandEffect(int index)
+{
+    return QStringLiteral("verna.equalizer%1").arg(index + 1);
+}
 
 /** What a full temperature and tint add to the color differences of white. Warm is more red and less blue, magenta is more of both.
     That is close to what a camera does for another white balance, but the picture keeps its brightness. */
@@ -111,12 +142,13 @@ double centeredLength(double length, int frameLength)
 
 } // namespace
 
-ClipAdjustments::ClipAdjustments(std::shared_ptr<TimelineItemModel> timeline, int clip, int playhead)
+ClipAdjustments::ClipAdjustments(std::shared_ptr<TimelineItemModel> timeline, int item, int playhead)
     : m_timeline(std::move(timeline))
-    , m_clip(clip)
+    , m_item(item)
+    , m_isTrack(m_timeline->isTrack(item))
     , m_playhead(playhead)
 {
-    Q_ASSERT(m_timeline->isClip(clip));
+    Q_ASSERT(m_isTrack || m_timeline->isClip(item));
 }
 
 QList<int> ClipAdjustments::clipsAt(const std::shared_ptr<TimelineItemModel> &timeline, int playhead)
@@ -160,15 +192,19 @@ int ClipAdjustments::clipAt(const std::shared_ptr<TimelineItemModel> &timeline, 
 
 bool ClipAdjustments::has(Section section) const
 {
-    return m_timeline->isAudioTrack(m_timeline->getClipTrackId(m_clip)) == (section == Section::Sound);
+    const bool isTool = std::find(SoundSections.cbegin(), SoundSections.cend(), section) != SoundSections.cend();
+    if (m_isTrack) {
+        return isTool && m_timeline->isAudioTrack(m_item);
+    }
+    return m_timeline->isAudioTrack(m_timeline->getClipTrackId(m_item)) == (isTool || section == Section::Sound);
 }
 
 bool ClipAdjustments::canChangeSpeed() const
 {
-    if (m_timeline->getClipPtr(m_clip)->hasTimeRemap()) {
+    if (m_isTrack || m_timeline->getClipPtr(m_item)->hasTimeRemap()) {
         return false;
     }
-    switch (m_timeline->getClipState(m_clip).second) {
+    switch (m_timeline->getClipState(m_item).second) {
     case ClipType::Color:
     case ClipType::Image:
     case ClipType::Text:
@@ -182,8 +218,11 @@ bool ClipAdjustments::canChangeSpeed() const
 
 bool ClipAdjustments::isUnderPlayhead() const
 {
-    const int offset = m_playhead - m_timeline->getClipPosition(m_clip);
-    return offset >= 0 && offset < m_timeline->getClipPlaytime(m_clip);
+    if (m_isTrack) {
+        return true;
+    }
+    const int offset = m_playhead - m_timeline->getClipPosition(m_item);
+    return offset >= 0 && offset < m_timeline->getClipPlaytime(m_item);
 }
 
 double ClipAdjustments::value(Setting setting) const
@@ -211,7 +250,7 @@ double ClipAdjustments::value(Setting setting) const
     case Setting::Volume:
         return parameter(effect(Section::Sound), VolumeParameter).toDouble();
     case Setting::Speed:
-        return 100 * qAbs(m_timeline->getClipSpeed(m_clip));
+        return 100 * qAbs(m_timeline->getClipSpeed(m_item));
     case Setting::Exposure:
     case Setting::Contrast:
     case Setting::Temperature:
@@ -220,6 +259,12 @@ double ClipAdjustments::value(Setting setting) const
     case Setting::Vibrance:
         // Saved values have a limited precision
         return qRound(100 * colorValue(setting)) / 100.;
+    case Setting::Noise:
+    case Setting::Voice:
+    case Setting::Leveling:
+    case Setting::Hissing:
+    case Setting::Balance:
+        return qRound(100 * soundValue(setting)) / 100.;
     }
     return 0;
 }
@@ -272,6 +317,12 @@ bool ClipAdjustments::setValue(Setting setting, double value, Fun &undo, Fun &re
     case Setting::Saturation:
     case Setting::Vibrance:
         return setColorValue(setting, value, undo, redo);
+    case Setting::Noise:
+    case Setting::Voice:
+    case Setting::Leveling:
+    case Setting::Hissing:
+    case Setting::Balance:
+        return setSoundValue(setting, value, undo, redo);
     }
     return false;
 }
@@ -364,13 +415,13 @@ bool ClipAdjustments::setCrop(const QMarginsF &crop, Fun &undo, Fun &redo)
 
 bool ClipAdjustments::setSpeed(double percent, Fun &undo, Fun &redo)
 {
-    const double current = m_timeline->getClipSpeed(m_clip);
+    const double current = m_timeline->getClipSpeed(m_item);
     const double speed = (current < 0 ? -percent : percent) / 100;
     if (qFuzzyCompare(speed, current)) {
         return true;
     }
-    const bool keepPitch = m_timeline->getClipPtr(m_clip)->getIntProperty(QStringLiteral("warp_pitch")) != 0;
-    return m_timeline->requestClipTimeWarp(m_clip, speed, keepPitch, true, undo, redo);
+    const bool keepPitch = m_timeline->getClipPtr(m_item)->getIntProperty(QStringLiteral("warp_pitch")) != 0;
+    return m_timeline->requestClipTimeWarp(m_item, speed, keepPitch, true, undo, redo);
 }
 
 double ClipAdjustments::colorValue(Setting setting) const
@@ -495,6 +546,104 @@ std::shared_ptr<EffectItemModel> ClipAdjustments::requireColorEffect(const QStri
     return has(Section::Picture) ? requireEffect(stack()->getBuiltInEffect(id), id, HiddenBuiltIn, undo, redo) : nullptr;
 }
 
+double ClipAdjustments::soundValue(Setting setting) const
+{
+    const auto constant = [this](const QString &id, const QString &name, double defaultValue = 0) {
+        const auto effect = stack()->getBuiltInEffect(id);
+        return effect ? effect->getParamFromName(name).toDouble() : defaultValue;
+    };
+    switch (setting) {
+    case Setting::Noise:
+        return 100 * constant(NoiseEffect, QStringLiteral("mix"));
+    case Setting::Voice:
+        return 100 * constant(PresenceEffect, GainParameter) / PresenceGain;
+    case Setting::Leveling:
+        return 100 * constant(LevelingEffect, QStringLiteral("max_gain")) / LevelingGain;
+    case Setting::Hissing:
+        return 100 * (1 - constant(HissingEffect, QStringLiteral("av.m"), 1)) / HissingReduction;
+    case Setting::Balance:
+        return 200 * constant(SidesEffect, QStringLiteral("split"), 0.5) - 100;
+    default:
+        return 0;
+    }
+}
+
+bool ClipAdjustments::setSoundValue(Setting setting, double value, Fun &undo, Fun &redo)
+{
+    const double part = value / 100;
+    const auto set = [&](const QString &id, const QMap<QString, QString> &values) {
+        return setConstants(requireSoundEffect(id, undo, redo), values, undo, redo);
+    };
+    switch (setting) {
+    case Setting::Noise:
+        return set(NoiseEffect, {{QStringLiteral("mix"), QString::number(part)}});
+    case Setting::Voice:
+        // There is only rumble below a voice, so it goes away quickly
+        return set(RumbleEffect, {{QStringLiteral("av.m"), QString::number(qMin(1., 2 * part))}}) &&
+               set(WarmthEffect, {{GainParameter, QString::number(WarmthGain * part)}}) &&
+               set(PresenceEffect, {{GainParameter, QString::number(PresenceGain * part)}});
+    case Setting::Leveling:
+        return set(LevelingEffect,
+                   {{QStringLiteral("max_gain"), QString::number(LevelingGain * part)}, {QStringLiteral("min_gain"), QString::number(-LevelingGain * part)}});
+    case Setting::Hissing: {
+        const double sensitivity = part > 0 ? LowestHissingSensitivity + (HighestHissingSensitivity - LowestHissingSensitivity) * part : 0;
+        return set(HissingEffect,
+                   {{QStringLiteral("av.i"), QString::number(sensitivity)}, {QStringLiteral("av.m"), QString::number(1 - HissingReduction * part)}});
+    }
+    case Setting::Balance:
+        return set(SidesEffect, {{QStringLiteral("split"), QString::number((part + 1) / 2)}});
+    default:
+        return false;
+    }
+}
+
+bool ClipAdjustments::isAvailable(Setting setting)
+{
+    const auto exists = [](const QString &id) { return EffectsRepository::get()->exists(id); };
+    switch (setting) {
+    case Setting::Noise:
+        return exists(NoiseEffect);
+    case Setting::Voice:
+        return exists(RumbleEffect) && exists(WarmthEffect) && exists(PresenceEffect);
+    case Setting::Leveling:
+        return exists(LevelingEffect);
+    case Setting::Hissing:
+        return exists(HissingEffect);
+    case Setting::Balance:
+        return exists(SidesEffect);
+    default:
+        return true;
+    }
+}
+
+ClipAdjustments::Bands ClipAdjustments::neutralBands()
+{
+    // The same as the defaults of the effects
+    return {{{100, 0}, {300, 0}, {1000, 0}, {3500, 0}, {10000, 0}}};
+}
+
+ClipAdjustments::Bands ClipAdjustments::bands() const
+{
+    Bands result = neutralBands();
+    for (int index = 0; index < BandCount; index++) {
+        if (const auto effect = stack()->getBuiltInEffect(bandEffect(index))) {
+            result[index] = {effect->getParamFromName(FrequencyParameter).toDouble(), effect->getParamFromName(GainParameter).toDouble()};
+        }
+    }
+    return result;
+}
+
+bool ClipAdjustments::setBand(int index, const Band &band, Fun &undo, Fun &redo)
+{
+    return setConstants(requireSoundEffect(bandEffect(index), undo, redo),
+                        {{FrequencyParameter, QString::number(band.frequency)}, {GainParameter, QString::number(band.gain)}}, undo, redo);
+}
+
+std::shared_ptr<EffectItemModel> ClipAdjustments::requireSoundEffect(const QString &id, Fun &undo, Fun &redo)
+{
+    return has(Section::SoundTools) ? requireEffect(stack()->getBuiltInEffect(id), id, HiddenBuiltIn, undo, redo) : nullptr;
+}
+
 bool ClipAdjustments::setConstants(const std::shared_ptr<EffectItemModel> &effect, const QMap<QString, QString> &values, Fun &undo, Fun &redo)
 {
     if (!effect) {
@@ -530,18 +679,35 @@ bool ClipAdjustments::hasColors() const
 void ClipAdjustments::setColorsHidden(bool hidden)
 {
     for (Section section : ColorSections) {
-        for (const auto &effect : effects(section)) {
-            Mlt::Properties &filter = effect->filter();
-            if ((filter.get_int(ComparedProperty) == 1) == hidden || (hidden && filter.get_int("disable") == 1)) {
-                continue;
-            }
-            if (hidden) {
-                filter.set("disable", 1);
-                filter.set(ComparedProperty, 1);
-            } else {
-                filter.clear("disable");
-                filter.clear(ComparedProperty);
-            }
+        setHidden(section, hidden);
+    }
+}
+
+bool ClipAdjustments::hasSoundTools() const
+{
+    return std::any_of(SoundSections.cbegin(), SoundSections.cend(), [this](Section section) { return isChanged(section); });
+}
+
+void ClipAdjustments::setSoundToolsHidden(bool hidden)
+{
+    for (Section section : SoundSections) {
+        setHidden(section, hidden);
+    }
+}
+
+void ClipAdjustments::setHidden(Section section, bool hidden)
+{
+    for (const auto &effect : effects(section)) {
+        Mlt::Properties &filter = effect->filter();
+        if ((filter.get_int(ComparedProperty) == 1) == hidden || (hidden && filter.get_int("disable") == 1)) {
+            continue;
+        }
+        if (hidden) {
+            filter.set("disable", 1);
+            filter.set(ComparedProperty, 1);
+        } else {
+            filter.clear("disable");
+            filter.clear(ComparedProperty);
         }
     }
 }
@@ -550,10 +716,10 @@ bool ClipAdjustments::isChanged(Section section) const
 {
     const auto list = effects(section);
     // Built-in effects that got their default values back are kept, but don't do anything
-    const bool isColor = std::find(ColorSections.cbegin(), ColorSections.cend(), section) != ColorSections.cend();
-    return std::any_of(list.cbegin(), list.cend(), [isColor](const auto &effect) {
+    const bool isTool = section != Section::Picture && section != Section::Sound;
+    return std::any_of(list.cbegin(), list.cend(), [isTool](const auto &effect) {
         const bool isEnabled = effect->isAssetEnabled() || effect->filter().get_int(ComparedProperty) == 1;
-        return isEnabled && !(isColor && effect->isDefault());
+        return isEnabled && !(isTool && effect->isDefault());
     });
 }
 
@@ -633,7 +799,7 @@ std::optional<int> ClipAdjustments::neighbourKeyframe(Section section, bool next
         return std::nullopt;
     }
     const double fps = pCore->getCurrentFps();
-    const int start = m_timeline->getClipPosition(m_clip) - m_timeline->getClipIn(m_clip);
+    const int start = m_isTrack ? 0 : m_timeline->getClipPosition(m_item) - m_timeline->getClipIn(m_item);
     const GenTime time(m_playhead - start, fps);
     bool ok = false;
     const Keyframe keyframe = next ? keyframes(current)->getNextKeyframe(time, &ok) : keyframes(current)->getPrevKeyframe(time, &ok);
@@ -641,13 +807,13 @@ std::optional<int> ClipAdjustments::neighbourKeyframe(Section section, bool next
         return std::nullopt;
     }
     const int position = start + keyframe.first.frames(fps);
-    const ClipAdjustments there(m_timeline, m_clip, position);
+    const ClipAdjustments there(m_timeline, m_item, position);
     return there.isUnderPlayhead() ? std::optional<int>(position) : std::nullopt;
 }
 
 std::shared_ptr<EffectStackModel> ClipAdjustments::stack() const
 {
-    return m_timeline->getClipEffectStackModel(m_clip);
+    return m_isTrack ? m_timeline->getTrackEffectStackModel(m_item) : m_timeline->getClipEffectStackModel(m_item);
 }
 
 std::shared_ptr<EffectItemModel> ClipAdjustments::effect(Section section) const
@@ -679,6 +845,14 @@ QList<std::shared_ptr<EffectItemModel>> ClipAdjustments::effects(Section section
         break;
     case Section::Curves:
         ids = {CurvesEffect};
+        break;
+    case Section::SoundTools:
+        ids = {NoiseEffect, RumbleEffect, WarmthEffect, PresenceEffect, HissingEffect, LevelingEffect, SidesEffect};
+        break;
+    case Section::Equalizer:
+        for (int index = 0; index < BandCount; index++) {
+            ids << bandEffect(index);
+        }
         break;
     }
     QList<std::shared_ptr<EffectItemModel>> result{effect(section)};
@@ -730,8 +904,11 @@ bool ClipAdjustments::isAnimated(const std::shared_ptr<EffectItemModel> &effect)
 
 GenTime ClipAdjustments::effectTime() const
 {
-    const int offset = qBound(0, m_playhead - m_timeline->getClipPosition(m_clip), m_timeline->getClipPlaytime(m_clip) - 1);
-    return GenTime(m_timeline->getClipIn(m_clip) + offset, pCore->getCurrentFps());
+    if (m_isTrack) {
+        return GenTime(m_playhead, pCore->getCurrentFps());
+    }
+    const int offset = qBound(0, m_playhead - m_timeline->getClipPosition(m_item), m_timeline->getClipPlaytime(m_item) - 1);
+    return GenTime(m_timeline->getClipIn(m_item) + offset, pCore->getCurrentFps());
 }
 
 GenTime ClipAdjustments::changedTime(const std::shared_ptr<EffectItemModel> &effect) const

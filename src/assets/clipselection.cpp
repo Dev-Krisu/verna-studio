@@ -28,6 +28,12 @@ ClipSelection::Section sectionOf(ClipSelection::Setting setting)
     case Setting::Saturation:
     case Setting::Vibrance:
         return Section::Colors;
+    case Setting::Noise:
+    case Setting::Voice:
+    case Setting::Leveling:
+    case Setting::Hissing:
+    case Setting::Balance:
+        return Section::SoundTools;
     default:
         return Section::Picture;
     }
@@ -62,15 +68,32 @@ QString changeText(ClipSelection::Setting setting)
     case Setting::Saturation:
     case Setting::Vibrance:
         return i18n("Change colors");
+    case Setting::Noise:
+        return i18n("Remove noise");
+    case Setting::Voice:
+        return i18n("Make voice clearer");
+    case Setting::Leveling:
+        return i18n("Even out loudness");
+    case Setting::Hissing:
+        return i18n("Reduce hissing");
+    case Setting::Balance:
+        return i18n("Move sound to the side");
     }
     return {};
 }
 
 } // namespace
 
+QList<ClipSelection *> ClipSelection::s_comparing;
+
 ClipSelection::ClipSelection(QObject *parent)
     : QObject(parent)
 {
+}
+
+ClipSelection::~ClipSelection()
+{
+    s_comparing.removeAll(this);
 }
 
 bool ClipSelection::setClips(const std::shared_ptr<TimelineItemModel> &timeline, const QList<int> &clips)
@@ -79,7 +102,7 @@ bool ClipSelection::setClips(const std::shared_ptr<TimelineItemModel> &timeline,
         return false;
     }
     finishChange();
-    setColorsHidden(false);
+    setHidden(Tools::None);
     m_timeline = timeline;
     m_clips = clips;
     Q_EMIT changed();
@@ -104,7 +127,7 @@ QList<int> ClipSelection::clips() const
         return clips;
     }
     for (int clip : m_clips) {
-        if (!timeline->isClip(clip)) {
+        if (!timeline->isClip(clip) && !timeline->isTrack(clip)) {
             continue;
         }
         if (clip == m_mainClip) {
@@ -215,47 +238,82 @@ void ClipSelection::setCurve(ClipAdjustments::Channel channel, const QString &po
         [channel, points](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setCurve(channel, points, undo, redo); }, finished);
 }
 
+void ClipSelection::setBand(int index, const ClipAdjustments::Band &band, bool finished)
+{
+    const QList<int> targets = clips(Section::Equalizer);
+    if (!m_pending && std::all_of(targets.cbegin(), targets.cend(), [&](int clip) { return settings(clip).bands()[index] == band; })) {
+        return;
+    }
+    change(
+        targets, i18n("Change equalizer"),
+        [index, band](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setBand(index, band, undo, redo); }, finished);
+}
+
 void ClipSelection::resetColors()
 {
-    QList<int> targets = clips(Section::Colors);
-    targets.removeIf([this](int clip) { return !settings(clip).hasColors(); });
-    if (!targets.isEmpty()) {
-        change(targets, i18n("Reset colors"), [](ClipAdjustments &clip, Fun &undo, Fun &redo) {
-            return std::all_of(ClipAdjustments::ColorSections.cbegin(), ClipAdjustments::ColorSections.cend(),
-                               [&](Section section) { return clip.reset(section, undo, redo); });
-        });
-    }
+    reset(QList<Section>(ClipAdjustments::ColorSections.cbegin(), ClipAdjustments::ColorSections.cend()), i18n("Reset colors"));
 }
 
 void ClipSelection::setColorsHidden(bool hidden)
 {
-    if (hidden == areColorsHidden()) {
+    if (hidden != areColorsHidden()) {
+        setHidden(hidden ? Tools::Colors : Tools::None);
+    }
+}
+
+bool ClipSelection::areColorsHidden() const
+{
+    return m_hidden == Tools::Colors;
+}
+
+void ClipSelection::setSoundToolsHidden(bool hidden)
+{
+    if (hidden != areSoundToolsHidden()) {
+        setHidden(hidden ? Tools::Sound : Tools::None);
+    }
+}
+
+bool ClipSelection::areSoundToolsHidden() const
+{
+    return m_hidden == Tools::Sound;
+}
+
+void ClipSelection::setHidden(Tools tools)
+{
+    const QList<int> targets = tools == Tools::None ? QList<int>() : clips(tools == Tools::Colors ? Section::Colors : Section::SoundTools);
+    if (targets.isEmpty()) {
+        tools = Tools::None;
+    }
+    if (tools == m_hidden) {
         return;
     }
     finishChange();
-    m_clipsWithoutColors = hidden ? clips(Section::Colors) : m_clipsWithoutColors;
-    applyColorsHidden(hidden);
-    if (!hidden) {
-        m_clipsWithoutColors.clear();
+    applyHidden(false);
+    m_hidden = tools;
+    m_hiddenClips = targets;
+    applyHidden(true);
+    s_comparing.removeAll(this);
+    if (m_hidden != Tools::None) {
+        s_comparing << this;
     }
     pCore->refreshProjectMonitorOnce();
     Q_EMIT changed();
 }
 
-bool ClipSelection::areColorsHidden() const
-{
-    return !m_clipsWithoutColors.isEmpty();
-}
-
-void ClipSelection::applyColorsHidden(bool hidden)
+void ClipSelection::applyHidden(bool hidden)
 {
     const auto timeline = m_timeline.lock();
     if (!timeline) {
         return;
     }
-    for (int clip : std::as_const(m_clipsWithoutColors)) {
-        if (timeline->isClip(clip)) {
+    for (int clip : std::as_const(m_hiddenClips)) {
+        if (!timeline->isClip(clip) && !timeline->isTrack(clip)) {
+            continue;
+        }
+        if (m_hidden == Tools::Colors) {
             settings(clip).setColorsHidden(hidden);
+        } else if (m_hidden == Tools::Sound) {
+            settings(clip).setSoundToolsHidden(hidden);
         }
     }
 }
@@ -280,17 +338,29 @@ void ClipSelection::toggleKeyframe(Section section)
 
 void ClipSelection::reset(Section section)
 {
-    QList<int> targets = clips(section);
-    targets.removeIf([this, section](int clip) { return !settings(clip).isChanged(section); });
+    reset({section}, i18n("Reset clip settings"));
+}
+
+void ClipSelection::reset(const QList<Section> &sections, const QString &text)
+{
+    const auto isChanged = [this, &sections](int clip) {
+        const ClipAdjustments current = settings(clip);
+        return std::any_of(sections.cbegin(), sections.cend(), [&current](Section section) { return current.has(section) && current.isChanged(section); });
+    };
+    QList<int> targets = clips();
+    targets.removeIf([&isChanged](int clip) { return !isChanged(clip); });
     if (!targets.isEmpty()) {
-        change(targets, i18n("Reset clip settings"), [section](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.reset(section, undo, redo); });
+        change(targets, text, [sections](ClipAdjustments &clip, Fun &undo, Fun &redo) {
+            return std::all_of(sections.cbegin(), sections.cend(),
+                               [&](Section section) { return !clip.has(section) || clip.reset(section, undo, redo); });
+        });
     }
 }
 
 bool ClipSelection::change(const QList<int> &clips, const QString &text, const Change &change, bool finished)
 {
     // Show what is changed
-    setColorsHidden(false);
+    setHidden(Tools::None);
     const int playhead = pCore->getMonitorPosition();
     if (m_pending && (m_pending->text != text || m_pending->playhead != playhead)) {
         finishChange();
@@ -337,17 +407,17 @@ void ClipSelection::finishChange()
     pCore->pushUndo(pending.undo, redo, pending.text);
 }
 
-ClipSelection::SavedColors::SavedColors(ClipSelection *selection)
-    : m_selection(selection && selection->areColorsHidden() ? selection : nullptr)
+ClipSelection::CompleteProject::CompleteProject()
+    : m_selections(s_comparing)
 {
-    if (m_selection) {
-        m_selection->applyColorsHidden(false);
+    for (ClipSelection *selection : m_selections) {
+        selection->applyHidden(false);
     }
 }
 
-ClipSelection::SavedColors::~SavedColors()
+ClipSelection::CompleteProject::~CompleteProject()
 {
-    if (m_selection) {
-        m_selection->applyColorsHidden(true);
+    for (ClipSelection *selection : m_selections) {
+        selection->applyHidden(true);
     }
 }

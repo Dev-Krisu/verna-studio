@@ -73,6 +73,7 @@ scratchlines.xml
 sepia.xml
 shape.xml
 shear.xml
+soundtools.xml
 speed.xml
 spot_remover.xml
 strobe.xml

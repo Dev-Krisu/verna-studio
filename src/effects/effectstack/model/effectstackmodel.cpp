@@ -1930,7 +1930,12 @@ const QString EffectStackModel::effectNames() const
         if (!effect->isAssetEnabled() && effect->isBuiltIn()) {
             continue;
         }
-        effects.append(EffectsRepository::get()->getName(effect->getAssetId()));
+        const QString name = EffectsRepository::get()->getName(effect->getAssetId());
+        if (effect->isBuiltIn() && effects.contains(name)) {
+            // Some tools consist of several effects with the same name
+            continue;
+        }
+        effects.append(name);
     }
     return effects.join(QLatin1Char('/'));
 }
@@ -2304,6 +2309,11 @@ int EffectStackModel::builtInOrder(const QString &effectId)
     // Colors are corrected from the camera to the look: white balance, brightness, and then the finer tools. That happens to the finished picture.
     static const QStringList colors{QStringLiteral("avfilter.colorcorrect"), QStringLiteral("avfilter.exposure"), QStringLiteral("avfilter.colorlevels"),
                                     QStringLiteral("avfilter.vibrance"),     QStringLiteral("lift_gamma_gain"),   QStringLiteral("avfilter.curves")};
+    // Noise is recognized best in the original sound. Raised tones can hiss, and the loudness is measured in the finished sound.
+    static const QStringList sounds{QStringLiteral("verna.noise"),      QStringLiteral("verna.lowcut"),     QStringLiteral("verna.warmth"),
+                                    QStringLiteral("verna.presence"),   QStringLiteral("verna.equalizer1"), QStringLiteral("verna.equalizer2"),
+                                    QStringLiteral("verna.equalizer3"), QStringLiteral("verna.equalizer4"), QStringLiteral("verna.equalizer5"),
+                                    QStringLiteral("verna.hissing"),    QStringLiteral("verna.leveling"),   QStringLiteral("verna.balance")};
     if (effectId.contains(QLatin1String("flip"))) {
         return 0;
     }
@@ -2311,7 +2321,8 @@ int EffectStackModel::builtInOrder(const QString &effectId)
         // Crop cuts what flip shows, and the transform moves the result
         return 1;
     }
-    return 2 + colors.indexOf(effectId) + 1;
+    // A clip has either a picture or sound, so both lists can begin with the same number
+    return 2 + qMax(colors.indexOf(effectId), sounds.indexOf(effectId)) + 1;
 }
 
 Fun EffectStackModel::checkLambdaOrder(const std::shared_ptr<EffectItemModel> &effect)

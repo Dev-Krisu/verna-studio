@@ -74,6 +74,13 @@ public:
     /** @brief Enabled/disabled a track's effect stack */
     Q_INVOKABLE void setTrackStackEnabled(int tid, bool enable);
     Q_INVOKABLE QVariant getTrackProperty(int tid, const QString &name) const;
+    /** @brief The height of a track that is not collapsed. */
+    int trackHeight(int tid) const;
+    /** @param height 0 for the default height */
+    void setTrackHeight(int tid, int height);
+    /** @brief Show all sound tracks with one larger height. It belongs to the application, the heights in the project stay as they are. */
+    void setLargeSoundTracks(bool large);
+    bool hasLargeSoundTracks() const;
     /** @brief Sets a track name
        @param trackId is of the track to alter
        @param text is the new track name.
@@ -134,4 +141,8 @@ Q_SIGNALS:
     void subtitleModelInitialized();
     void subtitlesListChanged();
     void maxSubLayerChanged();
+
+private:
+    bool m_largeSoundTracks{false};
+    void soundTrackHeightChanged();
 };

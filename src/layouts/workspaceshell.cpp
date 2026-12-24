@@ -21,11 +21,14 @@
 #include <kddockwidgets/core/DockWidget.h>
 #include <kddockwidgets/qtwidgets/views/Group.h>
 
+#include <utility>
+
 namespace {
 constexpr int MinimumSideWidth = 260;
 
 /** Names of the saved heights, see WorkspaceShell::timelineRatio() */
-const std::array<QString, 3> RatioKeys{QStringLiteral("timelineRatio"), QStringLiteral("colorRatio"), QStringLiteral("colorTimelineRatio")};
+const std::array<QString, 4> RatioKeys{QStringLiteral("timelineRatio"), QStringLiteral("colorRatio"), QStringLiteral("colorTimelineRatio"),
+                                       QStringLiteral("audioRatio")};
 
 struct PanelInfo
 {
@@ -101,9 +104,10 @@ WorkspaceShell::WorkspaceShell(KDDockWidgets::QtWidgets::MainWindow *docks, QWid
          Left},
         {QStringLiteral("audio"),
          i18nc("@title:tab Workspace name", "Audio"),
-         {QStringLiteral("effect_list"), QStringLiteral("project_bin"), QStringLiteral("audiospectrum")},
+         {QStringLiteral("project_bin"), QStringLiteral("effect_list"), QStringLiteral("audiospectrum")},
          {QStringLiteral("mixer"), QStringLiteral("effect_stack")},
-         {}},
+         Right,
+         true},
         {QStringLiteral("export"), i18nc("@title:tab Workspace name", "Export"), {QStringLiteral("export_presets")}, {QStringLiteral("export")}, Right},
     };
 
@@ -343,6 +347,9 @@ int WorkspaceShell::sideWidth(Side side) const
 
 double &WorkspaceShell::timelineRatio()
 {
+    if (workspace().id == QLatin1String("audio")) {
+        return m_timelineRatios[3];
+    }
     if (workspace().id != QLatin1String("color")) {
         return m_timelineRatios[0];
     }
@@ -479,7 +486,7 @@ void WorkspaceShell::resetArrangement(bool defaultSizes)
     }
     if (defaultSizes) {
         m_width = {};
-        m_timelineRatios = {DefaultTimelineRatio, DefaultColorRatio, DefaultColorTimelineRatio};
+        m_timelineRatios = {DefaultTimelineRatio, DefaultColorRatio, DefaultColorTimelineRatio, DefaultAudioRatio};
         m_wideOpen = {true, true};
         m_lastPanel.clear();
     }
@@ -516,11 +523,9 @@ void WorkspaceShell::resetArrangement(bool defaultSizes)
                     place(side, preferredPanel(side));
                 }
             }
-            m_openedSide.reset();
-        } else {
-            m_openedSide.reset();
-            openMainSide();
         }
+        m_openBefore.reset();
+        openMainSide();
     }
     m_arranged = true;
     m_disturbed = false;
@@ -585,6 +590,7 @@ void WorkspaceShell::setWorkspace(const QString &id)
         storeSizes();
         closeMainSide();
         m_current = index;
+        openMainSide();
         // Collapsed sides stay collapsed, so that the monitor and timeline keep their exact size
         for (Side side : {Left, Right}) {
             if (!m_active[side].isEmpty()) {
@@ -595,9 +601,6 @@ void WorkspaceShell::setWorkspace(const QString &id)
                     place(side, panel);
                 }
             }
-        }
-        if (m_compact) {
-            openMainSide();
         }
         applySizes();
     } else {
@@ -625,31 +628,44 @@ void WorkspaceShell::setWorkspace(const QString &id)
 
 void WorkspaceShell::openMainSide()
 {
-    if (!workspace().mainSide) {
+    if (!workspace().mainSide || (!m_compact && !workspace().onlyMainSide)) {
         return;
     }
     const Side side = *workspace().mainSide;
     const Side other = side == Left ? Right : Left;
-    if (m_active[side].isEmpty()) {
-        m_otherSideWasOpen = !m_active[other].isEmpty();
-        closeSide(other);
-        place(side, preferredPanel(side));
-        m_openedSide = side;
+    if (!m_active[side].isEmpty() && m_active[other].isEmpty()) {
+        return;
     }
+    m_openBefore = {!m_active[Left].isEmpty(), !m_active[Right].isEmpty()};
+    closeSide(other);
+    place(side, preferredPanel(side));
 }
 
 void WorkspaceShell::closeMainSide()
 {
-    if (!m_openedSide) {
+    if (!m_openBefore) {
         return;
     }
-    const Side side = *m_openedSide;
+    const Side side = *workspace().mainSide;
     const Side other = side == Left ? Right : Left;
-    m_openedSide.reset();
-    closeSide(side);
-    if (m_otherSideWasOpen && m_active[other].isEmpty()) {
+    const std::array<bool, 2> openBefore = *std::exchange(m_openBefore, std::nullopt);
+    if (!openBefore[side]) {
+        closeSide(side);
+    }
+    if (openBefore[other] && m_active[other].isEmpty()) {
         place(other, preferredPanel(other));
     }
+}
+
+std::array<bool, 2> WorkspaceShell::sidesToRemember() const
+{
+    std::array<bool, 2> open{!m_active[Left].isEmpty(), !m_active[Right].isEmpty()};
+    if (m_openBefore) {
+        // The other workspaces get back what this one collapsed
+        open[Left] = open[Left] || (*m_openBefore)[Left];
+        open[Right] = open[Right] || (*m_openBefore)[Right];
+    }
+    return open;
 }
 
 void WorkspaceShell::showPanel(const QString &id)
@@ -776,12 +792,12 @@ void WorkspaceShell::windowResized()
     if (m_managed) {
         m_docks->setUpdatesEnabled(false);
         if (compact) {
-            m_wideOpen = {!m_active[Left].isEmpty(), !m_active[Right].isEmpty()};
+            m_wideOpen = sidesToRemember();
         }
         for (Side side : {Left, Right}) {
             closeSide(side);
         }
-        m_openedSide.reset();
+        m_openBefore.reset();
         m_compact = compact;
         // The rails change the space available for the docks
         updateRails();
@@ -791,9 +807,7 @@ void WorkspaceShell::windowResized()
                 place(side, preferredPanel(side));
             }
         }
-        if (compact) {
-            openMainSide();
-        }
+        openMainSide();
         m_docks->setUpdatesEnabled(true);
     }
     m_compact = compact;
@@ -841,7 +855,7 @@ QMap<QString, QString> WorkspaceShell::saveState()
 {
     storeSizes();
     if (m_managed && !m_compact) {
-        m_wideOpen = {!m_active[Left].isEmpty(), !m_active[Right].isEmpty()};
+        m_wideOpen = sidesToRemember();
     }
     QMap<QString, QString> state;
     state.insert(QStringLiteral("workspace"), workspace().id);
@@ -886,6 +900,10 @@ void WorkspaceShell::restoreState(const QMap<QString, QString> &state)
             const QString key = it.key().mid(panelPrefix.size());
             if (key == QLatin1String("color.left") && !state.contains(RatioKeys.at(1))) {
                 // Saved before there was a panel for all scopes, which is the main one now
+                continue;
+            }
+            if (key.startsWith(QLatin1String("audio.")) && !state.contains(RatioKeys.at(3))) {
+                // Saved before the Audio workspace had its own tools
                 continue;
             }
             m_lastPanel.insert(key, it.value());

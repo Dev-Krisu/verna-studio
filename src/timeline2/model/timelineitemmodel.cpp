@@ -461,8 +461,7 @@ QVariant TimelineItemModel::data(const QModelIndex &index, int role) const
             if (collapsed > 0) {
                 return collapsed;
             }
-            int height = getTrackById_const(id)->getProperty("kdenlive:trackheight").toInt();
-            return (height > 0 ? height : TrackModel::defaultHeight(isAudioTrack(id)));
+            return trackHeight(id);
         }
         case ThumbsFormatRole:
             return getTrackById_const(id)->thumbsFormat();
@@ -559,8 +558,59 @@ void TimelineItemModel::setTrackName(int trackId, const QString &text)
     PUSH_UNDO(undo_lambda, redo_lambda, i18n("Rename Track"));
 }
 
+int TimelineItemModel::trackHeight(int tid) const
+{
+    const bool isAudio = isAudioTrack(tid);
+    if (isAudio && m_largeSoundTracks) {
+        const int height = KdenliveSettings::soundtrackheight();
+        return height > 0 ? height : 3 * TrackModel::defaultHeight(true);
+    }
+    const int height = getTrackById_const(tid)->getProperty("kdenlive:trackheight").toInt();
+    return height > 0 ? height : TrackModel::defaultHeight(isAudio);
+}
+
+void TimelineItemModel::setTrackHeight(int tid, int height)
+{
+    if (!isAudioTrack(tid) || !m_largeSoundTracks) {
+        const int newHeight = height > 0 ? height : TrackModel::defaultHeight(isAudioTrack(tid));
+        getTrackById(tid)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(newHeight));
+        const QModelIndex index = makeTrackIndexFromID(tid);
+        Q_EMIT dataChanged(index, index, {HeightRole});
+    } else if (KdenliveSettings::soundtrackheight() != height || height == 0) {
+        KdenliveSettings::setSoundtrackheight(height);
+        soundTrackHeightChanged();
+    }
+}
+
+void TimelineItemModel::soundTrackHeightChanged()
+{
+    for (const auto &track : m_allTracks) {
+        if (track->isAudioTrack()) {
+            const QModelIndex index = makeTrackIndexFromID(track->getId());
+            Q_EMIT dataChanged(index, index, {HeightRole});
+        }
+    }
+}
+
+void TimelineItemModel::setLargeSoundTracks(bool large)
+{
+    if (m_largeSoundTracks != large) {
+        m_largeSoundTracks = large;
+        soundTrackHeightChanged();
+    }
+}
+
+bool TimelineItemModel::hasLargeSoundTracks() const
+{
+    return m_largeSoundTracks;
+}
+
 void TimelineItemModel::setTrackProperty(int trackId, const QString &name, const QString &value)
 {
+    if (m_largeSoundTracks && name == QLatin1String("kdenlive:trackheight") && isAudioTrack(trackId)) {
+        setTrackHeight(trackId, qRound(value.toDouble()));
+        return;
+    }
     std::shared_ptr<TrackModel> track = getTrackById(trackId);
     track->setProperty(name, value);
     QVector<int> roles;
@@ -646,6 +696,9 @@ void TimelineItemModel::importTrackEffects(int tid, std::weak_ptr<Mlt::Service> 
 
 QVariant TimelineItemModel::getTrackProperty(int tid, const QString &name) const
 {
+    if (m_largeSoundTracks && name == QLatin1String("kdenlive:trackheight")) {
+        return trackHeight(tid);
+    }
     return getTrackById_const(tid)->getProperty(name);
 }
 

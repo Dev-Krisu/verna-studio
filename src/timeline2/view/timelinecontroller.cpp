@@ -2004,11 +2004,8 @@ void TimelineController::showTrackAsset(int trackId)
 void TimelineController::adjustTrackHeight(int trackId, int height)
 {
     if (trackId > -1) {
-        m_model->getTrackById(trackId)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(height));
+        m_model->setTrackHeight(trackId, height);
         m_model->setTrackProperty(trackId, "kdenlive:collapsed", QStringLiteral("0"));
-        QModelIndex modelStart = m_model->makeTrackIndexFromID(trackId);
-        Q_EMIT m_model->dataChanged(modelStart, modelStart, {TimelineModel::HeightRole});
-        return;
     }
 }
 
@@ -2019,14 +2016,10 @@ void TimelineController::adjustAllTrackHeight(int trackId, int height)
     while (it != m_model->m_allTracks.cend()) {
         int target_track = (*it)->getId();
         if (target_track != trackId && m_model->getTrackById_const(target_track)->isAudioTrack() == isAudio) {
-            m_model->getTrackById(target_track)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(height));
+            m_model->setTrackHeight(target_track, height);
         }
         ++it;
     }
-    int tracksCount = m_model->getTracksCount();
-    QModelIndex modelStart = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(0));
-    QModelIndex modelEnd = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(tracksCount - 1));
-    Q_EMIT m_model->dataChanged(modelStart, modelEnd, {TimelineModel::HeightRole});
 }
 
 void TimelineController::collapseAllTracks()
@@ -2070,22 +2063,10 @@ void TimelineController::collapseAllTrackHeight(int trackId, bool collapse, int 
 void TimelineController::defaultTrackHeight(int trackId)
 {
     if (trackId > -1) {
-        m_model->getTrackById(trackId)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(TrackModel::defaultHeight(m_model->isAudioTrack(trackId))));
-        QModelIndex modelStart = m_model->makeTrackIndexFromID(trackId);
-        Q_EMIT m_model->dataChanged(modelStart, modelStart, {TimelineModel::HeightRole});
-        return;
+        m_model->setTrackHeight(trackId, 0);
+    } else {
+        resetTrackHeight();
     }
-    auto it = m_model->m_allTracks.cbegin();
-    while (it != m_model->m_allTracks.cend()) {
-        int target_track = (*it)->getId();
-        m_model->getTrackById(target_track)->setProperty(QStringLiteral("kdenlive:trackheight"),
-                                                         QString::number(TrackModel::defaultHeight((*it)->isAudioTrack())));
-        ++it;
-    }
-    int tracksCount = m_model->getTracksCount();
-    QModelIndex modelStart = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(0));
-    QModelIndex modelEnd = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(tracksCount - 1));
-    Q_EMIT m_model->dataChanged(modelStart, modelEnd, {TimelineModel::HeightRole});
 }
 
 void TimelineController::setPosition(int position)
@@ -4385,15 +4366,9 @@ bool TimelineController::autoScroll() const
 
 void TimelineController::resetTrackHeight()
 {
-    int tracksCount = m_model->getTracksCount();
-    for (int track = tracksCount - 1; track >= 0; track--) {
-        int trackIx = m_model->getTrackIndexFromPosition(track);
-        m_model->getTrackById(trackIx)->setProperty(QStringLiteral("kdenlive:trackheight"),
-                                                    QString::number(TrackModel::defaultHeight(m_model->isAudioTrack(trackIx))));
+    for (const auto &track : m_model->m_allTracks) {
+        m_model->setTrackHeight(track->getId(), 0);
     }
-    QModelIndex modelStart = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(0));
-    QModelIndex modelEnd = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(tracksCount - 1));
-    Q_EMIT m_model->dataChanged(modelStart, modelEnd, {TimelineModel::HeightRole});
 }
 
 void TimelineController::selectAll()
@@ -6307,6 +6282,10 @@ void TimelineController::checkClipPosition(const QModelIndex &topLeft, const QMo
 
 void TimelineController::autofitTrackHeight(int timelineHeight, int collapsedHeight)
 {
+    if (m_model->hasLargeSoundTracks()) {
+        // These don't fit on purpose
+        return;
+    }
     const int tracksCount = m_model->getTracksCount();
     // Share the space left by the collapsed tracks, the audio tracks stay lower than the video ones
     int totalWeight = 0;

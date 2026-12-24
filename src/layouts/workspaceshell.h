@@ -28,7 +28,7 @@ class WorkspaceRail;
     The monitor and the timeline never move. Each workspace (Edit, Color, Audio, Export) only decides which panels
     are offered on the left and on the right of the monitor. Each side shows one panel at a time, chosen from the
     icon rail at the edge of the window. When the window is narrow both sides start collapsed to their rail.
-    The Color workspace has its tools next to the timeline, so it remembers another height for them.
+    The Color and Audio workspaces have their tools next to the timeline, so they remember another height for them.
 
     This is the "managed" arrangement. Once the user unlocks the panels and drags one somewhere else, the
     arrangement becomes custom: the shell stops placing panels and remembers one layout per workspace instead.
@@ -50,6 +50,8 @@ public:
         QStringList right;
         /** Side that is also opened in a small window, because the workspace is not useful without it */
         std::optional<Side> mainSide;
+        /** The other side starts collapsed in a large window too, the tools below the monitor need the attention */
+        bool onlyMainSide{false};
     };
 
     /** Below this window width, side panels are collapsed to icons and only one can be open at a time. */
@@ -59,6 +61,8 @@ public:
     /** Part of the height used by the tools for colors, without and with the timeline above them */
     static constexpr double DefaultColorRatio = 0.5;
     static constexpr double DefaultColorTimelineRatio = 0.64;
+    /** The timeline of the Audio workspace has high sound tracks, with the tools for sound below */
+    static constexpr double DefaultAudioRatio = 0.7;
 
     explicit WorkspaceShell(KDDockWidgets::QtWidgets::MainWindow *docks, QWidget *parent = nullptr);
     ~WorkspaceShell() override;
@@ -148,10 +152,12 @@ private:
     void windowResized();
     void updateRails();
     double &timelineRatio();
-    /** @brief In a small window, open the most important side of the current workspace if both sides are collapsed or only the other one is open. */
+    /** @brief Open the most important side of the current workspace instead of the other one, if there is not enough room for both or it only needs that one. */
     void openMainSide();
     /** @brief Undo openMainSide() before switching to another workspace. */
     void closeMainSide();
+    /** @brief The sides that should be open the next time in a large window. */
+    std::array<bool, 2> sidesToRemember() const;
 
     KDDockWidgets::QtWidgets::MainWindow *m_docks;
     TopBar *m_topBar;
@@ -168,8 +174,8 @@ private:
     std::array<bool, 2> m_wideOpen{true, true};
     /** Width of the side panels, in a wide and in a compact window. 0 for the default width */
     std::array<std::array<int, 2>, 2> m_width{};
-    /** Height of what is below the monitor: normally, for colors, and for colors together with the timeline */
-    std::array<double, 3> m_timelineRatios{DefaultTimelineRatio, DefaultColorRatio, DefaultColorTimelineRatio};
+    /** Height of what is below the monitor: normally, for colors, for colors together with the timeline, and for sound */
+    std::array<double, 4> m_timelineRatios{DefaultTimelineRatio, DefaultColorRatio, DefaultColorTimelineRatio, DefaultAudioRatio};
     bool m_timelineInColor{false};
     /** Last used panel by workspace and side */
     QMap<QString, QString> m_lastPanel;
@@ -184,7 +190,6 @@ private:
     bool m_managed{true};
     bool m_locked{true};
     bool m_compact{false};
-    /** The side that was opened together with its workspace, in a small window */
-    std::optional<Side> m_openedSide;
-    bool m_otherSideWasOpen{false};
+    /** The sides that were open before openMainSide() changed them */
+    std::optional<std::array<bool, 2>> m_openBefore;
 };

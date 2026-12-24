@@ -16,7 +16,7 @@
 class TimelineItemModel;
 
 /** @class ClipSelection
-    @brief The selected clips of the timeline, whose basic settings are changed together.
+    @brief The selected clips of the timeline, whose basic settings are changed together. It can also contain a track instead.
 
     A change applies to all selected clips and can be undone in one step. While the user is still dragging a value, the
     intermediate changes are visible right away and end up in the same step.
@@ -32,6 +32,8 @@ public:
     using Change = std::function<bool(ClipAdjustments &clip, Fun &undo, Fun &redo)>;
 
     explicit ClipSelection(QObject *parent = nullptr);
+
+    ~ClipSelection() override;
 
     /** @brief Returns whether that is a different selection. */
     bool setClips(const std::shared_ptr<TimelineItemModel> &timeline, const QList<int> &clips);
@@ -58,30 +60,36 @@ public:
     void setRect(const QRectF &rect);
     void setTone(ClipAdjustments::Tone tone, const ClipAdjustments::Rgb &values, bool finished);
     void setCurve(ClipAdjustments::Channel channel, const QString &points, bool finished);
+    void setBand(int index, const ClipAdjustments::Band &band, bool finished);
     /** @brief Remove everything that changes the colors. */
     void resetColors();
     /** @brief Show the clips without their colors, until something else is selected or changed. */
     void setColorsHidden(bool hidden);
     bool areColorsHidden() const;
+    /** @brief The same for the sound tools and the equalizer. */
+    void setSoundToolsHidden(bool hidden);
+    bool areSoundToolsHidden() const;
     /** @brief Add or remove a keyframe, depending on what the shown clip has at the playhead. */
     void toggleKeyframe(Section section);
     /** @brief Remove all changes of the section. */
     void reset(Section section);
+    /** @brief Remove all changes of several sections in one step. */
+    void reset(const QList<Section> &sections, const QString &text);
     /** @brief Whether the user is still changing a value. */
     bool isChanging() const;
     /** @brief The user released the mouse, so the changes made in the meantime are one undo step. */
     void finishChange();
 
-    /** @brief Colors that are only hidden to compare the picture are part of the saved project, as long as this object exists. */
-    class SavedColors
+    /** @brief What is only hidden to compare the picture or the sound is part of the saved project, as long as this object exists. */
+    class CompleteProject
     {
     public:
-        explicit SavedColors(ClipSelection *selection);
-        ~SavedColors();
-        Q_DISABLE_COPY_MOVE(SavedColors)
+        CompleteProject();
+        ~CompleteProject();
+        Q_DISABLE_COPY_MOVE(CompleteProject)
 
     private:
-        ClipSelection *m_selection;
+        const QList<ClipSelection *> m_selections;
     };
 
 Q_SIGNALS:
@@ -89,6 +97,7 @@ Q_SIGNALS:
     void changed();
 
 private:
+    enum class Tools { None, Colors, Sound };
     struct Pending
     {
         QString text;
@@ -103,10 +112,15 @@ private:
     QList<int> m_clips;
     int m_mainClip{-1};
     std::optional<Pending> m_pending;
-    QList<int> m_clipsWithoutColors;
+    /** @brief What is hidden at the moment, and the clips where that happened. */
+    Tools m_hidden{Tools::None};
+    QList<int> m_hiddenClips;
+    /** @brief All selections that hide something. */
+    static QList<ClipSelection *> s_comparing;
 
     /** @brief The clips together with linked clips, which have to keep the same speed. */
     QList<int> speedClips() const;
-    void applyColorsHidden(bool hidden);
+    void setHidden(Tools tools);
+    void applyHidden(bool hidden);
     bool change(const QList<int> &clips, const QString &text, const Change &change, bool finished = true);
 };
