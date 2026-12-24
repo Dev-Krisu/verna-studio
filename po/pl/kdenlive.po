@@ -25965,10 +25965,9 @@ msgid "Stereo (2 channels)"
 msgstr "Stereo (2 kanały)"
 
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:579
-#, fuzzy, kde-format
-#| msgid "%1 channels "
+#, kde-format
 msgid "%1 channels"
-msgstr "%1 kanały "
+msgstr "%1 kanałów"
 
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:590
 #, kde-format
@@ -25993,22 +25992,22 @@ msgstr "96000 Hz"
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:612
 #, kde-format
 msgid "Unsigned 8 bit"
-msgstr ""
+msgstr "8 bitów bez znaku"
 
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:615
 #, kde-format
 msgid "Signed 16 bit"
-msgstr ""
+msgstr "16 bitów ze znakiem"
 
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:618
 #, kde-format
 msgid "Signed 32 bit"
-msgstr ""
+msgstr "32 bity ze znakiem"
 
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:621
 #, kde-format
 msgid "Float"
-msgstr ""
+msgstr "Zmiennoprzecinkowy"
 
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:668
 #, kde-format
@@ -40175,7 +40174,7 @@ msgstr "Format próbki:"
 #: src/ui/configcapture_ui.ui:144
 #, kde-format
 msgid "Use Device Default Settings"
-msgstr ""
+msgstr "Użyj domyślnych ustawień urządzenia"
 
 #. i18n: ectx: attribute (title), widget (QWidget, decklink_tab)
 #: src/ui/configcapture_ui.ui:152
@@ -40333,7 +40332,7 @@ msgstr "Liczba równoczesnych wątków:"
 #: src/ui/configenv_ui.ui:63
 #, kde-format
 msgid "Show Welcome screen at startup"
-msgstr ""
+msgstr "Pokaż ekran powitalny przy starcie"
 
 #. i18n: ectx: property (title), widget (QGroupBox, groupBox_2)
 #: src/ui/configenv_ui.ui:70
@@ -40566,13 +40565,13 @@ msgstr "Obsługiwane typy MIME wycinków"
 #: src/ui/configenv_ui.ui:496
 #, kde-format
 msgid "Drag window from titlebar only"
-msgstr ""
+msgstr "Przesuwaj okno tylko za pasek tytułu"
 
 #. i18n: ectx: property (contextualHelpText), widget (KContextualHelpButton, kcontextualhelpbutton)
 #: src/ui/configenv_ui.ui:503
 #, kde-format
 msgid "This will apply to all KDE applications using the Breeze style."
-msgstr ""
+msgstr "Dotyczy wszystkich programów KDE w stylu Breeze."
 
 #. i18n: ectx: property (text), widget (QCheckBox, kcfg_usePowerManagement)
 #: src/ui/configenv_ui.ui:525
@@ -40582,17 +40581,16 @@ msgstr "Zapobiegaj uśpieniu w trakcie odtwarzania oraz montowania"
 
 #. i18n: ectx: property (title), widget (QGroupBox, groupBox_3)
 #: src/ui/configenv_ui.ui:532
-#, fuzzy, kde-format
-#| msgid "Online Resources"
+#, kde-format
 msgid "System Resources"
-msgstr "Zasoby internetowe"
+msgstr "Zasoby komputera"
 
 #. i18n: ectx: property (text), widget (KMessageWidget, lowMemoryWarning)
 #: src/ui/configenv_ui.ui:538
 #, kde-format
 msgid ""
 "Setting the value too low can lead to renders being aborted without warning."
-msgstr ""
+msgstr "Zbyt mała wartość może sprawić, że zapisywanie filmu zostanie przerwane bez ostrzeżenia."
 
 #. i18n: ectx: property (text), widget (QLabel, label_lowMemoryThreshold)
 #: src/ui/configenv_ui.ui:556
@@ -40845,7 +40843,7 @@ msgstr "Wyłącz parametry gdy efekt jest wyłączony"
 #: src/ui/configmisc_ui.ui:178
 #, kde-format
 msgid "Enable Built-in Effects"
-msgstr "Wyłącz wbudowane efekty"
+msgstr "Włącz wbudowane efekty"
 
 #. i18n: ectx: property (contextualHelpText), widget (KContextualHelpButton, kcontextualhelpbutton_2)
 #: src/ui/configmisc_ui.ui:185
@@ -40986,9 +40984,7 @@ msgstr "Profile podglądu na osi czasu:"
 msgid ""
 "These are the default settings for new projects. To edit the parameters of "
 "the current project, use the project settings."
-msgstr ""
-"Istnieją nowe domyślne ustawienia dla nowych projektów. Aby zmienić "
-"parametry bieżącego projektu, przejdź do ustawień projektu."
+msgstr "To domyślne ustawienia nowych projektów. Bieżący projekt zmienisz w ustawieniach projektu."
 
 #. i18n: ectx: property (toolTip), widget (QToolButton, hamburgerButton)
 #. i18n: ectx: attribute (title), widget (QWidget, tab)
@@ -41009,10 +41005,9 @@ msgstr "Wycinki pośrednie"
 
 #. i18n: ectx: attribute (title), widget (QWidget, tab_markers)
 #: src/ui/configprojectdefaults_ui.ui:53
-#, fuzzy, kde-format
-#| msgid "Markers Categories"
+#, kde-format
 msgid "Markers and Tags"
-msgstr "Kategorie znaczników"
+msgstr "Znaczniki i etykiety"
 
 #. i18n: ectx: property (text), widget (QCheckBox, kcfg_enableproxy)
 #: src/ui/configproxy_ui.ui:21
@@ -41060,7 +41055,7 @@ msgstr "Wycinki pośrednie kamery:"
 #: src/ui/configproxy_ui.ui:203
 #, kde-format
 msgid "Allowed FFmpeg parameters for proxy clips"
-msgstr ""
+msgstr "Dozwolone parametry FFmpeg dla klipów proxy"
 
 #. i18n: ectx: property (text), widget (QLabel, label)
 #: src/ui/configsdl_ui.ui:21
@@ -46222,11 +46217,6 @@ msgstr "%1 kl./s"
 #~ msgid "Add stabilized clip to project"
 #~ msgstr "Dodaj ustabilizowany wycinek do projektu"
 
-#, fuzzy
-#~| msgid "Device:"
-#~ msgid "Device"
-#~ msgstr "Urządzenie:"
-
 #~ msgid "Clip already contains analysis data %1"
 #~ msgstr "Wycinek już zawiera dane analizy %1"
 
@@ -46460,9 +46450,6 @@ msgstr "%1 kl./s"
 
 #~ msgid "Transparent"
 #~ msgstr "Przezroczyste"
-
-#~ msgid "Encoding profile"
-#~ msgstr "Profil kodowania"
 
 #~ msgid "Full Screen Capture"
 #~ msgstr "Nagrywanie całego ekranu"
@@ -49690,3 +49677,652 @@ msgstr "Wykresy kolorów"
 msgctxt "@action:button Short panel name"
 msgid "Scopes"
 msgstr "Wykresy"
+
+#, kde-format
+msgid "Device"
+msgstr "Urządzenie"
+
+#, kde-format
+msgid "Encoding profile"
+msgstr "Profil kodowania"
+
+#, kde-format
+msgctxt "@item suffix, frames"
+msgid " frames"
+msgstr " klatek"
+
+#, kde-format
+msgctxt "@item suffix, mebibytes"
+msgid " MiB"
+msgstr " MiB"
+
+#, kde-format
+msgctxt "@item suffix, megabytes"
+msgid " MB"
+msgstr " MB"
+
+#, kde-format
+msgctxt "@item suffix, pixels"
+msgid " px"
+msgstr " px"
+
+#, kde-format
+msgctxt "@item suffix, seconds"
+msgid " s"
+msgstr " s"
+
+#, kde-format
+msgid "0 chooses it to fit the text size."
+msgstr "0 dobiera ją do wielkości tekstu."
+
+#, kde-format
+msgid "A backup is also saved after this many changes."
+msgstr "Kopia zapisuje się też po tylu zmianach."
+
+#, kde-format
+msgid "A clip with another size is not fitted to the picture of the project."
+msgstr "Klip o innym rozmiarze nie jest dopasowywany do obrazu projektu."
+
+#, kde-format
+msgid "A knob with buttons to move through the film, connected to the computer."
+msgstr "Podłączane do komputera pokrętło z przyciskami do przewijania filmu."
+
+#, kde-format
+msgid "AI Add-ons"
+msgstr "Dodatki AI"
+
+#, kde-format
+msgid "Adding files"
+msgstr "Dodawanie plików"
+
+#, kde-format
+msgid "Additional file types"
+msgstr "Dodatkowe rodzaje plików"
+
+#, kde-format
+msgid "Advanced settings"
+msgstr "Zaawansowane"
+
+#, kde-format
+msgid "Animation editing"
+msgstr "Edycja animacji"
+
+#, kde-format
+msgid "Another folder"
+msgstr "Inny folder"
+
+#, kde-format
+msgid "Appearance"
+msgstr "Wygląd"
+
+#, kde-format
+msgid "Audio backend"
+msgstr "Moduł dźwięku"
+
+#, kde-format
+msgid "Audio channels"
+msgstr "Kanały dźwięku"
+
+#, kde-format
+msgid "Audio device"
+msgstr "Urządzenie dźwiękowe"
+
+#, kde-format
+msgid "Audio driver"
+msgstr "Sterownik dźwięku"
+
+#, kde-format
+msgid "Audio editing"
+msgstr "Edycja dźwięku"
+
+#, kde-format
+msgid "Audio thumbnail"
+msgstr "Wykres dźwięku"
+
+#, kde-format
+msgid "Audio tracks"
+msgstr "Ścieżki dźwięku"
+
+#, kde-format
+msgid "Background around the picture"
+msgstr "Tło dookoła obrazu"
+
+#, kde-format
+msgid "Backup of the project"
+msgstr "Kopia zapasowa projektu"
+
+#, kde-format
+msgid "Button %1"
+msgstr "Przycisk %1"
+
+#, kde-format
+msgid "CapCut"
+msgstr "CapCut"
+
+#, kde-format
+msgid "Capture file name"
+msgstr "Nazwa pliku nagrania"
+
+#, kde-format
+msgid "Capture volume"
+msgstr "Głośność nagrywania"
+
+#, kde-format
+msgid "Changes between backups"
+msgstr "Liczba zmian między kopiami"
+
+#, kde-format
+msgid "Color clips"
+msgstr "Klipy z kolorem"
+
+#, kde-format
+msgid "Colors in the preview"
+msgstr "Kolory w podglądzie"
+
+#, kde-format
+msgid "Colors of clips in the timeline"
+msgstr "Kolory klipów na osi czasu"
+
+#, kde-format
+msgid "Compare the first clip with the project"
+msgstr "Porównaj pierwszy klip z projektem"
+
+#, kde-format
+msgid "Composition guides"
+msgstr "Linie kompozycji"
+
+#, kde-format
+msgid "Composition of two tracks"
+msgstr "Złożenie dwóch ścieżek"
+
+#, kde-format
+msgid "Computer"
+msgstr "Komputer"
+
+#, kde-format
+msgid "Cutting"
+msgstr "Cięcie"
+
+#, kde-format
+msgid "DaVinci Resolve"
+msgstr "DaVinci Resolve"
+
+#, kde-format
+msgid "Default place"
+msgstr "Domyślne miejsce"
+
+#, kde-format
+msgid "Default track height"
+msgstr "Domyślna wysokość ścieżki"
+
+#, kde-format
+msgid "Detected devices"
+msgstr "Wykryte urządzenia"
+
+#, kde-format
+msgid "Device name"
+msgstr "Nazwa urządzenia"
+
+#, kde-format
+msgid "Distance of automatic keyframes"
+msgstr "Odstęp automatycznych klatek kluczowych"
+
+#, kde-format
+msgid "Editing stays smooth while they run."
+msgstr "Montaż pozostaje wtedy płynny."
+
+#, kde-format
+msgid "Enabled audio streams"
+msgstr "Włączone strumienie dźwięku"
+
+#, kde-format
+msgid "Encoding profile for transparent clips"
+msgstr "Profil kodowania dla klipów z przezroczystością"
+
+#, kde-format
+msgid "FFplay"
+msgstr "FFplay"
+
+#, kde-format
+msgid "FFprobe"
+msgstr "FFprobe"
+
+#, kde-format
+msgid "Fades"
+msgstr "Ściemnienia"
+
+#, kde-format
+msgid "File types"
+msgstr "Rodzaje plików"
+
+#, kde-format
+msgid "Files and Performance"
+msgstr "Pliki i wydajność"
+
+#, kde-format
+msgid "Files with several streams"
+msgstr "Pliki z kilkoma strumieniami"
+
+#, kde-format
+msgid "Flip, transform and volume are listed for every clip. They do nothing until you change something."
+msgstr "Odbicie, przekształcenie i głośność są na liście każdego klipu. Nic nie robią, dopóki czegoś nie zmienisz."
+
+#, kde-format
+msgid "Folders"
+msgstr "Foldery"
+
+#, kde-format
+msgid "Follow the playhead while playing"
+msgstr "Przewijaj oś czasu podczas odtwarzania"
+
+#, kde-format
+msgid "For developers"
+msgstr "Dla programistów"
+
+#, kde-format
+msgid "For panels that share one place in the window."
+msgstr "Dla paneli, które dzielą jedno miejsce w oknie."
+
+#, kde-format
+msgid "For proxy clips and conversions. More tasks are finished sooner, but slow down editing."
+msgstr "Dla klipów proxy i konwersji. Więcej zadań kończy się szybciej, ale spowalnia montaż."
+
+#, kde-format
+msgid "Formats that clips can be converted to."
+msgstr "Formaty, na które można przerobić klipy."
+
+#, kde-format
+msgid "Full screen"
+msgstr "Pełny ekran"
+
+#, kde-format
+msgid "GPU processing (Movit library)"
+msgstr "Przetwarzanie na karcie graficznej (biblioteka Movit)"
+
+#, kde-format
+msgid "General"
+msgstr "Ogólne"
+
+#, kde-format
+msgid "Graphics card"
+msgstr "Karta graficzna"
+
+#, kde-format
+msgid "Grid"
+msgstr "Siatka"
+
+#, kde-format
+msgid "Hold Shift to scroll sideways. If this is off, it is the other way round."
+msgstr "Z klawiszem Shift przewija w bok. Po wyłączeniu jest odwrotnie."
+
+#, kde-format
+msgid "How the pictures of several tracks are put on each other."
+msgstr "Sposób nakładania obrazu z kilku ścieżek."
+
+#, kde-format
+msgid "If its format is different, you can change the project to match the clip."
+msgstr "Jeśli ma inny format, możesz dopasować projekt do klipu."
+
+#, kde-format
+msgid "If the program closes unexpectedly, you can continue from the last backup."
+msgstr "Jeśli program nagle się zamknie, możesz wrócić do ostatniej kopii."
+
+#, kde-format
+msgid "If there are not enough audio tracks, you can add them."
+msgstr "Jeśli ścieżek dźwięku jest za mało, możesz je dodać."
+
+#, kde-format
+msgid "If you change an effect during playback, keyframes are added. This is the smallest distance between them."
+msgstr "Zmiana efektu podczas odtwarzania dodaje klatki kluczowe. To najmniejszy odstęp między nimi."
+
+#, kde-format
+msgid "Image editing"
+msgstr "Edycja obrazów"
+
+#, kde-format
+msgid "Images with consecutive numbers become one clip."
+msgstr "Obrazy z kolejnymi numerami stają się jednym klipem."
+
+#, kde-format
+msgid "Import all video streams without asking"
+msgstr "Importuj wszystkie strumienie obrazu bez pytania"
+
+#, kde-format
+msgid "Import and Clips"
+msgstr "Import i klipy"
+
+#, kde-format
+msgid "In the project preview, a click on a stopped picture selects the clip instead."
+msgstr "W podglądzie projektu kliknięcie zatrzymanego obrazu zaznacza klip."
+
+#, kde-format
+msgid "Information about recordings"
+msgstr "Informacje o nagraniach"
+
+#, kde-format
+msgid "Jog Shuttle"
+msgstr "Jog Shuttle"
+
+#, kde-format
+msgid "Kdenlive has to be restarted. GPU processing needs MLT compiled with Movit and Rtaudio modules"
+msgstr "Wymaga ponownego uruchomienia programu oraz MLT z modułami Movit i Rtaudio."
+
+#, kde-format
+msgid "Keep the library in the default folder"
+msgstr "Trzymaj bibliotekę w domyślnym folderze"
+
+#, kde-format
+msgid "Keep the playhead in the middle"
+msgstr "Trzymaj głowicę odtwarzania na środku"
+
+#, kde-format
+msgid "Keep the preview in the window"
+msgstr "Zostaw podgląd w oknie"
+
+#, kde-format
+msgid "Library folder"
+msgstr "Folder biblioteki"
+
+#, kde-format
+msgid "Look for devices again"
+msgstr "Wyszukaj urządzenia ponownie"
+
+#, kde-format
+msgid "Look of the clips"
+msgstr "Wygląd klipów"
+
+#, kde-format
+msgid "MLT profiles folder"
+msgstr "Folder profili MLT"
+
+#, kde-format
+msgid "Melt path"
+msgstr "Ścieżka programu Melt"
+
+#, kde-format
+msgid "Microphone"
+msgstr "Mikrofon"
+
+#, kde-format
+msgid "Name of the subfolder"
+msgstr "Nazwa podfolderu"
+
+#, kde-format
+msgid "New Projects"
+msgstr "Nowe projekty"
+
+#, kde-format
+msgid "Next to the project file"
+msgstr "Obok pliku projektu"
+
+#, kde-format
+msgid "One image of an image sequence"
+msgstr "Jeden obraz z sekwencji"
+
+#, kde-format
+msgid "One sound wave for every channel."
+msgstr "Osobny wykres dla każdego kanału."
+
+#, kde-format
+msgid "Only for the ALSA driver."
+msgstr "Tylko dla sterownika ALSA."
+
+#, kde-format
+msgid "Open the effects after selecting"
+msgstr "Otwórz efekty po zaznaczeniu"
+
+#, kde-format
+msgid "Other programs"
+msgstr "Inne programy"
+
+#, kde-format
+msgid "Output device"
+msgstr "Urządzenie wyjściowe"
+
+#, kde-format
+msgid "Panels"
+msgstr "Panele"
+
+#, kde-format
+msgid "Performance"
+msgstr "Wydajność"
+
+#, kde-format
+msgid "Pictures on video clips"
+msgstr "Miniatury na klipach wideo"
+
+#, kde-format
+msgid "Play and pause with a click on the picture"
+msgstr "Odtwarzaj i wstrzymuj kliknięciem w obraz"
+
+#, kde-format
+msgid "Play from the start again at the end"
+msgstr "Na końcu odtwarzaj znów od początku"
+
+#, kde-format
+msgid "Preferred track compositing composition"
+msgstr "Sposób składania ścieżek"
+
+#, kde-format
+msgid "Preview and Sound"
+msgstr "Podgląd i dźwięk"
+
+#, kde-format
+msgid "Program start"
+msgstr "Uruchamianie programu"
+
+#, kde-format
+msgid "Project folder"
+msgstr "Folder projektu"
+
+#, kde-format
+msgid "Proxy clips, previews and recordings, for example."
+msgstr "Na przykład klipy proxy, podglądy i nagrania."
+
+#, kde-format
+msgid "Quality of the sound"
+msgstr "Jakość dźwięku"
+
+#, kde-format
+msgid "Safe zone"
+msgstr "Obszar bezpieczny"
+
+#, kde-format
+msgid "Sample format"
+msgstr "Format próbek"
+
+#, kde-format
+msgid "Sample rate"
+msgstr "Częstotliwość próbkowania"
+
+#, kde-format
+msgid "Save a backup while working"
+msgstr "Zapisuj kopię podczas pracy"
+
+#, kde-format
+msgid "Saving"
+msgstr "Zapisywanie"
+
+#, kde-format
+msgid "Scroll up and down with the mouse wheel"
+msgstr "Kółko myszy przewija w górę i w dół"
+
+#, kde-format
+msgid "Scrolling"
+msgstr "Przewijanie"
+
+#, kde-format
+msgid "Separated by commas."
+msgstr "Oddzielone przecinkami."
+
+#, kde-format
+msgid "Shortcuts for cutting"
+msgstr "Skróty do cięcia"
+
+#, kde-format
+msgid "Show the picture on a Blackmagic device"
+msgstr "Pokazuj obraz na urządzeniu Blackmagic"
+
+#, kde-format
+msgid "Shows technical information in the window. Only needed to look for errors in the program."
+msgstr "Pokazuje w oknie dane techniczne. Potrzebne tylko do szukania błędów w programie."
+
+#, kde-format
+msgid "Slideshows"
+msgstr "Pokazy slajdów"
+
+#, kde-format
+msgid "Smaller copies are used for smooth editing. The finished film is made from the original files."
+msgstr "Mniejsze kopie dają płynny montaż. Gotowy film powstaje z oryginalnych plików."
+
+#, kde-format
+msgid "Some cameras save a second, smaller file for every recording."
+msgstr "Niektóre kamery zapisują przy każdym nagraniu drugi, mniejszy plik."
+
+#, kde-format
+msgid "Sound output"
+msgstr "Wyjście dźwięku"
+
+#, kde-format
+msgid "Sound wave on audio clips"
+msgstr "Wykres na klipach dźwiękowych"
+
+#, kde-format
+msgid "Subfolder of the project folder"
+msgstr "Podfolder w folderze projektu"
+
+#, kde-format
+msgid "Supported file types"
+msgstr "Obsługiwane rodzaje plików"
+
+#, kde-format
+msgid "Tab position"
+msgstr "Położenie kart"
+
+#, kde-format
+msgid "Tasks at the same time"
+msgstr "Liczba zadań naraz"
+
+#, kde-format
+msgid "Technical paths"
+msgstr "Ścieżki techniczne"
+
+#, kde-format
+msgid "Temporary files"
+msgstr "Pliki tymczasowe"
+
+#, kde-format
+msgid "The computer limits the number of open files. If it is reached, Kdenlive might crash. Zero turns the warning off."
+msgstr "Komputer ogranicza liczbę otwartych plików. Po jej przekroczeniu program może się zamknąć. Zero wyłącza ostrzeżenie."
+
+#, kde-format
+msgid "The format of the parts of the timeline that are rendered in advance to play smoothly."
+msgstr "Format fragmentów osi czasu przeliczanych wcześniej, by odtwarzały się płynnie."
+
+#, kde-format
+msgid "The keys of the program that you are used to."
+msgstr "Klawisze z programu, do którego jesteś przyzwyczajony."
+
+#, kde-format
+msgid "The part of the picture that is visible on every screen."
+msgstr "Część obrazu widoczna na każdym ekranie."
+
+#, kde-format
+msgid "The timeline moves under it while playing and seeking."
+msgstr "Podczas odtwarzania i przewijania przesuwa się pod nią oś czasu."
+
+#, kde-format
+msgid "The videos folder is %1"
+msgstr "Folder z filmami to %1"
+
+#, kde-format
+msgid "Time between backups"
+msgstr "Czas między kopiami"
+
+#, kde-format
+msgid "Timeline preview"
+msgstr "Podgląd osi czasu"
+
+#, kde-format
+msgid "Titles"
+msgstr "Tytuły"
+
+#, kde-format
+msgid "Transition between two clips of a track"
+msgstr "Przejście między dwoma klipami na ścieżce"
+
+#, kde-format
+msgid "Two colors, the channels alternate between them."
+msgstr "Dwa kolory, na zmianę dla kolejnych kanałów."
+
+#, kde-format
+msgid "Use the small copies made by the camera"
+msgstr "Używaj małych kopii z kamery"
+
+#, kde-format
+msgid "Video editing"
+msgstr "Edycja filmów"
+
+#, kde-format
+msgid "Video format"
+msgstr "Format obrazu"
+
+#, kde-format
+msgid "Video tracks"
+msgstr "Ścieżki obrazu"
+
+#, kde-format
+msgid "Videos folder"
+msgstr "Folder z filmami"
+
+#, kde-format
+msgid "Warn if cached data exceeds"
+msgstr "Ostrzegaj, gdy pamięć podręczna przekroczy"
+
+#, kde-format
+msgid "Warn when free memory during rendering is below"
+msgstr "Ostrzegaj, gdy podczas zapisywania filmu wolnej pamięci jest mniej niż"
+
+#, kde-format
+msgid "Warn when only this many files can still be opened"
+msgstr "Ostrzegaj, gdy można otworzyć już tylko tyle plików"
+
+#, kde-format
+msgid "When cutting subtitles"
+msgstr "Przy cięciu napisów"
+
+#, kde-format
+msgid "When playback is started on the last frame of the timeline."
+msgstr "Gdy odtwarzanie rusza z ostatniej klatki osi czasu."
+
+#, kde-format
+msgid "Where the picture is shown in full screen."
+msgstr "Gdzie pokazać obraz na pełnym ekranie."
+
+#, kde-format
+msgid "Where to keep the files of a project"
+msgstr "Gdzie trzymać pliki projektu"
+
+#, kde-format
+msgid "Where to save finished films, titles and scripts"
+msgstr "Gdzie zapisywać gotowe filmy, tytuły i skrypty"
+
+#, kde-format
+msgid "Where to save recordings"
+msgstr "Gdzie zapisywać nagrania"
+
+#, kde-format
+msgid "Width and height of one field."
+msgstr "Szerokość i wysokość jednego pola."
+
+#, kde-format
+msgid "Width of the image copies"
+msgstr "Szerokość kopii obrazów"
+
+#, kde-format
+msgid "Width of the video copies"
+msgstr "Szerokość kopii filmów"
+
+#, kde-format
+msgid "With a second screen, the picture is then visible in both places."
+msgstr "Przy drugim ekranie obraz jest wtedy widoczny w obu miejscach."

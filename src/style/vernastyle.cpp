@@ -76,6 +76,11 @@ bool hasKeyboardFocus(const QStyleOption *option)
     return (option->state & QStyle::State_HasFocus) && (option->state & QStyle::State_KeyboardFocusChange);
 }
 
+bool isSwitch(const QWidget *widget)
+{
+    return widget && widget->property("switch").toBool();
+}
+
 bool isAccented(const QWidget *widget)
 {
     return widget && widget->property("accent").toBool();
@@ -346,6 +351,23 @@ void VernaStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *opt
     case PE_IndicatorCheckBox: {
         const QRectF box = QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5);
         const bool on = option->state & (State_On | State_NoChange);
+        if (isSwitch(widget)) {
+            const double radius = box.height() / 2;
+            const QColor track = !on ? (isHovered(option) ? pressedColor(palette) : hoverColor(palette)) : isEnabled(option) ? accent : pressedColor(palette);
+            fillRounded(painter, box, radius, track);
+            if (hasKeyboardFocus(option)) {
+                strokeRounded(painter, box, radius, on ? palette.color(QPalette::WindowText) : accent, 1.5);
+            }
+            QRectF knob(0, 0, box.height() - 6, box.height() - 6);
+            const bool right = on != (option->direction == Qt::RightToLeft);
+            knob.moveCenter(QPointF(right ? box.right() - radius : box.left() + radius, box.center().y()));
+            QColor color = on ? onAccent(palette) : dimmedTextColor(palette);
+            if (!isEnabled(option)) {
+                color = withAlpha(color, 0.4);
+            }
+            fillRounded(painter, knob, radius, color);
+            return;
+        }
         if (on) {
             fillRounded(painter, box, 4, isEnabled(option) ? accent : pressedColor(palette));
             PainterSaver saver(painter);
@@ -958,7 +980,9 @@ int VernaStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, cons
     case PM_SliderLength:
         return 16;
     case PM_IndicatorWidth:
+        return isSwitch(widget) ? 36 : 16;
     case PM_IndicatorHeight:
+        return isSwitch(widget) ? 20 : 16;
     case PM_ExclusiveIndicatorWidth:
     case PM_ExclusiveIndicatorHeight:
         return 16;

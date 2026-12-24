@@ -96,6 +96,17 @@ Wszystko opiera się na efektach, kołach, krzywych i wykresach, które Kdenlive
 
 Kolory klipu są zapisane jako zwykłe efekty Kdenlive (`src/timeline2/model/clipadjustments.cpp`), ukryte na liście efektów.
 
+### Okno ustawień
+
+- **Strony według tego, co się robi:** Ogólne, Wygląd, Nowe projekty, Import i klipy, Oś czasu, Podgląd i dźwięk, Nagrywanie,
+  Pliki i wydajność, na końcu Dodatki AI.
+- **Wygląd:** grupy opcji to karty. Po lewej nazwa i krótki opis, po prawej przełącznik, lista albo liczba.
+- **Zaawansowane:** rzadkie i techniczne opcje są zwinięte na dole pasującej strony. Wyszukiwarka sama je rozwija, gdy tam jest wynik.
+- **Zapis** po „OK” albo „Zastosuj”, „Anuluj” odrzuca zmiany.
+- Kółko myszy przewija stronę i nie zmienia przypadkiem wartości, dopóki pole nie jest kliknięte.
+
+Karty i wiersze tworzy `src/dialogs/settings/settingspage.cpp`, strony układa `src/dialogs/settings/kdenlivesettingsdialog.cpp`.
+
 ## Etapy
 
 1. **Fundament:** kod się kompiluje, testy przechodzą na GitHubie.
