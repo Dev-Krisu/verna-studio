@@ -140,7 +140,7 @@ static QString i18n_label(Category type) {
     case AllSupported:
         return i18n("All Supported Files");
     default:
-        // 💀💀💀
+        // Unreachable: every category is handled above
         return "????";
     }
 }

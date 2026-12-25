@@ -39129,7 +39129,7 @@ msgstr "Czerwony cień"
 #, fuzzy, kde-format
 #| msgid "&Typewriter effect"
 msgid "Typewriter Effect"
-msgstr "Efek&t maszyny do pisania"
+msgstr "Efekt maszyny do pisania"
 
 #: src/titler/titlewidget.cpp:4040
 #, fuzzy, kde-format
@@ -41159,13 +41159,13 @@ msgstr "Silnik mowy"
 #: src/ui/configspeech_ui.ui:78
 #, kde-format
 msgid "VOS&K"
-msgstr "VOS&K"
+msgstr "VOSK"
 
 #. i18n: ectx: property (text), widget (QRadioButton, engine_whisper)
 #: src/ui/configspeech_ui.ui:85
 #, kde-format
 msgid "Wh&isper"
-msgstr "Wh&isper"
+msgstr "Whisper"
 
 #. i18n: ectx: property (text), widget (ElidedFileLinkLabel, modelV_folder_label)
 #. i18n: ectx: property (text), widget (ElidedFileLinkLabel, sam_folder_label)
@@ -43875,7 +43875,7 @@ msgstr "Jedno&lity kolor:"
 #, fuzzy, kde-format
 #| msgid "&Typewriter effect"
 msgid "Typewriter effect"
-msgstr "Efek&t maszyny do pisania"
+msgstr "Efekt maszyny do pisania"
 
 #. i18n: ectx: property (text), widget (QLabel, label_variation)
 #: src/ui/titlewidget_ui.ui:1046

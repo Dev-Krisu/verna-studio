@@ -177,7 +177,9 @@ void KdenliveSettingsDialog::initGeneralPage()
     developer->addSwitch(QStringLiteral("uiDebugMode"), i18n("Enable debug mode"),
                          i18n("Shows technical information in the window. Only needed to look for errors in the program."));
 
-    m_pages.insert(Kdenlive::PageGeneral, addPage(page, i18n("General"), QStringLiteral("configure")));
+    auto *item = addPage(page, i18n("General"), QStringLiteral("configure"));
+    item->setIcon(QIcon());
+    m_pages.insert(Kdenlive::PageGeneral, item);
 }
 
 void KdenliveSettingsDialog::initJogShuttle(SettingsPage *page)
@@ -260,7 +262,9 @@ void KdenliveSettingsDialog::initAppearancePage()
     m_tabPosition = panels->addChoice(QStringLiteral("tabposition"), i18n("Tab position"), i18n("For panels that share one place in the window."),
                                       {i18n("Top"), i18n("Bottom")});
 
-    m_pages.insert(Kdenlive::PageAppearance, addPage(page, i18n("Appearance"), QStringLiteral("color-management")));
+    auto *item = addPage(page, i18n("Appearance"), QStringLiteral("color-management"));
+    item->setIcon(QIcon());
+    m_pages.insert(Kdenlive::PageAppearance, item);
 }
 
 void KdenliveSettingsDialog::initProjectPage()
@@ -332,7 +336,9 @@ void KdenliveSettingsDialog::initProjectPage()
     connect(m_pw, &ProfileWidget::profileChanged, this, &KdenliveSettingsDialog::slotDialogModified);
     connect(m_tlPreviewProfiles, &EncodingTimelinePreviewProfilesChooser::currentIndexChanged, this, &KdenliveSettingsDialog::slotDialogModified);
 
-    m_pages.insert(Kdenlive::PageProjectDefaults, addPage(page, i18n("New Projects"), QStringLiteral("project-defaults")));
+    auto *item = addPage(page, i18n("New Projects"), QStringLiteral("project-defaults"));
+    item->setIcon(QIcon());
+    m_pages.insert(Kdenlive::PageProjectDefaults, item);
 }
 
 void KdenliveSettingsDialog::initProxies(SettingsPage *page)
@@ -448,7 +454,9 @@ void KdenliveSettingsDialog::initImportPage()
     types->addContent(m_supportedTypes, i18n("Supported file types"));
     showSupportedTypes();
 
-    m_pages.insert(Kdenlive::PageImport, addPage(page, i18n("Import and Clips"), QStringLiteral("document-import")));
+    auto *item = addPage(page, i18n("Import and Clips"), QStringLiteral("document-import"));
+    item->setIcon(QIcon());
+    m_pages.insert(Kdenlive::PageImport, item);
 }
 
 void KdenliveSettingsDialog::initTranscoding(SettingsPage *page)
@@ -542,7 +550,9 @@ void KdenliveSettingsDialog::initTimelinePage()
     m_trackCompositing->setCurrentIndex(qMax(0, m_trackCompositing->findText(KdenliveSettings::preferredcomposite())));
     connect(m_trackCompositing, &QComboBox::currentIndexChanged, this, &KdenliveSettingsDialog::slotDialogModified);
 
-    m_pages.insert(Kdenlive::PageTimeline, addPage(page, i18n("Timeline"), QStringLiteral("kdenlive-show-video")));
+    auto *item = addPage(page, i18n("Timeline"), QStringLiteral("kdenlive-show-video"));
+    item->setIcon(QIcon());
+    m_pages.insert(Kdenlive::PageTimeline, item);
 }
 
 void KdenliveSettingsDialog::initPlaybackPage(bool gpuAllowed)
@@ -595,7 +605,9 @@ void KdenliveSettingsDialog::initPlaybackPage(bool gpuAllowed)
     connect(m_audioDriver, &QComboBox::currentIndexChanged, this, &KdenliveSettingsDialog::slotCheckAlsaDriver);
     connect(m_audioBackend, &QComboBox::currentIndexChanged, this, &KdenliveSettingsDialog::slotCheckAudioBackend);
 
-    m_pages.insert(Kdenlive::PagePlayback, addPage(page, i18n("Preview and Sound"), QStringLiteral("media-playback-start")));
+    auto *item = addPage(page, i18n("Preview and Sound"), QStringLiteral("media-playback-start"));
+    item->setIcon(QIcon());
+    m_pages.insert(Kdenlive::PagePlayback, item);
 }
 
 void KdenliveSettingsDialog::initCapturePage()
@@ -652,7 +664,9 @@ void KdenliveSettingsDialog::initCapturePage()
     m_decklinkProfiles = new EncodingProfilesChooser(this, EncodingProfilesManager::DecklinkCapture, false, QStringLiteral("decklink_profile"));
     blackmagic->addContent(m_decklinkProfiles, i18n("Encoding profile"));
 
-    m_pages.insert(Kdenlive::PageCapture, addPage(page, i18n("Recording"), QStringLiteral("media-record")));
+    auto *item = addPage(page, i18n("Recording"), QStringLiteral("media-record"));
+    item->setIcon(QIcon());
+    m_pages.insert(Kdenlive::PageCapture, item);
 }
 
 void KdenliveSettingsDialog::initFilesPage()
@@ -718,7 +732,9 @@ void KdenliveSettingsDialog::initFilesPage()
     addPath(tools, QStringLiteral("mltpath"), i18n("MLT profiles folder"), QString(), true);
     addPath(tools, QStringLiteral("meltpath"), i18n("Melt path"), QString(), false);
 
-    m_pages.insert(Kdenlive::PageFiles, addPage(page, i18n("Files and Performance"), QStringLiteral("folder")));
+    auto *item = addPage(page, i18n("Files and Performance"), QStringLiteral("folder"));
+    item->setIcon(QIcon());
+    m_pages.insert(Kdenlive::PageFiles, item);
 }
 
 void KdenliveSettingsDialog::initPluginsPage()
@@ -728,6 +744,7 @@ void KdenliveSettingsDialog::initPluginsPage()
     connect(m_pluginsPage, &PluginsSettings::openBrowserUrl, this, &KdenliveSettingsDialog::openBrowserUrl);
     page->addCard()->addContent(m_pluginsPage);
     KPageWidgetItem *item = addPage(page, i18n("AI Add-ons"), QStringLiteral("plugins"));
+    item->setIcon(QIcon());
     m_pages.insert(Kdenlive::PageSpeech, item);
     m_pages.insert(Kdenlive::PageMask, item);
 }

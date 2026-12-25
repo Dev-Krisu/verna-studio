@@ -132,20 +132,20 @@ void ProjectManager::init(const QUrl &projectUrl, const QStringList &clipList)
     m_fileRevert->setEnabled(false);
 
     QAction *a = KStandardAction::open(this, SLOT(slotOpenFile()), pCore->window()->actionCollection());
-    a->setIcon(QIcon::fromTheme(QStringLiteral("document-open")));
+    a->setIcon(QIcon::fromTheme(QStringLiteral("document-open-symbolic"), QIcon::fromTheme(QStringLiteral("document-open"))));
     a = KStandardAction::saveAs(this, SLOT(saveFileAs()), pCore->window()->actionCollection());
-    a->setIcon(QIcon::fromTheme(QStringLiteral("document-save-as")));
+    a->setIcon(QIcon::fromTheme(QStringLiteral("document-save-as-symbolic"), QIcon::fromTheme(QStringLiteral("document-save-as"))));
     a = KStandardAction::openNew(this, SLOT(newFile()), pCore->window()->actionCollection());
-    a->setIcon(QIcon::fromTheme(QStringLiteral("document-new")));
+    a->setIcon(QIcon::fromTheme(QStringLiteral("document-new-symbolic"), QIcon::fromTheme(QStringLiteral("document-new"))));
     m_recentFilesAction = KStandardAction::openRecent(this, &ProjectManager::openFile, pCore->window()->actionCollection());
     KSharedConfigPtr config = KSharedConfig::openConfig();
     m_recentFilesAction->loadEntries(KConfigGroup(config, "Recent Files"));
 
-    QAction *saveCopyAction = new QAction(QIcon::fromTheme(QStringLiteral("document-save-as")), i18n("Save Copy…"), this);
+    QAction *saveCopyAction = new QAction(QIcon::fromTheme(QStringLiteral("document-save-as-symbolic"), QIcon::fromTheme(QStringLiteral("document-save-as"))), i18n("Save Copy…"), this);
     pCore->window()->addAction(QStringLiteral("file_save_copy"), saveCopyAction);
     connect(saveCopyAction, &QAction::triggered, this, [this] { saveFileAs(true); });
 
-    QAction *backupAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-undo")), i18n("Open Backup File…"), this);
+    QAction *backupAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-undo-symbolic"), QIcon::fromTheme(QStringLiteral("edit-undo"))), i18n("Open Backup File…"), this);
     pCore->window()->addAction(QStringLiteral("open_backup"), backupAction);
     connect(backupAction, SIGNAL(triggered(bool)), SLOT(slotOpenBackup()));
 

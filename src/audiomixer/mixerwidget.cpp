@@ -214,7 +214,7 @@ void MixerWidget::buildControlButtons()
     m_muteAction = new KDualAction(i18n("Mute track"), i18n("Unmute track"), this);
     m_muteAction->setWhatsThis(xi18nc("@info:whatsthis", "Mutes/un-mutes the audio track."));
     m_muteAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("audio-off")));
-    m_muteAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-high")));
+    m_muteAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-high-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-high"))));
     m_muteButton = new QToolButton(this);
     m_muteButton->setDefaultAction(m_muteAction);
     m_muteButton->setAutoRaise(true);

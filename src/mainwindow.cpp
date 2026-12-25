@@ -576,7 +576,7 @@ void MainWindow::init()
     // widgetlist->setText(i18n("Favorite Effects"));
     widgetlist->setToolTip(i18n("Favorite Effects"));
     widgetlist->setWhatsThis(xi18nc("@info:whatsthis", "Click to show a list of favorite effects. Double-click on an effect to add it to the selected clip."));
-    widgetlist->setIcon(QIcon::fromTheme(QStringLiteral("favorite")));
+    widgetlist->setIcon(QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))));
     auto *menu = new QMenu(this);
     menu->addAction(widgetlist);
 
@@ -590,7 +590,7 @@ void MainWindow::init()
     basketButton->setWhatsThis(
         xi18nc("@info:whatsthis", "Click to show a list of favorite effects. Double-click on an effect to add it to the selected clip."));
 
-    basketButton->setIcon(QIcon::fromTheme(QStringLiteral("favorite")));
+    basketButton->setIcon(QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))));
 
     auto *toolButtonAction = qobject_cast<QWidgetAction *>(actionCollection()->action(QStringLiteral("favorite_effects")));
     toolButtonAction->setDefaultWidget(basketButton);
@@ -1012,7 +1012,7 @@ void MainWindow::setupTopBar()
 
     auto *menuButton = new QToolButton(topBar);
     menuButton->setObjectName(QStringLiteral("main_menu_button"));
-    menuButton->setIcon(QIcon::fromTheme(QStringLiteral("application-menu")));
+    menuButton->setIcon(QIcon::fromTheme(QStringLiteral("application-menu-symbolic"), QIcon::fromTheme(QStringLiteral("application-menu"))));
     menuButton->setToolTip(i18nc("@info:tooltip", "Menu"));
     menuButton->setAccessibleName(menuButton->toolTip());
     menuButton->setAutoRaise(true);
@@ -3158,7 +3158,7 @@ void MainWindow::buildDynamicActions()
         }
         cjobs->addAction(action->text(), action);
     }
-    action = new QAction(QIcon::fromTheme(QStringLiteral("configure")), i18n("Configure Clip Jobs…"), m_extraFactory->actionCollection());
+    action = new QAction(QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))), i18n("Configure Clip Jobs…"), m_extraFactory->actionCollection());
     cjobs->addAction(action->text(), action);
     connect(action, &QAction::triggered, this, [this]() { manageClipJobs(); });
     kdenliveCategoryMap.insert(QStringLiteral("clipjobs"), cjobs);

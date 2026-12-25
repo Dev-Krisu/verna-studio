@@ -276,13 +276,13 @@ EncodingProfilesChooser::EncodingProfilesChooser(QWidget *parent, EncodingProfil
     }
 
     QToolButton *buttonConfigure = new QToolButton();
-    buttonConfigure->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
+    buttonConfigure->setIcon(QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))));
     buttonConfigure->setText(i18n("Configure profiles"));
     buttonConfigure->setToolTip(i18n("Manage Encoding Profiles"));
     buttonConfigure->setWhatsThis(xi18nc("@info:whatsthis", "Opens a dialog window to create, change, and delete encoding profiles"));
     QToolButton *buttonInfo = new QToolButton();
     buttonInfo->setCheckable(true);
-    buttonInfo->setIcon(QIcon::fromTheme(QStringLiteral("help-about")));
+    buttonInfo->setIcon(QIcon::fromTheme(QStringLiteral("help-about-symbolic"), QIcon::fromTheme(QStringLiteral("help-about"))));
     buttonInfo->setToolTip(i18n("Show Profile Parameters"));
     buttonInfo->setWhatsThis(xi18nc("@info:whatsthis", "Displays the parameters for the selected profile"));
 
@@ -335,7 +335,7 @@ void EncodingProfilesChooser::loadEncodingProfiles()
     m_profilesCombo->clear();
     if (m_showAutoItem) {
         if (m_type == EncodingProfilesManager::TimelinePreview && !KdenliveSettings::supportedHWCodecs().isEmpty()) {
-            m_profilesCombo->addItem(QIcon::fromTheme(QStringLiteral("speedometer")), i18n("Automatic (%1)", Wizard::getHWCodecFriendlyName()));
+            m_profilesCombo->addItem(QIcon::fromTheme(QStringLiteral("speedometer-symbolic"), QIcon::fromTheme(QStringLiteral("speedometer"))), i18n("Automatic (%1)", Wizard::getHWCodecFriendlyName()));
         } else {
             m_profilesCombo->addItem(i18n("Automatic"));
         }
@@ -424,7 +424,7 @@ void EncodingTimelinePreviewProfilesChooser::loadEncodingProfiles()
     m_profilesCombo->clear();
     if (m_showAutoItem) {
         if (!KdenliveSettings::supportedHWCodecs().isEmpty()) {
-            m_profilesCombo->addItem(QIcon::fromTheme(QStringLiteral("speedometer")), i18n("Automatic (%1)", Wizard::getHWCodecFriendlyName()));
+            m_profilesCombo->addItem(QIcon::fromTheme(QStringLiteral("speedometer-symbolic"), QIcon::fromTheme(QStringLiteral("speedometer"))), i18n("Automatic (%1)", Wizard::getHWCodecFriendlyName()));
         } else {
             m_profilesCombo->addItem(i18n("Automatic"));
         }
@@ -451,7 +451,7 @@ void EncodingTimelinePreviewProfilesChooser::loadEncodingProfiles()
                 if (allHWCodecs.contains(itemCodec)) {
                     // This is an HW codec, check if supported
                     if (KdenliveSettings::supportedHWCodecs().contains(itemCodec)) {
-                        m_profilesCombo->addItem(QIcon::fromTheme(QStringLiteral("speedometer")), i.key(), i.value());
+                        m_profilesCombo->addItem(QIcon::fromTheme(QStringLiteral("speedometer-symbolic"), QIcon::fromTheme(QStringLiteral("speedometer"))), i.key(), i.value());
                     }
                     continue;
                 }

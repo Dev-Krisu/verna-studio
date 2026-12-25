@@ -183,9 +183,9 @@ ProjectSettings::ProjectSettings(KdenliveDoc *doc, QMap<QString, QString> metada
     loadExternalProxyProfiles();
 
     // Proxy GUI stuff
-    proxy_showprofileinfo->setIcon(QIcon::fromTheme(QStringLiteral("help-about")));
+    proxy_showprofileinfo->setIcon(QIcon::fromTheme(QStringLiteral("help-about-symbolic"), QIcon::fromTheme(QStringLiteral("help-about"))));
     proxy_showprofileinfo->setToolTip(i18n("Show default profile parameters"));
-    proxy_manageprofile->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
+    proxy_manageprofile->setIcon(QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))));
     proxy_manageprofile->setToolTip(i18n("Manage proxy profiles"));
     checkProxy->setIcon(QIcon::fromTheme(QStringLiteral("run-build")));
     checkProxy->setToolTip(i18n("Compare proxy profiles efficiency"));
@@ -260,7 +260,7 @@ ProjectSettings::ProjectSettings(KdenliveDoc *doc, QMap<QString, QString> metada
 
     connect(add_metadata, &QAbstractButton::clicked, this, &ProjectSettings::slotAddMetadataField);
     connect(delete_metadata, &QAbstractButton::clicked, this, &ProjectSettings::slotDeleteMetadataField);
-    add_metadata->setIcon(QIcon::fromTheme(QStringLiteral("list-add")));
+    add_metadata->setIcon(QIcon::fromTheme(QStringLiteral("list-add-symbolic"), QIcon::fromTheme(QStringLiteral("list-add"))));
     delete_metadata->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete-remove")));
 
     // Guides categories
@@ -903,7 +903,7 @@ void ProjectSettings::loadProxyProfiles()
     int ix = -1;
     proxy_profile->clear();
     if (!KdenliveSettings::supportedHWCodecs().isEmpty()) {
-        proxy_profile->addItem(QIcon::fromTheme(QStringLiteral("speedometer")), i18n("Automatic (%1)", Wizard::getHWCodecFriendlyName()));
+        proxy_profile->addItem(QIcon::fromTheme(QStringLiteral("speedometer-symbolic"), QIcon::fromTheme(QStringLiteral("speedometer"))), i18n("Automatic (%1)", Wizard::getHWCodecFriendlyName()));
     } else {
         proxy_profile->addItem(i18n("Automatic"));
     }
@@ -927,7 +927,7 @@ void ProjectSettings::loadProxyProfiles()
             }
             if (!itemCodec.isEmpty() && allHWCodecs.contains(itemCodec)) {
                 if (KdenliveSettings::supportedHWCodecs().contains(itemCodec)) {
-                    proxy_profile->addItem(QIcon::fromTheme(QStringLiteral("speedometer")), k.key(), k.value());
+                    proxy_profile->addItem(QIcon::fromTheme(QStringLiteral("speedometer-symbolic"), QIcon::fromTheme(QStringLiteral("speedometer"))), k.key(), k.value());
                 }
                 continue;
             }

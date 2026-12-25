@@ -76,7 +76,7 @@ TransitionListWidget::TransitionListWidget(QAction *includeList, QAction *tenBit
 #endif
     const QString pythonExe = QStandardPaths::findExecutable(pythonName);
     if (!pythonExe.isEmpty()) {
-        m_generatePreviewAction = new QAction(QIcon::fromTheme(QStringLiteral("view-refresh")), i18n("Generate Previews"), this);
+        m_generatePreviewAction = new QAction(QIcon::fromTheme(QStringLiteral("view-refresh-symbolic"), QIcon::fromTheme(QStringLiteral("view-refresh"))), i18n("Generate Previews"), this);
         connect(m_generatePreviewAction, &QAction::triggered, this, &TransitionListWidget::generatePreviews);
         m_toolbar->addAction(m_generatePreviewAction);
     }

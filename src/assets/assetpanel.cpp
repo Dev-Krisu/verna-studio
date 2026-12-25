@@ -148,7 +148,7 @@ AssetPanel::AssetPanel(QWidget *parent)
     connect(m_enableStackButton, &KDualAction::activeChangedByUser, this, &AssetPanel::enableStack);
     m_enableStackButton->setVisible(false);
     buttonToolbar->addAction(m_enableStackButton);
-    m_compositionHelpLink = new QAction(QIcon::fromTheme(QStringLiteral("help-about")), QString(), this);
+    m_compositionHelpLink = new QAction(QIcon::fromTheme(QStringLiteral("help-about-symbolic"), QIcon::fromTheme(QStringLiteral("help-about"))), QString(), this);
     m_compositionHelpLink->setToolTip(i18n("Open composition documentation in browser"));
     buttonToolbar->addAction(m_compositionHelpLink);
     connect(m_compositionHelpLink, &QAction::triggered, this, [this]() { m_transitionWidget->openCompositionHelp(); });

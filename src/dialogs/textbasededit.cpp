@@ -53,9 +53,9 @@ VideoTextEdit::VideoTextEdit(QWidget *parent)
     setViewportMargins(lineNumberAreaWidth(), 0, 0, 0);
     lineNumberArea->update(0, rect.y(), lineNumberArea->width(), rect.height());
 
-    bookmarkAction = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new")), i18n("Add marker"), this);
+    bookmarkAction = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), i18n("Add marker"), this);
     bookmarkAction->setEnabled(false);
-    deleteAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-delete")), i18n("Delete selection"), this);
+    deleteAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))), i18n("Delete selection"), this);
     deleteAction->setEnabled(false);
 }
 
@@ -671,7 +671,7 @@ TextBasedEdit::TextBasedEdit(QWidget *parent)
     QAction *configAction = new QAction(i18n("Configure Speech Recognition"), this);
     menu->addAction(configAction);
     button_config->setMenu(menu);
-    button_config->setIcon(QIcon::fromTheme(QStringLiteral("application-menu")));
+    button_config->setIcon(QIcon::fromTheme(QStringLiteral("application-menu-symbolic"), QIcon::fromTheme(QStringLiteral("application-menu"))));
     connect(m_translateAction, &QAction::triggered, [](bool enabled) { KdenliveSettings::setWhisperTranslate(enabled); });
     connect(configAction, &QAction::triggered, []() { pCore->window()->slotShowPreferencePage(Kdenlive::PageSpeech); });
     connect(menu, &QMenu::aboutToShow, this, [this]() {
@@ -704,9 +704,9 @@ TextBasedEdit::TextBasedEdit(QWidget *parent)
     });
 
     QMenu *insertMenu = new QMenu(this);
-    QAction *createSequence = new QAction(QIcon::fromTheme(QStringLiteral("list-add")), i18n("Create new sequence with edit"), this);
+    QAction *createSequence = new QAction(QIcon::fromTheme(QStringLiteral("list-add-symbolic"), QIcon::fromTheme(QStringLiteral("list-add"))), i18n("Create new sequence with edit"), this);
     QAction *insertSelection = new QAction(QIcon::fromTheme(QStringLiteral("timeline-insert")), i18n("Insert selection in timeline"), this);
-    QAction *saveAsPlaylist = new QAction(QIcon::fromTheme(QStringLiteral("document-save-as")), i18n("Save edited text in a playlist file"), this);
+    QAction *saveAsPlaylist = new QAction(QIcon::fromTheme(QStringLiteral("document-save-as-symbolic"), QIcon::fromTheme(QStringLiteral("document-save-as"))), i18n("Save edited text in a playlist file"), this);
     insertMenu->addAction(createSequence);
     insertMenu->addAction(insertSelection);
     insertMenu->addSeparator();

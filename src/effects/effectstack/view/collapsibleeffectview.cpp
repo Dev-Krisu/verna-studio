@@ -98,7 +98,7 @@ CollapsibleEffectView::CollapsibleEffectView(const QString &effectName, const st
     collapseButton->installEventFilter(this);
     m_collapse->setActive(m_model->isCollapsed());
     connect(m_collapse, &KDualAction::activeChanged, this, &CollapsibleEffectView::slotSwitch);
-    infoButton->setIcon(QIcon::fromTheme(QStringLiteral("help-about")));
+    infoButton->setIcon(QIcon::fromTheme(QStringLiteral("help-about-symbolic"), QIcon::fromTheme(QStringLiteral("help-about"))));
     infoButton->setToolTip(i18n("Open effect documentation in browser"));
     connect(infoButton, &QToolButton::clicked, this, [this]() {
         const QString id = m_model->getAssetId();
@@ -342,7 +342,7 @@ CollapsibleEffectView::CollapsibleEffectView(const QString &effectName, const st
             connect(pCore.get(), &Core::enableBuildInTransform, this, &CollapsibleEffectView::enableAndExpand, Qt::QueuedConnection);
         }
     } else {
-        buttonDel->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete")));
+        buttonDel->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))));
         buttonDel->setToolTip(i18n("Delete effect"));
         buttonDel->setWhatsThis(xi18nc("@info:whatsthis", "Deletes the effect from the effect stack."));
         connect(buttonDel, &QAbstractButton::clicked, this, &CollapsibleEffectView::slotDeleteEffect);

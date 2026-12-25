@@ -77,7 +77,7 @@ void SpeedTask::start(QObject *object, bool force)
     QCheckBox cb(i18n("Pitch compensation"), &d);
     cb.setChecked(true);
     QToolButton tb(&d);
-    tb.setIcon(QIcon::fromTheme(QStringLiteral("configure")));
+    tb.setIcon(QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))));
     connect(&tb, &QToolButton::clicked, &d, [&]() { pCore->window()->manageClipJobs(AbstractTask::SPEEDJOB, &d); });
     l->addWidget(&labUrl);
     l->addWidget(&fileUrl);

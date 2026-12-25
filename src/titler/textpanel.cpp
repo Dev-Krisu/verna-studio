@@ -61,7 +61,7 @@ TextPanel::TextPanel(QWidget *subtitles, QWidget *parent)
     head->addWidget(hint);
     auto *buttons = new QHBoxLayout;
     auto *create = new QPushButton(QIcon::fromTheme(QStringLiteral("audio-input-microphone")), i18nc("@action:button", "Create from Speech…"), speech);
-    auto *add = new QPushButton(QIcon::fromTheme(QStringLiteral("list-add")), QString(), speech);
+    auto *add = new QPushButton(QIcon::fromTheme(QStringLiteral("list-add-symbolic"), QIcon::fromTheme(QStringLiteral("list-add"))), QString(), speech);
     add->setToolTip(i18n("Add an empty subtitle at the playhead"));
     connect(create, &QPushButton::clicked, this, &TextPanel::speechRecognitionRequested);
     connect(add, &QPushButton::clicked, this, &TextPanel::subtitleRequested);

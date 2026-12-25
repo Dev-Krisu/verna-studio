@@ -145,7 +145,7 @@ AssetListWidget::AssetListWidget(bool isEffect, QAction *includeList, QAction *t
         filterGroup->addAction(videoEffects);
         m_toolbar->addAction(videoEffects);
         QAction *audioEffects = new QAction(this);
-        audioEffects->setIcon(QIcon::fromTheme(QStringLiteral("audio-volume-high")));
+        audioEffects->setIcon(QIcon::fromTheme(QStringLiteral("audio-volume-high-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-high"))));
         audioEffects->setToolTip(i18n("Show all audio effects"));
         connect(audioEffects, &QAction::triggered, this, [this]() { setFilterType(QStringLiteral("audio")); });
         audioEffects->setCheckable(true);
@@ -175,7 +175,7 @@ AssetListWidget::AssetListWidget(bool isEffect, QAction *includeList, QAction *t
         m_toolbar->addAction(transOnly);
     }
     QAction *favEffects = new QAction(this);
-    favEffects->setIcon(QIcon::fromTheme(QStringLiteral("favorite")));
+    favEffects->setIcon(QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))));
     favEffects->setToolTip(i18n("Show favorite items"));
     connect(favEffects, &QAction::triggered, this, [this]() { setFilterType(QStringLiteral("favorites")); });
     favEffects->setCheckable(true);
@@ -292,7 +292,7 @@ AssetListWidget::AssetListWidget(bool isEffect, QAction *includeList, QAction *t
     m_toolbar->addWidget(m_filterButton);
 
     // Asset Info
-    QAction *showInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-about")), QString(), this);
+    QAction *showInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-about-symbolic"), QIcon::fromTheme(QStringLiteral("help-about"))), QString(), this);
     showInfo->setCheckable(true);
     showInfo->setToolTip(m_isEffect ? i18n("Show/hide description of the effects") : i18n("Show/hide description of the compositions"));
     showInfo->setChecked(m_isEffect ? KdenliveSettings::showEffectsInfo() : KdenliveSettings::showTransitionsInfo());

@@ -32,10 +32,10 @@ RecManager::RecManager(Monitor *parent)
     , m_monitor(parent)
     , m_recToolbar(new QToolBar(parent))
 {
-    m_playAction = m_recToolbar->addAction(QIcon::fromTheme(QStringLiteral("media-playback-start")), i18n("Preview"));
+    m_playAction = m_recToolbar->addAction(QIcon::fromTheme(QStringLiteral("media-playback-start-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-start"))), i18n("Preview"));
     m_playAction->setCheckable(true);
 
-    m_recAction = new QAction(QIcon::fromTheme(QStringLiteral("media-record")), i18n("Screen Grab"));
+    m_recAction = new QAction(QIcon::fromTheme(QStringLiteral("media-record-symbolic"), QIcon::fromTheme(QStringLiteral("media-record"))), i18n("Screen Grab"));
     m_recAction->setCheckable(true);
     connect(m_recAction, &QAction::toggled, this, &RecManager::slotRecord);
 
@@ -77,9 +77,9 @@ RecManager::RecManager(Monitor *parent)
     m_audioCaptureButton->setPopupMode(QToolButton::InstantPopup);
     QIcon icon;
     if (KdenliveSettings::audiocapturevolume() == 0) {
-        icon = QIcon::fromTheme(QStringLiteral("audio-volume-muted"));
+        icon = QIcon::fromTheme(QStringLiteral("audio-volume-muted-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-muted")));
     } else {
-        icon = QIcon::fromTheme(QStringLiteral("audio-volume-medium"));
+        icon = QIcon::fromTheme(QStringLiteral("audio-volume-medium-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-medium")));
     }
     m_audioCaptureButton->setIcon(icon);
     m_recToolbar->addWidget(m_audioCaptureButton);
@@ -98,10 +98,10 @@ RecManager::RecManager(Monitor *parent)
     connect(m_device_selector, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, &RecManager::slotVideoDeviceChanged);
     m_recToolbar->addWidget(m_device_selector);
 
-    QAction *configureRec = m_recToolbar->addAction(QIcon::fromTheme(QStringLiteral("configure")), i18n("Configure Recording"));
+    QAction *configureRec = m_recToolbar->addAction(QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))), i18n("Configure Recording"));
     connect(configureRec, &QAction::triggered, this, &RecManager::showRecConfig);
     m_recToolbar->addSeparator();
-    m_switchRec = m_recToolbar->addAction(QIcon::fromTheme(QStringLiteral("list-add")), i18n("Show Record Control"));
+    m_switchRec = m_recToolbar->addAction(QIcon::fromTheme(QStringLiteral("list-add-symbolic"), QIcon::fromTheme(QStringLiteral("list-add"))), i18n("Show Record Control"));
     m_switchRec->setCheckable(true);
     // connect(m_switchRec, &QAction::toggled, m_monitor, &Monitor::slotSwitchRec);
     m_recToolbar->setVisible(false);
@@ -330,9 +330,9 @@ void RecManager::slotSetVolume(int volume)
     QIcon icon;
 
     if (volume == 0) {
-        icon = QIcon::fromTheme(QStringLiteral("audio-volume-muted"));
+        icon = QIcon::fromTheme(QStringLiteral("audio-volume-muted-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-muted")));
     } else {
-        icon = QIcon::fromTheme(QStringLiteral("audio-volume-medium"));
+        icon = QIcon::fromTheme(QStringLiteral("audio-volume-medium-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-medium")));
     }
     m_audioCaptureButton->setIcon(icon);
 }

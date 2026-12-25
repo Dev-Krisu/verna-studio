@@ -199,6 +199,8 @@ private:
         painter.setPen(Qt::NoPen);
         symbol.setFillRule(Qt::WindingFill);
         painter.fillPath(symbol, color);
+        // Soften the sharp symbol corners (play triangle, star, arrow)
+        painter.strokePath(symbol, QPen(color, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     }
 };
 
@@ -264,7 +266,7 @@ void ExportDestinations::loadOwnTiles()
         DestinationTile *tile = addTile(m_ownLayout, QString(), name, shortDescription(settings), settings);
         auto *button = new QToolButton;
         button->setAutoRaise(true);
-        button->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete-remove"), QIcon::fromTheme(QStringLiteral("edit-delete"))));
+        button->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete-remove"), QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete")))));
         button->setToolTip(i18n("Remove this tile"));
         connect(button, &QToolButton::clicked, this, [this, name]() { removeTile(name); });
         tile->addButton(button);

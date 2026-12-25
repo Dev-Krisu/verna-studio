@@ -79,7 +79,7 @@ void LayoutManagerDialog::setupUi(const QString &currentLayoutId)
     // Buttons
     auto *buttonLayout = new QHBoxLayout;
     m_deleteButton = new QToolButton(this);
-    m_deleteButton->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete")));
+    m_deleteButton->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))));
     m_deleteButton->setAutoRaise(true);
     m_deleteButton->setToolTip(i18n("Delete the layout."));
     buttonLayout->addWidget(m_deleteButton);
@@ -95,19 +95,19 @@ void LayoutManagerDialog::setupUi(const QString &currentLayoutId)
     buttonLayout->addWidget(m_downButton);
 
     m_resetButton = new QToolButton(this);
-    m_resetButton->setIcon(QIcon::fromTheme(QStringLiteral("view-refresh")));
+    m_resetButton->setIcon(QIcon::fromTheme(QStringLiteral("view-refresh-symbolic"), QIcon::fromTheme(QStringLiteral("view-refresh"))));
     m_resetButton->setAutoRaise(true);
     m_resetButton->setToolTip(i18n("Reset"));
     buttonLayout->addWidget(m_resetButton);
 
     m_importButton = new QToolButton(this);
-    m_importButton->setIcon(QIcon::fromTheme(QStringLiteral("document-import")));
+    m_importButton->setIcon(QIcon::fromTheme(QStringLiteral("document-import-symbolic"), QIcon::fromTheme(QStringLiteral("document-import"))));
     m_importButton->setAutoRaise(true);
     m_importButton->setToolTip(i18n("Import"));
     buttonLayout->addWidget(m_importButton);
 
     m_exportButton = new QToolButton(this);
-    m_exportButton->setIcon(QIcon::fromTheme(QStringLiteral("document-export")));
+    m_exportButton->setIcon(QIcon::fromTheme(QStringLiteral("document-export-symbolic"), QIcon::fromTheme(QStringLiteral("document-export"))));
     m_exportButton->setAutoRaise(true);
     m_exportButton->setToolTip(i18n("Export selected"));
     buttonLayout->addWidget(m_exportButton);

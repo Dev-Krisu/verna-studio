@@ -567,7 +567,7 @@ void ArchiveWidget::generateItems(QTreeWidgetItem *parentItem, const QStringList
             item->setData(0, IsInTimelineRole, 1);
             qint64 fileSize = QFileInfo(file).size();
             if (fileSize <= 0) {
-                item->setIcon(0, QIcon::fromTheme(QStringLiteral("edit-delete")));
+                item->setIcon(0, QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))));
                 m_missingClips++;
             } else {
                 m_requestedSize += static_cast<KIO::filesize_t>(fileSize);
@@ -652,7 +652,7 @@ void ArchiveWidget::generateItems(QTreeWidgetItem *parentItem, const QMap<QStrin
         if (!isSlideshow) {
             qint64 fileSize = QFileInfo(file).size();
             if (fileSize <= 0) {
-                item->setIcon(0, QIcon::fromTheme(QStringLiteral("edit-delete")));
+                item->setIcon(0, QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))));
                 m_missingClips++;
             } else {
                 m_requestedSize += static_cast<KIO::filesize_t>(fileSize);
