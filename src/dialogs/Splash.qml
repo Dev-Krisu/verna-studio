@@ -301,8 +301,8 @@ Window {
 
                         Rectangle {
                             Layout.alignment: Qt.AlignHCenter
-                            width: 214
-                            height: 120
+                            Layout.preferredWidth: 214
+                            Layout.preferredHeight: 120
                             radius: 10
                             color: Qt.darker(splashContent.color, 1.15)
                             border.width: splash.quickShape === 0 ? 3 : 1
@@ -337,8 +337,8 @@ Window {
 
                         Rectangle {
                             Layout.alignment: Qt.AlignHCenter
-                            width: 68
-                            height: 120
+                            Layout.preferredWidth: 68
+                            Layout.preferredHeight: 120
                             radius: 10
                             color: Qt.darker(splashContent.color, 1.15)
                             border.width: splash.quickShape === 1 ? 3 : 1
@@ -373,8 +373,8 @@ Window {
 
                         Rectangle {
                             Layout.alignment: Qt.AlignHCenter
-                            width: 120
-                            height: 120
+                            Layout.preferredWidth: 120
+                            Layout.preferredHeight: 120
                             radius: 10
                             color: Qt.darker(splashContent.color, 1.15)
                             border.width: splash.quickShape === 2 ? 3 : 1
