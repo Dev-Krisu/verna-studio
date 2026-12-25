@@ -174,8 +174,19 @@ QImage projectThumb(const QString &file)
 }
 } // namespace
 
+/** Drop cached start-window thumbnails beyond the newest 150 files. */
+void pruneRecentThumbCache()
+{
+    const QDir dir(QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).filePath(QStringLiteral("recent-thumbs")));
+    const auto infos = dir.entryInfoList(QDir::Files, QDir::TimeReversed);
+    for (int i = 150; i < infos.size(); ++i) {
+        QFile::remove(infos.at(i).absoluteFilePath());
+    }
+}
+
 void Splash::calculateDates(QPromise<int> &promise, const QStringList filesList) const
 {
+    pruneRecentThumbCache();
     QLocale locale;
     int ix = 0;
     for (auto &s : filesList) {

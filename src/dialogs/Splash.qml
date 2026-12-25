@@ -131,9 +131,9 @@ Window {
     Rectangle {
         id: splashContent
         anchors.fill: parent
-        implicitHeight: splash.crashRecovery || splash.wasUpgraded ? splash.sizeUnit * 20 : splash.sizeUnit * 18
-        implicitWidth: splash.sizeUnit * 17
-        radius: 5
+        implicitHeight: Math.min(splash.sizeUnit * 22, Screen.height * 0.92)
+        implicitWidth: Math.min(splash.sizeUnit * 30, Screen.width * 0.94)
+        radius: 12
         border.width: 2
         border.color: "#d7566e"
         color: activePalette.window
@@ -223,7 +223,7 @@ Window {
 
         Item {
             id: header
-            height: splashContent.height / 3
+            height: splashContent.height / 4.2
             anchors.left: parent.left
             anchors.right: parent.right
 
@@ -233,29 +233,27 @@ Window {
                 onActiveChanged: if (active) splash.startSystemMove()
             }
 
-            Image {
-                id: background
-                anchors.fill: parent
-                anchors.margins: 5
-                anchors.bottomMargin: 10
-                source: "qrc:/pics/splash-background.webp"
-                verticalAlignment: Image.AlignTop
-                fillMode: Image.PreserveAspectCrop
-
+            Label {
+                id: appTitle
+                anchors.left: parent.left
+                anchors.leftMargin: 24
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 16
+                text: "Verna Studio"
+                font.pixelSize: splash.sizeUnit * 1.15
+                font.bold: true
             }
-            // rounded corners for image
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 2
-                color: "transparent"
-                border.color: splashContent.color
-                border.width: 4
-                radius: 5
+            Label {
+                anchors.left: appTitle.right
+                anchors.leftMargin: 10
+                anchors.bottom: appTitle.bottom
+                anchors.bottomMargin: 4
+                text: splash.version
+                opacity: 0.65
             }
 
             Rectangle {
-                anchors.bottom: background.bottom
+                anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.leftMargin: 5
@@ -275,276 +273,324 @@ Window {
             anchors.rightMargin: splash.border
             anchors.bottom: splashContent.bottom
             visible: !splash.firstRun && !splash.wizardMode
-            RowLayout {
-                id: recentListContainer
+            ColumnLayout {
+                id: sectionsLayout
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-                spacing: 20
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: buttonBar.height + 16
+                anchors.leftMargin: 24
+                anchors.rightMargin: 24
+                anchors.topMargin: 16
+                spacing: 14
 
-                ColumnLayout {
+                Label {
+                    text: KI18n.i18n("New Project")
+                    font.bold: true
+                    font.pixelSize: splash.sizeUnit * 0.62
+                }
+
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredWidth: splash.sizeUnit * 7.5
-                    Layout.alignment: Qt.AlignTop
-                    spacing: 8
+                    spacing: 18
 
-                    Label {
-                        text: KI18n.i18n("New Project")
-                        font.bold: true
-                    }
-
-                    Row {
-                        spacing: 10
-
-                        Column {
-                            spacing: 4
-                            Rectangle {
-                                width: 88
-                                height: 49
-                                radius: 6
-                                color: Qt.darker(splashContent.color, 1.2)
-                                border.width: splash.quickShape === 0 ? 3 : 1
-                                border.color: splash.quickShape === 0 ? activePalette.highlight : activePalette.text
-                                opacity: splash.quickShape === 0 ? 1 : 0.55
-                                MouseArea {
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: splash.quickShape = 0
-                                }
-                            }
-                            Label {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: KI18n.i18nc("@item shape of a picture", "Horizontal")
-                                font.bold: splash.quickShape === 0
-                            }
-                        }
-
-                        Column {
-                            spacing: 4
-                            Rectangle {
-                                width: 28
-                                height: 49
-                                radius: 6
-                                color: Qt.darker(splashContent.color, 1.2)
-                                border.width: splash.quickShape === 1 ? 3 : 1
-                                border.color: splash.quickShape === 1 ? activePalette.highlight : activePalette.text
-                                opacity: splash.quickShape === 1 ? 1 : 0.55
-                                MouseArea {
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: splash.quickShape = 1
-                                }
-                            }
-                            Label {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: KI18n.i18nc("@item shape of a picture", "Vertical")
-                                font.bold: splash.quickShape === 1
-                            }
-                        }
-
-                        Column {
-                            spacing: 4
-                            Rectangle {
-                                width: 49
-                                height: 49
-                                radius: 6
-                                color: Qt.darker(splashContent.color, 1.2)
-                                border.width: splash.quickShape === 2 ? 3 : 1
-                                border.color: splash.quickShape === 2 ? activePalette.highlight : activePalette.text
-                                opacity: splash.quickShape === 2 ? 1 : 0.55
-                                MouseArea {
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: splash.quickShape = 2
-                                }
-                            }
-                            Label {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: KI18n.i18nc("@item shape of a picture", "Square")
-                                font.bold: splash.quickShape === 2
-                            }
-                        }
-
-                    }
-
-                    RowLayout {
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 10
-                        Label {
-                            text: KI18n.i18n("Resolution")
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-                        ComboBox {
-                            id: quickResCombo
-                            Layout.fillWidth: true
-                            enabled: splash.actionsEnabled
-                            model: splash.quickShape === 0 ? splash.horizontalModel : splash.quickShape === 1 ? splash.verticalModel : splash.squareModel
-                            textRole: "text"
-                            valueRole: "value"
-                            function pickPreferred() {
-                                let wanted = splash.quickShape === 0 ? "1920x1080x709x1x1x16x9" : splash.quickShape === 1 ? "1080x1920x709x1x1x9x16" : "1080x1080x709x1x1x1x1";
-                                let idx = indexOfValue(wanted);
-                                if (idx >= 0)
-                                    currentIndex = idx;
-                            }
-                            onModelChanged: pickPreferred()
-                            Component.onCompleted: pickPreferred()
-                        }
-                    }
-
-                    Row {
-                        spacing: 10
-                        Button {
-                            id: createProjectButton
-                            text: KI18n.i18n("Create Project")
-                            icon.name: "document-new"
-                            enabled: splash.actionsEnabled
-                            onClicked: {
-                                splash.firstStart(quickResCombo.currentValue, splash.palFps ? "25" : "30", false, 2, 2);
-                                splash.hide();
-                            }
-                            KeyNavigation.tab: openButton
-                        }
-                        Button {
-                            id: moreSettingsButton
-                            text: KI18n.i18n("More Settings…")
-                            enabled: splash.actionsEnabled
-                            onClicked: splash.wizardMode = true
-                        }
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: childrenRect.height
-                        visible: splash.profileIds.length > 0
+                        spacing: 6
 
                         Rectangle {
-                            id: templateSeparator
-                            anchors.top: parent.top
-                            anchors.margins: 10
-                            height: templatesLabel.height + 6
-                            width: parent.width
-                            radius: height / 4
-                            color: Qt.darker(splashContent.color, 1.5)
-                            Label {
-                                id: templatesLabel
-                                anchors.verticalCenter: parent.verticalCenter
-                                leftPadding: 10
-                                text: KI18n.i18n("New From Profile")
+                            Layout.alignment: Qt.AlignHCenter
+                            width: 214
+                            height: 120
+                            radius: 10
+                            color: Qt.darker(splashContent.color, 1.15)
+                            border.width: splash.quickShape === 0 ? 3 : 1
+                            border.color: splash.quickShape === 0 ? activePalette.highlight : activePalette.text
+                            opacity: splash.quickShape === 0 ? 1 : 0.55
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 7
+                                radius: 6
+                                color: "transparent"
+                                border.width: 1
+                                border.color: activePalette.text
+                                opacity: 0.35
                             }
-                            ToolButton {
-                                id: templatesClearButton
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                icon.name: "edit-clear-history"
-                                enabled: splash.actionsEnabled
+                            MouseArea {
+                                anchors.fill: parent
                                 hoverEnabled: true
-                                ToolTip.text: KI18n.i18n("Clear History of Recent Profiles")
-                                ToolTip.delay: 1000
-                                ToolTip.visible: hovered
-                                onClicked: {
-                                    splash.clearProfiles()
-                                    splash.profileIds = []
-                                    splash.profileNames = []
-                                    tlistView.model = splash.profileIds
-                                }
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: splash.quickShape = 0
                             }
+                        }
+                        Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: KI18n.i18nc("@item shape of a picture", "Horizontal")
+                            font.bold: splash.quickShape === 0
+                        }
+                    }
 
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            width: 68
+                            height: 120
+                            radius: 10
+                            color: Qt.darker(splashContent.color, 1.15)
+                            border.width: splash.quickShape === 1 ? 3 : 1
+                            border.color: splash.quickShape === 1 ? activePalette.highlight : activePalette.text
+                            opacity: splash.quickShape === 1 ? 1 : 0.55
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 7
+                                radius: 6
+                                color: "transparent"
+                                border.width: 1
+                                border.color: activePalette.text
+                                opacity: 0.35
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: splash.quickShape = 1
+                            }
+                        }
+                        Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: KI18n.i18nc("@item shape of a picture", "Vertical")
+                            font.bold: splash.quickShape === 1
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            width: 120
+                            height: 120
+                            radius: 10
+                            color: Qt.darker(splashContent.color, 1.15)
+                            border.width: splash.quickShape === 2 ? 3 : 1
+                            border.color: splash.quickShape === 2 ? activePalette.highlight : activePalette.text
+                            opacity: splash.quickShape === 2 ? 1 : 0.55
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 7
+                                radius: 6
+                                color: "transparent"
+                                border.width: 1
+                                border.color: activePalette.text
+                                opacity: 0.35
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: splash.quickShape = 2
+                            }
+                        }
+                        Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: KI18n.i18nc("@item shape of a picture", "Square")
+                            font.bold: splash.quickShape === 2
+                        }
+                    }
+
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Label {
+                        text: KI18n.i18n("Resolution")
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                    ComboBox {
+                        id: quickResCombo
+                        Layout.fillWidth: true
+                        enabled: splash.actionsEnabled
+                        model: splash.quickShape === 0 ? splash.horizontalModel : splash.quickShape === 1 ? splash.verticalModel : splash.squareModel
+                        textRole: "text"
+                        valueRole: "value"
+                        function pickPreferred() {
+                            let wanted = splash.quickShape === 0 ? "1920x1080x709x1x1x16x9" : splash.quickShape === 1 ? "1080x1920x709x1x1x9x16" : "1080x1080x709x1x1x1x1";
+                            let idx = indexOfValue(wanted);
+                            if (idx >= 0)
+                                currentIndex = idx;
+                        }
+                        onModelChanged: pickPreferred()
+                        Component.onCompleted: pickPreferred()
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
+
+                    Button {
+                        id: createProjectButton
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: splash.sizeUnit * 1.3
+                        text: KI18n.i18n("Create Project")
+                        icon.name: "document-new"
+                        font.bold: true
+                        enabled: splash.actionsEnabled
+                        onClicked: {
+                            splash.firstStart(quickResCombo.currentValue, splash.palFps ? "25" : "30", false, 2, 2);
+                            splash.hide();
+                        }
+                        KeyNavigation.tab: moreSettingsButton
+                    }
+                    Button {
+                        id: moreSettingsButton
+                        Layout.preferredHeight: splash.sizeUnit * 1.3
+                        text: KI18n.i18n("More Settings…")
+                        enabled: splash.actionsEnabled
+                        onClicked: splash.wizardMode = true
+                        KeyNavigation.tab: openButton
+                    }
+                    Button {
+                        id: openButton
+                        Layout.preferredHeight: splash.sizeUnit * 1.3
+                        icon.name: "document-open"
+                        text: KI18n.i18n("Open Project…")
+                        enabled: splash.actionsEnabled
+                        onClicked: splash.openOtherFile()
+                    }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: childrenRect.height
+                    visible: splash.profileIds.length > 0
+
+                    Rectangle {
+                        id: templateSeparator
+                        anchors.top: parent.top
+                        anchors.margins: 10
+                        height: templatesLabel.height + 6
+                        width: parent.width
+                        radius: height / 4
+                        color: Qt.darker(splashContent.color, 1.5)
+                        Label {
+                            id: templatesLabel
+                            anchors.verticalCenter: parent.verticalCenter
+                            leftPadding: 10
+                            text: KI18n.i18n("New From Profile")
+                        }
+                        ToolButton {
+                            id: templatesClearButton
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            icon.name: "edit-clear-history"
+                            enabled: splash.actionsEnabled
+                            hoverEnabled: true
+                            ToolTip.text: KI18n.i18n("Clear History of Recent Profiles")
+                            ToolTip.delay: 1000
+                            ToolTip.visible: hovered
+                            onClicked: {
+                                splash.clearProfiles()
+                                splash.profileIds = []
+                                splash.profileNames = []
+                                tlistView.model = splash.profileIds
+                            }
                         }
 
-                        ScrollView {
-                            anchors.top: templateSeparator.bottom
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.margins: 10
-                            height: splash.sizeUnit * 2
-                            ScrollBar.vertical.policy: ScrollBar.AsNeeded
-                            clip: true
+                    }
 
-                            ListView {
-                                id: tlistView
+                    ScrollView {
+                        anchors.top: templateSeparator.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.margins: 10
+                        height: splash.sizeUnit * 2
+                        ScrollBar.vertical.policy: ScrollBar.AsNeeded
+                        clip: true
 
-                                property int hoveredIndex: -1
-                                focus: true
-                                model: splash.profileIds
+                        ListView {
+                            id: tlistView
 
-                                delegate: Item {
-                                    id: templateItem
-                                    width: parent.width
-                                    height: templatesLabel.font.pixelSize * 2.2
-                                    required property int index
+                            property int hoveredIndex: -1
+                            focus: true
+                            model: splash.profileIds
 
-                                    ToolTip.text: splash.profileIds[templateItem.index]
-                                    ToolTip.visible: index == tlistView.hoveredIndex
-                                    ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 4
-                                        color: activePalette.highlight
-                                        visible: templateItem.index == tlistView.currentIndex && tlistView.activeFocus
-                                        opacity: 0.5
+                            delegate: Item {
+                                id: templateItem
+                                width: parent.width
+                                height: templatesLabel.font.pixelSize * 2.2
+                                required property int index
+
+                                ToolTip.text: splash.profileIds[templateItem.index]
+                                ToolTip.visible: index == tlistView.hoveredIndex
+                                ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 4
+                                    color: activePalette.highlight
+                                    visible: templateItem.index == tlistView.currentIndex && tlistView.activeFocus
+                                    opacity: 0.5
+                                }
+
+                                Label {
+                                    id: tlistLabel
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 4
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 4
+                                    leftPadding: 4
+                                    text: splash.profileNames[templateItem.index]
+                                    color: templatesArea.containsMouse || tlistButton.hovered ? activePalette.highlight : activePalette.text
+                                    elide: Text.ElideMiddle
+                                    opacity: recentProjects.enabled ? 1 : 0.5
+                                }
+
+                                MouseArea {
+                                    id: templatesArea
+                                    anchors.fill: parent
+
+                                    hoverEnabled: true
+                                    enabled: splash.actionsEnabled
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        tlistView.currentIndex = templateItem.index;
+                                        tlistView.forceActiveFocus();
+                                        splash.openTemplate(splash.profileIds[templateItem.index]);
                                     }
-
-                                    Label {
-                                        id: tlistLabel
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 4
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 4
-                                        leftPadding: 4
-                                        text: splash.profileNames[templateItem.index]
-                                        color: templatesArea.containsMouse || tlistButton.hovered ? activePalette.highlight : activePalette.text
-                                        elide: Text.ElideMiddle
-                                        opacity: recentProjects.enabled ? 1 : 0.5
+                                    onPositionChanged: {
+                                        if (templateItem.index != tlistView.hoveredIndex)
+                                            tlistView.hoveredIndex = templateItem.index;
                                     }
-
-                                    MouseArea {
-                                        id: templatesArea
-                                        anchors.fill: parent
-
-                                        hoverEnabled: true
-                                        enabled: splash.actionsEnabled
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            tlistView.currentIndex = templateItem.index;
-                                            tlistView.forceActiveFocus();
-                                            splash.openTemplate(splash.profileIds[templateItem.index]);
-                                        }
-                                        onPositionChanged: {
-                                            if (templateItem.index != tlistView.hoveredIndex)
-                                                tlistView.hoveredIndex = templateItem.index;
-                                        }
-                                        onExited: {
-                                            tlistView.hoveredIndex = -1;
-                                        }
+                                    onExited: {
+                                        tlistView.hoveredIndex = -1;
                                     }
-                                    ToolButton {
-                                        id: tlistButton
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        height: tlistLabel.height
-                                        width: height
-                                        enabled: splash.actionsEnabled
-                                        icon.name: "list-remove"
-                                        ToolTip.text: KI18n.i18n("Remove profile from list")
-                                        ToolTip.delay: 1000
-                                        ToolTip.visible: hovered
-                                        hoverEnabled: true
-                                        visible: templatesArea.containsMouse || hovered
-                                        onClicked: {
-                                            splash.forgetProfile(splash.profileIds[templateItem.index])
-                                            splash.profileNames.splice(templateItem.index, 1)
-                                            splash.profileIds.splice(templateItem.index, 1)
-                                            tlistView.model = splash.profileIds
-                                        }
+                                }
+                                ToolButton {
+                                    id: tlistButton
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: tlistLabel.height
+                                    width: height
+                                    enabled: splash.actionsEnabled
+                                    icon.name: "list-remove"
+                                    ToolTip.text: KI18n.i18n("Remove profile from list")
+                                    ToolTip.delay: 1000
+                                    ToolTip.visible: hovered
+                                    hoverEnabled: true
+                                    visible: templatesArea.containsMouse || hovered
+                                    onClicked: {
+                                        splash.forgetProfile(splash.profileIds[templateItem.index])
+                                        splash.profileNames.splice(templateItem.index, 1)
+                                        splash.profileIds.splice(templateItem.index, 1)
+                                        tlistView.model = splash.profileIds
                                     }
-
                                 }
 
                             }
@@ -557,181 +603,158 @@ Window {
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.preferredWidth: splash.sizeUnit * 7.5
-                    Layout.alignment: Qt.AlignTop
+                    Layout.fillHeight: true
+                    visible: myFilesModel.count > 0
                     spacing: 8
 
-                    Button {
-                        id: openButton
-                        icon.name: "document-open"
-                        text: KI18n.i18n("Open Project…")
-                        enabled: splash.actionsEnabled
-                        onClicked: splash.openOtherFile()
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Label {
+                            id: recentLabel
+                            text: KI18n.i18n("Recent Projects")
+                            font.bold: true
+                            font.pixelSize: splash.sizeUnit * 0.62
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                        ToolButton {
+                            id: clearHistoryButton
+                            icon.name: "edit-clear-history"
+                            hoverEnabled: true
+                            ToolTip.text: KI18n.i18n("Clear History of Recent Projects")
+                            ToolTip.delay: 1000
+                            ToolTip.visible: hovered
+                            onClicked: {
+                                splash.clearHistory()
+                                myFilesModel.clear()
+                            }
+                        }
                     }
 
-                    Item {
+                    GridView {
+                        id: listView
                         Layout.fillWidth: true
-                        Layout.preferredHeight: childrenRect.height
-                        visible: myFilesModel.count > 0
-
-                        Rectangle {
-                            id: recentSeparator
-                            anchors.top: parent.top
-                            anchors.margins: 10
-                            height: recentLabel.height + 6
-                            width: parent.width
-                            radius: height / 4
-                            color: Qt.darker(splashContent.color, 1.5)
-
-                            Label {
-                                id: recentLabel
-                                anchors.verticalCenter: parent.verticalCenter
-                                leftPadding: 10
-                                text: KI18n.i18n("Recent Projects")
-                            }
-                            ToolButton {
-                                id: clearHistoryButton
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                icon.name: "edit-clear-history"
-                                hoverEnabled: true
-                                ToolTip.text: KI18n.i18n("Clear History of Recent Projects")
-                                ToolTip.delay: 1000
-                                ToolTip.visible: hovered
-                                onClicked: {
-                                    splash.clearHistory()
-                                    myFilesModel.clear()
-                                }
-                            }
-
+                        Layout.fillHeight: true
+                        clip: true
+                        focus: true
+                        model: myFilesModel
+                        cellWidth: 232
+                        cellHeight: 160
+                        property int hoveredIndex: -1
+                        ScrollBar.vertical: ScrollBar {
+                            policy: ScrollBar.AsNeeded
                         }
 
-                        ScrollView {
-                            id: recentListView
-                            anchors.top: recentSeparator.bottom
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.topMargin: 10
-                            height: splash.sizeUnit * 5
-                            ScrollBar.vertical.policy: ScrollBar.AsNeeded
-                            clip: true
+                        delegate: Item {
+                            id: fileItem
+                            width: 224
+                            height: 152
+                            required property int index
+                            required property string itemUrl
+                            required property string itemText
+                            required property string itemDate
+                            required property string itemThumb
 
-                            ListView {
-                                id: listView
-                                property int hoveredIndex: -1
-                                property int itemHeight: splash.sizeUnit * 1.6
-                                focus: true
-                                model: myFilesModel
-                                KeyNavigation.left: tlistView
-                                KeyNavigation.tab: tlistView
+                            ToolTip.text: itemUrl
+                            ToolTip.visible: index == listView.hoveredIndex
+                            ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
 
-                                delegate: Item {
-                                    id: fileItem
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 10
+                                color: Qt.darker(splashContent.color, 1.12)
+                                border.width: fileItem.index == listView.currentIndex && listView.activeFocus ? 2 : 1
+                                border.color: fileItem.index == listView.currentIndex && listView.activeFocus ? activePalette.highlight : Qt.darker(splashContent.color, 1.35)
+                            }
+
+                            Column {
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 6
+
+                                Rectangle {
+                                    id: thumbBox
                                     width: parent.width
-                                    height: listView.itemHeight
-                                    required property int index
-                                    required property string itemUrl
-                                    required property string itemText
-                                    required property string itemDate
-                                    required property string itemThumb
-
-                                    ToolTip.text: itemUrl
-                                    ToolTip.visible: index == listView.hoveredIndex
-                                    ToolTip.delay: Application.styleHints.mousePressAndHoldInterval
-                                    Rectangle {
+                                    height: 92
+                                    radius: 6
+                                    color: Qt.darker(splashContent.color, 1.4)
+                                    clip: true
+                                    Image {
                                         anchors.fill: parent
-                                        radius: 4
-                                        color: activePalette.highlight
-                                        visible: fileItem.index == listView.currentIndex && listView.activeFocus
-                                        opacity: 0.5
-                                    }
-
-                                    Rectangle {
-                                        id: thumbBox
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 2
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 64
-                                        height: 36
-                                        radius: 4
-                                        color: Qt.darker(splashContent.color, 1.4)
-                                        clip: true
-                                        Image {
-                                            anchors.fill: parent
-                                            fillMode: Image.PreserveAspectCrop
-                                            source: fileItem.itemThumb
-                                            visible: fileItem.itemThumb.length > 0
-                                        }
-                                    }
-
-                                    Label {
-                                        id: listLabel
-                                        anchors.left: thumbBox.right
-                                        anchors.leftMargin: 8
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 26
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.verticalCenterOffset: -listLabel.font.pixelSize * 0.55
-                                        text: fileItem.itemText
-                                        elide: Text.ElideRight
-                                        color: labelArea.containsMouse || listButton.hovered ? activePalette.highlight : activePalette.text
-                                        opacity: recentProjects.enabled ? 1 : 0.5
+                                        fillMode: Image.PreserveAspectCrop
+                                        source: fileItem.itemThumb
+                                        visible: fileItem.itemThumb.length > 0
                                     }
                                     Label {
-                                        id: datesLabel
-                                        anchors.left: thumbBox.right
-                                        anchors.leftMargin: 8
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 26
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.verticalCenterOffset: listLabel.font.pixelSize * 0.55
-                                        text: fileItem.itemDate
-                                        elide: Text.ElideRight
-                                        color: activePalette.text
-                                        opacity: recentProjects.enabled ? 0.7 : 0.4
+                                        anchors.centerIn: parent
+                                        visible: fileItem.itemThumb.length === 0
+                                        text: fileItem.itemText.length > 0 ? fileItem.itemText.charAt(0) : ""
+                                        font.pixelSize: splash.sizeUnit
+                                        font.bold: true
+                                        opacity: 0.45
                                     }
-
-                                    MouseArea {
-                                        id: labelArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        enabled: splash.actionsEnabled
-                                        cursorShape: Qt.PointingHandCursor
-                                        onPositionChanged: {
-                                            if (fileItem.index != listView.hoveredIndex)
-                                                listView.hoveredIndex = fileItem.index;
-                                        }
-                                        onExited: {
-                                            listView.hoveredIndex = -1;
-                                        }
-                                        onClicked: {
-                                            splashContent.enabled = false
-                                            splash.fade()
-                                            splash.openFile(fileItem.itemUrl);
-                                        }
-                                    }
-
-                                    ToolButton {
-                                        id: listButton
-                                        anchors.right: parent.right
-                                        anchors.top: parent.top
-                                        height: width
-                                        width: 22
-                                        icon.name: "list-remove"
-                                        enabled: splash.actionsEnabled
-                                        hoverEnabled: true
-                                        ToolTip.text: KI18n.i18n("Remove file from list")
-                                        ToolTip.delay: 1000
-                                        ToolTip.visible: hovered
-                                        visible: labelArea.containsMouse || hovered
-                                        onClicked: {
-                                            splash.forgetFile(fileItem.itemUrl)
-                                            myFilesModel.remove(fileItem.index)
-                                        }
-                                    }
-
                                 }
 
+                                Label {
+                                    id: listLabel
+                                    width: parent.width
+                                    text: fileItem.itemText
+                                    elide: Text.ElideRight
+                                    color: labelArea.containsMouse || listButton.hovered ? activePalette.highlight : activePalette.text
+                                    opacity: recentProjects.enabled ? 1 : 0.5
+                                }
+                                Label {
+                                    id: datesLabel
+                                    width: parent.width
+                                    text: fileItem.itemDate
+                                    elide: Text.ElideRight
+                                    color: activePalette.text
+                                    opacity: recentProjects.enabled ? 0.7 : 0.4
+                                }
+                            }
+
+                            MouseArea {
+                                id: labelArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: splash.actionsEnabled
+                                cursorShape: Qt.PointingHandCursor
+                                onPositionChanged: {
+                                    if (fileItem.index != listView.hoveredIndex)
+                                        listView.hoveredIndex = fileItem.index;
+                                }
+                                onExited: {
+                                    listView.hoveredIndex = -1;
+                                }
+                                onClicked: {
+                                    listView.currentIndex = fileItem.index;
+                                    splashContent.enabled = false
+                                    splash.fade()
+                                    splash.openFile(fileItem.itemUrl);
+                                }
+                            }
+
+                            ToolButton {
+                                id: listButton
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 4
+                                height: 26
+                                width: 26
+                                icon.name: "list-remove"
+                                enabled: splash.actionsEnabled
+                                hoverEnabled: true
+                                ToolTip.text: KI18n.i18n("Remove file from list")
+                                ToolTip.delay: 1000
+                                ToolTip.visible: hovered
+                                visible: labelArea.containsMouse || hovered
+                                onClicked: {
+                                    splash.forgetFile(fileItem.itemUrl)
+                                    myFilesModel.remove(fileItem.index)
+                                }
                             }
 
                         }
@@ -741,6 +764,7 @@ Window {
                 }
 
             }
+
             Item {
                 id: buttonBar
 
