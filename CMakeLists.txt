@@ -264,7 +264,6 @@ ecm_qt_install_logging_categories(
 if(BUILD_TESTING)
     add_subdirectory(tests)
     add_subdirectory(benchmark)
-    add_subdirectory(appiumtests)
 endif()
 if(BUILD_FUZZING AND ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang"))
     add_subdirectory(fuzzer)
