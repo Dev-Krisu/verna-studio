@@ -49,20 +49,20 @@
         <dict>
         <key>CFBundleTypeExtensions</key>
         <array>
-          <string>kdenlive</string>
-          <string>KDENLIVE</string>
+          <string>verna</string>
+          <string>VERNA</string>
         </array>
         <key>CFBundleTypeIconFile</key>
-        <string>sc-apps-kdenlive.icns</string>
+        <string>sc-apps-verna.icns</string>
         <key>CFBundleTypeMIMETypes</key>
         <array>
-          <string>application/vnd.kdenlive+xml</string>
+          <string>application/vnd.verna+xml</string>
         </array>
         <key>CFBundleTypeName</key>
-        <string>Kdenlive Project</string>
+        <string>Verna Studio Project</string>
         <key>CFBundleTypeOSTypes</key>
         <array>
-          <string>kdenlive</string>
+          <string>verna</string>
         </array>
         <key>CFBundleTypeRole</key>
         <string>Editor</string>

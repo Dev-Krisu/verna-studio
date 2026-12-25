@@ -13,7 +13,7 @@ set (RELEASE_SERVICE_VERSION_MICRO "70")
 
 set(KDENLIVE_VERSION "${RELEASE_SERVICE_VERSION_MAJOR}.${RELEASE_SERVICE_VERSION_MINOR}.${RELEASE_SERVICE_VERSION_MICRO}")
 
-project(Kdenlive VERSION ${KDENLIVE_VERSION})
+project(verna VERSION ${KDENLIVE_VERSION})
 
 include(FeatureSummary)
 include(GenerateExportHeader)
@@ -84,7 +84,7 @@ if (NOT DEFINED KF_MAJOR)
   set(KF_MAJOR ${QT_MAJOR_VERSION})
 endif()
 
-add_definitions(-DTRANSLATION_DOMAIN=\"kdenlive\")
+add_definitions(-DTRANSLATION_DOMAIN=\"verna\")
 find_package(KF${KF_MAJOR} ${KF_DEP_VERSION}
     REQUIRED COMPONENTS
     I18n
@@ -187,7 +187,7 @@ endif()
 if(APPLE)
     set(DATA_INSTALL_PREFIX "")
 else()
-    set(DATA_INSTALL_PREFIX "/kdenlive")
+    set(DATA_INSTALL_PREFIX "/verna")
 endif()
 
 # Get current version.
@@ -244,8 +244,8 @@ ki18n_install(po)
 if (BUILD_QCH)
     ecm_install_qch_export(
         TARGETS Kdenlive_QCH
-        FILE KdenliveQCHTargets.cmake
-        DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/cmake/kdenlive"
+        FILE VernaQCHTargets.cmake
+        DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/cmake/verna"
         COMPONENT Devel
     )
 endif()
@@ -256,7 +256,7 @@ install(DIRECTORY LICENSES DESTINATION ${CMAKE_INSTALL_DOCDIR})
 
 ecm_qt_install_logging_categories(
     EXPORT KDENLIVE
-    FILE kdenlive.categories
+    FILE verna.categories
     DESTINATION ${KDE_INSTALL_LOGGINGCATEGORIESDIR}
 )
 

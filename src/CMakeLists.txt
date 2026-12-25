@@ -31,7 +31,7 @@ configure_file(mlt_config.h.in ${CMAKE_BINARY_DIR}/mlt_config.h)
 
 check_include_files(linux/input.h HAVE_LINUX_INPUT_H)
 if(HAVE_LINUX_INPUT_H)
-    list(APPEND kdenlive_SRCS
+    list(APPEND verna_SRCS
         jogshuttle/jogmanager.cpp
         jogshuttle/jogaction.cpp
         jogshuttle/jogshuttle.cpp
@@ -70,7 +70,7 @@ add_subdirectory(xml)
 add_subdirectory(layouts)
 
 ## toplevel source code files
-list(APPEND kdenlive_SRCS
+list(APPEND verna_SRCS
     core.cpp
     definitions.cpp
     mainwindow.cpp
@@ -85,27 +85,27 @@ list(APPEND kdenlive_SRCS
 )
 
 if(CRASH_AUTO_TEST)
-    list(APPEND kdenlive_SRCS logger.cpp)
+    list(APPEND verna_SRCS logger.cpp)
 endif()
 
-ecm_qt_declare_logging_category(kdenlive_SRCS
+ecm_qt_declare_logging_category(verna_SRCS
     HEADER kdenlive_debug.h
     IDENTIFIER KDENLIVE_LOG
-    CATEGORY_NAME org.kde.kdenlive
+    CATEGORY_NAME org.verna.verna
     OLD_CATEGORY_NAMES org.kde.multimedia.kdenlive
-    DESCRIPTION "Kdenlive"
+    DESCRIPTION "Verna Studio"
     EXPORT KDENLIVE
 )
 
 if(USE_DBUS)
-    qt_add_dbus_adaptor(kdenlive_SRCS org.kdenlive.MainWindow.xml mainwindow.h MainWindow)
+    qt_add_dbus_adaptor(verna_SRCS org.verna.VernaStudio.MainWindow.xml mainwindow.h MainWindow)
 endif()
 
 ## UI's
-file(GLOB kdenlive_UIS "ui/*.ui")
-ki18n_wrap_ui(kdenlive_UIS ${kdenlive_UIS})
+file(GLOB verna_UIS "ui/*.ui")
+ki18n_wrap_ui(verna_UIS ${verna_UIS})
 
-add_library(kdenliveLib STATIC ${kdenlive_SRCS} ${kdenlive_UIS} definitions.h lib/localeHandling.cpp lib/localeHandling.h)
+add_library(vernaLib STATIC ${verna_SRCS} ${verna_UIS} definitions.h lib/localeHandling.cpp lib/localeHandling.h)
 
 # Strict warnings on our own sources (ratchet: do not introduce new ones).
 # -Wshadow in particular catches lifetime/logic bugs that are easy to miss,
@@ -132,7 +132,7 @@ if(APPLE)
     set_source_files_properties(monitor/metalvideowidget.mm PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 endif()
 
-kconfig_target_kcfg_file(kdenliveLib
+kconfig_target_kcfg_file(vernaLib
     FILE kdenlivesettings.kcfg
     CLASS_NAME KdenliveSettings
     MUTATORS
@@ -144,8 +144,8 @@ kconfig_target_kcfg_file(kdenliveLib
 )
 install(FILES kdenlivesettings.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR})
 
-ecm_add_qml_module(kdenliveLib
-    URI org.kde.kdenlive
+ecm_add_qml_module(vernaLib
+    URI org.verna.verna
     GENERATE_PLUGIN_SOURCE
     DEPENDENCIES
       QtQuick
@@ -212,7 +212,7 @@ ecm_target_qml_sources(kdenliveLib
     dialogs/Simplesplash.qml
 )
 
-qt_add_resources(kdenlive_extra_SRCS icons.qrc uiresources.qrc)
+qt_add_resources(verna_extra_SRCS icons.qrc uiresources.qrc)
 
 ## Icon for Windows and MacOS.
 ## The svg (or svgz) icon must be provided first to be used on MacOS
@@ -229,30 +229,30 @@ set(ICON_FILES
   ${ICONS_FOLDER}/512-apps-kdenlive.png
   ${ICONS_FOLDER}/1024-apps-kdenlive.png
 )
-ecm_add_app_icon(kdenlive ICONS ${ICON_FILES})
+ecm_add_app_icon(verna ICONS ${ICON_FILES})
 
-## Kdenlive Executable
-qt_add_executable(kdenlive MACOSX_BUNDLE main.cpp ${kdenlive_extra_SRCS} ${kdenlive})
-target_include_directories(kdenlive
+## Verna Studio Executable
+qt_add_executable(verna MACOSX_BUNDLE main.cpp ${verna_extra_SRCS} ${verna})
+target_include_directories(verna
     PRIVATE ${CMAKE_BINARY_DIR}
     )
 
 if (APPLE)
 # Apple app package
-set_target_properties(kdenlive PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/../data/Info.plist)
-set_target_properties(kdenlive PROPERTIES
-    MACOSX_BUNDLE_DISPLAY_NAME "Kdenlive"
-    MACOSX_BUNDLE_BUNDLE_NAME "Kdenlive"
-    MACOSX_BUNDLE_LONG_VERSION_STRING "Kdenlive ${KDENLIVE_VERSION}"
+set_target_properties(verna PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/../data/Info.plist)
+set_target_properties(verna PROPERTIES
+    MACOSX_BUNDLE_DISPLAY_NAME "Verna Studio"
+    MACOSX_BUNDLE_BUNDLE_NAME "Verna Studio"
+    MACOSX_BUNDLE_LONG_VERSION_STRING "Verna Studio ${KDENLIVE_VERSION}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${RELEASE_SERVICE_VERSION_MAJOR}.${RELEASE_SERVICE_VERSION_MINOR}"
     MACOSX_BUNDLE_BUNDLE_VERSION "${KDENLIVE_VERSION}"
-    MACOSX_BUNDLE_GUI_IDENTIFIER "org.kde.Kdenlive"
-    MACOSX_BUNDLE_COPYRIGHT "2000-2022 The Kdenlive Authors")
-#set_target_properties(kdenlive PROPERTIES MACOSX_BUNDLE ON)
+    MACOSX_BUNDLE_GUI_IDENTIFIER "org.verna.VernaStudio"
+    MACOSX_BUNDLE_COPYRIGHT "2007–2026 Verna Studio contributors")
+#set_target_properties(verna PROPERTIES MACOSX_BUNDLE ON)
 endif()
 
-target_link_libraries(kdenlive PUBLIC kdenliveLib kdenliveLibplugin)
-install(TARGETS kdenlive DESTINATION ${KDE_INSTALL_BINDIR})
+target_link_libraries(verna PUBLIC vernaLib kdenliveLibplugin)
+install(TARGETS verna DESTINATION ${KDE_INSTALL_BINDIR})
 
 ## Kdenlive Lib
 target_include_directories(kdenliveLib PRIVATE

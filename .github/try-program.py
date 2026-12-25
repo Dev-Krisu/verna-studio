@@ -105,7 +105,7 @@ def monitor_options(size):
 
 def check_window(size, environment):
     """The window has to fill the screen on the first start."""
-    result = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "kdenlive", "getwindowgeometry", "%@"],
+    result = subprocess.run(["xdotool", "search", "--onlyvisible", "--class", "verna", "getwindowgeometry", "%@"],
                             env=environment, capture_output=True, text=True)
     sizes = [tuple(map(int, found)) for found in re.findall(r"Geometry: (\d+)x(\d+)", result.stdout)]
     width, height = map(int, size.split("x"))
@@ -128,7 +128,7 @@ def try_size(number, label, size, media):
         manager = subprocess.Popen(["openbox"], env=environment)
         with log.open("w") as output:
             program = subprocess.Popen(
-                ["gdb", "-batch", "-ex", "set print thread-events off", "-ex", "run", "-ex", "bt 40", "--args", "kdenlive", "--no-welcome"],
+                ["gdb", "-batch", "-ex", "set print thread-events off", "-ex", "run", "-ex", "bt 40", "--args", "verna", "--no-welcome"],
                 env=environment, stdout=output, stderr=subprocess.STDOUT,
             )
         service = None
@@ -196,7 +196,7 @@ def try_size(number, label, size, media):
         if program.poll() is None:
             # Close like a user does, to notice crashes on exit
             if service is None:
-                subprocess.run(["pkill", "-TERM", "-x", "kdenlive"], check=False)
+                subprocess.run(["pkill", "-TERM", "-x", "verna"], check=False)
             else:
                 # Nothing left to save after this, so there should be no question
                 for _ in range(20):
@@ -216,7 +216,7 @@ def try_size(number, label, size, media):
             except subprocess.TimeoutExpired:
                 problems.append("the program did not close")
                 screenshot(f"{label}-close", display)
-                subprocess.run(["pkill", "-KILL", "-x", "kdenlive"], check=False)
+                subprocess.run(["pkill", "-KILL", "-x", "verna"], check=False)
                 program.wait(30)
     finally:
         if manager:

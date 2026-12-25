@@ -23,6 +23,7 @@ static void initFilterDb() {
             qsl("text/plain")
         }},
         {Kdenlive, {
+            qsl("application/x-verna"),
             qsl("application/x-kdenlive")
         }},
         {Video, {

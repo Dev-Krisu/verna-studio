@@ -3,6 +3,7 @@
 
 ecm_install_icons(ICONS
   sc-apps-kdenlive.svg
+  sc-apps-verna.svg
   16-apps-kdenlive.png
   22-apps-kdenlive.png
   32-apps-kdenlive.png

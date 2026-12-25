@@ -2,18 +2,18 @@
 #
 # SPDX-License-Identifier: CC0-1.0
 ---
-name: kdenlive
+name: verna
 confinement: strict
 grade: stable
 base: core24
-adopt-info: kdenlive
+adopt-info: verna
 apps:
-  kdenlive:
+  verna:
     extensions:
       - kde-neon-6
-    common-id: org.kde.kdenlive.desktop
-    desktop: usr/share/applications/org.kde.kdenlive.desktop
-    command: usr/bin/kdenlive
+    common-id: org.verna.VernaStudio.desktop
+    desktop: usr/share/applications/org.verna.VernaStudio.desktop
+    command: usr/bin/verna
     plugs:
       - audio-record
       - removable-media

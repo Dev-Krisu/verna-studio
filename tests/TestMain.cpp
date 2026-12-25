@@ -51,7 +51,7 @@ int main(int argc, char *argv[])
     QHashSeed::setDeterministicGlobalSeed();
     qputenv("MLT_REPOSITORY_DENY", "libmltqt:libmltglaxnimate");
     QApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("kdenlive"));
+    app.setApplicationName(QStringLiteral("verna"));
     qSetMessagePattern(QStringLiteral("%{time hh:mm:ss.zzz } %{file}:%{line} -- %{message}"));
 
     QString repoPath = getMltRepositoryPath();

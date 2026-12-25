@@ -70,7 +70,7 @@ static int m_pendingStorage = -1;
 
 static QString getProjectNameFilters(bool ark = true)
 {
-    QString filter = i18n("Kdenlive Project") + QStringLiteral(" (*.kdenlive)");
+    QString filter = i18n("Verna Studio Project") + QStringLiteral(" (*.verna *.kdenlive)");
     if (ark) {
         filter.append(";;" + i18n("Archived Project") + QStringLiteral(" (*.tar.gz *.zip)"));
     }
@@ -689,7 +689,7 @@ const QString ProjectManager::getSavePath(const QUrl &url, bool saveACopy)
     fd.setNameFilter(getProjectNameFilters(false));
     fd.setAcceptMode(QFileDialog::AcceptSave);
     fd.setFileMode(QFileDialog::AnyFile);
-    fd.setDefaultSuffix(QStringLiteral("kdenlive"));
+    fd.setDefaultSuffix(QStringLiteral("verna"));
     if (fd.exec() != QDialog::Accepted || fd.selectedFiles().isEmpty()) {
         return QString();
     }
@@ -855,7 +855,7 @@ void ProjectManager::openFile(const QUrl &url)
         return;
     }
 
-    if (!url.fileName().endsWith(".kdenlive")) {
+    if (!url.fileName().endsWith(".verna") && !url.fileName().endsWith(".kdenlive")) {
         if (!isKdenliveProjectFile(url)) {
             // Not a project file, open as clip
             m_loadClipsOnOpen = {url.toLocalFile()};
@@ -1972,8 +1972,8 @@ void ProjectManager::saveWithUpdatedProfile(const QString &updatedProfile)
     QString convertedFile = QStringUtils::appendToFilename(currentFile, QStringLiteral("-%1").arg(int(newProfile->fps() * 100)));
     QString saveFolder =
         m_project->url().isEmpty() ? QDir::tempPath() : m_project->url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toLocalFile();
-    QTemporaryFile tmpFile(saveFolder + "/kdenlive-XXXXXX.kdenlive");
-    QTemporaryFile tmpFile2(saveFolder + "/kdenlive-XXXXXX.kdenlive");
+    QTemporaryFile tmpFile(saveFolder + "/verna-XXXXXX.verna");
+    QTemporaryFile tmpFile2(saveFolder + "/verna-XXXXXX.verna");
     if (saveInTempFile && m_project->url().isEmpty()) {
         if (!tmpFile2.open()) {
             // Something went wrong

@@ -174,15 +174,15 @@ bool Core::build(KdenlivePackageType packageType, bool testMode, bool debugMode,
             if (KdenliveSettings::gpu_accel()) {
                 // Propose to disable movit
                 if (KMessageBox::questionTwoActions(QApplication::activeWindow(),
-                                                    i18n("Kdenlive crashed on last startup.\nDo you want to disable experimental GPU processing (Movit) ?"), {},
+                                                    i18n("Verna Studio crashed on last startup.\nDo you want to disable experimental GPU processing (Movit) ?"), {},
                                                     KGuiItem(i18n("Disable GPU processing")), KStandardGuiItem::cont()) == KMessageBox::PrimaryAction) {
                     KdenliveSettings::setGpu_accel(false);
                 }
             } else {
                 // if first run, no need to reset config, keep lock file
                 if (firstRun) {
-                    const QString configFile = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("kxmlgui5/kdenlive/kdenliveui.rc"));
-                    // Check if a previous kdenliveui.rc file exists, so propose to erase
+                    const QString configFile = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("kxmlgui5/verna/vernaui.rc"));
+                    // Check if a previous vernaui.rc file exists, so propose to erase
                     showRecovery = !configFile.isEmpty();
                 } else {
                     showRecovery = true;
@@ -458,7 +458,7 @@ void Core::initGUI(const QString &MltPath, const QUrl &Url, const QStringList &c
     }
 
     if (!ProfileRepository::get()->profileExists(m_profile)) {
-        KMessageBox::error(m_mainWindow, i18n("The default profile of Kdenlive is not set or invalid, press OK to set it to a correct value."));
+        KMessageBox::error(m_mainWindow, i18n("The default profile of Verna Studio is not set or invalid, press OK to set it to a correct value."));
 
         // TODO this simple widget should be improved and probably use profileWidget
         // we get the list of profiles
@@ -584,7 +584,7 @@ void Core::initGUI(const QString &MltPath, const QUrl &Url, const QStringList &c
     }
 
     if (qApp->isSessionRestored()) {
-        // NOTE: we are restoring only one window, because Kdenlive only uses one MainWindow
+        // NOTE: we are restoring only one window, because Verna Studio only uses one MainWindow
         m_mainWindow->restore(1, false);
     }
 

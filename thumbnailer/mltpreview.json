@@ -3,7 +3,9 @@
     "KPlugin": {
         "MimeTypes": [
             "video/mlt-playlist",
+            "application/x-verna",
             "application/x-kdenlive",
+            "application/x-verna-title",
             "application/x-kdenlivetitle",
             "application/vnd.mlt+xml"
         ],

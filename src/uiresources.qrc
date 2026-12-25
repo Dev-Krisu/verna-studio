@@ -1,6 +1,6 @@
 <RCC>
-    <qresource prefix="/kxmlgui5/kdenlive">
-        <file>kdenliveui.rc</file>
+    <qresource prefix="/kxmlgui5/verna">
+        <file>vernaui.rc</file>
     </qresource>
     <qresource prefix="/data">
         <file alias="included_effects.txt">../data/included_effects.txt</file>

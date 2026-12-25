@@ -6,7 +6,7 @@ kde_enable_exceptions()
 add_executable(timelinemodelbenchmark
     timelinemodelbenchmark.cpp
 )
-target_link_libraries(timelinemodelbenchmark PRIVATE kdenliveLib)
+target_link_libraries(timelinemodelbenchmark PRIVATE vernaLib)
 target_compile_definitions(timelinemodelbenchmark PRIVATE QT_FORCE_ASSERTS)
 
 target_include_directories(timelinemodelbenchmark PRIVATE

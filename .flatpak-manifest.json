@@ -1,5 +1,5 @@
 {
-    "id": "org.kde.kdenlive",
+    "id": "org.verna.VernaStudio",
     "default-branch": "master",
     "runtime": "org.kde.Platform",
     "runtime-version": "6.11",
@@ -7,8 +7,8 @@
     "sdk-extensions": [
         "org.freedesktop.Sdk.Extension.llvm21"
     ],
-    "command": "kdenlive",
-    "rename-icon": "kdenlive",
+    "command": "verna",
+    "rename-icon": "verna",
     "desktop-file-name-suffix": " (Nightly)",
     "finish-args": [
         "--device=all",

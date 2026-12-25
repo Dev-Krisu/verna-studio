@@ -139,7 +139,7 @@ static void resetConfig()
 {
     // Delete config file
     KSharedConfigPtr config = KSharedConfig::openConfig();
-    if (config->name().contains(QLatin1String("kdenlive"))) {
+    if (config->name().contains(QLatin1String("verna"))) {
         // Make sure we delete our config file
         QFile f(QStandardPaths::locate(QStandardPaths::GenericConfigLocation, config->name(), QStandardPaths::LocateFile));
         if (f.exists()) {
@@ -149,7 +149,7 @@ static void resetConfig()
     }
 
     // Delete xml ui rc file
-    const QString configFile = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("kxmlgui5/kdenlive/kdenliveui.rc"));
+    const QString configFile = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("kxmlgui5/verna/vernaui.rc"));
 
     if (configFile.isEmpty()) {
         return;
@@ -168,7 +168,7 @@ static void resetConfig()
         if (!shortcuts.isNull()) {
             qCDebug(KDENLIVE_LOG) << "FOUND CUSTOM SHORTCUTS";
             // Copy the original settings and append custom shortcuts
-            QFile f2(QStringLiteral(":/kxmlgui5/kdenlive/kdenliveui.rc"));
+            QFile f2(QStringLiteral(":/kxmlgui5/verna/vernaui.rc"));
             if (f2.exists() && f2.open(QIODevice::ReadOnly)) {
                 QDomDocument doc2;
                 doc2.setContent(&f2);
@@ -305,16 +305,16 @@ int main(int argc, char *argv[])
         break;
     }
     if (!packageName.isEmpty()) {
-        KConfig::setMainConfigName(QStringLiteral("kdenlive-%1rc").arg(packageName));
+        KConfig::setMainConfigName(QStringLiteral("verna-%1rc").arg(packageName));
     }
 
-    KLocalizedString::setApplicationDomain("kdenlive");
+    KLocalizedString::setApplicationDomain("verna");
 
     // Create KAboutData
     QString otherText = i18n("Based on <a href=\"%1\">Kdenlive</a>, developed independently.", QStringLiteral("https://kdenlive.org"));
 
-    KAboutData aboutData(QByteArray("kdenlive"), QStringLiteral("Verna Studio"), KDENLIVE_VERSION, i18n("An open source video editor."), KAboutLicense::GPL_V3,
-                         i18n("Copyright © 2007–2025 Kdenlive authors"), otherText, QStringLiteral("https://github.com/Dev-Krisu/kdenlive"));
+    KAboutData aboutData(QByteArray("verna"), QStringLiteral("Verna Studio"), KDENLIVE_VERSION, i18n("An open source video editor."), KAboutLicense::GPL_V3,
+                         i18n("Copyright © 2007–2026 Verna Studio contributors"), otherText, QStringLiteral("https://github.com/Dev-Krisu/kdenlive"));
     // Problems of this program are not for the Kdenlive developers
     aboutData.setBugAddress(QByteArray("https://github.com/Dev-Krisu/kdenlive/issues"));
     // main developers (alphabetical)
@@ -340,7 +340,7 @@ int main(int argc, char *argv[])
     aboutData.addCredit(i18n("Massimo Stella"), i18n("Core team member, expert advice, testing"));
 
     aboutData.setTranslator(i18nc("KDE translation teams", "KDE Translation Teams"), QString());
-    aboutData.setOrganizationDomain(QByteArray("kde.org"));
+    aboutData.setOrganizationDomain(QByteArray("verna.org"));
 
     aboutData.addComponent(aboutData.displayName(), QString(), KDENLIVE_FULL_VERSION_STRING, aboutData.homepage());
 
@@ -349,12 +349,12 @@ int main(int argc, char *argv[])
     aboutData.addComponent(i18n("FFmpeg"), i18n("A complete, cross-platform solution to record, convert and stream audio and video."),
                            QString::fromLocal8Bit(av_version_info()), QStringLiteral("https://ffmpeg.org"));
 
-    aboutData.setDesktopFileName(QStringLiteral("org.kde.kdenlive"));
+    aboutData.setDesktopFileName(QStringLiteral("org.verna.VernaStudio"));
 
     // Set application data
     KAboutData::setApplicationData(aboutData);
 #ifndef Q_OS_MACOS // skip this on macOS to have proper mime-type icon visible
-    app.setWindowIcon(QIcon(QStringLiteral(":/pics/kdenlive.png")));
+    app.setWindowIcon(QIcon(QStringLiteral(":/pics/verna.png")));
 #endif
 
     app.setAttribute(Qt::AA_DontCreateNativeWidgetSiblings, true);
@@ -377,7 +377,7 @@ int main(int argc, char *argv[])
     QCommandLineOption renderOption(QStringLiteral("render"), i18n("Directly render the project and exit."));
     parser.addOption(renderOption);
 
-    QCommandLineOption presetOption(QStringLiteral("render-preset"), i18n("Kdenlive render preset name (MP4-H264/AAC will be used if none given)."),
+    QCommandLineOption presetOption(QStringLiteral("render-preset"), i18n("Verna Studio render preset name (MP4-H264/AAC will be used if none given)."),
                                     QStringLiteral("renderPreset"), QString());
     parser.addOption(presetOption);
 
@@ -394,10 +394,10 @@ int main(int argc, char *argv[])
     QCommandLineOption saveDebugOption(QStringLiteral("setup-report"), i18n("Save a json report about components in the given path."), QStringLiteral("reportFile"));
     parser.addOption(saveDebugOption);
 
-    QCommandLineOption verifyOption(QStringLiteral("verify-file"), i18n("Verify whether a Kdenlive project file is valid, print details, and exit."));
+    QCommandLineOption verifyOption(QStringLiteral("verify-file"), i18n("Verify whether a Verna Studio project file is valid, print details, and exit."));
     parser.addOption(verifyOption);
 
-    parser.addPositionalArgument(QStringLiteral("file"), i18n("Kdenlive document to open."));
+    parser.addPositionalArgument(QStringLiteral("file"), i18n("Verna Studio document to open."));
     parser.addPositionalArgument(QStringLiteral("rendering"), i18n("Output file for rendered video."));
 
     // Parse command line
@@ -448,8 +448,8 @@ int main(int argc, char *argv[])
             } else {
                 // We may want to open several clips in a project
                 if (!app.url.isEmpty()) {
-                    // Check if first url is not a .kdenlive project file
-                    if (!app.url.toLocalFile().endsWith(QLatin1String(".kdenlive"))) {
+                    // Check if first url is not a .verna or .kdenlive project file
+                    if (!app.url.toLocalFile().endsWith(QLatin1String(".verna")) && !app.url.toLocalFile().endsWith(QLatin1String(".kdenlive"))) {
                         if (!ProjectManager::isKdenliveProjectFile(app.url)) {
                             // We are trying to open clips
                             clipsToLoad << app.url.toLocalFile();
@@ -478,7 +478,7 @@ int main(int argc, char *argv[])
             return EXIT_FAILURE;
         }
         if (!Core::build(packageType, true)) {
-            qCritical() << "Failed to initialize Kdenlive core.";
+            qCritical() << "Failed to initialize Verna Studio core.";
             return EXIT_FAILURE;
         }
         pCore->initHeadless(app.url);
@@ -527,7 +527,7 @@ int main(int argc, char *argv[])
         pCore->initHeadless(app.url);
         app.processEvents();
 
-        // ensure we have a proper kdenlive_render path, particular important for AppImage
+        // ensure we have a proper verna_render path, particular important for AppImage
         Wizard::fixKdenliveRenderPath();
 
         RenderRequest *renderrequest = new RenderRequest();
@@ -553,7 +553,7 @@ int main(int argc, char *argv[])
                 argsJob << "--debug";
             }
             qCDebug(KDENLIVE_LOG) << "* CREATED JOB WITH ARGS: " << argsJob;
-            qCDebug(KDENLIVE_LOG) << "starting kdenlive_render process using: " << KdenliveSettings::kdenliverendererpath();
+            qCDebug(KDENLIVE_LOG) << "starting verna_render process using: " << KdenliveSettings::kdenliverendererpath();
             if (!parser.isSet(exitOption)) {
                 if (QProcess::execute(KdenliveSettings::kdenliverendererpath(), argsJob) != EXIT_SUCCESS) {
                     exitCode = EXIT_FAILURE;

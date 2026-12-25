@@ -61,7 +61,7 @@ include(ECMAddTests)
 
 # Shared test library
 add_library(kdenliveTestSupport OBJECT TestMain.cpp test_utils.cpp abortutil.cpp)
-target_link_libraries(kdenliveTestSupport PRIVATE kdenliveLib)
+target_link_libraries(kdenliveTestSupport PRIVATE vernaLib)
 set_property(TARGET kdenliveTestSupport PROPERTY CXX_STANDARD 14)
 target_compile_definitions(kdenliveTestSupport PRIVATE QT_FORCE_ASSERTS)
 
@@ -70,7 +70,7 @@ foreach(_source ${KdenliveTest_SOURCES})
   ecm_add_test(
       ${_source}
       TEST_NAME ${_targetname}
-      LINK_LIBRARIES kdenliveTestSupport kdenliveLib
+      LINK_LIBRARIES kdenliveTestSupport vernaLib
   )
   set_property(TARGET ${_targetname} PROPERTY CXX_STANDARD 14)
 endforeach()
