@@ -26,10 +26,10 @@ void TimelinePlayhead::paint(QPainter *painter)
     QPainterPath path;
     path.moveTo(corner, 0);
     path.lineTo(w - corner, 0);
-    path.quadraticCurveTo(w, 0, w - corner * 1.5, corner * 1.5);
+    path.quadTo(QPointF(w, 0), QPointF(w - corner * 1.5, corner * 1.5));
     path.lineTo(w / 2.0 + tip, h - tip);
-    path.quadraticCurveTo(w / 2.0, h, w / 2.0 - tip, h - tip);
+    path.quadTo(QPointF(w / 2.0, h), QPointF(w / 2.0 - tip, h - tip));
     path.lineTo(corner * 1.5, corner * 1.5);
-    path.quadraticCurveTo(0, 0, corner, 0);
+    path.quadTo(QPointF(0, 0), QPointF(corner, 0));
     painter->fillPath(path, m_color);
 }
