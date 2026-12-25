@@ -202,7 +202,7 @@ const QString SequenceClip::getSequenceResource()
 
 QTemporaryFile *SequenceClip::getSequenceTmpResource()
 {
-    QTemporaryFile *tmp = new QTemporaryFile(QDir::temp().absoluteFilePath(QStringLiteral("kdenlive-XXXXXX.mlt")));
+    QTemporaryFile *tmp = new QTemporaryFile(QDir::temp().absoluteFilePath(QStringLiteral("verna-XXXXXX.mlt")));
     if (tmp->open()) {
         tmp->close();
         cloneProducerToFile(tmp->fileName(), false, true);

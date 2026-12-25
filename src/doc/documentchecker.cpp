@@ -817,7 +817,7 @@ bool DocumentChecker::ensureProducerIsNotPlaceholder(QDomElement &producer)
         guessedService = QStringLiteral("qimage");
     } else if (resource.endsWith(QLatin1String(".kdenlivetitle"))) {
         guessedService = QStringLiteral("kdenlivetitle");
-    } else if (resource.endsWith(QLatin1String(".kdenlive")) || resource.endsWith(QLatin1String(".mlt"))) {
+    } else if (resource.endsWith(QLatin1String(".verna")) || resource.endsWith(QLatin1String(".kdenlive")) || resource.endsWith(QLatin1String(".mlt"))) {
         guessedService = QStringLiteral("xml");
     } else {
         guessedService = QStringLiteral("avformat");

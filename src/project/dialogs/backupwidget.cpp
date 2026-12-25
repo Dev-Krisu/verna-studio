@@ -38,7 +38,7 @@ BackupWidget::BackupWidget(const QUrl &projectUrl, QUrl projectFolder, const QSt
     m_projectWildcard.append(QStringLiteral("-??"));
     m_projectWildcard.append(QStringLiteral("-??"));
     m_projectWildcard.append(QStringLiteral("-??"));
-    m_projectWildcard.append(QStringLiteral("-??.kdenlive"));
+    m_projectWildcard.append(QStringLiteral("-??.verna"));
     QAction *openContainingFolder = new QAction(QIcon::fromTheme(QStringLiteral("edit-find-symbolic"), QIcon::fromTheme(QStringLiteral("edit-find"))), i18n("Open Containing Folder"), this);
     connect(openContainingFolder, &QAction::triggered, [&]() {
         if (backup_list->currentItem()) {

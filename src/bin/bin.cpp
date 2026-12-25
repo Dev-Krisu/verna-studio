@@ -3530,7 +3530,7 @@ void Bin::createClip(const QDomElement &xml)
         parentFolder = m_itemModel->getRootFolder();
     }
     QString path = Xml::getXmlProperty(xml, QStringLiteral("resource"));
-    if (path.endsWith(QStringLiteral(".mlt")) || path.endsWith(QStringLiteral(".kdenlive"))) {
+    if (path.endsWith(QStringLiteral(".mlt")) || path.endsWith(QStringLiteral(".verna")) || path.endsWith(QStringLiteral(".kdenlive"))) {
         QDomDocument doc;
         if (!Xml::docContentFromFile(doc, path, false)) {
             return;

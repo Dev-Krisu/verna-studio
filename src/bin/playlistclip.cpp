@@ -373,7 +373,7 @@ void PlaylistClip::generateTmpPlaylists()
             continue;
         }
         SequenceInfo info = ix.value();
-        QTemporaryFile tmp(QDir::temp().absoluteFilePath(QStringLiteral("kdenlive-XXXXXX.mlt")));
+        QTemporaryFile tmp(QDir::temp().absoluteFilePath(QStringLiteral("verna-XXXXXX.mlt")));
         tmp.setAutoRemove(false);
         if (tmp.open()) {
             tmp.close();

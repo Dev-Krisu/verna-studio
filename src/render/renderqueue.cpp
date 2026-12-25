@@ -194,7 +194,7 @@ bool RenderQueue::startInBackground()
     QString path;
     {
         // The temporary file stays open until it is destroyed, and an open file cannot be executed
-        QTemporaryFile temporary(QDir::temp().absoluteFilePath(QStringLiteral("kdenlive-XXXXXX")) + extension);
+        QTemporaryFile temporary(QDir::temp().absoluteFilePath(QStringLiteral("verna-XXXXXX")) + extension);
         temporary.setAutoRemove(false);
         if (!temporary.open()) {
             return false;

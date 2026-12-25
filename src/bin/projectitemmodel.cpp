@@ -1034,7 +1034,7 @@ bool ProjectItemModel::requestAddBinClip(QString &id, const QDomElement &descrip
         type = ClipType::ProducerType(description.attribute(QStringLiteral("type")).toInt());
     } else {
         const QString resource = Xml::getXmlProperty(description, QStringLiteral("resource"));
-        if (resource.endsWith(QLatin1String(".kdenlive")) || resource.endsWith(QLatin1String(".mlt"))) {
+        if (resource.endsWith(QLatin1String(".verna")) || resource.endsWith(QLatin1String(".kdenlive")) || resource.endsWith(QLatin1String(".mlt"))) {
             type = ClipType::Playlist;
         }
     }

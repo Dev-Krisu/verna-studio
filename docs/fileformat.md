@@ -4,11 +4,11 @@
     SPDX-License-Identifier: CC0-1.0
 -->
 
-# Project File Format (.kdenlive)
+# Project File Format (.verna / .kdenlive)
 
-> **Note:** Verna Studio uses the same `.kdenlive` project format as Kdenlive, so projects are interchangeable between the two. This document is kept from upstream Kdenlive.
+> **Note:** Verna Studio's default project format is `.verna`. It is the same XML/MLT format as Kdenlive's `.kdenlive`, so projects are fully interchangeable between the two. Verna Studio opens both `.verna` and `.kdenlive` files and keeps the `kdenlive:*` XML properties unchanged.
 
-Kdenlive's project files (`.kdenlive` files) use an XML format, based on MLT's format (see [MLT’s XML documentation][mlt-xml-doc] and [MLT’s DTD/document type definition][mlt-xml-dtd]) to describe the source media used in a project, as well as the use of that media as in the timeline.
+Verna Studio's project files (`.verna` files) use an XML format, based on MLT's format (see [MLT’s XML documentation][mlt-xml-doc] and [MLT’s DTD/document type definition][mlt-xml-dtd]) to describe the source media used in a project, as well as the use of that media as in the timeline.
 
 For most media, such as video, audio, and images, Kdenlive stores only a reference in a project, but not the media itself. Only some media gets stored directly inside Kdenlive’s project files, most notably Kdenlive title and color clips.
 

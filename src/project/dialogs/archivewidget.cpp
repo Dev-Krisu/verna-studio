@@ -435,7 +435,7 @@ void ArchiveWidget::openArchiveForExtraction()
     bool isProjectArchive = false;
     QStringList files = m_archive->directory()->entries();
     for (int i = 0; i < files.count(); ++i) {
-        if (files.at(i).endsWith(QLatin1String(".kdenlive"))) {
+        if (files.at(i).endsWith(QLatin1String(".verna")) || files.at(i).endsWith(QLatin1String(".kdenlive"))) {
             const QString matchFile = files.at(i);
             auto archiveFile = m_archive->directory()->entry(matchFile);
             if (!archiveFile->isFile() || !archiveFile->symLinkTarget().isEmpty()) {
@@ -998,7 +998,7 @@ bool ArchiveWidget::processProjectFile()
     }
 
     // Make a copy of original project file for extra safety
-    QString path = archive_url->url().toLocalFile() + QLatin1Char('/') + m_name + QStringLiteral("-backup.kdenlive");
+    QString path = archive_url->url().toLocalFile() + QLatin1Char('/') + m_name + QStringLiteral("-backup.verna");
     if (QFile::exists(path) && KMessageBox::warningTwoActions(this, i18n("File %1 already exists.\nDo you want to overwrite it?", path), {},
                                                               KStandardGuiItem::overwrite(), KStandardGuiItem::cancel()) != KMessageBox::PrimaryAction) {
         return false;
@@ -1011,7 +1011,7 @@ bool ArchiveWidget::processProjectFile()
         return false;
     }
 
-    path = archive_url->url().toLocalFile() + QLatin1Char('/') + m_name + QStringLiteral(".kdenlive");
+    path = archive_url->url().toLocalFile() + QLatin1Char('/') + m_name + QStringLiteral(".verna");
     QFile file(path);
     if (file.exists() && KMessageBox::warningTwoActions(this, i18n("Output file already exists. Do you want to overwrite it?"), {},
                                                         KStandardGuiItem::overwrite(), KStandardGuiItem::cancel()) != KMessageBox::PrimaryAction) {
@@ -1346,7 +1346,7 @@ void ArchiveWidget::createArchive()
         success = false;
     }
     if (success) {
-        success = m_archive->addLocalFile(m_temp->fileName(), m_name + QStringLiteral(".kdenlive"));
+        success = m_archive->addLocalFile(m_temp->fileName(), m_name + QStringLiteral(".verna"));
         delete m_temp;
         m_temp = nullptr;
     }

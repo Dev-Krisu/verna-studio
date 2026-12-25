@@ -773,12 +773,12 @@ bool KdenliveDoc::saveSceneList(const QString &path, const QString &scene, bool 
     backupLastSavedVersion(path);
     if (m_documentOpenStatus != CleanProject && saveOverExistingFile) {
         // create visible backup file and warn user
-        QString baseFile = path.section(QStringLiteral(".kdenlive"), 0, 0);
+        QString baseFile = path.section(QStringLiteral(".verna"), 0, 0);
         int ct = 0;
-        QString backupFile = baseFile + QStringLiteral("_backup") + QString::number(ct) + QStringLiteral(".kdenlive");
+        QString backupFile = baseFile + QStringLiteral("_backup") + QString::number(ct) + QStringLiteral(".verna");
         while (QFile::exists(backupFile)) {
             ct++;
-            backupFile = baseFile + QStringLiteral("_backup") + QString::number(ct) + QStringLiteral(".kdenlive");
+            backupFile = baseFile + QStringLiteral("_backup") + QString::number(ct) + QStringLiteral(".verna");
         }
         QString message;
         if (m_documentOpenStatus == UpgradedProject) {
@@ -818,7 +818,7 @@ bool KdenliveDoc::saveSceneList(const QString &path, const QString &scene, bool 
     QString fileName = info.completeBaseName();
     const QString timeStamp = info.lastModified().toString(QStringLiteral("yyyy-MM-dd-hh-mm"));
     fileName.append(QLatin1Char('-') + m_documentProperties.value(QStringLiteral("documentid")));
-    fileName.append(QStringLiteral("-%1.kdenlive.jpg").arg(timeStamp));
+    fileName.append(QStringLiteral("-%1.verna.jpg").arg(timeStamp));
     QDir backupFolder(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/.backup"));
     Q_EMIT pCore->saveTimelinePreview(backupFolder.absoluteFilePath(fileName));
     return true;
@@ -1488,7 +1488,7 @@ void KdenliveDoc::backupLastSavedVersion(const QString &path)
     QFileInfo info(file);
     fileName.append(QLatin1Char('-') + m_documentProperties.value(QStringLiteral("documentid")));
     const QString timeStamp = info.lastModified().toString(QStringLiteral("yyyy-MM-dd-hh-mm"));
-    fileName.append(QStringLiteral("-%1.kdenlive").arg(timeStamp));
+    fileName.append(QStringLiteral("-%1.verna").arg(timeStamp));
     QString backupFile = backupFolder.absoluteFilePath(fileName);
     if (file.exists()) {
         // delete previous backup if it was done less than 60 seconds ago
@@ -1529,7 +1529,7 @@ void KdenliveDoc::cleanupBackupFiles()
     projectFile.append(QStringLiteral("-??"));
     projectFile.append(QStringLiteral("-??"));
     projectFile.append(QStringLiteral("-??"));
-    projectFile.append(QStringLiteral("-??.kdenlive"));
+    projectFile.append(QStringLiteral("-??.verna"));
 
     QStringList filter;
     filter << projectFile;

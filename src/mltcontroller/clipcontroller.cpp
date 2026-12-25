@@ -278,7 +278,7 @@ void ClipController::getInfoForProducer()
     m_videoIndex = -1;
     int audioIndex = -1;
     // special case: playlist with a proxy clip have to be detected separately
-    if (m_usesProxy && (m_path.endsWith(QStringLiteral(".mlt")) || m_path.endsWith(QStringLiteral(".kdenlive")))) {
+    if (m_usesProxy && (m_path.endsWith(QStringLiteral(".mlt")) || m_path.endsWith(QStringLiteral(".verna")) || m_path.endsWith(QStringLiteral(".kdenlive")))) {
         if (m_clipType != ClipType::Timeline) {
             m_clipType = ClipType::Playlist;
         }

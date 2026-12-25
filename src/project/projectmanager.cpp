@@ -183,7 +183,7 @@ void ProjectManager::newFile(bool showProjectSettings)
 void ProjectManager::newFile(QString profileName, bool showProjectSettings)
 {
     Q_EMIT pCore->GUISetupDone();
-    QUrl startFile = QUrl::fromLocalFile(KdenliveSettings::defaultprojectfolder() + QStringLiteral("/_untitled.kdenlive"));
+    QUrl startFile = QUrl::fromLocalFile(KdenliveSettings::defaultprojectfolder() + QStringLiteral("/_untitled.verna"));
     if (m_project == nullptr) {
         // Opening app, check for previous crash
         if (checkForBackupFile(startFile, true)) {
@@ -1013,7 +1013,7 @@ void ProjectManager::doOpenFile(const QUrl &url, KAutoSaveFile *stale, const QUr
         stale->setParent(doc);
         // if loading from an autosave of unnamed file, or restore failed then keep unnamed
         bool loadingFailed = doc->url().isEmpty();
-        if (url.fileName().contains(QStringLiteral("_untitled.kdenlive"))) {
+        if (url.fileName().contains(QStringLiteral("_untitled.verna")) || url.fileName().contains(QStringLiteral("_untitled.kdenlive"))) {
             doc->setUrl(QUrl());
             doc->setModified(true);
         } else if (!loadingFailed) {

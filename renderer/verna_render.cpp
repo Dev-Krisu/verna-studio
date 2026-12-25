@@ -271,7 +271,7 @@ int main(int argc, char **argv)
                 // To apply it we store a copy of the source file with the modified target
                 // in a temporary file and use this file instead of the original source file.
                 consumer.setAttribute(QStringLiteral("target"), output);
-                QTemporaryFile tmp(QDir::temp().absoluteFilePath(QStringLiteral("kdenlive-XXXXXX.mlt")));
+                QTemporaryFile tmp(QDir::temp().absoluteFilePath(QStringLiteral("verna-XXXXXX.mlt")));
                 tmp.setAutoRemove(false);
                 if (tmp.open()) {
                     tmp.close();

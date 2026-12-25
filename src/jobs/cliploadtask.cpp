@@ -420,7 +420,7 @@ void ClipLoadTask::run()
             if (f.open(QIODevice::ReadOnly)) {
                 doc.setContent(&f);
                 f.close();
-                if (resource.endsWith(QLatin1String(".kdenlive"))) {
+                if (resource.endsWith(QLatin1String(".verna")) || resource.endsWith(QLatin1String(".kdenlive"))) {
                     QDomElement pl = doc.documentElement().firstChildElement(QStringLiteral("playlist"));
                     if (!pl.isNull()) {
                         QString offsetData = Xml::getXmlProperty(pl, QStringLiteral("kdenlive:docproperties.seekOffset"));

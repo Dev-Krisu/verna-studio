@@ -215,7 +215,7 @@ std::vector<RenderRequest::RenderJob> RenderRequest::process()
 
 QString RenderRequest::createEmptyTempFile(const QString &extension)
 {
-    QTemporaryFile tmp(QDir::temp().absoluteFilePath(QStringLiteral("kdenlive-XXXXXX.%1").arg(extension)));
+    QTemporaryFile tmp(QDir::temp().absoluteFilePath(QStringLiteral("verna-XXXXXX.%1").arg(extension)));
     if (!tmp.open()) {
         // Something went wrong
         qCDebug(KDENLIVE_LOG) << "Could not create temporary file";

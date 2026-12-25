@@ -41,12 +41,12 @@ zadań w kolejności wdrożenia. Szczegóły funkcji i dalszych etapów opisuje
 
 ### 2. Format projektu `.verna`
 
-- [ ] Przyjmować przy otwieraniu oba rozszerzenia: `.verna` i `.kdenlive`.
-- [ ] Domyślnie zapisywać `.verna` w tym samym formacie XML/MLT, bez zmiany prefiksów `kdenlive:*`.
-- [ ] Zostawić opcję „Zapisz jako `.kdenlive`”.
-- [ ] Przegląd wszystkich twardych sprawdzeń `.kdenlive`: dialogi, ostatnie projekty, autosave, backupy, import/archiwizacja, biblioteka, pliki napisów `.srt`, MIME i dwuklik.
-- [ ] Test otwarcia i zapisu w obu rozszerzeniach oraz zgodności w obie strony z Kdenlive.
-- [ ] Zaktualizować dokumentację formatu i user guide.
+- [x] Przyjmować przy otwieraniu oba rozszerzenia: `.verna` i `.kdenlive`.
+- [x] Domyślnie zapisywać `.verna` w tym samym formacie XML/MLT, bez zmiany prefiksów `kdenlive:*`.
+- [x] Zostawić opcję „Zapisz jako `.kdenlive`”.
+- [x] Przegląd wszystkich twardych sprawdzeń `.kdenlive`: dialogi, ostatnie projekty, autosave, backupy, import/archiwizacja, biblioteka, pliki napisów `.srt`, MIME i dwuklik.
+- [ ] Test otwarcia i zapisu w obu rozszerzeniach oraz zgodności w obie strony z Kdenlive (test manualny przed release'em).
+- [x] Zaktualizować dokumentację formatu i user guide.
 
 ### 3. Jakość, CI i dostępność
 

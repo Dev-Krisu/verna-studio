@@ -90,8 +90,9 @@ Changes apply immediately; no restart needed for most options.
 
 ## Files
 
-Projects are `.kdenlive` files (MLT XML). They open in Kdenlive and other
-MLT-based tools, and projects made in Kdenlive open in Verna Studio.
+Projects are `.verna` files (MLT XML), with `.kdenlive` also supported for
+opening. They open in Kdenlive and other MLT-based tools, and projects made
+in Kdenlive open in Verna Studio.
 Save often; the built-in autosave indicator in the top bar shows when your
 work is backed up.
 

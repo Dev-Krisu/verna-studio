@@ -143,7 +143,7 @@ void ClipTranscode::slotStartTransCode()
     }
     QString extension = params.section(QStringLiteral("%1"), 1, 1).section(QLatin1Char(' '), 0, 0);
     QString s_url = source_url->url().toLocalFile();
-    bool mltEncoding = s_url.endsWith(QLatin1String(".mlt")) || s_url.endsWith(QLatin1String(".kdenlive"));
+    bool mltEncoding = s_url.endsWith(QLatin1String(".mlt")) || s_url.endsWith(QLatin1String(".verna")) || s_url.endsWith(QLatin1String(".kdenlive"));
 
     if (QFile::exists(destination + extension)) {
         if (destination + extension == s_url) { // If the source and destination are the same, ffmpeg will fail
