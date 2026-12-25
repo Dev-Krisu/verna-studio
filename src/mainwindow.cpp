@@ -882,36 +882,55 @@ void MainWindow::showColoredClip()
 
 void MainWindow::updateWorkspaceTools()
 {
+    // Panels are created during setup; a workspace switch can arrive before all of them exist
+    if (!m_workspaceShell) {
+        return;
+    }
     const bool isColor = m_workspaceShell->currentWorkspace() == QLatin1String("color");
     const bool isAudio = m_workspaceShell->currentWorkspace() == QLatin1String("audio");
     const bool isExport = m_workspaceShell->currentWorkspace() == QLatin1String("export");
-    const bool showTimeline = !isExport && (!isColor || m_colorPanel->isTimelineRequested());
-    m_timelineContainer->setUpdatesEnabled(false);
-    m_clipStrip->setRangeVisible(isExport);
-    m_clipStrip->setVisible(!showTimeline);
-    m_timelineView->setVisible(showTimeline);
-    m_colorPanel->setVisible(isColor);
+    const bool showTimeline = !isExport && (!isColor || !m_colorPanel || m_colorPanel->isTimelineRequested());
+    if (m_timelineContainer) {
+        m_timelineContainer->setUpdatesEnabled(false);
+    }
+    if (m_clipStrip) {
+        m_clipStrip->setRangeVisible(isExport);
+        m_clipStrip->setVisible(!showTimeline);
+    }
+    if (m_timelineView) {
+        m_timelineView->setVisible(showTimeline);
+    }
+    if (m_colorPanel) {
+        m_colorPanel->setVisible(isColor);
+    }
     if (m_effectGallery) {
         m_effectGallery->setSoundOnly(isAudio);
     }
     updateSoundTracks();
-    m_timelineContainer->setUpdatesEnabled(true);
-    if (isExport && pCore->currentDoc()) {
+    if (m_timelineContainer) {
+        m_timelineContainer->setUpdatesEnabled(true);
+    }
+    if (isExport && pCore->currentDoc() && m_projectMonitor) {
         // Only the project is exported, the clip monitor can still be the active one
         m_projectMonitor->slotActivateMonitor();
     }
-    m_exportPreview->setActive(isExport);
+    if (m_exportPreview) {
+        m_exportPreview->setActive(isExport);
+    }
     // The switches to compare the picture and the sound are only here
-    if (!isColor) {
+    if (!isColor && m_assetPanel && m_assetPanel->clipSelection()) {
         m_assetPanel->clipSelection()->setColorsHidden(false);
     }
-    if (!isAudio) {
+    if (!isAudio && m_audioPanel) {
         m_audioPanel->stopComparing();
     }
 }
 
 void MainWindow::updateSoundTracks()
 {
+    if (!m_audioPanel || !m_workspaceShell) {
+        return;
+    }
     TimelineWidget *timeline = getCurrentTimeline();
     const std::shared_ptr<TimelineItemModel> model = timeline ? timeline->model() : nullptr;
     if (!model) {
@@ -2144,11 +2163,11 @@ void MainWindow::slotDeleteItem()
         pCore->guidesList()->removeGuide();
         return;
     }
-    if (m_colorPanel->contains(focus)) {
+    if (m_colorPanel && m_colorPanel->contains(focus)) {
         m_colorPanel->deletePoint();
         return;
     }
-    if (m_audioPanel->contains(focus)) {
+    if (m_audioPanel && m_audioPanel->contains(focus)) {
         return;
     }
     QAction *target = focusedDeleteAction();

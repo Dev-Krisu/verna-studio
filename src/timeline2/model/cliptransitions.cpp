@@ -8,6 +8,7 @@
 #include "clipmodel.hpp"
 #include "core.h"
 #include "kdenlivesettings.h"
+#include "kdenlive_debug.h"
 #include "macros.hpp"
 #include "magnetictrack.hpp"
 #include "timelinemodel.hpp"
@@ -155,17 +156,26 @@ bool ClipTransitions::replace(int clipId, const QString &assetId, Fun &undo, Fun
 
 std::pair<int, int> ClipTransitions::spareFrames(const Join &join) const
 {
-    const auto &first = m_timeline.m_allClips.at(join.first);
-    const auto &second = m_timeline.m_allClips.at(join.second);
+    const auto firstIt = m_timeline.m_allClips.find(join.first);
+    const auto secondIt = m_timeline.m_allClips.find(join.second);
+    if (firstIt == m_timeline.m_allClips.end() || secondIt == m_timeline.m_allClips.end()) {
+        return {Endless, Endless};
+    }
+    const auto &first = firstIt->second;
+    const auto &second = secondIt->second;
     return {first->m_endlessResize ? Endless : std::max(0, first->getMaxDuration() - first->getOut() - 1),
             second->m_endlessResize ? Endless : std::max(0, second->getIn())};
 }
 
 bool ClipTransitions::create(int clipId, const QString &assetId, Fun &undo, Fun &redo, QString &error)
 {
-    const auto isLocked = [this](int id) { return m_timeline.getTrackById_const(m_timeline.getClipTrackId(id))->isLocked(); };
+    const auto trackOf = [this](int id) { return m_timeline.getTrackById_const(m_timeline.getClipTrackId(id)); };
+    const auto isLocked = [&trackOf](int id) {
+        const auto track = trackOf(id);
+        return !track || track->isLocked();
+    };
     const int firstClip = clipBefore(clipId);
-    if (firstClip == -1 || m_timeline.getTrackById_const(m_timeline.getClipTrackId(firstClip))->hasEndMix(firstClip)) {
+    if (firstClip == -1 || isLocked(firstClip) || trackOf(firstClip)->hasEndMix(firstClip)) {
         return false;
     }
     if (isLocked(clipId)) {
@@ -206,7 +216,9 @@ bool ClipTransitions::create(int clipId, const QString &assetId, Fun &undo, Fun 
     MagneticTrack *magnet = m_timeline.m_magneticTrack.get();
     const auto fail = [&]() {
         const bool undone = local_undo();
-        Q_ASSERT(undone);
+        if (!undone) {
+            qCWarning(KDENLIVE_LOG) << "ClipTransitions: rollback of a failed change did not succeed";
+        }
         if (magnet) {
             magnet->remember();
         }

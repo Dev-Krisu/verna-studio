@@ -307,9 +307,12 @@ int TimelineModel::getCompositionsCount() const
 int TimelineModel::getClipTrackId(int clipId) const
 {
     READ_LOCK();
-    Q_ASSERT(m_allClips.count(clipId) > 0);
-    const auto clip = m_allClips.at(clipId);
-    return clip->getCurrentTrackId();
+    const auto it = m_allClips.find(clipId);
+    if (it == m_allClips.end()) {
+        // Unknown clips must not abort the app in release builds (no Q_ASSERT there)
+        return -1;
+    }
+    return it->second->getCurrentTrackId();
 }
 
 int TimelineModel::clipAssetRow(int clipId, const QString &assetId, int eid) const
@@ -6218,8 +6221,12 @@ std::shared_ptr<TrackModel> TimelineModel::getTrackById(int trackId)
 
 const std::shared_ptr<TrackModel> TimelineModel::getTrackById_const(int trackId) const
 {
-    Q_ASSERT(m_iteratorTable.count(trackId) > 0);
-    return *m_iteratorTable.at(trackId);
+    const auto it = m_iteratorTable.find(trackId);
+    if (it == m_iteratorTable.end()) {
+        // Unknown tracks must not abort the app in release builds (no Q_ASSERT there)
+        return nullptr;
+    }
+    return *it->second;
 }
 
 bool TimelineModel::addTrackEffect(int trackId, const QString &effectId)

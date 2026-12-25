@@ -623,8 +623,12 @@ static void onThreadJoin(mlt_properties owner, VideoWidget *self, mlt_event_data
         auto renderThread = (RenderThread *)threadData->thread;
         if (renderThread) {
             renderThread->quit();
-            renderThread->wait();
-            delete renderThread;
+            if (renderThread->wait(10000)) {
+                delete renderThread;
+            } else {
+                // A stuck render thread must not hang the app forever, and must not be deleted while running
+                qCWarning(KDENLIVE_LOG) << "Monitor render thread did not stop within 10 s, leaving it detached";
+            }
             // TODO: useless ?
             // self->releaseMonitor();
         }

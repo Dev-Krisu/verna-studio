@@ -295,13 +295,20 @@ bool MagneticTrack::apply(const State &before, const MagneticLayout::Change &cha
     Fun local_redo = []() { return true; };
     const auto fail = [&local_undo]() {
         const bool undone = local_undo();
-        Q_ASSERT(undone);
+        if (!undone) {
+            qCWarning(KDENLIVE_LOG) << "MagneticTrack: rollback of a failed change did not succeed";
+        }
         return false;
     };
     State now = read();
     MagneticLayout::Plan plan = MagneticLayout::plan(before, now, change);
-    // Every round removes at least one mix or shortens one sound
+    // Every round removes at least one mix or shortens one sound; the round cap guarantees termination even if a plan stops converging
+    int roundsLeft = static_cast<int>(now.items.size() + now.mixes.size()) + 16;
     while (!plan.brokenMixes.empty() || !plan.tooEarly.empty()) {
+        if (--roundsLeft < 0) {
+            qCWarning(KDENLIVE_LOG) << "MagneticTrack: planning did not converge, rolling back";
+            return fail();
+        }
         for (const auto &mix : plan.brokenMixes) {
             if (!m_timeline.removeMixWithUndo(mix.second, local_undo, local_redo)) {
                 return fail();

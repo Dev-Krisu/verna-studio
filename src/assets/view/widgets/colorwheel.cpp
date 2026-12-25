@@ -617,7 +617,11 @@ void ColorWheel::fitInto(const QSize &available)
 void ColorWheel::showNumbers(const QList<double> &values)
 {
     const QList<QDoubleSpinBox *> edits{m_redEdit, m_greenEdit, m_blueEdit};
-    for (int i = 0; i < edits.size(); i++) {
+    const int count = qMin(values.size(), edits.size());
+    for (int i = 0; i < count; i++) {
+        if (!edits.at(i)) {
+            continue;
+        }
         const QSignalBlocker blocker(edits.at(i));
         edits.at(i)->setValue(values.at(i) * m_numberScale + m_numberOffset);
     }
