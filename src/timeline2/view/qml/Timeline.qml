@@ -2088,7 +2088,7 @@ function getTrackColor(audio, header) {
                             color: activePalette.highlight
                             visible: cursor.visible
                             anchors.bottom: parent.bottom
-                            anchors.bottomMargin: ruler.zoneHeight - 1
+                            anchors.bottomMargin: ruler.zoneHeight
                             anchors.horizontalCenter: rulerCursor.horizontalCenter
                             // bottom line on zoom
                         }
@@ -2097,7 +2097,7 @@ function getTrackColor(audio, header) {
                             id: rulerCursor
                             color: activePalette.highlight
                             width: 1
-                            height: ruler.zoneHeight - 1
+                            height: ruler.zoneHeight
                             visible: cursor.visible
                             x: cursor.x
                             anchors.bottom: parent.bottom
