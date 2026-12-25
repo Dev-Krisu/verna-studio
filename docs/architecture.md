@@ -1,6 +1,8 @@
 # Architecture
 
-*This document describes Kdenlive’s architecture top-down.*
+> **Note:** Verna Studio is based on [Kdenlive](https://kdenlive.org). This document describes the shared codebase; Verna-specific design and changes are described in [plan.md](plan.md).
+
+*This document describes Verna Studio's (based on Kdenlive) architecture top-down.*
 
 * Top-down architecture
   * Dependencies MLT etc.
@@ -10,12 +12,12 @@
 
 ## Architectural Overview
 
-Kdenlive uses a number of libraries. The most important library is MLT which is
+Verna Studio uses a number of libraries. The most important library is MLT which is
 responsible for the core video editing functionality: the process of applying
-effects to clips which are organised in tracks and timeline(s). Kdenlive
+effects to clips which are organised in tracks and timeline(s). Verna Studio
 provides the user interface for this functionality.
 
-Kdenlive and MLT use a number of resources like frei0r for video effects.
+Verna Studio and MLT use a number of resources like frei0r for video effects.
 
 ```
               ┌────────┐   

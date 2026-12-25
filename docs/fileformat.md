@@ -4,7 +4,9 @@
     SPDX-License-Identifier: CC0-1.0
 -->
 
-# Kdenlive File Format
+# Project File Format (.kdenlive)
+
+> **Note:** Verna Studio uses the same `.kdenlive` project format as Kdenlive, so projects are interchangeable between the two. This document is kept from upstream Kdenlive.
 
 Kdenlive's project files (`.kdenlive` files) use an XML format, based on MLT's format (see [MLT’s XML documentation][mlt-xml-doc] and [MLT’s DTD/document type definition][mlt-xml-dtd]) to describe the source media used in a project, as well as the use of that media as in the timeline.
 

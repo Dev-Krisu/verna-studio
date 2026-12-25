@@ -1,8 +1,8 @@
-# Building Kdenlive
+# Building Verna Studio
 
 ## Supported platforms
 
-Kdenlive is primarily developed on GNU/Linux, but it is also possible to [build Kdenlive on Microsoft Windows and macOS using Craft](#build-craft). For Windows also [other possibilities exist](https://community.kde.org/Kdenlive/Development/WindowsBuild).
+Verna Studio is primarily developed on GNU/Linux (easiest in GitHub Codespaces, below). Building upstream Kdenlive on Microsoft Windows and macOS using Craft is described in [Build with KDE Craft](#build-craft); that section is kept as a reference to the upstream tooling.
 
 Currently supported GNU/Linux distributions are:
 
@@ -207,7 +207,7 @@ sudo xargs -d '\n' rm < install_manifest.txt
 In your development directory, run:
 
 ```bash
-git clone https://invent.kde.org/multimedia/kdenlive.git
+git clone https://github.com/Dev-Krisu/kdenlive.git
 cd kdenlive
 mkdir build && cd build
 cmake .. -GNinja -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX -DKDE_INSTALL_USE_QT_SYS_PATHS=ON \
@@ -355,7 +355,7 @@ exit
 
 ## Translating Kdenlive
 
-Kdenlive uses KDE's internationalization (i18n) system for translations. For submitting or updating translations, please use the official KDE translation platform at [l10n.kde.org](https://l10n.kde.org/).
+Verna Studio uses KDE's internationalization (i18n) system for translations. Polish translations live in [`po/pl/kdenlive.po`](../po/pl/kdenlive.po) in this repository; edit them there and include the change in your pull request.
 
 The local translation workflow described below is for debugging purposes only. It can be useful when debugging translation issues or verifying translations work correctly in your local build in case you added or updated strings in the codebase.
 

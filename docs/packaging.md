@@ -1,4 +1,6 @@
-# Package Kdenlive
+# Packaging Verna Studio
+
+> **Note:** Verna Studio is currently built from source (see [build.md](build.md)). The table below describes the packaging channels of upstream Kdenlive, on which Verna Studio is based.
 
 ## Overview
 

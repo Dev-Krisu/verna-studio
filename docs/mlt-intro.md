@@ -1,5 +1,7 @@
 # MLT Concepts
 
+> **Note:** Verna Studio is based on [Kdenlive](https://kdenlive.org). This document describes the shared codebase; Verna-specific design and changes are described in [plan.md](plan.md).
+
 This article gives you some basic understanding about at least some MLT concepts. MLT is the media engine Kdenlive relies on for composing and rendering audio and video.
 
 Please understand that we can’t and don’t strive to give an extensive and exhaustive introduction to MLT. Instead, we see this as a kind of layman’s intro to foster some rough first understanding of the workings of MLT in order to understand how Kdenlive makes use of MLT.
