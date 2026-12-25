@@ -37,6 +37,7 @@ Rectangle {
     height: width
     radius: width / 2
     color: "#99ffffff"
+    border.width: 1.5
     border.color: frameColor
     visible: rotatable && showHandle && smallRectMargin == 0
     opacity: isKeyframe ? 1 : 0.4

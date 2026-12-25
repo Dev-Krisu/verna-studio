@@ -158,7 +158,7 @@ Rectangle {
         // Enforce repaint
         rulerTicks.model = 0
         rulerTicks.model = ruler.rulerZoomWidth / ruler.tickDistance + 2
-        playhead.color = activePalette.windowText
+        playhead.color = activePalette.highlight
     }
 
     // Ruler zone
@@ -166,12 +166,13 @@ Rectangle {
         id: zone
         visible: ruler.monitorController.zoneOut > ruler.monitorController.zoneIn
         color: activePalette.highlight
+        radius: 3
         x: ruler.monitorController.zoneIn * ruler.timeScale - ruler.rulerZoomOffset
         width: (ruler.monitorController.zoneOut - ruler.monitorController.zoneIn) * ruler.timeScale
         property bool zoneHovered: rulerMouseArea.pressed == false && zone.visible && ((rulerMouseArea.containsMouse && rulerMouseArea.mouseX >= zone.x && rulerMouseArea.mouseX < zone.x + zone.width) || trimOutMouseArea.containsMouse || trimOutMouseArea.pressed || trimInMouseArea.containsMouse)
         anchors.bottom: parent.bottom
         height: ruler.height / 2
-        opacity: 0.8
+        opacity: 0.55
         onXChanged: {
             if (zone.visible) {
                 zoneToolTipTimer.start()
@@ -195,8 +196,21 @@ Rectangle {
             height: (index % 5) ? ruler.height / 4 : ruler.height / 2
             width: 1
             color: activePalette.windowText
-            opacity: 0.5
+            opacity: (index % 5) ? 0.3 : 0.55
         }
+    }
+
+    // Played portion
+    Rectangle {
+        visible: ruler.monitorController.position > -1
+        anchors.top: parent.top
+        anchors.topMargin: 1
+        height: 3
+        radius: 1.5
+        x: 0
+        width: Math.max(0, ruler.monitorController.position * ruler.timeScale - ruler.rulerZoomOffset)
+        color: activePalette.highlight
+        opacity: 0.55
     }
     MouseArea {
         id: rulerMouseArea
@@ -271,8 +285,35 @@ Rectangle {
         opacity: 1
         anchors.top: ruler.top
         z: 2
-        color: activePalette.windowText
+        color: activePalette.highlight
         x: ruler.monitorController.position * ruler.timeScale - ruler.rulerZoomOffset - (playhead.width / 2)
+    }
+
+    // Playhead line through the ruler
+    Rectangle {
+        visible: playhead.visible
+        width: 1
+        anchors.top: ruler.top
+        anchors.bottom: ruler.bottom
+        x: ruler.monitorController.position * ruler.timeScale - ruler.rulerZoomOffset - 0.5
+        color: activePalette.highlight
+        opacity: playhead.opacity * 0.5
+        z: 1
+    }
+
+    // Round knob at the playhead tip
+    Rectangle {
+        visible: playhead.visible
+        width: Math.max(6, ruler.height * 0.45)
+        height: width
+        radius: width / 2
+        x: ruler.monitorController.position * ruler.timeScale - ruler.rulerZoomOffset - width / 2
+        y: ruler.height * 0.5 - height / 2
+        color: activePalette.highlight
+        border.width: 1.5
+        border.color: activePalette.base
+        opacity: playhead.opacity
+        z: 3
     }
     MouseArea {
         id: trimInMouseArea
@@ -317,8 +358,9 @@ Rectangle {
             id: trimIn
             anchors.fill: parent
             anchors.leftMargin: K.UiUtils.baseSizeMedium * .4
-            color: 'white'
-            opacity: zone.zoneHovered || trimInMouseArea.containsMouse || trimInMouseArea.drag.active ? 0.6 : 0
+            radius: 2
+            color: activePalette.highlight
+            opacity: zone.zoneHovered || trimInMouseArea.containsMouse || trimInMouseArea.drag.active ? 0.45 : 0
         }
     }
     MouseArea {
@@ -364,8 +406,9 @@ Rectangle {
             id: trimOut
             anchors.fill: parent
             anchors.rightMargin: K.UiUtils.baseSizeMedium * .4
-            color: 'white'
-            opacity: zone.zoneHovered || trimOutMouseArea.containsMouse || trimOutMouseArea.drag.active ? 0.6 : 0
+            radius: 2
+            color: activePalette.highlight
+            opacity: zone.zoneHovered || trimOutMouseArea.containsMouse || trimOutMouseArea.drag.active ? 0.45 : 0
         }
     }
 

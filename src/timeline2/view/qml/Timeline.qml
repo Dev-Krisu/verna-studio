@@ -183,7 +183,7 @@ Rectangle {
     function updatePalette() {
         root.color = activePalette.window
         root.textColor = activePalette.text
-        playhead.color = activePalette.windowText
+        playhead.color = activePalette.highlight
         ruler.dimmedColor = (activePalette.text.r + activePalette.text.g + activePalette.text.b > 1.5) ? Qt.darker(activePalette.text, 1.3) : Qt.lighter(activePalette.text, 1.3)
         ruler.dimmedColor2 = (activePalette.text.r + activePalette.text.g + activePalette.text.b > 1.5) ? Qt.darker(activePalette.text, 2.2) : Qt.lighter(activePalette.text, 2.2)
         ruler.repaintRuler()
@@ -2085,7 +2085,7 @@ function getTrackColor(audio, header) {
                             id: playhead
                             height: Math.round(K.UiUtils.baseSizeMedium * .8)
                             width: Math.round(K.UiUtils.baseSizeMedium * 1.2)
-                            color: activePalette.windowText
+                            color: activePalette.highlight
                             visible: cursor.visible
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: ruler.zoneHeight - 1
@@ -2095,7 +2095,7 @@ function getTrackColor(audio, header) {
                         Rectangle {
                             // Vertical line over ruler zone
                             id: rulerCursor
-                            color: root.textColor
+                            color: activePalette.highlight
                             width: 1
                             height: ruler.zoneHeight - 1
                             visible: cursor.visible
@@ -2711,7 +2711,7 @@ function getTrackColor(audio, header) {
                         Rectangle {
                             id: cursor
                             visible: root.consumerPosition > -1
-                            color: root.textColor
+                            color: activePalette.highlight
                             width: 1
                             opacity: 1
                             height: root.contentHeight

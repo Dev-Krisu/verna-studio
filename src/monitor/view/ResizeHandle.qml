@@ -35,7 +35,9 @@ Rectangle {
     // Styling
     width: K.UiUtils.baseSizeMedium
     height: width
+    radius: 3
     color: "#99ffffff"
+    border.width: 1.5
     border.color: frameColor
     visible: showHandle
     opacity: otherResizeHandleInUse ? 0 : isKeyframe ? 1 : 0.4
