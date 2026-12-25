@@ -140,7 +140,7 @@ QSize projectThumbSize(const QString &file)
     QFile f(file);
     if (f.open(QIODevice::ReadOnly)) {
         const QString head = QString::fromUtf8(f.read(4096));
-        const QRegularExpression re(QStringLiteral("width=.(\d+).{0,40}height=.(\d+)."));
+        const QRegularExpression re(QStringLiteral("width=.(\\d+).{0,40}height=.(\\d+)."));
         const auto match = re.match(head);
         if (match.hasMatch()) {
             const int w = match.captured(1).toInt();
@@ -178,7 +178,7 @@ QImage projectThumb(const QString &file)
 void pruneRecentThumbCache()
 {
     const QDir dir(QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).filePath(QStringLiteral("recent-thumbs")));
-    const auto infos = dir.entryInfoList(QDir::Files, QDir::TimeReversed);
+    const auto infos = dir.entryInfoList(QDir::Files, QDir::Time | QDir::Reversed);
     for (int i = 150; i < infos.size(); ++i) {
         QFile::remove(infos.at(i).absoluteFilePath());
     }
