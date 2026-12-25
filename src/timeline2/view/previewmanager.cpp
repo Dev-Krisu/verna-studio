@@ -6,6 +6,7 @@
 
 #include "kdenlive_debug.h"
 #include "previewmanager.h"
+#include "assets/clipselection.h"
 #include "bin/projectitemmodel.h"
 #include "core.h"
 #include "dialogs/wizard.h"
@@ -631,7 +632,7 @@ void PreviewManager::startPreviewRender()
         const QString sceneList = m_cacheDir.absoluteFilePath(QStringLiteral("preview.mlt"));
         if (!KdenliveSettings::proxypreview() && pCore->currentDoc()->useProxy()) {
             const QString playlist =
-                pCore->projectItemModel()->sceneList(m_cacheDir.absolutePath(), QString(), pCore->currentDoc()->getTimeline(m_uuid)->tractor(), -1).first;
+                pCore->projectItemModel()->sceneList(m_cacheDir.absolutePath(), pCore->currentDoc()->getTimeline(m_uuid)->tractor(), -1);
             QDomDocument doc;
             doc.setContent(playlist);
             KdenliveDoc::useOriginals(doc);
@@ -639,6 +640,7 @@ void PreviewManager::startPreviewRender()
                 return;
             }
         } else {
+            const ClipSelection::CompleteProject complete;
             pCore->currentDoc()->getTimeline(m_uuid)->sceneList(m_cacheDir.absolutePath(), sceneList);
         }
         m_previewTimer.stop();

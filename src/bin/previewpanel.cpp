@@ -58,7 +58,7 @@ PreviewPanel::PreviewPanel(QWidget *parent)
     QHBoxLayout *controlsLayout = new QHBoxLayout();
     m_playButton = new QToolButton(this);
     m_playButton->setToolTip(i18nc("@info:tooltip play a video or audio file", "Play media"));
-    m_playButton->setIcon(QIcon::fromTheme(QStringLiteral("media-playback-start")));
+    m_playButton->setIcon(QIcon::fromTheme(QStringLiteral("media-playback-start-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-start"))));
     m_playButton->setAutoRaise(true);
     controlsLayout->addWidget(m_playButton);
     controlsLayout->setContentsMargins(0, 0, 0, 0);
@@ -67,8 +67,8 @@ PreviewPanel::PreviewPanel(QWidget *parent)
     controlsLayout->addWidget(m_slider);
     QToolButton *playAudio = new QToolButton(this);
     KDualAction *playAudioAction = new KDualAction(i18n("Mute"), i18n("Unmute"), this);
-    playAudioAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-muted")));
-    playAudioAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-high")));
+    playAudioAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-muted-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-muted"))));
+    playAudioAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-high-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-high"))));
     playAudioAction->setCheckable(true);
     playAudioAction->setInactiveToolTip(i18nc("@info:tooltip", "Mute audio"));
     playAudioAction->setActiveToolTip(i18nc("@info:tooltip", "Unmute audio"));
@@ -326,9 +326,9 @@ void PreviewPanel::buildPlayer()
     }
     connect(m_player, &QMediaPlayer::playingChanged, this, [this](bool playing) {
         if (playing) {
-            m_playButton->setIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause")));
+            m_playButton->setIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-pause"))));
         } else {
-            m_playButton->setIcon(QIcon::fromTheme(QStringLiteral("media-playback-start")));
+            m_playButton->setIcon(QIcon::fromTheme(QStringLiteral("media-playback-start-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-start"))));
         }
     });
     connect(m_player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {

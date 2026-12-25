@@ -43,6 +43,7 @@ hsl_range.xml
 invert.xml
 lift_gamma_gain.xml
 lightshow.xml
+looks.xml
 loudness.xml
 luma.xml
 lumakey.xml
@@ -73,6 +74,7 @@ scratchlines.xml
 sepia.xml
 shape.xml
 shear.xml
+soundtools.xml
 speed.xml
 spot_remover.xml
 strobe.xml
@@ -96,3 +98,5 @@ add_subdirectory(ladspa)
 add_subdirectory(movit)
 add_subdirectory(sox)
 add_subdirectory(templates)
+
+install(DIRECTORY previews DESTINATION ${KDE_INSTALL_DATADIR}${DATA_INSTALL_PREFIX}/effects)

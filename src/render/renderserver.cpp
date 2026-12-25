@@ -40,14 +40,15 @@ void RenderServer::jobConnected()
         // Handle what the job sent before it exited
         readMessages(socket);
         m_buffers.remove(socket);
-        for (auto it = m_jobSocket.begin(); it != m_jobSocket.end();) {
-            if (it.value() == socket) {
-                it = m_jobSocket.erase(it);
-            } else {
-                ++it;
-            }
+        // A job that says how it ended is not in this list any more
+        const QStringList stopped = m_jobSocket.keys(socket);
+        for (const QString &url : stopped) {
+            m_jobSocket.remove(url);
         }
         socket->deleteLater();
+        for (const QString &url : stopped) {
+            Q_EMIT setRenderingFinished(url, -2, i18n("The export stopped unexpectedly"));
+        }
     });
 }
 
@@ -120,7 +121,8 @@ void RenderServer::abortJob(const QString &job)
         m_jobSocket[job]->write("abort");
         m_jobSocket[job]->flush();
     } else {
-        pCore->displayMessage(i18n("Can't open communication with render job %1", job), ErrorMessage);
+        // It never reported or does not exist any more
+        Q_EMIT setRenderingFinished(job, -3, QString());
     }
 }
 

@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: Vincent PINON <vincent.pinon@laposte.net>, Jean-Baptiste Mardelle <jb@kdenlive.org>, Julius Künzel <julius.kuenzel@kde.org>
 
 add_subdirectory(effects)
+add_subdirectory(fonts)
 add_subdirectory(generators)
 add_subdirectory(layouts)
 add_subdirectory(transitions)

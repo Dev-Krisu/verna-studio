@@ -31,7 +31,9 @@
 #include "monitor/monitormanager.h"
 #include "project/dialogs/guideslist.h"
 #include "project/projectmanager.h"
+#include "timeline2/model/clipadjustments.hpp"
 #include "timeline2/model/clipmodel.hpp"
+#include "timeline2/model/cliptransitions.hpp"
 #include "timeline2/model/compositionmodel.hpp"
 #include "timeline2/model/groupsmodel.hpp"
 #include "timeline2/model/timelinefunctions.hpp"
@@ -42,6 +44,7 @@
 #include "timeline2/view/dialogs/trackdialog.h"
 #include "timeline2/view/previewmanager.h"
 #include "timeline2/view/timelinewidget.h"
+#include "titler/textstyles.h"
 #include "transitions/transitionsrepository.hpp"
 #include "utils/thumbnailcache.hpp"
 
@@ -54,8 +57,10 @@
 #include <QRegularExpression>
 #include <QClipboard>
 #include <QFontDatabase>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QQuickItem>
+#include <QTimer>
 #include <QtMath>
 
 #include <algorithm>
@@ -595,7 +600,42 @@ void TimelineController::insertNewMix(int tid, int position, const QString &tran
 {
     int clipId = m_model->getTrackById_const(tid)->getClipByPosition(position);
     if (clipId > 0) {
-        m_model->mixClip(clipId, transitionId, -1);
+        ClipTransitions(*m_model).add({clipId}, transitionId);
+    }
+}
+
+int TimelineController::transitionTarget(int tid, int frame) const
+{
+    return m_model->isTrack(tid) && !m_model->trackIsLocked(tid) ? ClipTransitions(*m_model).closestJoin(tid, frame) : -1;
+}
+
+int TimelineController::transitionPosition(int clipId) const
+{
+    return m_model->isClip(clipId) ? m_model->getItemLogicalPosition(clipId) : -1;
+}
+
+void TimelineController::dropTransition(int clipId, const QString &transitionId)
+{
+    if (m_model->isClip(clipId)) {
+        ClipTransitions(*m_model).add({clipId}, transitionId);
+    }
+}
+
+void TimelineController::addTransition(const QString &transitionId)
+{
+    ClipTransitions transitions(*m_model);
+    const int position = pCore->getMonitorPosition();
+    const std::vector<int> joins = m_model->m_selectedMix > -1 && m_model->isClip(m_model->m_selectedMix)
+                                       ? std::vector<int>{m_model->m_selectedMix}
+                                       : transitions.wantedJoins(m_model->getCurrentSelection(), m_activeTrack, position);
+    if (!transitions.add(joins, transitionId)) {
+        return;
+    }
+    // Show it in the monitor
+    const int clip = joins.back();
+    const int start = m_model->getItemPosition(clip);
+    if (joins.size() == 1 && (position <= start || position >= start + m_model->getMixDuration(clip))) {
+        Q_EMIT seeked(m_model->getItemLogicalPosition(clip));
     }
 }
 
@@ -746,6 +786,79 @@ int TimelineController::insertNewComposition(int tid, int clipId, int offset, QS
         pCore->displayMessage(i18n("Could not add composition at selected position"), ErrorMessage, 500);
     }
     return id;
+}
+
+int TimelineController::trackForTitle(int position, int duration, Fun &undo, Fun &redo)
+{
+    // Above everything else in this part of the film, but not on the main track with the film itself
+    QList<int> tracks = m_model->getTracksIds(false);
+    std::sort(tracks.begin(), tracks.end(), [this](int a, int b) { return m_model->getTrackPosition(a) > m_model->getTrackPosition(b); });
+    int result = -1;
+    for (int track : tracks.mid(0, tracks.size() - 1)) {
+        if (m_model->trackIsLocked(track) || !m_model->getItemsInRange(track, position, position + duration).empty()) {
+            break;
+        }
+        result = track;
+    }
+    const int top = tracks.isEmpty() ? m_model->getTracksCount() : m_model->getTrackPosition(tracks.first()) + 1;
+    if (result == -1 && !m_model->requestTrackInsertion(top, result, QString(), false, undo, redo)) {
+        return -1;
+    }
+    return result;
+}
+
+void TimelineController::addTitle(const QString &styleId, const std::function<void(int)> &added)
+{
+    const std::optional<TitleText> title =
+        TextStyles::create(styleId, i18nc("example for a style of a title, should be short", "Your text"), pCore->getCurrentFrameSize());
+    if (!title) {
+        return;
+    }
+    const auto items = pCore->projectItemModel();
+    const int position = pCore->getMonitorPosition();
+    const int duration = qMax(1, pCore->getDurationFromString(KdenliveSettings::title_duration()));
+    Fun undo = []() { return true; };
+    Fun redo = []() { return true; };
+    // All titles are in the same place, so that they are not between the films
+    const QString folderName = i18nc("folder in the project", "Titles");
+    QString folder = items->getFolderIdByName(folderName);
+    if (folder.isEmpty() && !items->requestAddFolder(folder, folderName, QStringLiteral("-1"), undo, redo)) {
+        undo();
+        return;
+    }
+    // The clip can be used when it is loaded. The user gets one undo step for all of it
+    const auto steps = std::make_shared<std::pair<Fun, Fun>>();
+    const auto insert = [this, steps, position, duration, added, place = TextStyles::offset(styleId, *title)](const QString &binId) {
+        Fun &undo = steps->first;
+        Fun &redo = steps->second;
+        int clip = -1;
+        const int track = trackForTitle(position, duration, undo, redo);
+        bool isAdded = track != -1 && m_model->requestClipInsertion(binId, track, position, clip, true, true, false, undo, redo);
+        if (isAdded && !place.isNull()) {
+            ClipAdjustments adjustments(m_model, clip, position);
+            isAdded = adjustments.setRect(adjustments.rect().translated(place), undo, redo);
+        }
+        if (!isAdded) {
+            undo();
+            pCore->displayMessage(i18n("The text cannot be added here"), ErrorMessage);
+            return;
+        }
+        pCore->pushUndo(undo, redo, i18n("Add text"));
+        m_model->requestSetSelection({clip});
+        showAsset(clip);
+        added(clip);
+    };
+    const QString binId = ClipCreator::createTitleClip(title->toXml(), duration, title->name(), folder, items, undo, redo,
+                                                       [timeline = QPointer<TimelineController>(this), insert](const QString &id) {
+                                                           if (timeline) {
+                                                               insert(id);
+                                                           }
+                                                       });
+    if (binId.isEmpty()) {
+        undo();
+        return;
+    }
+    *steps = {undo, redo};
 }
 
 int TimelineController::isOnCut(int cid) const
@@ -2002,11 +2115,8 @@ void TimelineController::showTrackAsset(int trackId)
 void TimelineController::adjustTrackHeight(int trackId, int height)
 {
     if (trackId > -1) {
-        m_model->getTrackById(trackId)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(height));
+        m_model->setTrackHeight(trackId, height);
         m_model->setTrackProperty(trackId, "kdenlive:collapsed", QStringLiteral("0"));
-        QModelIndex modelStart = m_model->makeTrackIndexFromID(trackId);
-        Q_EMIT m_model->dataChanged(modelStart, modelStart, {TimelineModel::HeightRole});
-        return;
     }
 }
 
@@ -2017,14 +2127,10 @@ void TimelineController::adjustAllTrackHeight(int trackId, int height)
     while (it != m_model->m_allTracks.cend()) {
         int target_track = (*it)->getId();
         if (target_track != trackId && m_model->getTrackById_const(target_track)->isAudioTrack() == isAudio) {
-            m_model->getTrackById(target_track)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(height));
+            m_model->setTrackHeight(target_track, height);
         }
         ++it;
     }
-    int tracksCount = m_model->getTracksCount();
-    QModelIndex modelStart = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(0));
-    QModelIndex modelEnd = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(tracksCount - 1));
-    Q_EMIT m_model->dataChanged(modelStart, modelEnd, {TimelineModel::HeightRole});
 }
 
 void TimelineController::collapseAllTracks()
@@ -2068,22 +2174,10 @@ void TimelineController::collapseAllTrackHeight(int trackId, bool collapse, int 
 void TimelineController::defaultTrackHeight(int trackId)
 {
     if (trackId > -1) {
-        m_model->getTrackById(trackId)->setProperty(QStringLiteral("kdenlive:trackheight"), QString::number(TrackModel::defaultHeight(m_model->isAudioTrack(trackId))));
-        QModelIndex modelStart = m_model->makeTrackIndexFromID(trackId);
-        Q_EMIT m_model->dataChanged(modelStart, modelStart, {TimelineModel::HeightRole});
-        return;
+        m_model->setTrackHeight(trackId, 0);
+    } else {
+        resetTrackHeight();
     }
-    auto it = m_model->m_allTracks.cbegin();
-    while (it != m_model->m_allTracks.cend()) {
-        int target_track = (*it)->getId();
-        m_model->getTrackById(target_track)->setProperty(QStringLiteral("kdenlive:trackheight"),
-                                                         QString::number(TrackModel::defaultHeight((*it)->isAudioTrack())));
-        ++it;
-    }
-    int tracksCount = m_model->getTracksCount();
-    QModelIndex modelStart = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(0));
-    QModelIndex modelEnd = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(tracksCount - 1));
-    Q_EMIT m_model->dataChanged(modelStart, modelEnd, {TimelineModel::HeightRole});
 }
 
 void TimelineController::setPosition(int position)
@@ -2619,12 +2713,12 @@ void TimelineController::focusItem(int itemId)
 
 int TimelineController::headerWidth() const
 {
-    return qMax(10, KdenliveSettings::headerwidth());
+    return qMax(10, KdenliveSettings::trackheadwidth());
 }
 
 void TimelineController::setHeaderWidth(int width)
 {
-    KdenliveSettings::setHeaderwidth(width);
+    KdenliveSettings::setTrackheadwidth(width);
 }
 
 bool TimelineController::createSplitOverlay(int clipId, std::shared_ptr<Mlt::Filter> filter)
@@ -3479,7 +3573,7 @@ void TimelineController::changeItemSpeed(int clipId, double speed)
         // this is the max speed so that the clip is at least one frame long
         maxSpeed = std::min(maxSpeed, clipDuration * qAbs(clipSpeed));
         // this is the min speed so that the clip doesn't bump into the next one on track
-        minSpeed = std::max(minSpeed, (clipDuration * qAbs(clipSpeed)) / (clipDuration + double(m_model->getBlankSizeNearClip(cid, true))));
+        minSpeed = std::max(minSpeed, (clipDuration * qAbs(clipSpeed)) / (clipDuration + double(m_model->getRoomToGrow(cid))));
         if (!isTimeLineOrPlaylistClip) {
             const auto binClip = pCore->projectItemModel()->getClipByBinID(getClipBinId(cid));
             if (binClip != nullptr) {
@@ -4198,6 +4292,24 @@ void TimelineController::switchTrackActive(int trackId)
     m_activeSnaps.clear();
 }
 
+void TimelineController::renameTrack(int trackId)
+{
+    // The mouse event that asked for it has to end before the dialog opens
+    QTimer::singleShot(0, this, [this, trackId]() {
+        if (!m_model || !m_model->isTrack(trackId)) {
+            return;
+        }
+        const QString name = m_model->getTrackProperty(trackId, QStringLiteral("kdenlive:track_name")).toString();
+        const QString label = i18nc("@label:textbox %1 is the tag of the track, like V1", "Name of the track %1:", m_model->getTrackTagById(trackId));
+        bool ok = false;
+        const QString newName = QInputDialog::getText(qApp->activeWindow(), i18nc("@title:window", "Rename Track"), label, QLineEdit::Normal, name, &ok);
+        if (ok && m_model->isTrack(trackId)) {
+            m_model->setTrackName(trackId, newName.trimmed());
+        }
+        Q_EMIT regainFocus();
+    });
+}
+
 void TimelineController::switchAllTrackActive()
 {
     auto it = m_model->m_allTracks.cbegin();
@@ -4365,15 +4477,9 @@ bool TimelineController::autoScroll() const
 
 void TimelineController::resetTrackHeight()
 {
-    int tracksCount = m_model->getTracksCount();
-    for (int track = tracksCount - 1; track >= 0; track--) {
-        int trackIx = m_model->getTrackIndexFromPosition(track);
-        m_model->getTrackById(trackIx)->setProperty(QStringLiteral("kdenlive:trackheight"),
-                                                    QString::number(TrackModel::defaultHeight(m_model->isAudioTrack(trackIx))));
+    for (const auto &track : m_model->m_allTracks) {
+        m_model->setTrackHeight(track->getId(), 0);
     }
-    QModelIndex modelStart = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(0));
-    QModelIndex modelEnd = m_model->makeTrackIndexFromID(m_model->getTrackIndexFromPosition(tracksCount - 1));
-    Q_EMIT m_model->dataChanged(modelStart, modelEnd, {TimelineModel::HeightRole});
 }
 
 void TimelineController::selectAll()
@@ -4681,6 +4787,23 @@ void TimelineController::editTitleClip(int id)
         return;
     }
     pCore->bin()->showTitleWidget(binClip, id, m_model->uuid());
+}
+
+void TimelineController::showTitleSettings(int id)
+{
+    if (id == -1 || !m_model->isItem(id) || !m_model->isClip(id)) {
+        return;
+    }
+    std::shared_ptr<ProjectClip> binClip = pCore->projectItemModel()->getClipByBinID(getClipBinId(id));
+    if (!binClip || (binClip->clipType() != ClipType::Text && binClip->clipType() != ClipType::TextTemplate)) {
+        return;
+    }
+    if (!m_model->getCurrentSelection().contains(id)) {
+        selectItems({id});
+    }
+    if (MainWindow *window = pCore->window()) {
+        window->showTitleSettings(id);
+    }
 }
 
 void TimelineController::editAnimationClip(int id)
@@ -6285,8 +6408,25 @@ void TimelineController::checkClipPosition(const QModelIndex &topLeft, const QMo
     }
 }
 
+void TimelineController::setLargeSoundTracks(bool large)
+{
+    if (m_model->hasLargeSoundTracks() != large) {
+        m_model->setLargeSoundTracks(large);
+        Q_EMIT largeSoundTracksChanged();
+    }
+}
+
+bool TimelineController::hasLargeSoundTracks() const
+{
+    return m_model && m_model->hasLargeSoundTracks();
+}
+
 void TimelineController::autofitTrackHeight(int timelineHeight, int collapsedHeight)
 {
+    if (m_model->hasLargeSoundTracks()) {
+        m_model->setSoundViewHeight(timelineHeight, collapsedHeight);
+        return;
+    }
     const int tracksCount = m_model->getTracksCount();
     // Share the space left by the collapsed tracks, the audio tracks stay lower than the video ones
     int totalWeight = 0;

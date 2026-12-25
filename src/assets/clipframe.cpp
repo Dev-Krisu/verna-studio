@@ -31,7 +31,8 @@ void ClipFrame::setMonitor(Monitor *monitor)
     });
     connect(m_monitor, &Monitor::effectChanged, this, [this](const QRectF &rect) {
         if (isShown()) {
-            m_selection->setRect(rect);
+            // Around a title, only its text is shown
+            m_selection->setRect(m_selection->settings(m_clip).rectFromVisible(rect));
         }
     });
     connect(m_monitor, &Monitor::effectRotationChanged, this, [this](double rotation) {
@@ -86,7 +87,7 @@ void ClipFrame::refresh()
         return;
     }
     const ClipAdjustments settings = m_selection->settings(m_clip);
-    const QRect rect = settings.rect().toRect();
+    const QRect rect = settings.visibleRect().toRect();
     m_monitor->setEffectSceneProperty(QStringLiteral("frameOnly"), true);
     if (!m_selection->isChanging()) {
         // The rounded size would change the proportions a bit with every move of the mouse

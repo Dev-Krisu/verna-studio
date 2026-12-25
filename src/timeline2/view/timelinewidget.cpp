@@ -57,6 +57,7 @@ TimelineWidget::TimelineWidget(const QUuid uuid, QWidget *parent)
     connect(&timelineController, &TimelineController::regainFocus, this, &TimelineWidget::regainFocus, Qt::DirectConnection);
     connect(&timelineController, &TimelineController::stopAudioRecord, this, &TimelineWidget::stopAudioRecord, Qt::DirectConnection);
     m_targetsMenu = new QMenu(this);
+    m_subtitleMenu = new QMenu(this);
 }
 
 TimelineWidget::~TimelineWidget()
@@ -232,7 +233,24 @@ void TimelineWidget::populateActions(KActionCollection *actions)
     m_timelineRulerMenu->addAction(actions->action(QStringLiteral("add_project_note")));
     m_timelineRulerMenu->addAction(actions->action(QStringLiteral("add_subtitle")));
 
+    m_subtitleActions = {actions->action(QStringLiteral("audio_recognition")), actions->action(QStringLiteral("import_subtitle")),
+                         actions->action(QStringLiteral("export_subtitle"))};
+
     m_headerMenu = new QMenu(this);
+    QAction *renameTrack = m_headerMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-rename")), i18nc("@action:inmenu", "Rename Track…"));
+    connect(renameTrack, &QAction::triggered, this, [this]() { timelineController.renameTrack(timelineController.activeTrack()); });
+    m_trackCollapse = m_headerMenu->addAction(QString());
+    connect(m_trackCollapse, &QAction::triggered, this, [this]() { timelineController.collapseActiveTrack(); });
+    m_trackSolo = m_headerMenu->addAction(i18nc("@action:inmenu listen to this audio track only", "Solo"));
+    m_trackSolo->setCheckable(true);
+    connect(m_trackSolo, &QAction::triggered, this, [this]() { timelineController.switchSolo(timelineController.activeTrack()); });
+    m_trackActive = m_headerMenu->addAction(i18nc("@action:inmenu the editing commands also change this track", "Active for Editing"));
+    m_trackActive->setCheckable(true);
+    connect(m_trackActive, &QAction::triggered, this, [this]() { timelineController.switchTrackActive(timelineController.activeTrack()); });
+    m_trackEffects = m_headerMenu->addAction(i18nc("@action:inmenu", "Track Effects"));
+    m_trackEffects->setCheckable(true);
+    connect(m_trackEffects, &QAction::triggered, this, [this](bool enable) { model()->setTrackStackEnabled(timelineController.activeTrack(), enable); });
+    m_headerMenu->addSeparator();
     m_headerMenu->addAction(actions->action(QStringLiteral("insert_track")));
     m_headerMenu->addAction(actions->action(QStringLiteral("delete_track")));
     m_headerMenu->addAction(actions->action(QStringLiteral("move_track_up")));
@@ -313,6 +331,7 @@ void TimelineWidget::populateActions(KActionCollection *actions)
     connect(m_timelineMenu, &QMenu::triggered, this, &TimelineWidget::updateAddClipMenuStatus);
     connect(m_timelineMenu, &QMenu::aboutToHide, this, [this]() { QObject::disconnect(m_addMenuConnection); });
     connect(m_timelineSubtitleClipMenu, &QMenu::aboutToHide, this, &TimelineWidget::slotUngrabHack, Qt::DirectConnection);
+    connect(m_subtitleMenu, &QMenu::aboutToHide, this, &TimelineWidget::slotUngrabHack, Qt::DirectConnection);
 
     m_timelineClipMenu->addMenu(m_favEffects);
     m_timelineClipMenu->addMenu(m_favCompositions);
@@ -353,6 +372,7 @@ void TimelineWidget::setModel(const std::shared_ptr<TimelineItemModel> &model, M
     connect(rootObject(), SIGNAL(showHeaderMenu()), this, SLOT(showHeaderMenu()));
     connect(rootObject(), SIGNAL(showTargetMenu(int)), this, SLOT(showTargetMenu(int)));
     connect(rootObject(), SIGNAL(showSubtitleClipMenu()), this, SLOT(showSubtitleClipMenu()));
+    connect(rootObject(), SIGNAL(showSubtitleMenu()), this, SLOT(showSubtitleMenu()));
     connect(rootObject(), SIGNAL(markerActivated(int)), this, SIGNAL(markerActivated(int)));
     timelineController.setRoot(rootObject());
     setVisible(true);
@@ -425,7 +445,19 @@ void TimelineWidget::showHeaderMenu()
     if (!isVisible() || !isEnabled()) {
         return;
     }
+    const int trackId = timelineController.activeTrack();
+    if (!model()->isTrack(trackId)) {
+        return;
+    }
     bool isAudio = timelineController.isActiveTrackAudio();
+    const bool collapsed = timelineController.getActiveTrackProperty(QStringLiteral("kdenlive:collapsed")).toInt() > 0;
+    m_trackCollapse->setText(collapsed ? i18nc("@action:inmenu", "Expand Track") : i18nc("@action:inmenu", "Minimize Track"));
+    m_trackSolo->setVisible(isAudio);
+    m_trackSolo->setChecked(timelineController.soloTracks().contains(trackId));
+    const QModelIndex trackIndex = model()->makeTrackIndexFromID(trackId);
+    m_trackActive->setChecked(model()->data(trackIndex, TimelineModel::TrackActiveRole).toBool());
+    m_trackEffects->setVisible(!model()->data(trackIndex, TimelineModel::EffectNamesRole).toString().isEmpty());
+    m_trackEffects->setChecked(model()->data(trackIndex, TimelineModel::EffectsEnabledRole).toBool());
     QList<QAction *> menuActions = m_headerMenu->actions();
     QList<QAction *> audioActions;
     QStringList allowedActions = {QLatin1String("show_track_record"), QLatin1String("separate_channels"), QLatin1String("normalize_channels")};
@@ -506,7 +538,7 @@ void TimelineWidget::showTargetMenu(int tid)
         timelineController.assignAudioTarget(tid, targetStream);
     });
     if (m_targetsMenu->isEmpty() || possibleTargets.isEmpty()) {
-        m_headerMenu->popup(m_clickPos);
+        showHeaderMenu();
     } else {
         m_targetsMenu->popup(m_clickPos);
     }
@@ -582,6 +614,36 @@ void TimelineWidget::showSubtitleClipMenu()
         return;
     }
     m_timelineSubtitleClipMenu->popup(m_clickPos);
+}
+
+void TimelineWidget::showSubtitleMenu()
+{
+    if (!isVisible() || !isEnabled() || !model()->hasSubtitleModel()) {
+        return;
+    }
+    m_subtitleMenu->clear();
+    // Subtitles of this sequence, the last entry manages them
+    const QVariantList subtitles = timelineController.subtitlesList();
+    const int current = timelineController.property("activeSubPosition").toInt();
+    for (int i = 0; i < subtitles.count(); ++i) {
+        const bool isManager = i == subtitles.count() - 1;
+        if (isManager) {
+            m_subtitleMenu->addSeparator();
+        }
+        QString name = subtitles.at(i).toString();
+        QAction *action = m_subtitleMenu->addAction(name.replace(QLatin1Char('&'), QLatin1String("&&")));
+        if (!isManager) {
+            action->setCheckable(true);
+            action->setChecked(i == current);
+        }
+        connect(action, &QAction::triggered, this, [this, i]() { timelineController.subtitlesMenuActivatedAsync(i); });
+    }
+    QAction *collapse = m_subtitleMenu->addAction(i18nc("@action:inmenu", "Minimize or Expand Track"));
+    connect(collapse, &QAction::triggered, this, [this]() { QMetaObject::invokeMethod(rootObject(), "switchSubtitleTrack", Qt::QueuedConnection); });
+    m_subtitleMenu->addSeparator();
+    m_subtitleMenu->addActions(m_subtitleActions);
+    // Opened from a button or with the right mouse button
+    m_subtitleMenu->popup(QCursor::pos());
 }
 
 void TimelineWidget::updateAddClipMenuStatus()

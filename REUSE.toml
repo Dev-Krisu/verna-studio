@@ -7,13 +7,73 @@ SPDX-PackageSupplier = "kdenlive@kde.org"
 SPDX-PackageDownloadLocation = "https://invent.kde.org/multimedia/kdenlive"
 
 [[annotations]]
+path = ["data/fonts/Poppins-*.ttf", "data/fonts/licenses/poppins.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2020 The Poppins Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["data/fonts/Anton-*.ttf", "data/fonts/licenses/anton.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2020 The Anton Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["data/fonts/BebasNeue-*.ttf", "data/fonts/licenses/bebasneue.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2010 by Dharma Type."
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["data/fonts/AbrilFatface-*.ttf", "data/fonts/licenses/abrilfatface.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2011, TypeTogether (www.type-together.com)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["data/fonts/Bangers-*.ttf", "data/fonts/licenses/bangers.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2010 The Bangers Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["data/fonts/TitanOne-*.ttf", "data/fonts/licenses/titanone.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2011, Rodrigo Fuenzalida (www.rfuenzalida.com|hello@rfuenzalida.com)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["data/fonts/Righteous-*.ttf", "data/fonts/licenses/righteous.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["data/fonts/Pacifico-*.ttf", "data/fonts/licenses/pacifico.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2018 The Pacifico Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["data/fonts/CourierPrime-*.ttf", "data/fonts/licenses/courierprime.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2015 The Courier Prime Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["data/fonts/PressStart2P-*.ttf", "data/fonts/licenses/pressstart2p.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2012 The Press Start 2P Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
 path = ["data/effects/**.xml", "data/transitions/**.xml", "data/generators/**.xml"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "none"
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
-path = ["data/transitions/previews/**.webp"]
+path = ["data/transitions/previews/**.webp", "data/effects/previews/**.webp"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "none"
 SPDX-License-Identifier = "CC0-1.0"
@@ -211,7 +271,7 @@ SPDX-FileCopyrightText = "none"
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
-path = "dev-docs/**.md"
+path = "docs/**.md"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2020 Kdenlive contributors"
 SPDX-License-Identifier = "CC-BY-SA-4.0"

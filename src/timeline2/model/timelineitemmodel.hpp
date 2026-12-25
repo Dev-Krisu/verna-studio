@@ -74,6 +74,16 @@ public:
     /** @brief Enabled/disabled a track's effect stack */
     Q_INVOKABLE void setTrackStackEnabled(int tid, bool enable);
     Q_INVOKABLE QVariant getTrackProperty(int tid, const QString &name) const;
+    /** @brief The height of a track that is not collapsed. */
+    int trackHeight(int tid) const;
+    /** @param height 0 for the default height */
+    void setTrackHeight(int tid, int height);
+    /** @brief Make the video tracks thin and let the sound tracks share the rest of the view. The heights in the project stay as they are. */
+    void setLargeSoundTracks(bool large);
+    bool hasLargeSoundTracks() const;
+    /** @brief The room that the large sound tracks share with the thin ones.
+        @param thinHeight the height of a video track or a collapsed track */
+    void setSoundViewHeight(int height, int thinHeight);
     /** @brief Sets a track name
        @param trackId is of the track to alter
        @param text is the new track name.
@@ -134,4 +144,14 @@ Q_SIGNALS:
     void subtitleModelInitialized();
     void subtitlesListChanged();
     void maxSubLayerChanged();
+
+private:
+    bool m_largeSoundTracks{false};
+    /** Height chosen by the user for the large sound tracks, 0 to fill the view */
+    int m_soundTrackHeight{0};
+    int m_soundViewHeight{0};
+    int m_thinTrackHeight{28};
+    bool isThinTrack(int tid) const;
+    /** @brief All tracks share the same room, so they all change together. */
+    void largeTracksChanged();
 };

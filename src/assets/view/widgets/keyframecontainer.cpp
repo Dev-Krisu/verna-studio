@@ -165,18 +165,18 @@ KeyframeContainer::KeyframeContainer(std::shared_ptr<AssetParameterModel> model,
     m_centerAction = new QAction(QIcon::fromTheme(QStringLiteral("align-horizontal-center")), i18n("Move selected keyframe to cursor"), parent);
 
     // Apply current value to selected keyframes
-    m_copyAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-copy")), i18n("Copy keyframes"), parent);
+    m_copyAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-copy-symbolic"), QIcon::fromTheme(QStringLiteral("edit-copy"))), i18n("Copy keyframes"), parent);
     connect(m_copyAction, &QAction::triggered, this, &KeyframeContainer::slotCopySelectedKeyframes);
     m_copyAction->setToolTip(i18n("Copy keyframes"));
     m_copyAction->setWhatsThis(
         xi18nc("@info:whatsthis", "Copy keyframes. Copy the selected keyframes, or current parameters values if no keyframe is selected."));
 
-    m_pasteAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-paste")), i18n("Paste keyframe"), parent);
+    m_pasteAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-paste-symbolic"), QIcon::fromTheme(QStringLiteral("edit-paste"))), i18n("Paste keyframe"), parent);
     connect(m_pasteAction, &QAction::triggered, this, &KeyframeContainer::slotPasteKeyframeFromClipBoard);
     m_pasteAction->setToolTip(i18n("Paste keyframes"));
     m_pasteAction->setWhatsThis(xi18nc("@info:whatsthis", "Paste keyframes. Paste clipboard data as keyframes at current position."));
 
-    m_applyAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-paste")), i18n("Apply current position value to selected keyframes"), parent);
+    m_applyAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-paste-symbolic"), QIcon::fromTheme(QStringLiteral("edit-paste"))), i18n("Apply current position value to selected keyframes"), parent);
 
     QAction *setAsPreviousType = new QAction(i18n("Use Same Type As Previous Keyframe"), this);
     setAsPreviousType->setCheckable(true);
@@ -283,7 +283,7 @@ KeyframeContainer::KeyframeContainer(std::shared_ptr<AssetParameterModel> model,
     });
 
     // Menu toolbutton
-    auto *menuAction = new KActionMenu(QIcon::fromTheme(QStringLiteral("application-menu")), i18n("Options"), parent);
+    auto *menuAction = new KActionMenu(QIcon::fromTheme(QStringLiteral("application-menu-symbolic"), QIcon::fromTheme(QStringLiteral("application-menu"))), i18n("Options"), parent);
     menuAction->setWhatsThis(
         xi18nc("@info:whatsthis", "Opens a list of further actions for managing keyframes (for example: copy to and pasting keyframes from clipboard)."));
     menuAction->setPopupMode(QToolButton::InstantPopup);

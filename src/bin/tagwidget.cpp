@@ -39,7 +39,7 @@ DragButton::DragButton(int ix, const QString &tag, const QString &description, Q
     setToolTip(description);
     QImage img(iconSize(), QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::transparent);
-    QIcon icon = QIcon::fromTheme(QStringLiteral("tag"));
+    QIcon icon = QIcon::fromTheme(QStringLiteral("tag-symbolic"), QIcon::fromTheme(QStringLiteral("tag")));
     QPainter p(&img);
     icon.paint(&p, 0, 0, img.width(), img.height());
     p.end();
@@ -113,7 +113,7 @@ TagWidget::TagWidget(QWidget *parent)
     lay->setContentsMargins(0, 0, 0, 0);
     lay->addStretch(10);
     auto *config = new QToolButton(this);
-    QAction *ca = new QAction(QIcon::fromTheme(QStringLiteral("configure")), i18n("Configure"), this);
+    QAction *ca = new QAction(QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))), i18n("Configure"), this);
     config->setAutoRaise(true);
     config->setDefaultAction(ca);
     connect(config, &QToolButton::triggered, this, [&]() { showTagsConfig(); });
@@ -242,7 +242,7 @@ void TagWidget::showTagsConfig()
         if (d2.exec() == QDialog::Accepted) {
             QImage img(list.iconSize(), QImage::Format_ARGB32_Premultiplied);
             img.fill(Qt::transparent);
-            QIcon icon = QIcon::fromTheme(QStringLiteral("tag"));
+            QIcon icon = QIcon::fromTheme(QStringLiteral("tag-symbolic"), QIcon::fromTheme(QStringLiteral("tag")));
             QPainter p(&img);
             icon.paint(&p, 0, 0, img.width(), img.height());
             p.end();
@@ -261,7 +261,7 @@ void TagWidget::showTagsConfig()
     list.addAction(a);
     d.connect(&list, &QListWidget::itemDoubleClicked, &d, [editItem]() { editItem(); });
     QToolButton *tb = new QToolButton(&d);
-    tb->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete")));
+    tb->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))));
     lay->addWidget(tb);
     QToolButton *tb2 = new QToolButton(&d);
     tb2->setIcon(QIcon::fromTheme(QStringLiteral("tag-new")));
@@ -315,7 +315,7 @@ void TagWidget::showTagsConfig()
         if (d2.exec() == QDialog::Accepted) {
             QImage img(list.iconSize(), QImage::Format_ARGB32_Premultiplied);
             img.fill(Qt::transparent);
-            QIcon icon = QIcon::fromTheme(QStringLiteral("tag"));
+            QIcon icon = QIcon::fromTheme(QStringLiteral("tag-symbolic"), QIcon::fromTheme(QStringLiteral("tag")));
             QPainter p(&img);
             icon.paint(&p, 0, 0, img.width(), img.height());
             p.end();

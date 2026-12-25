@@ -10,11 +10,12 @@ set(kdenlive_SRCS
   dialogs/importsubtitle.cpp
   dialogs/markerdialog.cpp
   dialogs/managesubtitles.cpp
+  dialogs/exportdestinations.cpp
   dialogs/exportguidesdialog.cpp
   dialogs/profilesdialog.cpp
   dialogs/proxytest.cpp
+  dialogs/renderjoblist.cpp
   dialogs/renderwidget.cpp
-  dialogs/renderpresetdialog.cpp
   dialogs/speechdialog.cpp
   dialogs/subtitleedit.cpp
   dialogs/subtitlestyleedit.cpp
@@ -25,5 +26,6 @@ set(kdenlive_SRCS
   dialogs/splash.cpp
   dialogs/settings/kdenlivesettingsdialog.cpp
   dialogs/settings/pluginssettings.cpp
+  dialogs/settings/settingspage.cpp
   PARENT_SCOPE)
 

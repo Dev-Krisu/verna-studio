@@ -96,6 +96,7 @@ Item {
             width: 25 * rulerRoot.timeline.scaleFactor
             height: rulerRoot.previewHeight
             color: 'darkred'
+            opacity: 0.55
         }
     }
 
@@ -110,6 +111,7 @@ Item {
             width: 25 * rulerRoot.timeline.scaleFactor
             height: rulerRoot.previewHeight
             color: rulerRoot.timeline.previewDisabled ? 'gray' : 'darkgreen'
+            opacity: 0.7
         }
     }
     Rectangle {
@@ -120,6 +122,7 @@ Item {
         width: 25 * rulerRoot.timeline.scaleFactor
         height: rulerRoot.previewHeight
         color: 'orange'
+        opacity: 0.75
         visible: rulerRoot.workingPreview > -1
     }
 
@@ -573,7 +576,7 @@ Item {
                 height: parent.showText ? parent.height : 4
                 width: 1
                 color: rulerRoot.dimmedColor2
-                opacity: parent.showText ? 0.7 : 0.5
+                opacity: parent.showText ? 0.85 : 0.45
             }
             Label {
                 visible: parent.showText
@@ -581,7 +584,8 @@ Item {
                 x: 5
                 text: rulerRoot.timeline.timecode(parent.realPos + rulerRoot.timecodeOffset)
                 font: K.UiUtils.smallestReadableFont
-                color: rulerRoot.dimmedColor
+                color: activePalette.text
+                opacity: 0.8
             }
         }
     }

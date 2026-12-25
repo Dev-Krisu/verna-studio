@@ -35,13 +35,22 @@ Item {
     required property int thumbsFormat
     required property int collapsedHeight
     required property int trackTagWidth
+    // Only the tag and two buttons. The name is in a tooltip, the other commands are in the menu
+    required property bool narrow
     // Same background as the track, and same space around it
     required property color backgroundColor
     required property int inset
     readonly property int resizeInProgress: trimInMouseArea.pressed
     readonly property int rowHeight: collapsedHeight - 2 * inset
-    // The buttons are always beside the name on audio tracks, and below it on video tracks with enough room
-    readonly property bool twoRows: !isAudio && height >= 2 * rowHeight + 2 * inset
+    // The video tracks are only there for orientation in the Audio workspace
+    readonly property bool fixedHeight: !isAudio && timeline.largeSoundTracks
+    readonly property bool hasSecondRow: height >= 2 * rowHeight + 2 * inset
+    // In a wide head, the buttons are always beside the name on audio tracks, and below it on video tracks with enough room
+    readonly property bool twoRows: !narrow && !isAudio && hasSecondRow
+    readonly property bool isSolo: isAudio && timeline.soloTracks.indexOf(trackId) > -1
+    // The clip that will be inserted has several audio streams to choose from
+    readonly property bool hasStreams: isAudio && trackTarget.hasSource && timeline.clipTargets > 1
+    readonly property string displayName: trackName !== '' ? trackName : (isAudio ? KI18n.i18n("Audio") : KI18n.i18n("Video"))
 
     signal showHeaderMenu()
     signal showTargetMenu(int ix)
@@ -57,8 +66,7 @@ Item {
         required property string description
         required property bool active
         required property color activeColor
-        signal clicked(int modifiers)
-        signal hoverChanged(bool hovered)
+        signal clicked()
         width: Math.round(height * 0.95)
         height: trackHeadRoot.rowHeight - 6
         radius: 4
@@ -73,8 +81,7 @@ Item {
             id: letterArea
             anchors.fill: parent
             hoverEnabled: true
-            onClicked: mouse => letterButton.clicked(mouse.modifiers)
-            onContainsMouseChanged: letterButton.hoverChanged(containsMouse)
+            onClicked: letterButton.clicked()
         }
         ToolTip {
             delay: 700
@@ -85,6 +92,11 @@ Item {
     }
 
     function editName() {
+        if (narrow) {
+            // There is no room for the name
+            timeline.renameTrack(trackId)
+            return
+        }
         nameEdit.visible = true
         nameEdit.forceActiveFocus()
         nameEdit.selectAll()
@@ -97,6 +109,10 @@ Item {
     onShowAudioRecordChanged: {
         if (showAudioRecord && trackHeadRoot.height < 2 * trackHeadRoot.collapsedHeight + Math.ceil(K.UiUtils.baseSizeMedium/3)) {
             // Ensure trackheight is large enough to have the vu-meter visible
+            if (timeline.largeSoundTracks) {
+                controller.setTrackProperty(trackHeadRoot.trackId, "kdenlive:collapsed", "0")
+                return
+            }
             timeline.adjustTrackHeight(trackHeadRoot.trackId, 2 * trackHeadRoot.collapsedHeight + Math.ceil(K.UiUtils.baseSizeMedium/3))
         }
     }
@@ -112,6 +128,8 @@ Item {
 
     MouseArea {
         id: headerMouseArea
+        // The name is edited in a window, which has to open after the button is released
+        property bool renameOnRelease: false
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -129,9 +147,27 @@ Item {
             }
         }
         onDoubleClicked: mouse => {
-            if (mouse.button === Qt.LeftButton && mouse.y < trackHeadRoot.collapsedHeight) {
+            if (mouse.button !== Qt.LeftButton) {
+                return
+            }
+            if (trackHeadRoot.narrow) {
+                renameOnRelease = true
+            } else if (mouse.y < trackHeadRoot.collapsedHeight) {
                 trackHeadRoot.editName()
             }
+        }
+        onReleased: {
+            if (renameOnRelease) {
+                renameOnRelease = false
+                trackHeadRoot.editName()
+            }
+        }
+        onCanceled: renameOnRelease = false
+        ToolTip {
+            delay: 500
+            visible: trackHeadRoot.narrow && headerMouseArea.containsMouse && !headerMouseArea.pressed
+            font: K.UiUtils.smallestReadableFont
+            text: KI18n.i18nc("@info:tooltip tag of the track, like V1, and its name", "%1: %2", trackHeadRoot.trackTag, trackHeadRoot.displayName)
         }
     }
 
@@ -167,6 +203,7 @@ Item {
             cursorShape: Qt.PointingHandCursor
             onClicked: mouse => {
                 if (mouse.button == Qt.RightButton) {
+                    trackHeadRoot.timeline.activeTrack = trackHeadRoot.trackId
                     if (trackHeadRoot.isAudio) {
                         trackHeadRoot.showTargetMenu(trackHeadRoot.trackId)
                     } else {
@@ -193,12 +230,17 @@ Item {
         id: trackHeadColumn
         anchors.fill: parent
         anchors.leftMargin: trackTarget.width
-        anchors.rightMargin: 6
+        anchors.rightMargin: trackHeadRoot.narrow ? 4 : 6
         anchors.topMargin: trackHeadRoot.inset
         anchors.bottomMargin: trackHeadRoot.inset
+        // A narrow head is one centered row, with a second one only for what is switched on. The commands are also in the menu
+        readonly property bool showExtraRow: trackHeadRoot.narrow && trackHeadRoot.hasSecondRow && !trackHeadRoot.showAudioRecord
+                                             && (trackHeadRoot.isSolo || trackHeadRoot.effectNames !== '' || trackHeadRoot.hasStreams)
         // Center both rows when the track is high, and a single row on a low track
-        readonly property int firstRow: trackHeadRoot.showAudioRecord ? 0 : trackHeadRoot.twoRows ? Math.min(6, Math.floor((height - 2 * trackHeadRoot.rowHeight) / 2))
-                                                                                                  : Math.max(0, Math.floor((height - trackHeadRoot.rowHeight) / 2))
+        readonly property int firstRow: trackHeadRoot.showAudioRecord ? 0
+                                      : showExtraRow ? Math.floor((height - 2 * trackHeadRoot.rowHeight) / 2)
+                                      : trackHeadRoot.twoRows ? Math.min(6, Math.floor((height - 2 * trackHeadRoot.rowHeight) / 2))
+                                                              : Math.max(0, Math.floor((height - trackHeadRoot.rowHeight) / 2))
 
         Label {
             id: trackLed
@@ -208,9 +250,13 @@ Item {
             height: trackHeadRoot.rowHeight - 6
             font: K.UiUtils.smallestReadableFont
             text: trackHeadRoot.trackTag
-            color: trackHeadRoot.isActive ? activePalette.windowText : Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.5)
+            // The solo button does not always fit in a narrow head, so the tag also shows the solo mode
+            readonly property bool showSolo: trackHeadRoot.narrow && trackHeadRoot.isSolo
+            color: showSolo ? activePalette.highlightedText
+                            : trackHeadRoot.isActive ? activePalette.windowText : Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.5)
             background: Rectangle {
-                color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, trackHeadRoot.isActive ? 0.16 : 0)
+                color: trackLed.showSolo ? activePalette.highlight
+                                         : Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, trackHeadRoot.isActive ? 0.16 : 0)
                 radius: 4
             }
             verticalAlignment: Text.AlignVCenter
@@ -228,7 +274,8 @@ Item {
                 delay: 700
                 visible: tagMouseArea.containsMouse
                 font: K.UiUtils.smallestReadableFont
-                text: KI18n.i18n("Click to make track active/inactive. Active tracks will react to editing operations")
+                text: (trackHeadRoot.narrow ? trackHeadRoot.displayName + "\n" : "")
+                      + KI18n.i18n("Click to make track active/inactive. Active tracks will react to editing operations")
             }
         }
 
@@ -240,9 +287,8 @@ Item {
             anchors.rightMargin: 2
             y: trackHeadColumn.firstRow
             height: trackHeadRoot.rowHeight
-            visible: width > K.UiUtils.baseSizeMedium && !nameEdit.visible
-            text: K.KdenliveSettings.uiDebugMode ? trackHeadRoot.trackId
-                                                 : (trackHeadRoot.trackName !== '' ? trackHeadRoot.trackName : (trackHeadRoot.isAudio ? KI18n.i18n("Audio") : KI18n.i18n("Video")))
+            visible: !trackHeadRoot.narrow && width > K.UiUtils.baseSizeMedium && !nameEdit.visible
+            text: K.KdenliveSettings.uiDebugMode ? trackHeadRoot.trackId : trackHeadRoot.displayName
             elide: Text.ElideRight
             font: K.UiUtils.smallestReadableFont
             color: activePalette.windowText
@@ -282,7 +328,7 @@ Item {
 
         ToolButton {
             id: expandButton
-            visible: !trackHeadRoot.isAudio || trackHeadRoot.collapsed
+            visible: !trackHeadRoot.narrow && !trackHeadRoot.fixedHeight && (!trackHeadRoot.isAudio || trackHeadRoot.collapsed)
             anchors.right: parent.right
             y: trackHeadColumn.firstRow
             width: trackHeadRoot.rowHeight
@@ -336,38 +382,20 @@ Item {
         Row {
             id: buttonsRow
             // Low tracks need the whole width for the name
-            x: trackHeadRoot.twoRows ? 0 : (expandButton.visible ? expandButton.x : parent.width) - width
+            x: trackHeadRoot.narrow ? parent.width - width
+                                    : trackHeadRoot.twoRows ? 0 : extraRow.x - width - (extraRow.width > 0 ? spacing : 0)
             y: trackHeadRoot.twoRows ? trackHeadColumn.firstRow + trackHeadRoot.rowHeight : trackHeadColumn.firstRow
             height: trackHeadRoot.rowHeight
-            spacing: 3
+            spacing: 2
 
-            LetterButton {
-                id: muteButton
-                visible: trackHeadRoot.isAudio
-                anchors.verticalCenter: parent.verticalCenter
-                letter: KI18n.i18nc("@action:button one letter, mute an audio track", "M")
-                description: trackHeadRoot.isDisabled ? KI18n.i18n("Unmute") : KI18n.i18n("Mute")
-                active: trackHeadRoot.isDisabled
-                activeColor: "#e0685c"
-                onClicked: modifiers => trackHeadRoot.timeline.hideTrack(trackHeadRoot.trackId, trackHeadRoot.isDisabled, modifiers & Qt.ShiftModifier)
-                onHoverChanged: hovered => trackHeadRoot.timeline.showKeyBinding(hovered ? KI18n.i18n("<b>Shift</b> to show/hide all tracks of the same type (audio/video)") : "")
-            }
-            LetterButton {
-                id: soloButton
-                visible: trackHeadRoot.isAudio
-                anchors.verticalCenter: parent.verticalCenter
-                letter: KI18n.i18nc("@action:button one letter, listen to this audio track only", "S")
-                description: KI18n.i18n("Solo mode")
-                active: trackHeadRoot.timeline.soloTracks.indexOf(trackHeadRoot.trackId) > -1
-                activeColor: activePalette.highlight
-                onClicked: trackHeadRoot.timeline.switchSolo(trackHeadRoot.trackId)
-            }
             ToolButton {
                 id: hideButton
                 property int modifier: 0
-                visible: !trackHeadRoot.isAudio
                 focusPolicy: Qt.NoFocus
-                icon.name: trackHeadRoot.isDisabled ? "kdenlive-hide-video" : "kdenlive-show-video"
+                icon.name: trackHeadRoot.isAudio ? (trackHeadRoot.isDisabled ? "audio-volume-muted" : "audio-volume-high")
+                                                 : (trackHeadRoot.isDisabled ? "kdenlive-hide-video" : "kdenlive-show-video")
+                icon.color: trackHeadRoot.isDisabled ? "#e0685c" : activePalette.windowText
+                opacity: trackHeadRoot.isDisabled || hovered ? 1 : 0.6
                 width: trackHeadRoot.rowHeight
                 height: trackHeadRoot.rowHeight
                 onClicked: trackHeadRoot.timeline.hideTrack(trackHeadRoot.trackId, trackHeadRoot.isDisabled, modifier & Qt.ShiftModifier)
@@ -391,7 +419,8 @@ Item {
                     delay: 700
                     visible: hideButton.hovered
                     font: K.UiUtils.smallestReadableFont
-                    text: trackHeadRoot.isDisabled ? KI18n.i18n("Show") : KI18n.i18n("Hide")
+                    text: trackHeadRoot.isAudio ? (trackHeadRoot.isDisabled ? KI18n.i18n("Unmute") : KI18n.i18n("Mute"))
+                                                : (trackHeadRoot.isDisabled ? KI18n.i18n("Show") : KI18n.i18n("Hide"))
                 }
             }
             ToolButton {
@@ -414,6 +443,28 @@ Item {
                     ScaleAnimator {target: lockButton; from: 1; to: 1.2; duration: 120}
                     ScaleAnimator {target: lockButton; from: 1.6; to: 1; duration: 120}
                 }
+            }
+        }
+
+        Row {
+            // Buttons that are not always there, below the others in a narrow head
+            id: extraRow
+            x: trackHeadRoot.narrow ? parent.width - width
+                                    : trackHeadRoot.twoRows ? buttonsRow.width + buttonsRow.spacing : (expandButton.visible ? expandButton.x : parent.width) - width
+            y: trackHeadRoot.narrow ? trackHeadColumn.firstRow + trackHeadRoot.rowHeight : buttonsRow.y
+            visible: !trackHeadRoot.narrow || trackHeadColumn.showExtraRow
+            height: trackHeadRoot.rowHeight
+            spacing: 2
+
+            LetterButton {
+                id: soloButton
+                visible: trackHeadRoot.isAudio && (!trackHeadRoot.narrow || trackHeadRoot.isSolo)
+                anchors.verticalCenter: parent.verticalCenter
+                letter: KI18n.i18nc("@action:button one letter, listen to this audio track only", "S")
+                description: KI18n.i18n("Solo mode")
+                active: trackHeadRoot.isSolo
+                activeColor: activePalette.highlight
+                onClicked: trackHeadRoot.timeline.switchSolo(trackHeadRoot.trackId)
             }
             ToolButton {
                 // Only for tracks with effects
@@ -438,7 +489,7 @@ Item {
             ToolButton {
                 // Choose the audio stream that goes to this track
                 id: streamButton
-                visible: trackHeadRoot.isAudio && trackTarget.hasSource && trackHeadRoot.timeline.clipTargets > 1
+                visible: trackHeadRoot.hasStreams
                 focusPolicy: Qt.NoFocus
                 width: trackHeadRoot.rowHeight
                 height: trackHeadRoot.rowHeight
@@ -480,6 +531,7 @@ Item {
             height: Math.round(K.UiUtils.baseSizeMedium/3)
             color: activePalette.highlight
             opacity: 0
+            visible: !trackHeadRoot.fixedHeight
             Drag.active: trimInMouseArea.drag.active
             Drag.proposedAction: Qt.MoveAction
             width: trackHeadRoot.width

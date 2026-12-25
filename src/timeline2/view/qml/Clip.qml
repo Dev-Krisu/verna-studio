@@ -109,8 +109,8 @@ Rectangle {
     // What is behind the clip, shown at its rounded corners
     required property color trackBackground
     readonly property real cornerRadius: 6
-    // The images cover the whole clip, so the border shows its kind
-    property color borderColor: clipRoot.isLocked ? Qt.darker(clipRoot.color, 1.4) : getColor()
+    // Color of the lines inside a mix
+    readonly property color mixLineColor: clipRoot.selected ? clipRoot.timeline.selectionColor : clipRoot.isLocked ? Qt.darker(clipRoot.color, 1.4) : getColor()
     property bool isComposition: false
     property int beforeTrimDuration: clipDuration
     readonly property int slipOffset: boundValue(outPoint - maxDuration + 1, trimmingOffset, inPoint)
@@ -496,10 +496,10 @@ Rectangle {
             // Thumbs container
             id: thumbsLoader
             anchors.fill: parent
-            anchors.leftMargin: clipRoot.parentTrack.isAudio ? clipRoot.xIntegerOffset : itemBorder.border.width + mixContainer.width
-            anchors.rightMargin: clipRoot.parentTrack.isAudio ? clipRoot.width - Math.floor(clipRoot.width) : itemBorder.border.width + clipRoot.mixEndDuration * clipRoot.timeScale
-            anchors.topMargin: itemBorder.border.width
-            anchors.bottomMargin: itemBorder.border.width
+            // The border of a selected clip is drawn over the images. The images leave out the mixes
+            anchors.leftMargin: clipRoot.parentTrack.isAudio ? clipRoot.xIntegerOffset : (clipRoot.mixDuration > 0 ? itemBorder.border.width + mixContainer.width : 0)
+            anchors.rightMargin: clipRoot.parentTrack.isAudio ? clipRoot.width - Math.floor(clipRoot.width)
+                                                              : (clipRoot.mixEndDuration > 0 ? itemBorder.border.width + clipRoot.mixEndDuration * clipRoot.timeScale : 0)
 
             //clip: true
             asynchronous: true
@@ -517,6 +517,15 @@ Rectangle {
         }
 
         Rectangle {
+            // Thin gap at the end, else the parts of a cut recording look like a single clip
+            anchors.right: parent.right
+            width: 1
+            height: parent.height
+            visible: !clipRoot.selected && clipRoot.width > 2 * clipRoot.cornerRadius
+            color: clipRoot.trackBackground
+        }
+
+        Rectangle {
             // Border rectangle
             color: 'transparent'
             id: itemBorder
@@ -531,11 +540,8 @@ Rectangle {
                     return "#ff0000"
                 }
 
-                if (clipRoot.selected) {
-                    return clipRoot.timeline.selectionColor
-                }
-
-                return clipRoot.borderColor
+                // Only the clips that will be changed have a border
+                return clipRoot.selected || clipRoot.isGrabbed ? clipRoot.timeline.selectionColor : 'transparent'
             }
             border.width: clipRoot.isGrabbed ? 8 : 2
             Rectangle {
@@ -574,7 +580,6 @@ Rectangle {
             anchors.fill: parent
             anchors.margins: itemBorder.border.width
             //clip: true
-            property bool showDetails: (!clipRoot.selected || !effectRow.visible) && container.height > 2.2 * labelRect.height
             property bool handleMini: width < 2 * K.UiUtils.baseSizeMedium
             property bool handleVisible: width > K.UiUtils.baseSizeMedium * 1.2
             
@@ -617,7 +622,7 @@ Rectangle {
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         width: 2
-                        color: itemBorder.border.color
+                        color: clipRoot.mixLineColor
                     }
                     MouseArea {
                         // Mix click mouse area
@@ -687,7 +692,7 @@ Rectangle {
                             anchors.left = parent.left
                             parent.anchors.right = mixContainer.right
                             mixBackground.anchors.bottom = mixContainer.bottom
-                            mixOut.color = itemBorder.border.color
+                            mixOut.color = clipRoot.mixLineColor
                             mixCutPos.anchors.right = mixCutPos.parent.right
                         }
                         onPositionChanged: mouse => {
@@ -725,7 +730,7 @@ Rectangle {
                             if (pressed) {
                                 return
                             }
-                            mixOut.color = itemBorder.border.color
+                            mixOut.color = clipRoot.mixLineColor
                             if (!mouseArea.containsMouse) {
                                 clipRoot.timeline.showToolTip()
                             } else {
@@ -736,7 +741,7 @@ Rectangle {
                             id: mixOut
                             width: itemBorder.border.width
                             height: mixContainer.height
-                            color: itemBorder.border.color
+                            color: clipRoot.mixLineColor
                             Drag.active: trimInMixArea.drag.active
                             Drag.proposedAction: Qt.MoveAction
                             visible: trimInMixArea.pressed || (K.Core.activeTool === K.ToolType.SelectTool && !mouseArea.drag.active && parent.enabled)
@@ -1151,17 +1156,22 @@ Rectangle {
                 // With a mix at clip start, dragging changes the part of the mix before the edit point
                 property bool mixTrim: false
                 property int mixBefore
+                // The clip can start at the same place while it is trimmed, if its neighbours are pushed
+                property int originalStart
+                property int originalIn
                 cursorShape: (enabled && (containsMouse || pressed) ? Qt.SizeHorCursor : Qt.OpenHandCursor)
                 onPressed: mouse => {
                     clipRoot.originalX = clipRoot.x
                     clipRoot.originalDuration = clipRoot.clipDuration
                     clipRoot.originalLogicalDuration = clipRoot.controller.getItemLogicalPlaytime(clipRoot.clipId)
-                    lastDuration = clipRoot.clipDuration
+                    originalStart = clipRoot.modelStart
+                    originalIn = clipRoot.inPoint
                     shiftTrim = mouse.modifiers & Qt.ShiftModifier
                     controlTrim = mouse.modifiers & Qt.ControlModifier
                                     && clipRoot.itemType != K.ClipType.Color && clipRoot.itemType != K.ClipType.Timeline
                                     && clipRoot.itemType != K.ClipType.Playlist && clipRoot.itemType != K.ClipType.Image
                     mixTrim = K.Core.activeTool === K.ToolType.SelectTool && !controlTrim && clipRoot.mixDuration > 0
+                    lastDuration = controlTrim ? clipRoot.originalDuration : clipRoot.originalLogicalDuration
                     if (controlTrim) {
                         clipRoot.beforeTrimDuration = clipRoot.clipDuration
                     }
@@ -1204,6 +1214,9 @@ Rectangle {
                         if (!shiftTrim && K.Core.activeTool !== K.ToolType.RippleTool) {
                             // Like a click on the middle of the clip
                             clipRoot.timeline.showAsset(clipRoot.clipId)
+                            if (!clipRoot.isTimlineCursorOnClip) {
+                                clipRoot.seek(clipRoot.modelStart)
+                            }
                         }
                         clipRoot.clearGroupTrimData()
                     }
@@ -1231,11 +1244,10 @@ Rectangle {
                 onPositionChanged: mouse => {
                     if (mouse.buttons === Qt.LeftButton) {
                         const currentFrame = Math.round((clipRoot.x + (x + itemBorder.border.width)) / clipRoot.timeScale)
-                        const currentClipPos = clipRoot.modelStart
-                        let delta = currentFrame - currentClipPos
                         if (mixTrim) {
                             // The clip start follows the mouse, the model keeps it before the edit point and within the mix partner
-                            const before = clipRoot.timeline.requestResizeMixSidePreview(clipRoot.clipId, clipRoot.mixDuration - clipRoot.mixCut - delta, true, shiftTrim)
+                            const moved = currentFrame - clipRoot.modelStart
+                            const before = clipRoot.timeline.requestResizeMixSidePreview(clipRoot.clipId, clipRoot.mixDuration - clipRoot.mixCut - moved, true, shiftTrim)
                             if (before > -1 && before != mixBefore) {
                                 mixBefore = before
                                 sizeChanged = true
@@ -1243,34 +1255,28 @@ Rectangle {
                             }
                             return
                         }
-                        if (delta !== 0) {
-                            if (delta > 0 && (clipRoot.mixDuration > 0 && clipRoot.mixDuration - clipRoot.mixCut - delta < (clipRoot.mixCut == 0 ? 1 : 0))) {
-                                if (clipRoot.mixCut == 0 && clipRoot.mixDuration > 1) {
-                                    delta = clipRoot.mixDuration - clipRoot.mixCut - 1
-                                } else if (clipRoot.mixCut > 0 && clipRoot.mixDuration > clipRoot.mixCut) {
-                                    delta = clipRoot.mixDuration - clipRoot.mixCut
-                                } else {
-                                    return
-                                }
-                            }
-                            let newDuration = 0;
-                            if (K.Core.activeTool === K.ToolType.RippleTool) {
-                                newDuration = clipRoot.originalDuration - delta
+                        let delta = currentFrame - originalStart
+                        if (delta > 0 && (clipRoot.mixDuration > 0 && clipRoot.mixDuration - clipRoot.mixCut - delta < (clipRoot.mixCut == 0 ? 1 : 0))) {
+                            if (clipRoot.mixCut == 0 && clipRoot.mixDuration > 1) {
+                                delta = clipRoot.mixDuration - clipRoot.mixCut - 1
+                            } else if (clipRoot.mixCut > 0 && clipRoot.mixDuration > clipRoot.mixCut) {
+                                delta = clipRoot.mixDuration - clipRoot.mixCut
                             } else {
-                                if (clipRoot.maxDuration > 0 && delta < -clipRoot.inPoint && !(mouse.modifiers & Qt.ControlModifier)) {
-                                    delta = -clipRoot.inPoint
-                                }
-                                newDuration = clipRoot.clipDuration - delta
+                                return
                             }
-                            if (!controlTrim) {
-                                // Resize sizes are logical: remove the mix overlaps, which don't change while trimming
-                                newDuration = Math.max(1, newDuration - (clipRoot.originalDuration - clipRoot.originalLogicalDuration))
-                            }
-                            if (newDuration != lastDuration) {
-                                sizeChanged = true
-                                clipRoot.trimmingIn(clipRoot, newDuration, shiftTrim, controlTrim)
-                                lastDuration = newDuration
-                            }
+                        }
+                        if (K.Core.activeTool !== K.ToolType.RippleTool && clipRoot.maxDuration > 0 && delta < -originalIn && !(mouse.modifiers & Qt.ControlModifier)) {
+                            delta = -originalIn
+                        }
+                        let newDuration = clipRoot.originalDuration - delta
+                        if (!controlTrim) {
+                            // Resize sizes are logical: remove the mix overlaps, which don't change while trimming
+                            newDuration = Math.max(1, newDuration - (clipRoot.originalDuration - clipRoot.originalLogicalDuration))
+                        }
+                        if (newDuration != lastDuration) {
+                            sizeChanged = true
+                            clipRoot.trimmingIn(clipRoot, newDuration, shiftTrim, controlTrim)
+                            lastDuration = newDuration
                         }
                     }
                 }
@@ -1386,6 +1392,9 @@ Rectangle {
                         if (!shiftTrim && K.Core.activeTool !== K.ToolType.RippleTool) {
                             // Like a click on the middle of the clip
                             clipRoot.timeline.showAsset(clipRoot.clipId)
+                            if (!clipRoot.isTimlineCursorOnClip) {
+                                clipRoot.seek(clipRoot.modelStart + clipRoot.clipDuration - 1)
+                            }
                         }
                         clipRoot.clearGroupTrimData()
                     }
@@ -1539,7 +1548,8 @@ Rectangle {
                     id: labelRect
                     color: '#A6000000'
                     radius: 4
-                    width: label.width + 8
+                    // The name gets shorter before the end of the clip
+                    width: Math.min(label.implicitWidth, Math.max(0, clipRoot.width - mixContainer.width - 2 * K.UiUtils.baseSizeMedium)) + 8
                     height: label.height
                     visible: clipRoot.width > 3 * K.UiUtils.baseSizeMedium
                     anchors.top: parent.top
@@ -1552,9 +1562,12 @@ Rectangle {
                         property string clipNameString: (clipRoot.isAudio && clipRoot.multiStream) ? ((clipRoot.audioStream > 10000 ? 'Merged' : clipRoot.aStreamIndex) + '|' + clipRoot.clipName ) : clipRoot.clipName
                         text: (clipRoot.speed != 1.0 ? ('[' + Math.round(clipRoot.speed*100) + '%] ') : '') + clipNameString
                         font: K.UiUtils.smallestReadableFont
+                        elide: Text.ElideRight
                         anchors {
                             left: labelRect.left
                             leftMargin: 4
+                            right: labelRect.right
+                            rightMargin: 4
                         }
                         color: "#FFFFFF"
                         //style: Text.Outline
@@ -1569,7 +1582,9 @@ Rectangle {
                     width: offsetLabel.width + radius
                     height: labelRect.height
                     radius: height/3
+                    anchors.top: labelRect.top
                     anchors.left: proxyRect.visible ? proxyRect.right : labelRect.right
+                    anchors.leftMargin: 2
                     visible: labelRect.visible && clipRoot.positionOffset != 0
                     MouseArea {
                         id: offsetArea
@@ -1605,63 +1620,37 @@ Rectangle {
                 }
 
                 Rectangle {
-                    // effect names background
+                    // Tells that the clip has effects, their names are in the tooltip
                     id: effectsRect
                     color: '#A6000000'
-                    width: effectLabel.width + effectsToggle.width + 4
-                    height: effectLabel.height
-                    anchors.top: labelRect.bottom
-                    anchors.topMargin: 2
-                    anchors.left: labelRect.left
-                    visible: labelRect.visible && clipRoot.effectNames != '' && container.showDetails
-                    Rectangle {
-                        // effects toggle button background
-                        id: effectsToggle
-                        color: clipRoot.isStackEnabled ? '#fdbc4b' : 'black'
-                        visible: clipRoot.width > 2.5 * effectLabel.height
-                        width: visible ? effectsRect.height : 0
-                        height: effectsRect.height
-                        ToolButton {
-                            id: effectButton
-                            height: effectsRect.height
-                            width: effectsRect.height
-                            onClicked: {
-                                clipRoot.timeline.setEffectsEnabled(clipRoot.clipId, !clipRoot.isStackEnabled)
-                            }
-
-                            icon {
-                                name: 'tools-wizard'
-                                color: clipRoot.isStackEnabled ? 'black' : 'white'
-                                height: effectLabel.height
-                                width: effectLabel.height
-                            }
-                            anchors {
-                                top: parent.top
-                                left: parent.left
-                                leftMargin: 1
-                            }
+                    radius: 4
+                    width: labelRect.height
+                    height: labelRect.height
+                    anchors.top: labelRect.top
+                    anchors.left: offsetRect.visible ? offsetRect.right : (proxyRect.visible ? proxyRect.right : labelRect.right)
+                    anchors.leftMargin: 2
+                    visible: labelRect.visible && clipRoot.effectNames != ''
+                    ToolButton {
+                        id: effectButton
+                        anchors.fill: parent
+                        padding: 0
+                        focusPolicy: Qt.NoFocus
+                        opacity: clipRoot.isStackEnabled ? 1 : 0.4
+                        onClicked: {
+                            clipRoot.timeline.setEffectsEnabled(clipRoot.clipId, !clipRoot.isStackEnabled)
                         }
+                        icon {
+                            name: 'tools-wizard'
+                            color: 'white'
+                            height: effectsRect.height - 2
+                            width: effectsRect.height - 2
+                        }
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 700
+                        ToolTip.text: clipRoot.isStackEnabled ? KI18n.i18n("Effects: %1. Click to disable them", clipRoot.effectNames)
+                                                              : KI18n.i18n("Disabled effects: %1. Click to enable them", clipRoot.effectNames)
                     }
-                    Text {
-                        // Effect names text
-                        id: effectLabel
-                        text: clipRoot.effectNames
-                        font {
-                            family: K.UiUtils.smallestReadableFont.family
-                            pointSize: K.UiUtils.smallestReadableFont.pointSize
-                            strikeout: !clipRoot.isStackEnabled
-                        }
-                        visible: effectsRect.visible
-                        anchors {
-                            top: effectsToggle.top
-                            left: effectsToggle.right
-                            leftMargin: 2
-                            rightMargin: 2
-                        }
-                        color: 'white'
-                        styleColor: 'black'
-                    }
-               }
+                }
                Rectangle{
                     //proxy 
                     id: proxyRect
@@ -1828,7 +1817,8 @@ Rectangle {
                 when: clipRoot.isLocked === true
                 PropertyChanges {
                     clipRoot.color: clipRoot.timeline.lockedColor
-                    clipRoot.opacity: 0.8
+                    // The images hide the color
+                    clipRoot.opacity: 0.55
                     clipRoot.z: 0
                 }
             },

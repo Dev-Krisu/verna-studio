@@ -210,6 +210,8 @@ private:
     bool m_loadingExisting;
     std::pair<bool, bool> doAppendEffect(const QString &effectId, bool makeCurrent, stringMap params, Fun &undo, Fun &redo);
     Fun checkLambdaOrder(const std::shared_ptr<EffectItemModel> &effect);
+    /** @brief Built-in effects are applied in this order, no matter when they were added. */
+    static int builtInOrder(const QString &effectId);
 
 private Q_SLOTS:
     /** @brief: Some effects do not support dynamic changes like sox, and need to be unplugged / replugged on each param change

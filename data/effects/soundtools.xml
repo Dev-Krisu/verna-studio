@@ -1,0 +1,147 @@
+<?xml version="1.0"?>
+<!DOCTYPE kpartgui>
+<!--
+    The sound tools of the Audio workspace, see src/timeline2/model/clipadjustments.cpp. They are changed with sliders and the
+    equalizer there, so they are not in the list of effects. With the defaults they don't change the sound.
+-->
+<group xmlns="https://www.kdenlive.org">
+<effect tag="rnnoise" id="verna.noise" type="audio" internal="1">
+    <name>Remove Noise</name>
+    <description>Remove the steady noise behind a voice</description>
+    <author>Verna Studio</author>
+    <parameter type="constant" name="mix" default="0" min="0" max="1" decimals="3">
+        <name>Strength</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.highpass" id="verna.lowcut" type="audio" internal="1">
+    <name>Clear Voice</name>
+    <description>Remove rumble below the voice</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="av.f" default="85"/>
+    <parameter type="constant" name="av.m" default="0" min="0" max="1" decimals="3">
+        <name>Strength</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.equalizer" id="verna.warmth" type="audio" internal="1">
+    <name>Clear Voice</name>
+    <description>Lower the part of a voice that sounds dull</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="av.f" default="300"/>
+    <parameter type="fixed" name="av.t" default="o"/>
+    <parameter type="fixed" name="av.w" default="1.2"/>
+    <parameter type="constant" name="av.g" default="0" min="-15" max="15" decimals="2">
+        <name>Gain</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.equalizer" id="verna.presence" type="audio" internal="1">
+    <name>Clear Voice</name>
+    <description>Raise the part of a voice that makes the words clear</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="av.f" default="3500"/>
+    <parameter type="fixed" name="av.t" default="o"/>
+    <parameter type="fixed" name="av.w" default="1.6"/>
+    <parameter type="constant" name="av.g" default="0" min="-15" max="15" decimals="2">
+        <name>Gain</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.lowshelf" id="verna.equalizer1" type="audio" internal="1">
+    <name>Equalizer</name>
+    <description>One point of the equalizer</description>
+    <author>Verna Studio</author>
+    <parameter type="constant" name="av.f" default="100" min="20" max="20000" decimals="0">
+        <name>Frequency</name>
+    </parameter>
+    <parameter type="fixed" name="av.t" default="q"/>
+    <parameter type="fixed" name="av.w" default="0.7"/>
+    <parameter type="constant" name="av.g" default="0" min="-15" max="15" decimals="1">
+        <name>Gain</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.equalizer" id="verna.equalizer2" type="audio" internal="1">
+    <name>Equalizer</name>
+    <description>One point of the equalizer</description>
+    <author>Verna Studio</author>
+    <parameter type="constant" name="av.f" default="300" min="20" max="20000" decimals="0">
+        <name>Frequency</name>
+    </parameter>
+    <parameter type="fixed" name="av.t" default="o"/>
+    <parameter type="fixed" name="av.w" default="1.4"/>
+    <parameter type="constant" name="av.g" default="0" min="-15" max="15" decimals="1">
+        <name>Gain</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.equalizer" id="verna.equalizer3" type="audio" internal="1">
+    <name>Equalizer</name>
+    <description>One point of the equalizer</description>
+    <author>Verna Studio</author>
+    <parameter type="constant" name="av.f" default="1000" min="20" max="20000" decimals="0">
+        <name>Frequency</name>
+    </parameter>
+    <parameter type="fixed" name="av.t" default="o"/>
+    <parameter type="fixed" name="av.w" default="1.4"/>
+    <parameter type="constant" name="av.g" default="0" min="-15" max="15" decimals="1">
+        <name>Gain</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.equalizer" id="verna.equalizer4" type="audio" internal="1">
+    <name>Equalizer</name>
+    <description>One point of the equalizer</description>
+    <author>Verna Studio</author>
+    <parameter type="constant" name="av.f" default="3500" min="20" max="20000" decimals="0">
+        <name>Frequency</name>
+    </parameter>
+    <parameter type="fixed" name="av.t" default="o"/>
+    <parameter type="fixed" name="av.w" default="1.4"/>
+    <parameter type="constant" name="av.g" default="0" min="-15" max="15" decimals="1">
+        <name>Gain</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.highshelf" id="verna.equalizer5" type="audio" internal="1">
+    <name>Equalizer</name>
+    <description>One point of the equalizer</description>
+    <author>Verna Studio</author>
+    <parameter type="constant" name="av.f" default="10000" min="20" max="20000" decimals="0">
+        <name>Frequency</name>
+    </parameter>
+    <parameter type="fixed" name="av.t" default="q"/>
+    <parameter type="fixed" name="av.w" default="0.7"/>
+    <parameter type="constant" name="av.g" default="0" min="-15" max="15" decimals="1">
+        <name>Gain</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.deesser" id="verna.hissing" type="audio" internal="1">
+    <name>Less Hissing</name>
+    <description>Lower sharp s and sh sounds of a voice</description>
+    <author>Verna Studio</author>
+    <parameter type="constant" name="av.i" default="0" min="0" max="1" decimals="3">
+        <name>Sensitivity</name>
+    </parameter>
+    <parameter type="constant" name="av.m" default="1" min="0" max="1" decimals="3">
+        <name>Remaining part</name>
+    </parameter>
+    <parameter type="fixed" name="av.f" default="0.6"/>
+</effect>
+<effect tag="dynamic_loudness" id="verna.leveling" type="audio" internal="1">
+    <name>Even Loudness</name>
+    <description>Raise quiet parts and lower loud ones</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="target_loudness" default="-18"/>
+    <parameter type="fixed" name="window" default="3"/>
+    <parameter type="constant" name="max_gain" default="0" min="0" max="30" decimals="1">
+        <name>Raise by up to</name>
+    </parameter>
+    <parameter type="constant" name="min_gain" default="0" min="-30" max="0" decimals="1">
+        <name>Lower by up to</name>
+    </parameter>
+    <parameter type="fixed" name="max_rate" default="3"/>
+</effect>
+<effect tag="panner" id="verna.balance" type="audio" internal="1">
+    <name>Left / Right</name>
+    <description>Move the sound to the left or right</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="start" default="0.5"/>
+    <parameter type="constant" name="split" default="0.5" min="0" max="1" decimals="3">
+        <name>Position</name>
+    </parameter>
+</effect>
+</group>

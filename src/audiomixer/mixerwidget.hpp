@@ -14,6 +14,8 @@
 #include <memory>
 
 class KDualAction;
+class QAction;
+class QMenu;
 class AudioLevelWidget;
 class AudioSlider;
 class QSlider;
@@ -62,6 +64,12 @@ public:
     void setBackgroundColor(QPalette::ColorRole role);
     /** @brief Starting audio monitor failed, uncheck mic action */
     void monitorFailed();
+    /** @brief The volume in decibels */
+    double volume() const;
+    void setVolume(double decibels);
+    /** @brief The balance, from -50 for the left to 50 for the right side */
+    int balance() const;
+    void setBalance(int balance);
 
 public Q_SLOTS:
     void setRecordState(bool recording);
@@ -87,10 +95,13 @@ private:
     std::shared_ptr<AudioLevelWidget> m_audioMeterWidget;
     AudioSlider *m_volumeSlider;
     QToolButton *m_solo;
-    QToolButton *m_collapse;
-    QToolButton *m_monitor;
     QToolButton *m_muteButton;
-    QToolButton *m_showEffects;
+    /** @brief Everything that is not needed all the time */
+    QToolButton *m_menuButton;
+    QMenu *m_menu;
+    QAction *m_collapse;
+    QAction *m_monitor;
+    QAction *m_showEffects;
     KSqueezedTextLabel *m_trackLabel;
     double m_lastVolume;
     QVector<double> m_audioData;
@@ -130,4 +141,6 @@ Q_SIGNALS:
     void gotLevels(QPair<double, double>);
     void muteTrack(int tid, bool mute);
     void toggleSolo(int tid, bool toggled);
+    /** @brief The volume or balance changed */
+    void mixChanged();
 };

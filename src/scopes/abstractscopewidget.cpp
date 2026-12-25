@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "abstractscopewidget.h"
+#include "scopepanel.h"
 #include "kdenlive_debug.h"
 
 #include <QColor>
@@ -93,6 +94,8 @@ AbstractScopeWidget::~AbstractScopeWidget()
 void AbstractScopeWidget::init()
 {
     m_widgetName = widgetName();
+    // There can be another scope of the same kind in its own panel
+    m_configName = QStringLiteral("Scope_") + m_widgetName + (qobject_cast<ScopePanel *>(parentWidget()) ? QStringLiteral("_panel") : QString());
     readConfig();
 }
 
@@ -114,7 +117,7 @@ void AbstractScopeWidget::writeConfig()
 
 QString AbstractScopeWidget::configName()
 {
-    return "Scope_" + m_widgetName;
+    return m_configName;
 }
 
 void AbstractScopeWidget::prodHUDThread()

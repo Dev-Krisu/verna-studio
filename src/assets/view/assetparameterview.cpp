@@ -49,13 +49,13 @@ void AssetParameterView::setModel(const std::shared_ptr<AssetParameterModel> &mo
         m_presetMenu->clear();
         m_presetGroup.reset(new QActionGroup(this));
         m_presetGroup->setExclusive(true);
-        m_presetMenu->addAction(QIcon::fromTheme(QStringLiteral("view-refresh")), i18n("Reset Effect"), this, &AssetParameterView::resetValues);
+        m_presetMenu->addAction(QIcon::fromTheme(QStringLiteral("view-refresh-symbolic"), QIcon::fromTheme(QStringLiteral("view-refresh"))), i18n("Reset Effect"), this, &AssetParameterView::resetValues);
         // Save preset
         m_presetMenu->addAction(QIcon::fromTheme(QStringLiteral("document-save-as-template")), i18n("Save preset…"), this, [&]() { slotSavePreset(); });
         QAction *updatePreset = m_presetMenu->addAction(QIcon::fromTheme(QStringLiteral("document-save-as-template")), i18n("Update current preset"), this,
                                                         &AssetParameterView::slotUpdatePreset);
         QAction *deletePreset =
-            m_presetMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-delete")), i18n("Delete preset"), this, &AssetParameterView::slotDeleteCurrentPreset);
+            m_presetMenu->addAction(QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))), i18n("Delete preset"), this, &AssetParameterView::slotDeleteCurrentPreset);
         m_presetMenu->setWhatsThis(xi18nc("@info:whatsthis", "Deletes the currently selected preset."));
         m_presetMenu->addSeparator();
         QStringList presets = m_model->getPresetList(presetFile);
@@ -73,7 +73,7 @@ void AssetParameterView::setModel(const std::shared_ptr<AssetParameterModel> &mo
             }
         }
         m_presetMenu->addSeparator();
-        m_presetMenu->addAction(QIcon::fromTheme(QStringLiteral("document-save")), i18n("Save effect"), this, &AssetParameterView::saveEffect);
+        m_presetMenu->addAction(QIcon::fromTheme(QStringLiteral("document-save-symbolic"), QIcon::fromTheme(QStringLiteral("document-save"))), i18n("Save effect"), this, &AssetParameterView::saveEffect);
     });
     Q_EMIT updatePresets();
     connect(m_model.get(), &AssetParameterModel::dataChanged, this, &AssetParameterView::refresh);

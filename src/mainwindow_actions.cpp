@@ -5,6 +5,7 @@
 */
 
 #include "assets/assetpanel.hpp"
+#include "assets/clipselection.h"
 #include "core.h"
 #include "kdenlivesettings.h"
 #include "mainwindow.h"
@@ -132,7 +133,7 @@ void MainWindow::setupActions()
 
     auto *favoriteEffects = new QWidgetAction(this);
     favoriteEffects->setText(i18n("Favorite Effects"));
-    favoriteEffects->setIcon(QIcon::fromTheme(QStringLiteral("favorite")));
+    favoriteEffects->setIcon(QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))));
     addAction(QStringLiteral("favorite_effects"), favoriteEffects);
     auto *renderButton = new QWidgetAction(this);
     renderButton->setText(i18nc("@intoolbar the name of the action to place an export/render button in a toolbar", "Render Button"));
@@ -140,17 +141,17 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("project_render_button"), renderButton);
 
     // Stable active-timeline commands; TimelineTabs binds them after initialization.
-    addAction(QStringLiteral("delete_timeline_selection"), i18n("Delete Timeline Selection"), QIcon::fromTheme(QStringLiteral("edit-delete")))
+    addAction(QStringLiteral("delete_timeline_selection"), i18n("Delete Timeline Selection"), QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))))
         ->setEnabled(false);
-    addAction(QStringLiteral("audio_record"), i18n("Record"), QIcon::fromTheme(QStringLiteral("media-record")), Qt::Key_R);
+    addAction(QStringLiteral("audio_record"), i18n("Record"), QIcon::fromTheme(QStringLiteral("media-record-symbolic"), QIcon::fromTheme(QStringLiteral("media-record"))), Qt::Key_R);
     addAction(QStringLiteral("sequence_next"), i18n("Switch to next Sequence"), QIcon::fromTheme(QStringLiteral("go-next")), QKeySequence::NextChild);
     addAction(QStringLiteral("sequence_previous"), i18n("Switch to previous Sequence"), QIcon::fromTheme(QStringLiteral("go-previous")),
               QKeySequence::PreviousChild);
 
     addAction(QStringLiteral("create_marker_from_zone"), i18n("Create Marker from Zone"), this, SLOT(slotCreateRangeMarkerFromZone()),
-              QIcon::fromTheme(QStringLiteral("bookmark-new")));
+              QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))));
     addAction(QStringLiteral("create_marker_from_zone_quick"), i18n("Create Marker from Zone Quickly"), this, SLOT(slotCreateRangeMarkerFromZoneQuick()),
-              QIcon::fromTheme(QStringLiteral("bookmark-new")));
+              QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))));
     addAction(QStringLiteral("identify_gaps_all_tracks"), i18n("All Tracks"));
     addAction(QStringLiteral("add_markers_at_gaps_on_track"), i18n("Selected Track"));
     QAction *separateChannels = addAction(QStringLiteral("separate_audio_channels"), i18n("Separate Channels"), this, SLOT(slotSeparateAudioChannel()));
@@ -167,11 +168,11 @@ void MainWindow::setupActions()
     proxyRender->setChecked(KdenliveSettings::proxypreview());
     connect(proxyRender, &QAction::triggered, this, [](bool checked) { KdenliveSettings::setProxypreview(checked); });
     QAction *autoRender = addAction(QStringLiteral("preview_auto_render"), i18n("Automatic Preview"), this, SLOT(slotToggleAutoPreview(bool)),
-                                    QIcon::fromTheme(QStringLiteral("view-refresh")));
+                                    QIcon::fromTheme(QStringLiteral("view-refresh-symbolic"), QIcon::fromTheme(QStringLiteral("view-refresh"))));
     autoRender->setCheckable(true);
     autoRender->setChecked(KdenliveSettings::autopreview());
 
-    QAction *recConfig = addAction(QStringLiteral("configure_recording"), i18n("Configure Recording"), QIcon::fromTheme(QStringLiteral("configure")));
+    QAction *recConfig = addAction(QStringLiteral("configure_recording"), i18n("Configure Recording"), QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))));
     connect(recConfig, &QAction::triggered, this, []() { Q_EMIT pCore->showConfigDialog(Kdenlive::PageCapture, 0); });
     QAction *includeList = addAction(QStringLiteral("assets_reviewed_only"), i18n("Only show reviewed items"), QIcon::fromTheme(QStringLiteral("games-solve")));
     includeList->setCheckable(true);
@@ -249,7 +250,7 @@ void MainWindow::setupActions()
     splitView2->setCheckable(true);
     splitView2->setChecked(KdenliveSettings::audiotracksbelow() == 2);
 
-    QAction *mixedView = new QAction(QIcon::fromTheme(QStringLiteral("document-new")), i18n("Mixed Audio tracks"), this);
+    QAction *mixedView = new QAction(QIcon::fromTheme(QStringLiteral("document-new-symbolic"), QIcon::fromTheme(QStringLiteral("document-new"))), i18n("Mixed Audio tracks"), this);
     addAction(QStringLiteral("timeline_mixed_view"), mixedView);
     mixedView->setData(QVariant::fromValue(0));
     mixedView->setCheckable(true);
@@ -392,6 +393,14 @@ void MainWindow::setupActions()
     // Set initial icon colorization based on current zoom level
     updateAudioWaveformActionIcon();
 
+    m_buttonLightTimeline = new QAction(i18n("Light Timeline"), this);
+    m_buttonLightTimeline->setToolTip(i18n("Clips with only a color and a name, without thumbnails and waveforms. Faster on a slow computer"));
+    m_buttonLightTimeline->setWhatsThis(xi18nc("@info:whatsthis", "Shows only the color and the name of the clips. The thumbnails and the audio waveforms "
+                                                                  "are not created either, so the timeline is faster on a slow computer."));
+    m_buttonLightTimeline->setCheckable(true);
+    m_buttonLightTimeline->setChecked(!KdenliveSettings::videothumbnails() && !KdenliveSettings::audiothumbnails());
+    connect(m_buttonLightTimeline, &QAction::triggered, this, &MainWindow::slotSetLightTimeline);
+
     // Create menu for zoom controls
     m_audioThumbsMenu = new QMenu(this);
     QWidget *statusAudioZoomWidget = new QWidget();
@@ -476,6 +485,14 @@ void MainWindow::setupActions()
     m_buttonSnap->setChecked(KdenliveSettings::snaptopoints());
     connect(m_buttonSnap, &QAction::triggered, this, &MainWindow::slotSwitchSnap);
 
+    m_buttonMagnetic = new QAction(QIcon::fromTheme(QStringLiteral("align-horizontal-left")), i18n("Magnetic Timeline"), this);
+    m_buttonMagnetic->setToolTip(i18n("Magnetic timeline: the main track has no gaps. Its clips close up and part, what lies over them moves along"));
+    m_buttonMagnetic->setWhatsThis(xi18nc("@info:whatsthis", "Keeps the lowest video track without gaps. The clips close up when one of them is deleted or "
+                                                             "shortened, and part when one is dropped between them. The clips of the other tracks, the titles "
+                                                             "and the subtitles move together with the clip they lie over."));
+    m_buttonMagnetic->setCheckable(true);
+    connect(m_buttonMagnetic, &QAction::triggered, this, &MainWindow::slotSetMagneticTimeline);
+
     m_buttonHideClipOverlays = new QAction(QIcon::fromTheme(QStringLiteral("draw-text")), i18n("Show Clip Names"), this);
     m_buttonHideClipOverlays->setWhatsThis(xi18nc("@info:whatsthis", "Toggles the display of clip names and info in timeline."));
     m_buttonHideClipOverlays->setCheckable(true);
@@ -489,7 +506,7 @@ void MainWindow::setupActions()
     m_buttonMouseZoomOnPlayhead->setChecked(KdenliveSettings::timelinemousezoomonplayhead());
     connect(m_buttonMouseZoomOnPlayhead, &QAction::triggered, this, &MainWindow::slotMouseZoomOnPlayhead);
 
-    m_buttonTimelineTags = new QAction(QIcon::fromTheme(QStringLiteral("tag")), i18n("Show Color Tags in Timeline"), this);
+    m_buttonTimelineTags = new QAction(QIcon::fromTheme(QStringLiteral("tag-symbolic"), QIcon::fromTheme(QStringLiteral("tag"))), i18n("Show Color Tags in Timeline"), this);
     m_buttonTimelineTags->setWhatsThis(xi18nc("@info:whatsthis", "Toggles the display of clip tags in the timeline (default is On)."));
 
     m_buttonTimelineTags->setCheckable(true);
@@ -557,8 +574,10 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("automatic_transition"), m_buttonTimelineTags);
     addAction(QStringLiteral("show_video_thumbs"), m_buttonVideoThumbs);
     addAction(QStringLiteral("show_audio_thumbs"), m_buttonAudioThumbs);
+    addAction(QStringLiteral("light_timeline"), m_buttonLightTimeline);
     addAction(QStringLiteral("show_markers"), m_buttonShowMarkers);
     addAction(QStringLiteral("snap"), m_buttonSnap);
+    addAction(QStringLiteral("magnetic_timeline"), m_buttonMagnetic);
     addAction(QStringLiteral("hide_overlay"), m_buttonHideClipOverlays);
     addAction(QStringLiteral("zoom_fit"), m_buttonFitZoom);
 
@@ -591,7 +610,7 @@ void MainWindow::setupActions()
 
     addAction(QStringLiteral("run_wizard"), i18n("Run Config Wizard…"), this, SLOT(slotRunWizard()), QIcon::fromTheme(QStringLiteral("tools-wizard")));
     addAction(QStringLiteral("project_settings"), i18n("Project Settings…"), this, SLOT(slotEditProjectSettings()),
-              QIcon::fromTheme(QStringLiteral("configure")));
+              QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))));
 
     addAction(QStringLiteral("project_render"), i18n("Render…"), this, SLOT(slotRenderProject()), QIcon::fromTheme(QStringLiteral("run-build")),
               Qt::CTRL | Qt::Key_Return);
@@ -601,40 +620,40 @@ void MainWindow::setupActions()
 
     addAction(QStringLiteral("project_clean"), i18n("Remove Unused Media"), this, SLOT(slotCleanProject()), QIcon::fromTheme(QStringLiteral("edit-clear-all")));
 
-    QAction *resetAction = new QAction(QIcon::fromTheme(QStringLiteral("view-refresh")), i18n("Reset Configuration…"), this);
+    QAction *resetAction = new QAction(QIcon::fromTheme(QStringLiteral("view-refresh-symbolic"), QIcon::fromTheme(QStringLiteral("view-refresh"))), i18n("Reset Configuration…"), this);
     addAction(QStringLiteral("reset_config"), resetAction);
     connect(resetAction, &QAction::triggered, this, [&]() { slotRestart(true); });
 
     m_playZoneFromCursor = new KDualAction(i18n("Play Zone From Cursor"), i18n("Pause"), this);
-    m_playZoneFromCursor->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start")));
-    m_playZoneFromCursor->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause")));
+    m_playZoneFromCursor->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-start"))));
+    m_playZoneFromCursor->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-pause"))));
     connect(m_playZoneFromCursor, &KDualAction::activeChangedByUser, pCore->monitorManager(), &MonitorManager::slotPlayZoneFromCursor);
     addAction(QStringLiteral("monitor_play_zone_cursor"), m_playZoneFromCursor, QKeySequence(), QStringLiteral("navandplayback"));
 
     m_playZone = new KDualAction(i18n("Play Zone"), i18n("Pause"), this);
-    m_playZone->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start")));
-    m_playZone->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause")));
+    m_playZone->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-start"))));
+    m_playZone->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-pause"))));
     connect(m_playZone, &KDualAction::activeChangedByUser, pCore->monitorManager(), &MonitorManager::slotPlayZone);
     addAction(QStringLiteral("monitor_play_zone"), m_playZone, Qt::CTRL | Qt::Key_Space, QStringLiteral("navandplayback"));
 
     m_loopZone = new KDualAction(i18n("Loop Zone"), i18n("Pause"), this);
-    m_loopZone->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start")));
-    m_loopZone->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause")));
+    m_loopZone->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-start"))));
+    m_loopZone->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-pause"))));
     connect(m_loopZone, &KDualAction::activeChangedByUser, pCore->monitorManager(), &MonitorManager::slotLoopZone);
     addAction(QStringLiteral("monitor_loop_zone"), m_loopZone, Qt::CTRL | Qt::SHIFT | Qt::Key_Space, QStringLiteral("navandplayback"));
 
     m_loopClip = new KDualAction(i18n("Loop Selected Clip"), i18n("Pause"), this);
-    m_loopClip->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start")));
-    m_loopClip->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause")));
+    m_loopClip->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-start"))));
+    m_loopClip->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-pause"))));
     m_loopClip->setEnabled(false);
     addAction(QStringLiteral("monitor_loop_clip"), m_loopClip, QKeySequence(), QStringLiteral("navandplayback"));
 
-    addAction(QStringLiteral("transcode_clip"), i18n("Transcode Clips…"), this, SLOT(slotTranscodeClip()), QIcon::fromTheme(QStringLiteral("edit-copy")));
-    QAction *exportAction = new QAction(QIcon::fromTheme(QStringLiteral("document-export")), i18n("OpenTimelineIO E&xport…"), this);
+    addAction(QStringLiteral("transcode_clip"), i18n("Transcode Clips…"), this, SLOT(slotTranscodeClip()), QIcon::fromTheme(QStringLiteral("edit-copy-symbolic"), QIcon::fromTheme(QStringLiteral("edit-copy"))));
+    QAction *exportAction = new QAction(QIcon::fromTheme(QStringLiteral("document-export-symbolic"), QIcon::fromTheme(QStringLiteral("document-export"))), i18n("OpenTimelineIO E&xport…"), this);
     m_otioExport = new OtioExport(this);
     connect(exportAction, &QAction::triggered, m_otioExport, &OtioExport::slotExport);
     addAction(QStringLiteral("export_project"), exportAction);
-    QAction *importAction = new QAction(QIcon::fromTheme(QStringLiteral("document-import")), i18n("OpenTimelineIO &Import…"), this);
+    QAction *importAction = new QAction(QIcon::fromTheme(QStringLiteral("document-import-symbolic"), QIcon::fromTheme(QStringLiteral("document-import"))), i18n("OpenTimelineIO &Import…"), this);
     m_otioImport = new OtioImport(this);
     connect(importAction, &QAction::triggered, m_otioImport, &OtioImport::slotImport);
     addAction(QStringLiteral("import_project"), importAction);
@@ -643,34 +662,34 @@ void MainWindow::setupActions()
               QIcon::fromTheme(QStringLiteral("document-save-all")));
     addAction(QStringLiteral("switch_monitor"), i18n("Switch Monitor"), this, SLOT(slotSwitchMonitors()), QIcon(), Qt::Key_T);
     addAction(QStringLiteral("focus_timecode"), i18n("Focus Timecode"), this, SLOT(slotFocusTimecode()), QIcon(), Qt::Key_Equal);
-    addAction(QStringLiteral("expand_timeline_clip"), i18n("Expand Clip"), QIcon::fromTheme(QStringLiteral("document-open")));
+    addAction(QStringLiteral("expand_timeline_clip"), i18n("Expand Clip"), QIcon::fromTheme(QStringLiteral("document-open-symbolic"), QIcon::fromTheme(QStringLiteral("document-open"))));
 
-    QAction *overlayInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint")), i18n("Monitor Info Overlay"), this);
+    QAction *overlayInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint-symbolic"), QIcon::fromTheme(QStringLiteral("help-hint"))), i18n("Monitor Info Overlay"), this);
     addAction(QStringLiteral("monitor_overlay"), overlayInfo, {}, QStringLiteral("monitor"));
     overlayInfo->setCheckable(true);
     overlayInfo->setData(Monitor::InfoOverlay);
 
-    QAction *overlayTCInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint")), i18n("Monitor Overlay Timecode"), this);
+    QAction *overlayTCInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint-symbolic"), QIcon::fromTheme(QStringLiteral("help-hint"))), i18n("Monitor Overlay Timecode"), this);
     addAction(QStringLiteral("monitor_overlay_tc"), overlayTCInfo, {}, QStringLiteral("monitor"));
     overlayTCInfo->setCheckable(true);
     overlayTCInfo->setData(Monitor::TimecodeOverlay);
 
-    QAction *overlayFpsInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint")), i18n("Monitor Overlay Playback Fps"), this);
+    QAction *overlayFpsInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint-symbolic"), QIcon::fromTheme(QStringLiteral("help-hint"))), i18n("Monitor Overlay Playback Fps"), this);
     addAction(QStringLiteral("monitor_overlay_fps"), overlayFpsInfo, {}, QStringLiteral("monitor"));
     overlayFpsInfo->setCheckable(true);
     overlayFpsInfo->setData(Monitor::PlaybackFpsOverlay);
 
-    QAction *overlayMarkerInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint")), i18n("Monitor Overlay Markers"), this);
+    QAction *overlayMarkerInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint-symbolic"), QIcon::fromTheme(QStringLiteral("help-hint"))), i18n("Monitor Overlay Markers"), this);
     addAction(QStringLiteral("monitor_overlay_markers"), overlayMarkerInfo, {}, QStringLiteral("monitor"));
     overlayMarkerInfo->setCheckable(true);
     overlayMarkerInfo->setData(Monitor::MarkersOverlay);
 
-    QAction *overlayAudioInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint")), i18n("Monitor Overlay Audio Waveform"), this);
+    QAction *overlayAudioInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint-symbolic"), QIcon::fromTheme(QStringLiteral("help-hint"))), i18n("Monitor Overlay Audio Waveform"), this);
     addAction(QStringLiteral("monitor_overlay_audiothumb"), overlayAudioInfo, {}, QStringLiteral("monitor"));
     overlayAudioInfo->setCheckable(true);
     overlayAudioInfo->setData(Monitor::AudioWaveformOverlay);
 
-    QAction *overlayClipJobs = new QAction(QIcon::fromTheme(QStringLiteral("help-hint")), i18n("Monitor Overlay Clip Jobs"), this);
+    QAction *overlayClipJobs = new QAction(QIcon::fromTheme(QStringLiteral("help-hint-symbolic"), QIcon::fromTheme(QStringLiteral("help-hint"))), i18n("Monitor Overlay Clip Jobs"), this);
     addAction(QStringLiteral("monitor_overlay_clipjobs"), overlayClipJobs, {}, QStringLiteral("monitor"));
     overlayClipJobs->setCheckable(true);
     overlayClipJobs->setData(Monitor::ClipJobsOverlay);
@@ -754,18 +773,18 @@ void MainWindow::setupActions()
 
     // TODO: Make these 2 shortcuts context aware to avoid conflict with media browser
     addAction(QStringLiteral("monitor_seek_snap_backward"), i18n("Go to Previous Snap Point"), this, SLOT(slotSnapRewind()),
-              QIcon::fromTheme(QStringLiteral("media-seek-backward")), Qt::ALT | Qt::Key_Left, QStringLiteral("navandplayback"));
+              QIcon::fromTheme(QStringLiteral("media-seek-backward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-backward"))), Qt::ALT | Qt::Key_Left, QStringLiteral("navandplayback"));
     addAction(QStringLiteral("monitor_seek_snap_forward"), i18n("Go to Next Snap Point"), this, SLOT(slotSnapForward()),
-              QIcon::fromTheme(QStringLiteral("media-seek-forward")), Qt::ALT | Qt::Key_Right, QStringLiteral("navandplayback"));
+              QIcon::fromTheme(QStringLiteral("media-seek-forward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-forward"))), Qt::ALT | Qt::Key_Right, QStringLiteral("navandplayback"));
 
-    addAction(QStringLiteral("seek_clip_start"), i18n("Go to Clip Start"), this, SLOT(slotClipStart()), QIcon::fromTheme(QStringLiteral("media-seek-backward")),
+    addAction(QStringLiteral("seek_clip_start"), i18n("Go to Clip Start"), this, SLOT(slotClipStart()), QIcon::fromTheme(QStringLiteral("media-seek-backward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-backward"))),
               Qt::Key_Home, QStringLiteral("navandplayback"));
-    addAction(QStringLiteral("seek_clip_end"), i18n("Go to Clip End"), this, SLOT(slotClipEnd()), QIcon::fromTheme(QStringLiteral("media-seek-forward")),
+    addAction(QStringLiteral("seek_clip_end"), i18n("Go to Clip End"), this, SLOT(slotClipEnd()), QIcon::fromTheme(QStringLiteral("media-seek-forward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-forward"))),
               Qt::Key_End, QStringLiteral("navandplayback"));
     addAction(QStringLiteral("monitor_seek_guide_backward"), i18n("Go to Previous Marker"), this, SLOT(slotGuideRewind()),
-              QIcon::fromTheme(QStringLiteral("media-seek-backward")), Qt::CTRL | Qt::Key_Left, QStringLiteral("navandplayback"));
+              QIcon::fromTheme(QStringLiteral("media-seek-backward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-backward"))), Qt::CTRL | Qt::Key_Left, QStringLiteral("navandplayback"));
     addAction(QStringLiteral("monitor_seek_guide_forward"), i18n("Go to Next Marker"), this, SLOT(slotGuideForward()),
-              QIcon::fromTheme(QStringLiteral("media-seek-forward")), Qt::CTRL | Qt::Key_Right, QStringLiteral("navandplayback"));
+              QIcon::fromTheme(QStringLiteral("media-seek-forward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-forward"))), Qt::CTRL | Qt::Key_Right, QStringLiteral("navandplayback"));
     addAction(QStringLiteral("align_playhead"), i18n("Align Playhead to Mouse Position"), this, SLOT(slotAlignPlayheadToMousePos()), QIcon(), Qt::Key_P,
               QStringLiteral("navandplayback"));
 
@@ -804,68 +823,68 @@ void MainWindow::setupActions()
                                             "Click on the down-arrow icon to get a list of options (for example: add preview render zone, remove all zones)."));
     addAction(QStringLiteral("stop_prerender_timeline"), i18n("Stop Preview Render"), QIcon::fromTheme(QStringLiteral("preview-render-off")));
 
-    addAction(QStringLiteral("select_timeline_zone"), i18n("Adjust Timeline Zone to Selection"), QIcon::fromTheme(QStringLiteral("edit-select")),
+    addAction(QStringLiteral("select_timeline_zone"), i18n("Adjust Timeline Zone to Selection"), QIcon::fromTheme(QStringLiteral("edit-select-symbolic"), QIcon::fromTheme(QStringLiteral("edit-select"))),
               Qt::SHIFT | Qt::Key_Z);
-    addAction(QStringLiteral("select_timeline_clip"), i18n("Select Clip"), QIcon::fromTheme(QStringLiteral("edit-select")), Qt::Key_Plus);
-    addAction(QStringLiteral("deselect_timeline_clip"), i18n("Deselect Clip"), QIcon::fromTheme(QStringLiteral("edit-select")), Qt::Key_Minus);
-    addAction(QStringLiteral("select_add_timeline_clip"), i18n("Add Clip to Selection"), QIcon::fromTheme(QStringLiteral("edit-select")),
+    addAction(QStringLiteral("select_timeline_clip"), i18n("Select Clip"), QIcon::fromTheme(QStringLiteral("edit-select-symbolic"), QIcon::fromTheme(QStringLiteral("edit-select"))), Qt::Key_Plus);
+    addAction(QStringLiteral("deselect_timeline_clip"), i18n("Deselect Clip"), QIcon::fromTheme(QStringLiteral("edit-select-symbolic"), QIcon::fromTheme(QStringLiteral("edit-select"))), Qt::Key_Minus);
+    addAction(QStringLiteral("select_add_timeline_clip"), i18n("Add Clip to Selection"), QIcon::fromTheme(QStringLiteral("edit-select-symbolic"), QIcon::fromTheme(QStringLiteral("edit-select"))),
               Qt::ALT | Qt::Key_Plus);
-    addAction(QStringLiteral("select_timeline_transition"), i18n("Select Transition"), QIcon::fromTheme(QStringLiteral("edit-select")),
+    addAction(QStringLiteral("select_timeline_transition"), i18n("Select Transition"), QIcon::fromTheme(QStringLiteral("edit-select-symbolic"), QIcon::fromTheme(QStringLiteral("edit-select"))),
               Qt::SHIFT | Qt::Key_Plus);
-    addAction(QStringLiteral("deselect_timeline_transition"), i18n("Deselect Transition"), QIcon::fromTheme(QStringLiteral("edit-select")),
+    addAction(QStringLiteral("deselect_timeline_transition"), i18n("Deselect Transition"), QIcon::fromTheme(QStringLiteral("edit-select-symbolic"), QIcon::fromTheme(QStringLiteral("edit-select"))),
               Qt::SHIFT | Qt::Key_Minus);
-    addAction(QStringLiteral("select_add_timeline_transition"), i18n("Add Transition to Selection"), QIcon::fromTheme(QStringLiteral("edit-select")),
+    addAction(QStringLiteral("select_add_timeline_transition"), i18n("Add Transition to Selection"), QIcon::fromTheme(QStringLiteral("edit-select-symbolic"), QIcon::fromTheme(QStringLiteral("edit-select"))),
               Qt::ALT | Qt::SHIFT | Qt::Key_Plus);
 
     addAction(QStringLiteral("delete_all_clip_markers"), i18n("Delete All Markers"), this, SLOT(slotDeleteAllClipMarkers()),
-              QIcon::fromTheme(QStringLiteral("edit-delete")));
+              QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))));
     addAction(QStringLiteral("add_marker_guide_quickly"), i18n("Add Marker Quickly"), this, SLOT(slotAddMarkerGuideQuickly()),
-              QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_Asterisk));
+              QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_Asterisk));
 
     QAction *addMarkerWithCategory1 =
         addAction(QStringLiteral("add_marker_guide_1"), i18n("Add Marker Category 1"), this, SLOT(slotAddMarkerWithCategory()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_1), QStringLiteral("guidecategorynumber"));
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_1), QStringLiteral("guidecategorynumber"));
     addMarkerWithCategory1->setData(1);
     QAction *addMarkerWithCategory2 =
         addAction(QStringLiteral("add_marker_guide_2"), i18n("Add Marker Category 2"), this, SLOT(slotAddMarkerWithCategory()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_2), QStringLiteral("guidecategorynumber"));
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_2), QStringLiteral("guidecategorynumber"));
     addMarkerWithCategory2->setData(2);
     QAction *addMarkerWithCategory3 =
         addAction(QStringLiteral("add_marker_guide_3"), i18n("Add Marker Category 3"), this, SLOT(slotAddMarkerWithCategory()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_3), QStringLiteral("guidecategorynumber"));
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_3), QStringLiteral("guidecategorynumber"));
     addMarkerWithCategory3->setData(3);
     QAction *addMarkerWithCategory4 =
         addAction(QStringLiteral("add_marker_guide_4"), i18n("Add Marker Category 4"), this, SLOT(slotAddMarkerWithCategory()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_4), QStringLiteral("guidecategorynumber"));
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_4), QStringLiteral("guidecategorynumber"));
     addMarkerWithCategory4->setData(4);
     QAction *addMarkerWithCategory5 =
         addAction(QStringLiteral("add_marker_guide_5"), i18n("Add Marker Category 5"), this, SLOT(slotAddMarkerWithCategory()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_5), QStringLiteral("guidecategorynumber"));
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_5), QStringLiteral("guidecategorynumber"));
     addMarkerWithCategory5->setData(5);
     QAction *addMarkerWithCategory6 =
         addAction(QStringLiteral("add_marker_guide_6"), i18n("Add Marker Category 6"), this, SLOT(slotAddMarkerWithCategory()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_6), QStringLiteral("guidecategorynumber"));
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_6), QStringLiteral("guidecategorynumber"));
     addMarkerWithCategory6->setData(6);
     QAction *addMarkerWithCategory7 =
         addAction(QStringLiteral("add_marker_guide_7"), i18n("Add Marker Category 7"), this, SLOT(slotAddMarkerWithCategory()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_7), QStringLiteral("guidecategorynumber"));
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_7), QStringLiteral("guidecategorynumber"));
     addMarkerWithCategory7->setData(7);
     QAction *addMarkerWithCategory8 =
         addAction(QStringLiteral("add_marker_guide_8"), i18n("Add Marker Category 8"), this, SLOT(slotAddMarkerWithCategory()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_8), QStringLiteral("guidecategorynumber"));
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_8), QStringLiteral("guidecategorynumber"));
     addMarkerWithCategory8->setData(8);
     QAction *addMarkerWithCategory9 =
         addAction(QStringLiteral("add_marker_guide_9"), i18n("Add Marker Category 9"), this, SLOT(slotAddMarkerWithCategory()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_9), QStringLiteral("guidecategorynumber"));
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_9), QStringLiteral("guidecategorynumber"));
     addMarkerWithCategory9->setData(9);
     QAction *addMarkerWithCategory10 =
         addAction(QStringLiteral("add_marker_guide_10"), i18n("Add Marker Category 10"), this, SLOT(slotAddMarkerWithCategory()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(Qt::KeypadModifier | Qt::Key_0), QStringLiteral("guidecategorynumber"));
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(Qt::KeypadModifier | Qt::Key_0), QStringLiteral("guidecategorynumber"));
     addMarkerWithCategory10->setData(10);
 
     KActionCategory *clipActionCategory = new KActionCategory(i18n("Current Selection"), actionCollection());
 
-    addAction(QStringLiteral("add_clip_marker"), i18n("Add Marker"), this, SLOT(slotAddClipMarker()), QIcon::fromTheme(QStringLiteral("bookmark-new")),
+    addAction(QStringLiteral("add_clip_marker"), i18n("Add Marker"), this, SLOT(slotAddClipMarker()), QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))),
               QKeySequence(), clipActionCategory);
 
     addAction(QStringLiteral("delete_clip_marker"), i18n("Delete Marker"), this, SLOT(slotDeleteClipMarker()),
@@ -876,7 +895,7 @@ void MainWindow::setupActions()
     editClipMarker->setObjectName(QStringLiteral("edit_marker"));
 
     QAction *splitAudio =
-        addAction(QStringLiteral("clip_split"), i18n("Restore Audio"), QIcon::fromTheme(QStringLiteral("document-new")), QKeySequence(), clipActionCategory);
+        addAction(QStringLiteral("clip_split"), i18n("Restore Audio"), QIcon::fromTheme(QStringLiteral("document-new-symbolic"), QIcon::fromTheme(QStringLiteral("document-new"))), QKeySequence(), clipActionCategory);
     splitAudio->setEnabled(false);
 
     QAction *extractClip = addAction(QStringLiteral("extract_clip"), i18n("Extract Clip"), QIcon::fromTheme(QStringLiteral("timeline-extract")),
@@ -910,19 +929,19 @@ void MainWindow::setupActions()
     act->setEnabled(false);
 
     act =
-        addAction(QStringLiteral("edit_item_speed"), i18n("Change Speed"), QIcon::fromTheme(QStringLiteral("speedometer")), QKeySequence(), clipActionCategory);
+        addAction(QStringLiteral("edit_item_speed"), i18n("Change Speed"), QIcon::fromTheme(QStringLiteral("speedometer-symbolic"), QIcon::fromTheme(QStringLiteral("speedometer"))), QKeySequence(), clipActionCategory);
     act->setEnabled(false);
 
-    act = addAction(QStringLiteral("edit_item_remap"), i18n("Time Remap"), QIcon::fromTheme(QStringLiteral("speedometer")), QKeySequence(), clipActionCategory);
+    act = addAction(QStringLiteral("edit_item_remap"), i18n("Time Remap"), QIcon::fromTheme(QStringLiteral("speedometer-symbolic"), QIcon::fromTheme(QStringLiteral("speedometer"))), QKeySequence(), clipActionCategory);
     act->setCheckable(true);
     act->setEnabled(false);
 
     act = addAction(QStringLiteral("clip_in_project_tree"), i18n("Clip in Project Bin"), this, SLOT(slotClipInProjectTree()),
                     QIcon::fromTheme(QStringLiteral("find-location")), QKeySequence(), clipActionCategory);
     act->setEnabled(false);
-    addAction(QStringLiteral("search_bin"), i18n("Search Bin Clip…"), this, SLOT(slotSearchBin()), QIcon::fromTheme(QStringLiteral("edit-find")));
+    addAction(QStringLiteral("search_bin"), i18n("Search Bin Clip…"), this, SLOT(slotSearchBin()), QIcon::fromTheme(QStringLiteral("edit-find-symbolic"), QIcon::fromTheme(QStringLiteral("edit-find"))));
 
-    QAction *duplicateClip = addAction(QStringLiteral("duplicate_timeline_clip"), i18n("Duplicate Clip"), QIcon::fromTheme(QStringLiteral("edit-copy")),
+    QAction *duplicateClip = addAction(QStringLiteral("duplicate_timeline_clip"), i18n("Duplicate Clip"), QIcon::fromTheme(QStringLiteral("edit-copy-symbolic"), QIcon::fromTheme(QStringLiteral("edit-copy"))),
                                        QKeySequence(Qt::CTRL | Qt::Key_D), clipActionCategory);
     duplicateClip->setEnabled(false);
 
@@ -936,7 +955,7 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("cut_timeline_all_clips"), i18n("Cut All Clips"), QIcon::fromTheme(QStringLiteral("edit-cut")), Qt::CTRL | Qt::SHIFT | Qt::Key_R);
 
     addAction(QStringLiteral("delete_selected_item"), i18n("Delete Selected Item"), this, SLOT(slotDeleteItem()),
-              QIcon::fromTheme(QStringLiteral("edit-delete")), Qt::Key_Delete);
+              QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))), Qt::Key_Delete);
 
     QAction *resizeStart = new QAction(QIcon(), i18n("Resize Item Start"), this);
     addAction(QStringLiteral("resize_timeline_clip_start"), resizeStart, QKeySequence(Qt::Key_ParenLeft));
@@ -945,10 +964,10 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("resize_timeline_clip_end"), resizeEnd, QKeySequence(Qt::Key_ParenRight));
 
     QAction *pasteEffects =
-        addAction(QStringLiteral("paste_effects"), i18n("Paste Effects"), QIcon::fromTheme(QStringLiteral("edit-paste")), QKeySequence(), clipActionCategory);
+        addAction(QStringLiteral("paste_effects"), i18n("Paste Effects"), QIcon::fromTheme(QStringLiteral("edit-paste-symbolic"), QIcon::fromTheme(QStringLiteral("edit-paste"))), QKeySequence(), clipActionCategory);
     pasteEffects->setEnabled(false);
 
-    QAction *delEffects = new QAction(QIcon::fromTheme(QStringLiteral("edit-delete")), i18n("Remove Effects"), this);
+    QAction *delEffects = new QAction(QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))), i18n("Remove Effects"), this);
     addAction(QStringLiteral("delete_effects"), delEffects, QKeySequence(), clipActionCategory);
     delEffects->setEnabled(false);
 
@@ -962,14 +981,14 @@ void MainWindow::setupActions()
 
     QAction *sentToSequence =
         addAction(QStringLiteral("send_sequence"), i18n("Create Sequence from Selection"), pCore->projectManager(), SLOT(slotCreateSequenceFromSelection()),
-                  QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(), clipActionCategory);
+                  QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(), clipActionCategory);
     sentToSequence->setWhatsThis(
         xi18nc("@info:whatsthis", "Adds the clip(s) currently selected in the timeline to a new sequence clip that can be opened in another timeline tab."));
     sentToSequence->setEnabled(false);
 
     QAction *copyToSequence =
         addAction(QStringLiteral("copy_to_sequence"), i18n("Copy Selection to New Sequence"), pCore->projectManager(),
-                  SLOT(slotCopyAndCreateSequenceFromSelection()), QIcon::fromTheme(QStringLiteral("bookmark-new")), QKeySequence(), clipActionCategory);
+                  SLOT(slotCopyAndCreateSequenceFromSelection()), QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), QKeySequence(), clipActionCategory);
     copyToSequence->setWhatsThis(
         xi18nc("@info:whatsthis", "Copy the clip(s) currently selected in the timeline to a new sequence clip that can be opened in another timeline tab."));
     copyToSequence->setEnabled(false);
@@ -1069,12 +1088,12 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("add_sequence_marker"), i18n("Add/Remove Timeline Marker"), QIcon::fromTheme(QStringLiteral("bookmarks")), Qt::Key_G);
     addAction(QStringLiteral("delete_sequence_marker"), i18n("Delete Timeline Marker"), QIcon::fromTheme(QStringLiteral("bookmark-remove")));
     addAction(QStringLiteral("delete_all_sequence_markers"), i18n("Delete All Timeline Markers"), this, SLOT(slotDeleteAllSequenceMarkers()),
-              QIcon::fromTheme(QStringLiteral("edit-delete")));
-    addAction(QStringLiteral("add_markers_at_gaps"), i18n("Identify Gaps"), QIcon::fromTheme(QStringLiteral("bookmark-new")));
+              QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))));
+    addAction(QStringLiteral("add_markers_at_gaps"), i18n("Identify Gaps"), QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))));
     addAction(QStringLiteral("edit_sequence_marker"), i18n("Edit Timeline Marker…"), QIcon::fromTheme(QStringLiteral("bookmark-edit")));
 
-    addAction(QStringLiteral("export_guides"), i18n("Export Markers…"), this, SLOT(slotExportGuides()), QIcon::fromTheme(QStringLiteral("document-export")));
-    addAction(QStringLiteral("search_guide"), i18n("Search Marker…"), this, SLOT(slotSearchGuide()), QIcon::fromTheme(QStringLiteral("edit-find")));
+    addAction(QStringLiteral("export_guides"), i18n("Export Markers…"), this, SLOT(slotExportGuides()), QIcon::fromTheme(QStringLiteral("document-export-symbolic"), QIcon::fromTheme(QStringLiteral("document-export"))));
+    addAction(QStringLiteral("search_guide"), i18n("Search Marker…"), this, SLOT(slotSearchGuide()), QIcon::fromTheme(QStringLiteral("edit-find-symbolic"), QIcon::fromTheme(QStringLiteral("edit-find"))));
 
     QAction *lockGuides =
         addAction(QStringLiteral("lock_guides"), i18n("Lock Timeline Markers"), this, SLOT(slotLockGuides(bool)), QIcon::fromTheme(QStringLiteral("lock")));
@@ -1084,7 +1103,7 @@ void MainWindow::setupActions()
     lockGuides->setWhatsThis(xi18nc(
         "@info:whatsthis", "Lock Timeline Markers. When locked, the markers won't move when using the spacer tool or inserting/removing blank in tracks."));
 
-    addAction(QStringLiteral("add_subtitle"), i18n("Add Subtitle"), this, SLOT(slotAddSubtitle()), QIcon::fromTheme(QStringLiteral("list-add")),
+    addAction(QStringLiteral("add_subtitle"), i18n("Add Subtitle"), this, SLOT(slotAddSubtitle()), QIcon::fromTheme(QStringLiteral("list-add-symbolic"), QIcon::fromTheme(QStringLiteral("list-add"))),
               Qt::SHIFT | Qt::Key_S);
     addAction(QStringLiteral("disable_subtitle"), i18n("Disable Subtitle"), QIcon::fromTheme(QStringLiteral("view-hidden")));
     addAction(QStringLiteral("lock_subtitle"), i18n("Lock Subtitle"), QIcon::fromTheme(QStringLiteral("lock")));
@@ -1092,13 +1111,13 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("manage_subtitle"), i18n("Manage Subtitles"), this, SLOT(slotManageSubtitle()),
               QIcon::fromTheme(QStringLiteral("settings-configure")));
     addAction(QStringLiteral("import_subtitle"), i18n("Import Subtitle File…"), this, SLOT(slotImportSubtitle()),
-              QIcon::fromTheme(QStringLiteral("document-import")));
-    addAction(QStringLiteral("export_subtitle"), i18n("Export Subtitle File…"), QIcon::fromTheme(QStringLiteral("document-export")));
+              QIcon::fromTheme(QStringLiteral("document-import-symbolic"), QIcon::fromTheme(QStringLiteral("document-import"))));
+    addAction(QStringLiteral("export_subtitle"), i18n("Export Subtitle File…"), QIcon::fromTheme(QStringLiteral("document-export-symbolic"), QIcon::fromTheme(QStringLiteral("document-export"))));
     addAction(QStringLiteral("audio_recognition"), i18n("Speech Recognition…"), this, SLOT(slotSpeechRecognition()),
               QIcon::fromTheme(QStringLiteral("autocorrection")));
 
     m_saveAction = KStandardAction::save(pCore->projectManager(), SLOT(saveFile()), actionCollection());
-    m_saveAction->setIcon(QIcon::fromTheme(QStringLiteral("document-save")));
+    m_saveAction->setIcon(QIcon::fromTheme(QStringLiteral("document-save-symbolic"), QIcon::fromTheme(QStringLiteral("document-save"))));
 
     QAction *const showMenuBarAction = KStandardAction::showMenubar(this, &MainWindow::showMenuBar, actionCollection());
     showMenuBarAction->setWhatsThis(xi18nc("@info:whatsthis", "This switches between having a <emphasis>Menubar</emphasis> "
@@ -1114,11 +1133,28 @@ void MainWindow::setupActions()
     // cppcheck-suppress legacyUninitvar
     QAction *undo = KStandardAction::undo(m_commandStack, SLOT(undo()), actionCollection());
     undo->setEnabled(false);
+    // A title text being typed is one pending change: put it on the stack first, so that undo undoes it
+    if (QObject::disconnect(undo, SIGNAL(triggered(bool)), m_commandStack, SLOT(undo()))) {
+        connect(undo, &QAction::triggered, this, [this]() {
+            if (m_assetPanel && m_assetPanel->clipSelection()) {
+                m_assetPanel->clipSelection()->finishChange();
+            }
+            m_commandStack->undo();
+        });
+    }
     connect(m_commandStack, &QUndoGroup::canUndoChanged, undo, &QAction::setEnabled);
 
     // cppcheck-suppress legacyUninitvar
     QAction *redo = KStandardAction::redo(m_commandStack, SLOT(redo()), actionCollection());
     redo->setEnabled(false);
+    if (QObject::disconnect(redo, SIGNAL(triggered(bool)), m_commandStack, SLOT(redo()))) {
+        connect(redo, &QAction::triggered, this, [this]() {
+            if (m_assetPanel && m_assetPanel->clipSelection()) {
+                m_assetPanel->clipSelection()->finishChange();
+            }
+            m_commandStack->redo();
+        });
+    }
     connect(m_commandStack, &QUndoGroup::canRedoChanged, redo, &QAction::setEnabled);
     connect(this, &MainWindow::enableUndo, this, [this, undo, redo](bool enable) {
         bool undoEnabled = enable;
@@ -1130,7 +1166,7 @@ void MainWindow::setupActions()
         undo->setEnabled(undoEnabled);
     });
 
-    addAction(QStringLiteral("copy_debuginfo"), i18n("Copy Debug Information"), this, SLOT(slotCopyDebugInfo()), QIcon::fromTheme(QStringLiteral("edit-copy")));
+    addAction(QStringLiteral("copy_debuginfo"), i18n("Copy Debug Information"), this, SLOT(slotCopyDebugInfo()), QIcon::fromTheme(QStringLiteral("edit-copy-symbolic"), QIcon::fromTheme(QStringLiteral("edit-copy"))));
 
     QAction *disableEffects = addAction(QStringLiteral("disable_timeline_effects"), i18n("Disable Timeline Effects"), pCore->projectManager(),
                                         SLOT(slotDisableTimelineEffects(bool)), QIcon::fromTheme(QStringLiteral("tools-wizard")));
@@ -1157,7 +1193,7 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("restore_all_sources"), i18n("Restore Current Clip Target Tracks"), pCore->projectManager(), SLOT(slotRestoreTargetTracks()), {},
               {}, timelineActions);
     addAction(QStringLiteral("add_project_note"), i18n("Add Project Note"), pCore->projectManager(), SLOT(slotAddProjectNote()),
-              QIcon::fromTheme(QStringLiteral("list-add")), {}, timelineActions);
+              QIcon::fromTheme(QStringLiteral("list-add-symbolic"), QIcon::fromTheme(QStringLiteral("list-add"))), {}, timelineActions);
 
     // Build activate track shortcut sequences
     QList<int> keysequence{Qt::Key_1, Qt::Key_2, Qt::Key_3, Qt::Key_4, Qt::Key_5, Qt::Key_6, Qt::Key_7, Qt::Key_8, Qt::Key_9};

@@ -25,6 +25,7 @@ class ClipModel;
 class CompositionModel;
 class DocUndoStack;
 class GroupsModel;
+class MagneticTrack;
 class SnapModel;
 class SubtitleModel;
 class TimelineItemModel;
@@ -111,8 +112,12 @@ public:
     friend class KdenliveTests;
     friend class OtioExport;
     friend class OtioImport;
+    friend class MagneticTrack;
+    friend class ClipTransitions;
 
     bool isClosed{true};
+    /** True if the main track is kept without gaps, see MagneticTrack */
+    Q_PROPERTY(bool magnetic READ isMagnetic NOTIFY magneticChanged)
     Q_PROPERTY(QString visibleSequenceName MEMBER m_visibleSequenceName NOTIFY visibleSequenceNameChanged)
 
     /// Two level model: tracks and clips on track
@@ -759,6 +764,24 @@ public:
     */
     void setMirrorTracksFollow(bool follow);
 
+    /** @brief Switch the magnetic mode: the main track (V1) never has gaps, and what lies over its clips moves with them.
+       @param closeGaps if true, the gaps that are already there are closed. This is an undoable action
+    */
+    void setMagnetic(bool magnetic, bool closeGaps);
+    bool isMagnetic() const;
+    /** @brief The main track of the magnetic mode, or -1 if the mode is off or if the track is locked */
+    Q_INVOKABLE int magneticTrackId() const;
+    /** @brief Returns true if the clips next to this one are not in its way when it becomes longer, because they are pushed */
+    bool canPushNeighbours(int itemId) const;
+    /** @brief The number of frames that can be added at the end of a clip before it meets something */
+    int getRoomToGrow(int clipId) const;
+    /** @brief Returns true if dragging this item along its track changes the order of the clips on the main track: it is one of them, or the audio of one */
+    Q_INVOKABLE bool isMagneticClip(int itemId, bool moveMirrorTracks) const;
+    /** @brief Where a clip goes if it is dropped on the main track in magnetic mode: at the closest cut
+       @param itemId the dragged clip, -1 if it comes from the bin
+    */
+    Q_INVOKABLE int magneticPosition(int frame, int itemId, bool moveMirrorTracks) const;
+
     /** @brief Move a clip, with its group if it has one, then delete the tracks left empty and untouched. This is one undoable action.
        @param trackId the destination, ignored if a track is created
        @param newTrackPosition if set, the clip goes to a new track inserted at this position
@@ -777,8 +800,11 @@ public:
     bool requestAbandonedTracksDeletion(const std::unordered_set<int> &trackIds, Fun &undo, Fun &redo);
     /** @brief Returns true if a track has no item, no name, no effect, and is neither locked, hidden, muted nor mixed */
     Q_INVOKABLE bool isTrackUntouched(int trackId) const;
-    /** @brief Returns true if a clip of this duration fits on the track */
-    Q_INVOKABLE bool hasRoom(int trackId, int position, int duration) const;
+    /** @brief Returns true if a clip of this duration fits on the track
+       @param tolerance if there is only some room next to another clip, how far it can be
+       @param movedItem the item that is being moved, it is not in its own way
+    */
+    Q_INVOKABLE bool hasRoom(int trackId, int position, int duration, int tolerance = 0, int movedItem = -1, bool moveMirrorTracks = true) const;
 
     /** @brief The kind of track needed by the dropped bin clips: 0 for video, 1 for audio, -1 if there is nothing to insert
        @param binIds bin clip ids separated by semicolons, see requestClipInsertion
@@ -849,6 +875,15 @@ protected:
      */
     int getBestSnapPos(int referencePos, int diff, std::vector<int> pts = std::vector<int>(), int cursorPosition = 0, int snapDistance = -1,
                        bool fakeMove = false);
+
+    /** @brief In magnetic mode, part the clips of the main track for something that is going to be inserted there. Does nothing for the other tracks
+       @param position the wanted position, replaced by the start of the free space
+    */
+    bool partMainTrack(int trackId, int &position, int duration, Fun &undo, Fun &redo);
+    /** @brief In magnetic mode, make some room next to a clip of the main track, or next to its audio. Does nothing for the other clips */
+    bool makeRoomToGrow(int clipId, int extra, bool right, Fun &undo, Fun &redo);
+    /** @brief Returns true if this edge of the clip is in a mix */
+    bool facesMix(int clipId, bool right) const;
 
     /** @brief Returns the best possible size for a clip on resize
      */
@@ -1181,6 +1216,7 @@ Q_SIGNALS:
 
     /** @brief Signal sent whenever the audio target changes */
     void audioTargetChanged();
+    void magneticChanged();
     /** @brief Signal sent whenever the selection changes */
     void selectionChanged();
     /** @brief Signal sent whenever the selected mix changes */
@@ -1297,6 +1333,8 @@ private:
     bool deleteItems(int itemId, bool logUndo, bool removeEmptyTracks);
     /** @brief See setMirrorTracksFollow */
     bool m_mirrorTracksFollow{true};
+    /** Only set in magnetic mode */
+    std::unique_ptr<MagneticTrack> m_magneticTrack;
 
     /** @brief Same as the group move, but takes the single selection mode into account and accumulates undo and redo */
     bool requestSelectionMove(int itemId, int groupId, int delta_track, int delta_pos, bool moveMirrorTracks, bool updateView, bool finalMove, bool revertMove,

@@ -235,7 +235,7 @@ QIcon GuideCategories::buildIcon(const QColor &col)
     int size = style()->pixelMetric(QStyle::PM_SmallIconSize);
     QImage img(size, size, QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::transparent);
-    QIcon icon = QIcon::fromTheme(QStringLiteral("tag"));
+    QIcon icon = QIcon::fromTheme(QStringLiteral("tag-symbolic"), QIcon::fromTheme(QStringLiteral("tag")));
     QPainter p(&img);
     icon.paint(&p, 0, 0, img.width(), img.height());
     p.end();

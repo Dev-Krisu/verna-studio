@@ -1,52 +1,66 @@
-![](data/pics/kdenlive-logo.png)
+# Verna Studio
 
-# Kdenlive
+Video editing with the possibilities of DaVinci Resolve and the simplicity of CapCut.
 
-Kdenlive is a powerful, free and open-source video editor that brings professional-grade video editing capabilities to everyone. Whether you're creating a simple family video or working on a complex project, Kdenlive provides the tools you need to bring your vision to life.
+Verna Studio is a free and open-source video editor for Linux, built on
+[Kdenlive](https://kdenlive.org) and the MLT multimedia framework. It keeps
+Kdenlive's professional engine — timeline editing, MLT rendering, the
+`.kdenlive` project format — and redesigns the interface around workspaces:
+one clear place for each job, ready-made tiles instead of deep menus, and
+advanced options folded under "More" instead of removed.
 
-For more information about Kdenlive's features, tutorials, and community, please visit our [official website](https://kdenlive.org).
+The interface is in Polish; documentation in this repository is in English.
 
-There you can also find downloads for both stable releases and experimental daily builds for Kdenlive.
+## What's inside
 
-## Contributing to Kdenlive
+- **Edit workspace** — media bin, ready-made text styles (titles and captions
+  edited in the right panel), effect and transition tiles you can click or
+  drag onto the timeline.
+- **Color workspace** — sliders, color wheels, curves, scopes and a clip
+  strip preview for fast, repeatable looks.
+- **Audio workspace** — clip and track tools, an equalizer graph and a
+  simplified mixer.
+- **Export workspace** — preset tiles by destination (YouTube, TikTok,
+  Instagram and more), a range strip instead of the full timeline, live
+  picture-format preview and a queue of exports.
+- **Magnetic timeline** — clips move, snap and close gaps as one consistent
+  operation, with full undo/redo.
+- **Start window** — create a project in one click (horizontal, vertical or
+  square), with recent projects shown as thumbnail tiles; "More settings"
+  opens the full wizard.
+- **Settings window** organized by task, with advanced options folded away.
 
-Kdenlive is a community-driven project, and we welcome contributions from everyone! There are many ways to contribute beyond coding:
+## Getting started
 
-- Help translate Kdenlive into your language
-- Report and triage bugs
-- Write documentation
-- Create tutorials
-- Help other users on forums and bug trackers
+The easiest way to build and run Verna Studio is GitHub Codespaces — no
+local toolchain needed. See [Building Verna Studio](docs/build.md): create a
+codespace from this branch, run `verna`, and open the desktop link it prints.
 
-Visit [kdenlive.org](https://kdenlive.org) to learn more about non-code contributions.
+New to the program? Start with the [user guide](docs/user-guide.md).
 
-## Developer Information
+## Documentation
 
-### Technology Stack
+- [Build instructions](docs/build.md) — Codespaces, Linux, Windows/macOS via Craft
+- [User guide](docs/user-guide.md) — first project, workspaces, export
+- [Architecture](docs/architecture.md) — how the program is put together
+- [Coding](docs/coding.md) — locales, settings, effects data
+- [Project file format](docs/fileformat.md) — the `.kdenlive` XML format
+- [Redesign plan](docs/plan.md) — where Verna Studio is heading
+- [Suite design playbook](docs/suite-design-playbook.md) — shared design rules
+  for Verna Studio and future redesigns of darktable and Inkscape
+- [Synthetic test projects](tests/synthetic/README.md) — large generated
+  projects for stability and performance testing
+- [Packaging](docs/packaging.md) — upstream packaging channels (reference)
 
-Kdenlive is written in C++ and is using these technologies and frameworks:
+## Contributing
 
-- **Core Framework**: MLT for video editing functionality
-- **GUI Framework**: Qt and KDE Frameworks 6
-- **Additional Libraries**: frei0r (video effects), LADSPA (audio effects)
+See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and pull requests are
+welcome on GitHub.
 
-### Getting Started
+## Credits and license
 
-1. Check out our [build instructions](dev-docs/build.md) to set up your development environment
-2. Familiarize yourself with the [architecture](dev-docs/architecture.md) and [coding guidelines](dev-docs/coding.md)
-4. If the MLT library is new to you check out [MLT Introduction](dev-docs/mlt-intro.md)
-3. Join our Matrix channel `#kdenlive-dev:kde.org` for developer discussions and support
+Verna Studio is based on Kdenlive, developed by the Kdenlive team and many
+contributors — see [AUTHORS](AUTHORS) for the full list. Verna Studio's
+redesign and development are by Krzysztof Curkowicz.
 
-### Contributing Code
-
-Kdenlive's primary development happens on [KDE Invent](https://invent.kde.org/multimedia/kdenlive). While we maintain a GitHub mirror, all code contributions should be submitted through KDE's GitLab instance. For more information about KDE's development infrastructure, visit the [KDE GitLab documentation](https://community.kde.org/Infrastructure/GitLab).
-
-### Finding Things to Work On
-
-- Browse open issues on [KDE Invent](https://invent.kde.org/multimedia/kdenlive/-/issues), for example those labeled with [First Task](https://invent.kde.org/multimedia/kdenlive/-/issues?label_name%5B%5D=First%20Task)
-- Check the [KDE Bug Tracker](https://bugs.kde.org) for reported issues
-- Look for issues tagged with "good first issue" or "help wanted"
-
-Need help getting started? Join our Matrix channel `#kdenlive-dev:kde.org` - our community is friendly and always ready to help new contributors!
-
-Please get in touch with us before working on a task, either by commenting in the issue or through our Matrix channel.
+Licensed under the GNU General Public License v3.0; see [COPYING](COPYING).

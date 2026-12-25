@@ -13,11 +13,14 @@
 #include <QElapsedTimer>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QStringList>
 
-RenderJob::RenderJob(const QString &render, const QString &scenelist, const QString &target, int pid, int in, int out, const QString &subtitleFile,
-                     bool debugMode, QObject *parent)
+#include <algorithm>
+
+RenderJob::RenderJob(const QString &render, const QString &scenelist, const QString &target, int pid, int in, int out, const QString &gifSource,
+                     const QStringList &temporaryFiles, bool debugMode, QObject *parent)
     : QObject(parent)
     , m_scenelist(scenelist)
     , m_dest(target)
@@ -30,16 +33,12 @@ RenderJob::RenderJob(const QString &render, const QString &scenelist, const QStr
     , m_frameout(out)
     , m_totalFrames(in >= 0 && out >= in ? out - in + 1 : 0)
     , m_pid(pid)
-    , m_dualpass(false)
-    , m_subtitleFile(subtitleFile)
+    , m_gifSource(gifSource)
+    , m_temporaryFiles(temporaryFiles)
     , m_debugMode(debugMode)
     , m_renderProcess(&m_looper)
 {
-    if (target == QLatin1String("/dev/null") || target == QLatin1String("NUL")) {
-        m_logfile.setFileName(QDir::temp().absoluteFilePath("render.log"));
-    } else {
-        m_logfile.setFileName(m_dest + QStringLiteral(".log"));
-    }
+    m_logfile.setFileName(m_dest + QStringLiteral(".log"));
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     m_renderProcess.setProgram(render);
     m_renderProcess.setProcessEnvironment(env);
@@ -127,16 +126,26 @@ void RenderJob::sendFinish(int status, const QString &error)
 
 void RenderJob::slotAbort()
 {
-    m_renderProcess.kill();
+    for (QProcess *process : {&m_renderProcess, &m_gifProcess}) {
+        // This is not a failure, and the files can only be removed when nothing writes to them
+        process->disconnect(this);
+        process->kill();
+        process->waitForFinished(1000);
+    }
     sendFinish(-3, QString());
     if (m_erase) {
         QFile(m_scenelist).remove();
     }
+    removeTemporaryFiles();
     QFile(m_dest).remove();
     m_logstream << "Job aborted by user"
                 << "\n";
     m_logstream.flush();
-    m_logfile.close();
+    if (m_debugMode) {
+        m_logfile.close();
+    } else {
+        m_logfile.remove();
+    }
     qApp->quit();
 }
 
@@ -164,11 +173,6 @@ void RenderJob::receivedStderr()
             return;
         }
         m_progress = progress;
-        if (m_args.contains(QStringLiteral("pass=1"))) {
-            m_progress /= 2;
-        } else if (m_args.contains(QStringLiteral("pass=2"))) {
-            m_progress = 50 + m_progress / 2;
-        }
         qint64 elapsedTime = m_startTime.secsTo(QDateTime::currentDateTime());
         if (elapsedTime == m_seconds) {
             return;
@@ -184,7 +188,12 @@ void RenderJob::updateProgress()
     if (m_kdenlivesocket->state() == QLocalSocket::ConnectedState) {
         QJsonObject method, args;
         args["url"] = m_dest;
-        args["progress"] = m_progress;
+        int progress = m_progress;
+        if (!m_gifSource.isEmpty()) {
+            // The GIF is created in the second half
+            progress = (progress + (m_gifProcess.state() == QProcess::NotRunning ? 0 : 100)) / 2;
+        }
+        args["progress"] = progress;
         args["frame"] = m_frame;
         args["totalFrames"] = m_totalFrames;
         method["setRenderingProgress"] = args;
@@ -274,136 +283,139 @@ void RenderJob::slotIsOver(int exitCode, QProcess::ExitStatus status)
     }
     if (status == QProcess::CrashExit || m_renderProcess.error() != QProcess::UnknownError || exitCode != 0) {
         // rendering crashed
-        sendFinish(-2, m_errorMessage);
-        QStringList args;
-        QString error = tr("Rendering of %1 aborted, resulting video will probably be corrupted.").arg(m_dest);
-        if (m_frame > 0) {
-            error += QLatin1Char('\n') + tr("Frame: %1").arg(m_frame);
-        }
-        args << QStringLiteral("--error") << error;
-        m_logstream << error << "\n";
-        QProcess::startDetached(QStringLiteral("kdialog"), args);
+        reportFailure();
+    } else if (!m_gifSource.isEmpty()) {
+        createGif();
+        return;
     } else {
-        m_logstream << "Rendering of " << m_dest << " finished"
-                    << "\n";
-        m_logstream.flush();
-        if (m_dualpass) {
-            deleteLater();
-        } else {
-            int error = -1;
-            QString errorMessage;
-            bool fileFound = false;
-            if (QFile::exists(m_dest) || m_dest == QLatin1String("/dev/null") || m_dest == QLatin1String("NUL")) {
-                if (!m_debugMode) {
-                    m_logfile.remove();
-                }
-                fileFound = true;
-            } else {
-                // Special case, on Linux file names with an ampersand are saved using the html entity &#38;
-                QString fixedDest = m_dest;
-                // Special case, image sequences have the %05d replaced with a number
-                if (m_dest.contains(QLatin1String("%05d"))) {
-                    fixedDest.replace(QLatin1String("%05d"), QStringLiteral("00001"));
-                    if (QFile::exists(fixedDest)) {
-                        if (!m_debugMode) {
-                            m_logfile.remove();
-                        }
-                        fileFound = true;
-                    }
-                }
-                if (!fileFound && fixedDest.contains(QLatin1Char('&'))) {
-                    fixedDest.replace(QLatin1Char('&'), QStringLiteral("&#38;"));
-                    if (QFile::exists(fixedDest)) {
-                        if (!m_debugMode) {
-                            m_logfile.remove();
-                        }
-                        fileFound = true;
-                    }
-                }
-            }
-            if (!fileFound) {
-                // Rendering finished but missing file
-                error = -2;
-                errorMessage = m_errorMessage;
-                errorMessage.append(QLatin1Char('\n'));
-                errorMessage.append(tr("Rendering of %1 aborted, resulting video will probably be corrupted.").arg(m_dest));
-            }
-            if (!m_subtitleFile.isEmpty()) {
-                // Embed subtitles
-                QString ffmpegExe = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
-                if (!ffmpegExe.isEmpty()) {
-                    QFileInfo videoRender(m_dest);
-                    m_temporaryRenderFile = QDir::temp().absoluteFilePath(videoRender.fileName());
-                    QStringList args = {
-                        "-y", "-v", "quiet", "-stats", "-i", m_dest, "-i", m_subtitleFile, "-c", "copy", "-f", "matroska", m_temporaryRenderFile};
-                    qCDebug(KDENLIVE_RENDERER_LOG) << "::: JOB ARGS: " << args;
-                    m_progress = 0;
-                    disconnect(&m_renderProcess, &QProcess::readyReadStandardError, this, &RenderJob::receivedStderr);
-                    m_subsProcess.setProcessChannelMode(QProcess::MergedChannels);
-                    connect(&m_subsProcess, &QProcess::readyReadStandardOutput, this, &RenderJob::receivedSubtitleProgress);
-                    m_subsProcess.start(ffmpegExe, args);
-                    m_subsProcess.waitForStarted(-1);
-                    m_subsProcess.waitForFinished(-1);
-                    slotCheckSubtitleProcess(m_subsProcess.exitCode(), m_subsProcess.exitStatus());
-                    return;
-                }
-            }
-            sendFinish(error, errorMessage);
-        }
+        reportSuccess();
     }
-    Q_EMIT renderingFinished();
-    m_looper.quit();
+    finish();
 }
 
-void RenderJob::receivedSubtitleProgress()
+void RenderJob::createGif()
 {
-    QString outputData = QString::fromLocal8Bit(m_subsProcess.readAllStandardOutput()).simplified();
-    if (outputData.isEmpty()) {
+    connect(&m_gifProcess, &QProcess::finished, this, &RenderJob::slotGifIsOver);
+    connect(&m_gifProcess, &QProcess::readyReadStandardOutput, this, &RenderJob::receivedGifProgress);
+    connect(&m_gifProcess, &QProcess::readyReadStandardError, this, [this]() { m_gifOutput.append(m_gifProcess.readAllStandardError()); });
+    m_progress = 0;
+    m_frame = 0;
+    // A GIF only has 256 colors, so the best ones for this film have to be found first. The source is opened twice because this
+    // needs far less memory than keeping all frames until the colors are known.
+    const QStringList args{QStringLiteral("-y"),
+                           QStringLiteral("-hide_banner"),
+                           QStringLiteral("-nostats"),
+                           QStringLiteral("-progress"),
+                           QStringLiteral("pipe:1"),
+                           QStringLiteral("-i"),
+                           m_gifSource,
+                           QStringLiteral("-i"),
+                           m_gifSource,
+                           QStringLiteral("-filter_complex"),
+                           QStringLiteral("[0:v]palettegen=stats_mode=diff[p];[1:v][p]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle"),
+                           QStringLiteral("-f"),
+                           QStringLiteral("gif"),
+                           m_dest};
+    const QString ffmpeg = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+    m_logstream << "Started GIF process: " << ffmpeg << ' ' << args.join(QLatin1Char(' ')) << "\n";
+    m_gifProcess.start(ffmpeg, args);
+    if (!m_gifProcess.waitForStarted()) {
+        m_errorMessage.append(tr("FFmpeg could not be started."));
+        reportFailure();
+        finish();
+    }
+}
+
+void RenderJob::receivedGifProgress()
+{
+    qint64 microseconds = 0;
+    const QList<QByteArray> lines = m_gifProcess.readAllStandardOutput().split('\n');
+    for (const QByteArray &line : lines) {
+        if (line.startsWith("out_time_us=")) {
+            microseconds = line.mid(12).trimmed().toLongLong();
+        }
+    }
+    static const QRegularExpression durationExpression(QStringLiteral("Duration: (\\d+):(\\d+):(\\d+\\.\\d+)"));
+    const QRegularExpressionMatch match = durationExpression.match(QString::fromLocal8Bit(m_gifOutput));
+    const double duration = match.captured(1).toInt() * 3600 + match.captured(2).toInt() * 60 + match.captured(3).toDouble();
+    if (duration <= 0) {
         return;
     }
-    QStringList output = outputData.split(QLatin1Char(' '));
-    m_errorMessage.append(outputData + QStringLiteral("<br>"));
-    QString result = output.takeFirst();
-    bool ok = false;
-    int frame = -1;
-    if (result == (QLatin1String("frame=")) && !output.isEmpty()) {
-        // Frame number is the second parameter
-        result = output.takeFirst();
-        frame = result.toInt(&ok);
-    } else if (result.startsWith(QLatin1String("frame="))) {
-        frame = result.section(QLatin1Char('='), 1).toInt(&ok);
-    }
-    if (ok && frame > 0) {
-        m_frame = frame;
-        m_progress = 100 * frame / (m_frameout - m_framein);
-        if (m_progress > 0) {
-            updateProgress();
-        }
+    const int progress = qBound(0, qRound(microseconds / 10000. / duration), 100);
+    if (progress > m_progress) {
+        m_progress = progress;
+        m_seconds = m_startTime.secsTo(QDateTime::currentDateTime());
+        updateProgress();
     }
 }
 
-void RenderJob::slotCheckSubtitleProcess(int exitCode, QProcess::ExitStatus exitStatus)
+void RenderJob::slotGifIsOver(int exitCode, QProcess::ExitStatus status)
 {
-    if (exitStatus == QProcess::CrashExit || !QFile::exists(m_temporaryRenderFile)) {
-        // rendering crashed
-        qCCritical(KDENLIVE_RENDERER_LOG) << "Subtitle process exited unexpectedly:" << exitStatus << "/" << exitCode << "; Does file exist?"
-                                          << QFile::exists(m_temporaryRenderFile);
-        QString error = tr("Rendering of %1 aborted when adding subtitles.").arg(m_dest);
-        m_errorMessage.append(error);
-        sendFinish(-2, m_errorMessage);
-        QStringList args;
-        if (m_frame > 0) {
-            error += QLatin1Char('\n') + tr("Frame: %1").arg(m_frame);
-        }
-        args << QStringLiteral("--error") << error;
-        m_logstream << error << "\n";
-        QProcess::startDetached(QStringLiteral("kdialog"), args);
-    } else {
+    if (status == QProcess::CrashExit || exitCode != 0) {
+        m_logstream << m_gifOutput << "\n";
+        // The reason is at the end
+        m_errorMessage.append(QString::fromLocal8Bit(m_gifOutput.trimmed().split('\n').constLast()));
+        // It would be incomplete
         QFile::remove(m_dest);
-        QFile::rename(m_temporaryRenderFile, m_dest);
-        sendFinish(-1, QString());
+        reportFailure();
+    } else {
+        reportSuccess();
     }
-    QFile::remove(m_subtitleFile);
+    finish();
+}
+
+void RenderJob::reportFailure()
+{
+    sendFinish(-2, m_errorMessage);
+    QStringList args;
+    QString error = tr("Rendering of %1 aborted, resulting video will probably be corrupted.").arg(m_dest);
+    if (m_frame > 0) {
+        error += QLatin1Char('\n') + tr("Frame: %1").arg(m_frame);
+    }
+    args << QStringLiteral("--error") << error;
+    m_logstream << error << "\n";
+    QProcess::startDetached(QStringLiteral("kdialog"), args);
+}
+
+void RenderJob::reportSuccess()
+{
+    m_logstream << "Rendering of " << m_dest << " finished"
+                << "\n";
+    m_logstream.flush();
+    QStringList possibleFiles{m_dest};
+    if (m_dest.contains(QLatin1String("%05d"))) {
+        // Special case, image sequences have the %05d replaced with a number
+        possibleFiles << QString(m_dest).replace(QLatin1String("%05d"), QStringLiteral("00001"));
+    }
+    if (m_dest.contains(QLatin1Char('&'))) {
+        // Special case, on Linux file names with an ampersand are saved using the html entity &#38;
+        const QStringList withAmpersand = possibleFiles;
+        for (QString file : withAmpersand) {
+            possibleFiles << file.replace(QLatin1Char('&'), QStringLiteral("&#38;"));
+        }
+    }
+    const bool fileFound = std::any_of(possibleFiles.cbegin(), possibleFiles.cend(), [](const QString &file) { return QFile::exists(file); });
+    if (fileFound) {
+        if (!m_debugMode) {
+            m_logfile.remove();
+        }
+        sendFinish(-1, QString());
+    } else {
+        // Rendering finished but missing file
+        sendFinish(-2, m_errorMessage + QLatin1Char('\n') + tr("Rendering of %1 aborted, resulting video will probably be corrupted.").arg(m_dest));
+    }
+}
+
+void RenderJob::finish()
+{
+    removeTemporaryFiles();
     Q_EMIT renderingFinished();
     m_looper.quit();
+}
+
+void RenderJob::removeTemporaryFiles()
+{
+    for (const QString &file : std::as_const(m_temporaryFiles)) {
+        QFile::remove(file);
+    }
 }

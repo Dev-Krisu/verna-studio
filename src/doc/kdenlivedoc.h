@@ -100,12 +100,9 @@ public:
     const QString description(const QString suffix = QString()) const;
     void setUrl(const QUrl &url);
     /** @brief Update path of subtitle url and timewarp sequence playlists. */
-    void updateWorkFilesBeforeSave(const QString &newUrl = QString(), bool onRender = false);
+    void updateWorkFilesBeforeSave(const QString &newUrl = QString());
     /** @brief Restore tmp work path for subtitle filters after saving. */
     void updateWorkFilesAfterSave();
-
-    void prepareRenderAssets(const QDir &destFolder);
-    void restoreRenderAssets();
 
     /** @brief Defines whether the document needs to be saved. */
     bool isModified() const;
@@ -264,10 +261,6 @@ public:
     /** @brief Return the document version. */
     double getDocumentVersion() const;
 
-    /** @brief Returns true if this project has subtitles. */
-    bool hasSubtitles() const;
-    /** @brief Generate a temporary subtitle file for a zone. */
-    void generateRenderSubtitleFile(const QUuid &uuid, int in, int out, const QString &subtitleFile);
     /** @brief Returns the default definition  for guide categories.*/
     static const QStringList getDefaultGuideCategories();
     void addTimeline(const QUuid &uuid, std::shared_ptr<TimelineItemModel> model, bool force = false);
@@ -299,8 +292,6 @@ public:
     /** @brief Replace proxy clips with originals for rendering. */
     static void useOriginals(QDomDocument &doc);
     static void processProxyNodes(QDomNodeList producers, const QString &root, const QMap<QString, QString> &proxies);
-    /** @brief Disable all subtitle filters of @param doc */
-    static void disableSubtitles(QDomDocument &doc);
     /** @brief Sets the color of the first producer in @param doc with id "black_track" to transparent */
     static void makeBackgroundTrackTransparent(QDomDocument &doc);
     /** @brief Set the autoclose attribute to all playlists in @param doc.

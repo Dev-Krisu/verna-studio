@@ -23,6 +23,8 @@ Row {
     required property int timelineScrollViewWidth
     readonly property bool fixedThumbs: parentClip.itemType === K.ClipType.Image || parentClip.itemType === K.ClipType.Text || parentClip.itemType === K.ClipType.TextTemplate
     readonly property int thumbWidth: parent.height * K.Core.getCurrentDar()
+    // The images follow each other along the whole clip
+    readonly property bool wholeClip: thumbsFormat === 1
     readonly property bool enableCache: parentClip.itemType === K.ClipType.Video || parentClip.itemType === K.ClipType.AV
 
     Repeater {
@@ -63,6 +65,16 @@ Row {
                                                   ? Math.round(thumbRow.parentClip.outPoint * thumbRow.parentClip.speed)
                                                   : Math.round((thumbRow.parentClip.maxDuration - thumbRow.parentClip.outPoint) * -thumbRow.parentClip.speed - 1)
 
+        /** @brief Frame of the source shown at this distance from the start of the clip */
+        function frameAt(offset) {
+            const frame = thumbRow.parentClip.inPoint + Math.round(offset / thumbRow.timeScale)
+            if (thumbRow.parentClip.speed >= 0) {
+                return Math.floor(frame * thumbRow.parentClip.speed)
+            }
+            // A reversed clip starts at the end of its source
+            return Math.max(0, Math.round((thumbRow.parentClip.maxDuration - frame) * -thumbRow.parentClip.speed - 1))
+        }
+
         Image {
             id: thumbImage
             required property int index
@@ -76,12 +88,10 @@ Row {
             readonly property string thumbPath: thumbRow.parentClip.baseThumbPath + currentThumbFrame
             property int currentThumbFrame: thumbRow.fixedThumbs
                                        ? 0
-                                       : thumbRepeater.count < 3
-                                         ? (index === 0 ? thumbRepeater.thumbStartFrame : thumbRepeater.thumbEndFrame)
-                                         : Math.floor((thumbRow.parentClip.inPoint + Math.round(index * width / thumbRow.timeScale))* thumbRow.parentClip.speed)
-            horizontalAlignment: thumbRepeater.count < 3
-                                 ? (index === 0 ? Image.AlignLeft : Image.AlignRight)
-                                 : Image.AlignLeft
+                                       : thumbRow.wholeClip
+                                         ? thumbRepeater.frameAt(index * width)
+                                         : (index === 0 ? thumbRepeater.thumbStartFrame : thumbRepeater.thumbEndFrame)
+            horizontalAlignment: thumbRow.wholeClip || index === 0 ? Image.AlignLeft : Image.AlignRight
             source: thumbRepeater.count < 3 ? thumbPath
                                             : (index * width < thumbRow.parentClip.scrollStart - width || index * width > thumbRow.parentClip.scrollStart + thumbRow.timelineScrollViewWidth) ? '' : thumbPath
             onStatusChanged: {
@@ -101,7 +111,7 @@ Row {
                 asynchronous: true
             }
             Rectangle {
-                visible: thumbRepeater.count < 3
+                visible: !thumbRow.wholeClip
                 anchors.left: parent.left
                 anchors.leftMargin: thumbImage.index === 0 ? thumbRow.thumbWidth: parent.width - thumbRow.thumbWidth - 1
                 color: thumbRow.parentClip.color.darker()

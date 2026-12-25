@@ -251,6 +251,7 @@ private:
     QImage m_scopeImage;
 
     QString m_widgetName;
+    QString m_configName;
 
     void prodHUDThread();
     void prodScopeThread();

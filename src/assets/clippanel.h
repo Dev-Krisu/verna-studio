@@ -18,6 +18,7 @@ class QHBoxLayout;
 class QLabel;
 class QToolButton;
 class QVBoxLayout;
+class TitlePanel;
 
 /** @class ClipPanel
     @brief The basic settings of the selected clips: picture, sound and speed.
@@ -33,6 +34,9 @@ public:
     ClipSelection *selection() const;
     /** @brief The frame around the picture in the monitor. It can be used while the panel is hidden. */
     ClipFrame *frame() const;
+
+    /** @brief The text of the selected titles. */
+    TitlePanel *title() const;
 
     /** @brief Add or remove a keyframe at the playhead, for the picture if there is one. */
     void toggleKeyframe();
@@ -67,6 +71,7 @@ private:
     ClipFrame *m_frame;
     Monitor *m_monitor{nullptr};
     QLabel *m_severalClips;
+    TitlePanel *m_title;
     QWidget *m_picture;
     QWidget *m_sound;
     QWidget *m_speed;

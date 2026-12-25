@@ -63,8 +63,12 @@ struct TimelineFunctions
                                    Fun &redo);
     static bool pasteTimelineClips(const std::shared_ptr<TimelineItemModel> &timeline, const QDomDocument &copiedItems, int position, int inPos = 0,
                                    int duration = -1);
-    static bool pasteTimelineClips(const std::shared_ptr<TimelineItemModel> &timeline, QDomDocument copiedItems, int position, Fun &timeline_undo,
+    /** @param position in magnetic mode, it is replaced by the place where the items really are */
+    static bool pasteTimelineClips(const std::shared_ptr<TimelineItemModel> &timeline, QDomDocument copiedItems, int &position, Fun &timeline_undo,
                                    Fun &timeline_redo, bool pushToStack, int inPos = 0, int duration = -1, bool select = false);
+    /** @brief In magnetic mode, make some room on the main track for the pasted clips that go there */
+    static bool partMainTrackForPaste(const std::shared_ptr<TimelineItemModel> &timeline, const QDomNodeList &clips, int offset, double ratio, int &position,
+                                      Fun &undo, Fun &redo);
 
     /** @brief Request the addition of multiple clips to the timeline
      * If the addition of any of the clips fails, the entire operation is undone.

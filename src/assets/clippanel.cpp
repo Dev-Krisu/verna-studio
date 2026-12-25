@@ -9,6 +9,7 @@
 #include "mainwindow.h"
 #include "monitor/monitor.h"
 #include "style/vernastyle.h"
+#include "titlepanel.h"
 #include "widgets/dragvalue.h"
 
 #include <KActionCollection>
@@ -87,6 +88,7 @@ ClipPanel::ClipPanel(QWidget *parent)
     , m_selection(new ClipSelection(this))
     , m_frame(new ClipFrame(m_selection, this))
     , m_severalClips(new QLabel(this))
+    , m_title(new TitlePanel(m_selection, this))
 {
     setAcceptDrops(true);
     auto *layout = new QVBoxLayout(this);
@@ -98,6 +100,7 @@ ClipPanel::ClipPanel(QWidget *parent)
     hintColors.setColor(QPalette::WindowText, VernaStyle::dimmedTextColor(hintColors));
     m_severalClips->setPalette(hintColors);
     layout->addWidget(m_severalClips);
+    layout->addWidget(m_title);
 
     QFormLayout *form = nullptr;
     QHBoxLayout *header = nullptr;
@@ -282,6 +285,11 @@ ClipFrame *ClipPanel::frame() const
     return m_frame;
 }
 
+TitlePanel *ClipPanel::title() const
+{
+    return m_title;
+}
+
 ClipPanel::Section ClipPanel::keyframeSection() const
 {
     return m_selection->shownClip(Section::Picture) == -1 ? Section::Sound : Section::Picture;
@@ -317,6 +325,7 @@ void ClipPanel::refresh()
     m_severalClips->setText(i18np("Changes apply to the selected clip.", "Changes apply to all %1 selected clips.", visibleCount));
     m_severalClips->setVisible(visibleCount > 1);
 
+    m_title->refresh();
     refreshSection(Section::Picture, m_picture);
     refreshSection(Section::Sound, m_sound);
     m_speed->setVisible(count > 0 && m_selection->canChangeSpeed());

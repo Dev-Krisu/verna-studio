@@ -194,13 +194,13 @@ GuidesList::GuidesList(QWidget *parent)
     settingsMenu->addAction(showThumbs);
     settingsMenu->addAction(selectZone);
 
-    m_importGuides = new QAction(QIcon::fromTheme(QStringLiteral("document-import")), i18n("Import…"), this);
+    m_importGuides = new QAction(QIcon::fromTheme(QStringLiteral("document-import-symbolic"), QIcon::fromTheme(QStringLiteral("document-import"))), i18n("Import…"), this);
     connect(m_importGuides, &QAction::triggered, this, &GuidesList::importGuides);
     settingsMenu->addAction(m_importGuides);
-    m_exportGuides = new QAction(QIcon::fromTheme(QStringLiteral("document-export")), i18n("Export…"), this);
+    m_exportGuides = new QAction(QIcon::fromTheme(QStringLiteral("document-export-symbolic"), QIcon::fromTheme(QStringLiteral("document-export"))), i18n("Export…"), this);
     connect(m_exportGuides, &QAction::triggered, this, &GuidesList::saveGuides);
     settingsMenu->addAction(m_exportGuides);
-    QAction *categories = new QAction(QIcon::fromTheme(QStringLiteral("configure")), i18n("Configure Categories"), this);
+    QAction *categories = new QAction(QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))), i18n("Configure Categories"), this);
     connect(categories, &QAction::triggered, this, &GuidesList::configureGuides);
     settingsMenu->addAction(categories);
     guides_settings->setMenu(settingsMenu);

@@ -422,6 +422,9 @@ public:
     /** @brief Given an animation keyframe string, find out the keyframe type */
     static const QChar getKeyframeType(const QString keyframeString);
 
+    /** @brief Check if all parameters for this asset are set to the default */
+    bool isDefault() const;
+
 public Q_SLOTS:
     /** @brief Sets the value of a list of parameters
        @param params contains the pairs (parameter name, parameter value)
@@ -452,9 +455,6 @@ protected:
        @param index is the index corresponding to this parameter
     */
     void addKeyframeParam(const QModelIndex &index, int in, int out);
-
-    /** @brief Check if all parameters for this asset are set to the default */
-    bool isDefault() const;
 
     /** @brief A built-in asset is disabled as long as it doesn't change anything */
     void updateBuiltInState();

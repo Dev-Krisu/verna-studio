@@ -15,6 +15,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
 class AbstractMonitor;
 class QSignalMapper;
+class ScopePanel;
 
 /** @class ScopeManager
     @brief Manages communication between Scopes and Renderer.
@@ -99,6 +100,7 @@ private:
       @param scopeWidget has to be of type AbstractAudioScopeWidget or AbstractGfxScopeWidget (@see addScope).
      */
     template <class T> void createScopeDock(T *scopeWidget, const QString &title, const QString &name);
+    void createPanelDock(ScopePanel *panel, const QString &title, const QString &name);
 
 public Q_SLOTS:
     void slotCheckActiveScopes();

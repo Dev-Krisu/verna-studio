@@ -419,7 +419,7 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
         manager->getAction(QStringLiteral("mark_out"))->trigger();
     });
     // Per monitor rewind action
-    QAction *rewind = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-backward")), i18n("Rewind"), this);
+    QAction *rewind = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-backward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-backward"))), i18n("Rewind"), this);
     centerLayout->addWidget(createButton(rewind, 28));
     connect(rewind, &QAction::triggered, this, [&]() { Monitor::slotRewind(); });
 
@@ -427,8 +427,8 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
     connect(m_playMenu, &QMenu::aboutToShow, this, &Monitor::slotActivateMonitor);
     QAction *originalPlayAction = static_cast<KDualAction *>(manager->getAction(QStringLiteral("monitor_play")));
     m_playAction = new KDualAction(i18n("Play"), i18n("Pause"), this);
-    m_playAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start")));
-    m_playAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause")));
+    m_playAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-start"))));
+    m_playAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-pause"))));
     connect(m_glMonitor, &VideoWidget::clicked, this, [this](const QPointF &position) {
         if (m_id == Kdenlive::ProjectMonitor && !isPlaying() && !m_glWidget->isFullScreen()) {
             slotActivateMonitor();
@@ -455,7 +455,7 @@ Monitor::Monitor(Kdenlive::MonitorId id, MonitorManager *manager, QWidget *paren
     m_configMenuAction->addSeparator();
 
     // Per monitor forward action
-    QAction *forward = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-forward")), i18n("Forward"), this);
+    QAction *forward = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-forward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-forward"))), i18n("Forward"), this);
     centerLayout->addWidget(createButton(forward, 28));
     connect(forward, &QAction::triggered, this, [this]() { Monitor::slotForward(); });
 
@@ -717,20 +717,20 @@ void Monitor::setupMenu(QMenu *goMenu, QMenu *overlayMenu, QAction *playZone, QA
 
     m_contextMenu->addAction(m_markerMenu);
     if (m_id == Kdenlive::ClipMonitor) {
-        // m_contextMenu->addAction(QIcon::fromTheme(QStringLiteral("document-save")), i18n("Save zone"), this, SLOT(slotSaveZone()));
-        auto *extractZone = new QAction(QIcon::fromTheme(QStringLiteral("document-new")), i18n("Extract Zone"), this);
+        // m_contextMenu->addAction(QIcon::fromTheme(QStringLiteral("document-save-symbolic"), QIcon::fromTheme(QStringLiteral("document-save"))), i18n("Save zone"), this, SLOT(slotSaveZone()));
+        auto *extractZone = new QAction(QIcon::fromTheme(QStringLiteral("document-new-symbolic"), QIcon::fromTheme(QStringLiteral("document-new"))), i18n("Extract Zone"), this);
         connect(extractZone, &QAction::triggered, this, &Monitor::slotExtractCurrentZone);
         // Ensure the action can have a shortcut
         pCore->window()->addAction(QStringLiteral("extract_zone"), extractZone, {}, QStringLiteral("monitor"));
         m_configMenuAction->addAction(extractZone);
         m_contextMenu->addAction(extractZone);
 
-        auto *createZoneMarker = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new")), i18n("Create Marker from Zone"), this);
+        auto *createZoneMarker = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), i18n("Create Marker from Zone"), this);
         connect(createZoneMarker, &QAction::triggered, this, &Monitor::slotCreateRangeMarkerFromZone);
         m_configMenuAction->addAction(createZoneMarker);
         m_contextMenu->addAction(createZoneMarker);
 
-        auto *createZoneMarkerQuick = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new")), i18n("Create Marker from Zone Quickly"), this);
+        auto *createZoneMarkerQuick = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), i18n("Create Marker from Zone Quickly"), this);
         connect(createZoneMarkerQuick, &QAction::triggered, this, &Monitor::slotCreateRangeMarkerFromZoneQuick);
         m_configMenuAction->addAction(createZoneMarkerQuick);
         m_contextMenu->addAction(createZoneMarkerQuick);
@@ -745,17 +745,17 @@ void Monitor::setupMenu(QMenu *goMenu, QMenu *overlayMenu, QAction *playZone, QA
     m_contextMenu->addAction(m_markIn);
     m_contextMenu->addAction(m_markOut);
     QAction *setThumbFrame =
-        m_contextMenu->addAction(QIcon::fromTheme(QStringLiteral("document-new")), i18n("Set current image as thumbnail"), this, SLOT(slotSetThumbFrame()));
+        m_contextMenu->addAction(QIcon::fromTheme(QStringLiteral("document-new-symbolic"), QIcon::fromTheme(QStringLiteral("document-new"))), i18n("Set current image as thumbnail"), this, SLOT(slotSetThumbFrame()));
     m_configMenuAction->addAction(setThumbFrame);
     if (m_id == Kdenlive::ProjectMonitor) {
         m_contextMenu->addAction(m_monitorManager->getAction(QStringLiteral("monitor_multitrack")));
 
-        auto *createZoneMarker = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new")), i18n("Create Marker from Zone..."), this);
+        auto *createZoneMarker = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), i18n("Create Marker from Zone..."), this);
         connect(createZoneMarker, &QAction::triggered, this, &Monitor::slotCreateRangeMarkerFromZone);
         m_configMenuAction->addAction(createZoneMarker);
         m_contextMenu->addAction(createZoneMarker);
 
-        auto *createZoneMarkerQuick = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new")), i18n("Create Marker from Zone Quickly"), this);
+        auto *createZoneMarkerQuick = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), i18n("Create Marker from Zone Quickly"), this);
         connect(createZoneMarkerQuick, &QAction::triggered, this, &Monitor::slotCreateRangeMarkerFromZoneQuick);
         m_configMenuAction->addAction(createZoneMarkerQuick);
         m_contextMenu->addAction(createZoneMarkerQuick);
@@ -1952,9 +1952,17 @@ void Monitor::refreshMonitor(bool directUpdate, bool slowRefresh)
         slotActivateMonitor();
         if (isActive()) {
             m_glMonitor->refresh();
-            // Monitor was not active, so we activate it, refresh and activate the other monitor once done
             QObject::disconnect(m_switchConnection);
+            if (m_id == Kdenlive::ProjectMonitor && !otherMonitorVisible) {
+                // Nobody sees the clip monitor. Switching back would only stop this one and lose the next changes
+                return;
+            }
+            // Monitor was not active, so we activate it, refresh and activate the other monitor once done
             m_switchConnection = connect(m_glMonitor, &VideoWidget::frameDisplayed, this, [this, otherMonitorVisible]() {
+                if (m_glMonitor->isRefreshPending()) {
+                    // There was another change in the meantime, wait until it is shown
+                    return;
+                }
                 m_monitorManager->activateMonitor(m_id == Kdenlive::ClipMonitor ? Kdenlive::ProjectMonitor : Kdenlive::ClipMonitor, otherMonitorVisible);
                 QObject::disconnect(m_switchConnection);
             });
@@ -2528,6 +2536,17 @@ QPoint Monitor::getZoneInfo() const
     return m_glMonitor->getControllerProxy()->zone();
 }
 
+void Monitor::addOverlay(QWidget *overlay)
+{
+    static_cast<QGridLayout *>(m_glWidget->layout())->addWidget(overlay, 0, 0);
+    overlay->raise();
+}
+
+QRect Monitor::pictureRect() const
+{
+    return m_glMonitor->displayRect();
+}
+
 void Monitor::enableEffectScene(bool enable)
 {
     KdenliveSettings::setShowOnMonitorScene(enable);
@@ -2637,9 +2656,9 @@ void Monitor::slotSetVolume(int volume)
     }
     /*QIcon icon;
     if (volume == 0) {
-        icon = QIcon::fromTheme(QStringLiteral("audio-volume-muted"));
+        icon = QIcon::fromTheme(QStringLiteral("audio-volume-muted-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-muted")));
     } else {
-        icon = QIcon::fromTheme(QStringLiteral("audio-volume-medium"));
+        icon = QIcon::fromTheme(QStringLiteral("audio-volume-medium-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-medium")));
     }*/
 }
 

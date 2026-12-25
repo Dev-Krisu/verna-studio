@@ -129,6 +129,10 @@ bool TimelineFunctions::requestMultipleClipsInsertion(const std::shared_ptr<Time
             undo();
             return false;
         }
+        if (!timeline->partMainTrack(trackId, position, timeline->binClipsDuration(binIdsString), undo, redo)) {
+            undo();
+            return false;
+        }
     }
     for (const QString &binId : binIds) {
         int clipId;
@@ -2594,13 +2598,46 @@ bool TimelineFunctions::pasteClips(const std::shared_ptr<TimelineItemModel> &tim
 
     if (!clipsImported) {
         // Clips from same document, directly proceed to pasting
+        const int requestedPosition = position;
         bool result = TimelineFunctions::pasteTimelineClips(timeline, copiedItems, position, undo, redo, false, inPos, duration, select);
         if (result && updatedPosition > 0) {
-            pCore->seekMonitor(Kdenlive::ProjectMonitor, updatedPosition);
+            pCore->seekMonitor(Kdenlive::ProjectMonitor, updatedPosition + position - requestedPosition);
         }
         return result;
     }
     qCDebug(KDENLIVE_LOG) << "WAITIND FOR BIN INSERTION: " << waitingBinIds << "";
+    return true;
+}
+
+bool TimelineFunctions::partMainTrackForPaste(const std::shared_ptr<TimelineItemModel> &timeline, const QDomNodeList &clips, int offset, double ratio, int &position,
+                                              Fun &undo, Fun &redo)
+{
+    const int mainTrack = timeline->magneticTrackId();
+    if (mainTrack == -1) {
+        return true;
+    }
+    // The part of the pasted zone that lands on the main track
+    int start = INT_MAX;
+    int end = 0;
+    for (int i = 0; i < clips.count(); i++) {
+        const QDomElement clip = clips.at(i).toElement();
+        if (tracksMap.value(clip.attribute(QStringLiteral("track")).toInt()) == mainTrack) {
+            const auto frame = [&](const QString &name) { return int(clip.attribute(name).toInt() * ratio); };
+            const int clipStart = frame(QStringLiteral("position")) - offset;
+            start = qMin(start, clipStart);
+            end = qMax(end, clipStart + frame(QStringLiteral("out")) - frame(QStringLiteral("in")) + 1);
+        }
+    }
+    if (start >= end) {
+        return true;
+    }
+    int cut = position + start;
+    // Something else can start before these clips: nothing goes before the start of the timeline
+    const int before = qMax(0, start - timeline->magneticPosition(cut, -1, false));
+    if (!timeline->partMainTrack(mainTrack, cut, before + end - start, undo, redo)) {
+        return false;
+    }
+    position = cut + before - start;
     return true;
 }
 
@@ -2612,7 +2649,7 @@ bool TimelineFunctions::pasteTimelineClips(const std::shared_ptr<TimelineItemMod
     return TimelineFunctions::pasteTimelineClips(timeline, copiedItems, position, timeline_undo, timeline_redo, true, inPos, duration);
 }
 
-bool TimelineFunctions::pasteTimelineClips(const std::shared_ptr<TimelineItemModel> &timeline, QDomDocument copiedItems, int position, Fun &timeline_undo,
+bool TimelineFunctions::pasteTimelineClips(const std::shared_ptr<TimelineItemModel> &timeline, QDomDocument copiedItems, int &position, Fun &timeline_undo,
                                            Fun &timeline_redo, bool pushToStack, int inPos, int duration, bool select)
 {
     // Wait until all bin clips are inserted
@@ -2626,6 +2663,13 @@ bool TimelineFunctions::pasteTimelineClips(const std::shared_ptr<TimelineItemMod
     if (copiedItems.documentElement().hasAttribute(QStringLiteral("fps-ratio"))) {
         ratio = copiedItems.documentElement().attribute(QStringLiteral("fps-ratio")).toDouble();
         offset *= ratio;
+    }
+    // A zone replaces something that was just removed: the room is already there
+    if (duration == -1 && !partMainTrackForPaste(timeline, clips, offset, ratio, position, timeline_undo, timeline_redo)) {
+        pCore->displayMessage(i18n("Could not paste items in timeline"), ErrorMessage, 500);
+        timeline_undo();
+        semaphore.release(1);
+        return false;
     }
 
     std::unordered_set<int> pastedItems;

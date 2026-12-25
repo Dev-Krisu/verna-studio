@@ -182,7 +182,7 @@ QToolButton *TimelineBar::createVolumeButton()
     m_volumeLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_volumeLabel->setMinimumWidth(m_volumeLabel->fontMetrics().horizontalAdvance(volumeText(MinimumVolume * VolumeSteps)) + 4);
     auto *reset = new QToolButton(panel);
-    reset->setIcon(QIcon::fromTheme(QStringLiteral("edit-undo")));
+    reset->setIcon(QIcon::fromTheme(QStringLiteral("edit-undo-symbolic"), QIcon::fromTheme(QStringLiteral("edit-undo"))));
     reset->setToolTip(i18nc("@info:tooltip", "Original volume"));
     reset->setAccessibleName(reset->toolTip());
     reset->setAutoRaise(true);

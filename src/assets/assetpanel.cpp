@@ -18,6 +18,7 @@
 #include "model/assetparametermodel.hpp"
 #include "monitor/monitor.h"
 #include "style/vernastyle.h"
+#include "titlepanel.h"
 #include "transitions/transitionsrepository.hpp"
 #include "transitions/view/mixstackview.hpp"
 #include "transitions/view/transitionstackview.hpp"
@@ -147,7 +148,7 @@ AssetPanel::AssetPanel(QWidget *parent)
     connect(m_enableStackButton, &KDualAction::activeChangedByUser, this, &AssetPanel::enableStack);
     m_enableStackButton->setVisible(false);
     buttonToolbar->addAction(m_enableStackButton);
-    m_compositionHelpLink = new QAction(QIcon::fromTheme(QStringLiteral("help-about")), QString(), this);
+    m_compositionHelpLink = new QAction(QIcon::fromTheme(QStringLiteral("help-about-symbolic"), QIcon::fromTheme(QStringLiteral("help-about"))), QString(), this);
     m_compositionHelpLink->setToolTip(i18n("Open composition documentation in browser"));
     buttonToolbar->addAction(m_compositionHelpLink);
     connect(m_compositionHelpLink, &QAction::triggered, this, [this]() { m_transitionWidget->openCompositionHelp(); });
@@ -472,6 +473,14 @@ void AssetPanel::showClipSettings()
 void AssetPanel::showClipEffects()
 {
     m_clipTabs->setCurrentIndex(EffectsTab);
+}
+
+void AssetPanel::editTitle(int clip)
+{
+    showClipSettings();
+    m_clipPanel->frame()->show(clip);
+    m_sc->verticalScrollBar()->setValue(0);
+    m_clipPanel->title()->editText();
 }
 
 bool AssetPanel::showsClipSettings() const

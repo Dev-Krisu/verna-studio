@@ -171,7 +171,7 @@ ProfileWidget::ProfileWidget(QWidget *parent)
 
     auto *manage_profiles = new QToolButton(this);
     labelLay->addWidget(manage_profiles);
-    manage_profiles->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
+    manage_profiles->setIcon(QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))));
     manage_profiles->setToolTip(i18n("Manage project profiles"));
     manage_profiles->setWhatsThis(
         xi18nc("@info:whatsthis",

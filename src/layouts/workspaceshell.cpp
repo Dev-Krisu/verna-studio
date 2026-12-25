@@ -10,6 +10,7 @@
 
 #include <KLocalizedString>
 
+#include <QCoreApplication>
 #include <QHBoxLayout>
 #include <QPainter>
 #include <QScopedValueRollback>
@@ -18,11 +19,17 @@
 
 #include <kddockwidgets/LayoutSaver.h>
 #include <kddockwidgets/core/DockWidget.h>
-#include <kddockwidgets/core/DockWidget.h>
+#include <kddockwidgets/core/Separator.h>
 #include <kddockwidgets/qtwidgets/views/Group.h>
 
 namespace {
 constexpr int MinimumSideWidth = 260;
+
+/** Names of the saved heights, see WorkspaceShell::timelineRatio() */
+const std::array<QString, 4> RatioKeys{QStringLiteral("timelineRatio"), QStringLiteral("colorRatio"), QStringLiteral("colorTimelineRatio"),
+                                       QStringLiteral("audioTimelineRatio")};
+/** Changes when the saved arrangement of an older version does not fit any more */
+constexpr int StateVersion = 2;
 
 struct PanelInfo
 {
@@ -40,19 +47,20 @@ PanelInfo panelInfo(const QString &id)
         {QStringLiteral("project_bin"), {i18nc("@action:button Short panel name", "Media"), QStringLiteral("folder-videos-symbolic"), Left}},
         {QStringLiteral("effect_list"), {i18nc("@action:button Short panel name", "Effects"), QStringLiteral("tools-wizard"), Left}},
         {QStringLiteral("transition_list"), {i18nc("@action:button Short panel name", "Transitions"), QStringLiteral("view-split-left-right"), Left}},
-        {QStringLiteral("subtitles"), {i18nc("@action:button Short panel name", "Subtitles"), QStringLiteral("add-subtitle"), Left}},
+        {QStringLiteral("subtitles"), {i18nc("@action:button Short panel name", "Text"), QStringLiteral("draw-text"), Left}},
         {QStringLiteral("library"), {i18nc("@action:button Short panel name", "Library"), QStringLiteral("folder-library-symbolic"), Left}},
         {QStringLiteral("media_browser"), {i18nc("@action:button Short panel name", "Files"), QStringLiteral("document-open-folder"), Left}},
         {QStringLiteral("onlineresources"), {i18nc("@action:button Short panel name", "Online"), QStringLiteral("internet-services"), Left}},
-        {QStringLiteral("textedit"), {i18nc("@action:button Short panel name", "Speech"), QStringLiteral("draw-text"), Left}},
+        {QStringLiteral("textedit"), {i18nc("@action:button Short panel name", "Speech"), QStringLiteral("audio-input-microphone"), Left}},
         {QStringLiteral("notes_widget"), {i18nc("@action:button Short panel name", "Notes"), QStringLiteral("document-edit"), Left}},
         {QStringLiteral("undo_history"), {i18nc("@action:button Short panel name", "History"), QStringLiteral("edit-undo-history"), Left}},
         {QStringLiteral("waveform"), {i18nc("@action:button Short panel name", "Waveform"), QStringLiteral("office-chart-line"), Left}},
         {QStringLiteral("rgb_parade"), {i18nc("@action:button Short panel name", "Parade"), QStringLiteral("office-chart-area"), Left}},
         {QStringLiteral("vectorscope"), {i18nc("@action:button Short panel name", "Vectors"), QStringLiteral("office-chart-polar"), Left}},
         {QStringLiteral("histogram"), {i18nc("@action:button Short panel name", "Histogram"), QStringLiteral("office-chart-bar"), Left}},
+        {QStringLiteral("color_scopes"), {i18nc("@action:button Short panel name", "Scopes"), QStringLiteral("office-chart-line"), Left}},
         {QStringLiteral("audiospectrum"), {i18nc("@action:button Short panel name", "Spectrum"), QStringLiteral("view-media-equalizer"), Left}},
-        {QStringLiteral("export_presets"), {i18nc("@action:button Short panel name", "Presets"), QStringLiteral("view-list-details"), Left}},
+        {QStringLiteral("export_presets"), {i18nc("@action:button Short panel name", "Targets"), QStringLiteral("view-list-details"), Left}},
         {QStringLiteral("effect_stack"), {i18nc("@action:button Short panel name", "Settings"), QStringLiteral("adjustlevels"), Right}},
         {QStringLiteral("clip_properties"), {i18nc("@action:button Short panel name", "Clip"), QStringLiteral("documentinfo"), Right}},
         {QStringLiteral("mixer"), {i18nc("@action:button Short panel name", "Mixer"), QStringLiteral("player-volume"), Right}},
@@ -68,13 +76,20 @@ PanelInfo panelInfo(const QString &id)
 }
 
 /** The dock is inside a tab stack, itself inside the group that the layout resizes */
+KDDockWidgets::QtWidgets::Group *groupOf(QWidget *dock)
+{
+    for (QWidget *w = dock; w; w = w->parentWidget()) {
+        if (auto *group = qobject_cast<KDDockWidgets::QtWidgets::Group *>(w)) {
+            return group;
+        }
+    }
+    return nullptr;
+}
+
 QSize groupSize(QWidget *dock)
 {
-    QWidget *w = dock;
-    while (w && !qobject_cast<KDDockWidgets::QtWidgets::Group *>(w)) {
-        w = w->parentWidget();
-    }
-    return w ? w->size() : dock->size();
+    const QWidget *group = groupOf(dock);
+    return group ? group->size() : dock->size();
 }
 } // namespace
 
@@ -87,17 +102,27 @@ WorkspaceShell::WorkspaceShell(KDDockWidgets::QtWidgets::MainWindow *docks, QWid
     m_workspaces = {
         {QStringLiteral("edit"),
          i18nc("@title:tab Workspace name", "Edit"),
-         {QStringLiteral("project_bin"), QStringLiteral("effect_list"), QStringLiteral("transition_list"), QStringLiteral("subtitles"), QStringLiteral("library")},
-         {QStringLiteral("effect_stack"), QStringLiteral("clip_properties"), QStringLiteral("markers")}},
+         {QStringLiteral("project_bin"), QStringLiteral("subtitles"), QStringLiteral("effect_list"), QStringLiteral("transition_list")},
+         {QStringLiteral("effect_stack"), QStringLiteral("clip_properties"), QStringLiteral("markers")},
+         {}},
         {QStringLiteral("color"),
          i18nc("@title:tab Workspace name", "Color"),
-         {QStringLiteral("effect_list"), QStringLiteral("waveform"), QStringLiteral("rgb_parade"), QStringLiteral("vectorscope"), QStringLiteral("histogram")},
-         {QStringLiteral("effect_stack"), QStringLiteral("clip_properties")}},
+         {QStringLiteral("color_scopes"), QStringLiteral("effect_list")},
+         {QStringLiteral("effect_stack"), QStringLiteral("clip_properties")},
+         Left},
         {QStringLiteral("audio"),
          i18nc("@title:tab Workspace name", "Audio"),
-         {QStringLiteral("effect_list"), QStringLiteral("project_bin"), QStringLiteral("audiospectrum")},
-         {QStringLiteral("mixer"), QStringLiteral("effect_stack")}},
-        {QStringLiteral("export"), i18nc("@title:tab Workspace name", "Export"), {QStringLiteral("export_presets")}, {QStringLiteral("export")}},
+         {QStringLiteral("project_bin"), QStringLiteral("effect_list"), QStringLiteral("audiospectrum")},
+         {QStringLiteral("mixer"), QStringLiteral("effect_stack")},
+         Right,
+         true},
+        {QStringLiteral("export"),
+         i18nc("@title:tab Workspace name", "Export"),
+         {QStringLiteral("export_presets")},
+         {QStringLiteral("export")},
+         {},
+         false,
+         true},
     };
 
     auto *panels = new QHBoxLayout;
@@ -143,6 +168,7 @@ WorkspaceShell::~WorkspaceShell()
     // The docks are deleted later, together with the child widgets
     QList<QPointer<Dock>> docks = m_monitors;
     docks << m_timeline;
+    docks << m_tools.values();
     for (const Panel &panel : std::as_const(m_panels)) {
         docks << panel.dock;
     }
@@ -178,11 +204,32 @@ void WorkspaceShell::checkDetached(Dock *dock)
     QMetaObject::invokeMethod(
         this,
         [this, d = QPointer<Dock>(dock)]() {
-            if (d && m_managed && d->isOpen() && d->isFloating()) {
+            if (!d || !m_managed || !d->isOpen() || !d->isFloating()) {
+                return;
+            }
+            if (m_locked) {
+                repairArrangement();
+            } else {
                 setCustom();
             }
         },
         Qt::QueuedConnection);
+}
+
+void WorkspaceShell::repairArrangement()
+{
+    const std::array<QString, 2> active = m_active;
+    const std::optional<std::array<bool, 2>> openBefore = m_openBefore;
+    resetArrangement();
+    for (Side side : {Left, Right}) {
+        if (active[side].isEmpty()) {
+            closeSide(side);
+        } else {
+            place(side, active[side]);
+        }
+    }
+    m_openBefore = openBefore;
+    updateRails();
 }
 
 void WorkspaceShell::addPanel(Dock *dock)
@@ -230,6 +277,13 @@ void WorkspaceShell::addPanel(Dock *dock)
     if (m_arranged) {
         updateRails();
     }
+}
+
+void WorkspaceShell::addTools(const QString &workspace, Dock *dock)
+{
+    m_tools.insert(workspace, dock);
+    dock->installEventFilter(this);
+    connect(dock, &Dock::isFloatingChanged, this, [this, dock]() { checkDetached(dock); });
 }
 
 TopBar *WorkspaceShell::topBar() const
@@ -306,6 +360,21 @@ WorkspaceShell::Dock *WorkspaceShell::dock(const QString &id) const
     return it == m_panels.constEnd() ? nullptr : it->dock.data();
 }
 
+WorkspaceShell::Dock *WorkspaceShell::tools() const
+{
+    return m_tools.value(workspace().id).data();
+}
+
+WorkspaceShell::Dock *WorkspaceShell::neighbour(Side side) const
+{
+    Dock *toolDock = tools();
+    if (side == Right && toolDock && toolDock->isOpen() && toolDock->dockWidget()->isInMainWindow()) {
+        return toolDock;
+    }
+    Dock *monitor = m_monitors.isEmpty() ? nullptr : m_monitors.constFirst().data();
+    return monitor && monitor->dockWidget()->isInMainWindow() ? monitor : nullptr;
+}
+
 QString WorkspaceShell::panelKey(Side side) const
 {
     return workspace().id + (side == Left ? QStringLiteral(".left") : QStringLiteral(".right"));
@@ -314,7 +383,8 @@ QString WorkspaceShell::panelKey(Side side) const
 QString WorkspaceShell::preferredPanel(Side side) const
 {
     const QString last = m_lastPanel.value(panelKey(side));
-    if (dock(last) && sideOf(last) == side) {
+    // Where only one side is open, it always starts with its main panel
+    if (!workspace().onlyMainSide && dock(last) && sideOf(last) == side) {
         return last;
     }
     for (const QString &id : panelsOf(side)) {
@@ -334,28 +404,78 @@ int WorkspaceShell::sideWidth(Side side) const
     return qBound(MinimumSideWidth, wanted, maximum);
 }
 
-void WorkspaceShell::storeSizes()
+int WorkspaceShell::toolsWidth() const
 {
-    if (!m_arranged || !m_managed || m_disturbed || m_updating > 0 || !isVisible() || m_resizeTimer.isActive()) {
+    return qRound(m_docks->width() * m_toolsRatio);
+}
+
+double &WorkspaceShell::timelineRatio()
+{
+    if (workspace().id == QLatin1String("audio")) {
+        return m_timelineRatios[3];
+    }
+    if (workspace().id != QLatin1String("color")) {
+        return m_timelineRatios[0];
+    }
+    return m_timelineRatios[m_timelineInColor ? 2 : 1];
+}
+
+int WorkspaceShell::timelineHeight() const
+{
+    if (workspace().withoutTimeline) {
+        // Only what it needs. The layout doesn't make it smaller than its minimum size.
+        const KDDockWidgets::QtWidgets::Group *group = groupOf(m_timeline);
+        return m_timeline->widget()->minimumSizeHint().height() + (group ? group->nonContentsHeight() : 0);
+    }
+    return qRound(m_docks->height() * const_cast<WorkspaceShell *>(this)->timelineRatio());
+}
+
+void WorkspaceShell::setTimelineInColor(bool visible)
+{
+    if (visible == m_timelineInColor) {
         return;
     }
+    storeSizes();
+    m_timelineInColor = visible;
+    if (m_arranged) {
+        applySizes();
+    }
+}
+
+void WorkspaceShell::storeSizes()
+{
+    if (!m_resizedByUser || !m_arranged || !m_managed || m_disturbed || m_updating > 0 || !isVisible() || m_resizeTimer.isActive()) {
+        return;
+    }
+    m_resizedByUser = false;
+    const Sizes applied = m_applied;
+    updateApplied();
     for (Side side : {Left, Right}) {
-        Dock *active = dock(m_active[side]);
-        if (active && active->isOpen()) {
-            const int width = groupSize(active).width();
-            // Do not forget a larger width that only does not fit at the moment
-            if (width != sideWidth(side)) {
-                m_width[m_compact ? 1 : 0][side] = width;
-            }
+        // Do not forget a larger width that only does not fit at the moment
+        if (m_applied.sides[side] > 0 && qAbs(m_applied.sides[side] - applied.sides[side]) > 1) {
+            m_width[m_compact ? 1 : 0][side] = m_applied.sides[side];
         }
     }
-    if (m_timeline && m_timeline->isOpen() && m_docks->height() > 0) {
-        const int height = groupSize(m_timeline).height();
-        // Ignore rounding differences, they would add up
-        if (qAbs(height - qRound(m_docks->height() * m_timelineRatio)) > 1) {
-            m_timelineRatio = qBound(0.15, double(height) / m_docks->height(), 0.8);
-        }
+    if (m_docks->width() > 0 && m_applied.tools > 0 && qAbs(m_applied.tools - applied.tools) > 1) {
+        m_toolsRatio = qBound(0.15, double(m_applied.tools) / m_docks->width(), 0.8);
     }
+    if (!workspace().withoutTimeline && m_docks->height() > 0 && m_applied.timeline > 0 && qAbs(m_applied.timeline - applied.timeline) > 1) {
+        timelineRatio() = qBound(0.15, double(m_applied.timeline) / m_docks->height(), 0.8);
+    }
+    if (workspace().withoutTimeline) {
+        // More height would only be empty
+        applySizes();
+    }
+}
+
+void WorkspaceShell::updateApplied()
+{
+    const auto openSize = [](Dock *dock) { return dock && dock->isOpen() ? groupSize(dock) : QSize(); };
+    for (Side side : {Left, Right}) {
+        m_applied.sides[side] = openSize(dock(m_active[side])).width();
+    }
+    m_applied.tools = openSize(tools()).width();
+    m_applied.timeline = openSize(m_timeline).height();
 }
 
 void WorkspaceShell::applySizes()
@@ -364,27 +484,56 @@ void WorkspaceShell::applySizes()
         return;
     }
     QScopedValueRollback<int> guard(m_updating, m_updating + 1);
+    const auto minimumSize = [](const QWidget *w) { return w->minimumSizeHint().expandedTo(w->minimumSize()); };
     // The monitor gives or takes the space, but never gets smaller than its minimum size
     QWidget *monitor = m_monitors.constFirst();
-    const QSize minimum = monitor->minimumSizeHint().expandedTo(monitor->minimumSize());
-    const QSize available = groupSize(monitor) - minimum;
-    const int timelineGrowth = qRound(m_docks->height() * m_timelineRatio) - groupSize(m_timeline).height();
-    m_timeline->dockWidget()->resizeInLayout(0, qMin(timelineGrowth, qMax(0, available.height())), 0, 0);
-    int availableWidth = qMax(0, available.width());
-    for (Side side : {Left, Right}) {
-        Dock *active = dock(m_active[side]);
-        if (active && active->dockWidget()->isInMainWindow()) {
-            const int growth = qMin(sideWidth(side) - groupSize(active).width(), availableWidth);
-            availableWidth -= growth;
-            active->dockWidget()->resizeInLayout(side == Right ? growth : 0, 0, side == Left ? growth : 0, 0);
+    const QSize minimum = minimumSize(monitor);
+    const int timelineGrowth = timelineHeight() - groupSize(m_timeline).height();
+    m_timeline->dockWidget()->resizeInLayout(0, qMin(timelineGrowth, qMax(0, groupSize(monitor).height() - minimum.height())), 0, 0);
+
+    struct Item
+    {
+        Dock *dock;
+        int width;
+        bool growsToLeft;
+    };
+    QList<Item> items;
+    // The room shared by everything beside the timeline
+    int available = groupSize(monitor).width() - minimum.width();
+    const auto addItem = [&items, &available](Dock *d, int width, bool growsToLeft) {
+        if (d && d->isOpen() && d->dockWidget()->isInMainWindow()) {
+            items.append({d, width, growsToLeft});
+            available += groupSize(d).width();
+        }
+    };
+    addItem(dock(m_active[Left]), sideWidth(Left), false);
+    addItem(dock(m_active[Right]), sideWidth(Right), true);
+    // In a small window the tools get what the sides leave, but at least what they need
+    addItem(tools(), toolsWidth(), true);
+    for (qsizetype i = 0; i < items.size(); i++) {
+        int others = 0;
+        for (qsizetype j = i + 1; j < items.size(); j++) {
+            others += minimumSize(items.at(j).dock).width();
+        }
+        items[i].width = qMin(items.at(i).width, qMax(minimumSize(items.at(i).dock).width(), available - others));
+        available -= items.at(i).width;
+    }
+    // Make room first. The neighbour of a panel gets or loses the difference, which can be the tools.
+    for (int step = 0; step < 3; step++) {
+        for (const Item &item : std::as_const(items)) {
+            const int growth = item.width - groupSize(item.dock).width();
+            if (growth != 0 && (growth < 0 || step > 0)) {
+                item.dock->dockWidget()->resizeInLayout(item.growsToLeft ? growth : 0, 0, item.growsToLeft ? 0 : growth, 0);
+            }
         }
     }
+    updateApplied();
 }
 
 bool WorkspaceShell::eventFilter(QObject *watched, QEvent *event)
 {
-    if (event->type() == QEvent::Resize && m_updating == 0) {
-        // Most likely the user dragging a separator
+    if (event->type() == QEvent::Resize && m_updating == 0 && KDDockWidgets::Core::Separator::isResizing()) {
+        m_resizedByUser = true;
         m_storeTimer.start();
     }
     return QWidget::eventFilter(watched, event);
@@ -393,8 +542,8 @@ bool WorkspaceShell::eventFilter(QObject *watched, QEvent *event)
 void WorkspaceShell::place(Side side, const QString &id)
 {
     Dock *target = dock(id);
-    Dock *monitor = m_monitors.isEmpty() ? nullptr : m_monitors.constFirst().data();
-    if (!target || !monitor) {
+    Dock *next = neighbour(side);
+    if (!target || !next) {
         return;
     }
     QScopedValueRollback<int> guard(m_updating, m_updating + 1);
@@ -423,10 +572,31 @@ void WorkspaceShell::place(Side side, const QString &id)
         KDDockWidgets::InitialOption option(KDDockWidgets::Size(sideWidth(side), 0));
         // Take the space from the monitor only, not from the panel on the other side
         option.neighbourSqueezeStrategy = KDDockWidgets::NeighbourSqueezeStrategy::ImmediateNeighboursFirst;
-        m_docks->addDockWidget(target, side == Left ? KDDockWidgets::Location_OnLeft : KDDockWidgets::Location_OnRight, monitor, option);
+        m_docks->addDockWidget(target, side == Left ? KDDockWidgets::Location_OnLeft : KDDockWidgets::Location_OnRight, next, option);
     }
     m_active[side] = id;
     applySizes();
+}
+
+void WorkspaceShell::placeTools()
+{
+    QScopedValueRollback<int> guard(m_updating, m_updating + 1);
+    Dock *current = tools();
+    for (const auto &other : std::as_const(m_tools)) {
+        if (other && other != current && other->isOpen()) {
+            other->close();
+        }
+    }
+    if (!current || current->isOpen()) {
+        return;
+    }
+    if (Dock *monitor = neighbour(Left)) {
+        KDDockWidgets::InitialOption option(KDDockWidgets::Size(toolsWidth(), 0));
+        option.neighbourSqueezeStrategy = KDDockWidgets::NeighbourSqueezeStrategy::ImmediateNeighboursFirst;
+        m_docks->addDockWidget(current, KDDockWidgets::Location_OnRight, monitor, option);
+    } else {
+        current->open();
+    }
 }
 
 void WorkspaceShell::closeSide(Side side)
@@ -451,10 +621,12 @@ void WorkspaceShell::resetArrangement(bool defaultSizes)
     }
     if (defaultSizes) {
         m_width = {};
-        m_timelineRatio = DefaultTimelineRatio;
+        m_timelineRatios = {DefaultTimelineRatio, DefaultColorRatio, DefaultColorTimelineRatio, DefaultAudioRatio};
+        m_toolsRatio = DefaultToolsRatio;
         m_wideOpen = {true, true};
         m_lastPanel.clear();
     }
+    m_resizedByUser = false;
     m_compact = width() < CompactWidth;
     m_docks->setUpdatesEnabled(false);
     {
@@ -470,32 +642,24 @@ void WorkspaceShell::resetArrangement(bool defaultSizes)
                 m->close();
             }
         }
+        for (const auto &t : std::as_const(m_tools)) {
+            if (t) {
+                t->close();
+            }
+        }
         m_timeline->close();
         m_active = {};
         m_docks->addDockWidget(monitor, KDDockWidgets::Location_OnTop);
-        const int timelineHeight = qRound(m_docks->height() * m_timelineRatio);
         m_docks->addDockWidget(m_timeline, KDDockWidgets::Location_OnBottom, monitor,
-                               KDDockWidgets::InitialOption(KDDockWidgets::Size(0, timelineHeight)));
+                               KDDockWidgets::InitialOption(KDDockWidgets::Size(0, timelineHeight())));
         for (const auto &m : std::as_const(m_monitors)) {
             if (m && m != monitor) {
                 monitor->addDockWidgetAsTab(m);
             }
         }
         monitor->setAsCurrentTab();
-        if (!m_compact) {
-            for (Side side : {Left, Right}) {
-                if (m_wideOpen[side]) {
-                    place(side, preferredPanel(side));
-                }
-            }
-            m_openedForExport = false;
-        } else {
-            m_openedForExport = workspace().id == QLatin1String("export");
-            m_leftClosedForExport = false;
-            if (m_openedForExport) {
-                place(Right, preferredPanel(Right));
-            }
-        }
+        placeTools();
+        openSides(m_compact ? std::array<bool, 2>{} : m_wideOpen);
     }
     m_arranged = true;
     m_disturbed = false;
@@ -514,8 +678,10 @@ void WorkspaceShell::setCustom()
 {
     m_arranged = true;
     if (m_managed) {
+        updatePlaced();
         m_managed = false;
         m_active = {};
+        m_openBefore.reset();
         Q_EMIT managedChanged(false);
     }
     updateRails();
@@ -530,12 +696,30 @@ bool WorkspaceShell::loadArrangement(const QByteArray &layout)
         QScopedValueRollback<int> guard(m_updating, m_updating + 1);
         KDDockWidgets::LayoutSaver saver(KDDockWidgets::RestoreOption_RelativeToMainWindow);
         restored = !layout.isEmpty() && saver.restoreLayout(layout);
+        if (restored) {
+            // The layout can be from another workspace
+            placeTools();
+            updatePlaced();
+        }
     }
     if (!restored && wasManaged) {
         resetArrangement();
     }
     updateRails();
     return restored;
+}
+
+void WorkspaceShell::enterWorkspace(int index)
+{
+    m_current = index;
+    Q_EMIT workspaceEntered(workspace().id);
+    // The new minimum size of the timeline has to be known before anything is arranged. Every widget around it remembers the old one.
+    const QWidget *group = m_timeline ? groupOf(m_timeline) : nullptr;
+    for (QWidget *w = group ? m_timeline->widget() : nullptr; w && w != group; w = w->parentWidget()) {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+        w->updateGeometry();
+    }
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
 }
 
 void WorkspaceShell::setWorkspace(const QString &id)
@@ -550,52 +734,36 @@ void WorkspaceShell::setWorkspace(const QString &id)
         return;
     }
     if (!m_arranged) {
-        m_current = index;
+        enterWorkspace(index);
         Q_EMIT workspaceChanged(id);
         return;
     }
     m_docks->setUpdatesEnabled(false);
     if (m_managed) {
-        m_current = index;
+        // The height below the monitor can belong to another workspace from now on
+        storeSizes();
+        QScopedValueRollback<int> guard(m_updating, m_updating + 1);
         // Collapsed sides stay collapsed, so that the monitor and timeline keep their exact size
-        for (Side side : {Left, Right}) {
-            if (!m_active[side].isEmpty()) {
-                const QString panel = preferredPanel(side);
-                if (panel.isEmpty()) {
-                    closeSide(side);
-                } else {
-                    place(side, panel);
-                }
-            }
-        }
-        // The export settings are the only purpose of this workspace, do not hide them in a small window
-        if (m_openedForExport) {
-            closeSide(Right);
-            m_openedForExport = false;
-            if (m_leftClosedForExport) {
-                place(Left, preferredPanel(Left));
-            }
-        } else if (m_compact && id == QLatin1String("export") && m_active[Right].isEmpty()) {
-            m_leftClosedForExport = !m_active[Left].isEmpty();
-            closeSide(Left);
-            place(Right, preferredPanel(Right));
-            m_openedForExport = true;
-        }
+        const std::array<bool, 2> open = m_openBefore.value_or(std::array<bool, 2>{!m_active[Left].isEmpty(), !m_active[Right].isEmpty()});
+        enterWorkspace(index);
+        placeTools();
+        openSides(open);
+        applySizes();
     } else {
         QScopedValueRollback<int> guard(m_updating, m_updating + 1);
         KDDockWidgets::LayoutSaver saver(KDDockWidgets::RestoreOption_RelativeToMainWindow);
         m_customLayouts.insert(workspace().id, saver.serializeLayout());
-        m_current = index;
+        enterWorkspace(index);
         const QByteArray layout = m_customLayouts.value(id);
         if (!layout.isEmpty()) {
             saver.restoreLayout(layout);
+            placeTools();
+            updatePlaced();
         } else {
             // First visit, start from the current arrangement
+            placeTools();
             for (Side side : {Left, Right}) {
-                if (Dock *d = dock(preferredPanel(side))) {
-                    d->open();
-                    d->setAsCurrentTab();
-                }
+                openInCustom(preferredPanel(side));
             }
         }
     }
@@ -604,22 +772,109 @@ void WorkspaceShell::setWorkspace(const QString &id)
     Q_EMIT workspaceChanged(id);
 }
 
+void WorkspaceShell::openSides(std::array<bool, 2> open)
+{
+    if (workspace().mainSide && (m_compact || workspace().onlyMainSide)) {
+        m_openBefore = open;
+        open = {};
+        open[*workspace().mainSide] = true;
+    } else if (workspace().withoutTimeline) {
+        m_openBefore = open;
+        open = {true, true};
+    } else {
+        m_openBefore.reset();
+    }
+    for (Side side : {Left, Right}) {
+        if (!open[side] || preferredPanel(side).isEmpty()) {
+            closeSide(side);
+        }
+    }
+    for (Side side : {Left, Right}) {
+        if (open[side]) {
+            place(side, preferredPanel(side));
+        }
+    }
+}
+
+void WorkspaceShell::openMainSideAgain()
+{
+    if (workspace().onlyMainSide && workspace().mainSide && m_active[*workspace().mainSide].isEmpty()) {
+        place(*workspace().mainSide, preferredPanel(*workspace().mainSide));
+    }
+}
+
+std::array<bool, 2> WorkspaceShell::sidesToRemember() const
+{
+    // The other workspaces get back what this one collapsed
+    return m_openBefore.value_or(std::array<bool, 2>{!m_active[Left].isEmpty(), !m_active[Right].isEmpty()});
+}
+
+void WorkspaceShell::updatePlaced()
+{
+    m_placed.clear();
+    for (auto it = m_panels.cbegin(); it != m_panels.cend(); ++it) {
+        if (it->dock && it->dock->isOpen()) {
+            m_placed.insert(it.key());
+        }
+    }
+}
+
+void WorkspaceShell::openInCustom(const QString &id)
+{
+    Dock *target = dock(id);
+    if (!target) {
+        return;
+    }
+    if (m_placed.contains(id)) {
+        target->open();
+        target->setAsCurrentTab();
+        return;
+    }
+    // The docking library only knows where it was when the application started, which can be anywhere
+    QScopedValueRollback<int> guard(m_updating, m_updating + 1);
+    const Side side = sideOf(id);
+    Dock *next = neighbour(side);
+    Dock *sameSide = nullptr;
+    for (const QString &other : std::as_const(m_placed)) {
+        Dock *d = other == id ? nullptr : dock(other);
+        if (d && d->isOpen() && d->dockWidget()->isInMainWindow() && sideOf(other) == side) {
+            sameSide = d;
+        }
+    }
+    if (target->isOpen()) {
+        target->close();
+    }
+    if (sameSide) {
+        sameSide->addDockWidgetAsTab(target);
+    } else {
+        // Without the monitor, at the edge of the window
+        m_docks->addDockWidget(target, side == Left ? KDDockWidgets::Location_OnLeft : KDDockWidgets::Location_OnRight, next,
+                               KDDockWidgets::InitialOption(KDDockWidgets::Size(sideWidth(side), 0)));
+    }
+    target->setAsCurrentTab();
+    m_placed.insert(id);
+}
+
 void WorkspaceShell::showPanel(const QString &id)
 {
     Dock *d = dock(id);
     if (!d) {
         return;
     }
-    if (!m_managed || !m_arranged) {
+    if (!m_arranged) {
         d->open();
         d->setAsCurrentTab();
+        return;
+    }
+    if (!m_managed) {
+        openInCustom(id);
         updateRails();
         return;
     }
     const Side side = sideOf(id);
     storeSizes();
     m_docks->setUpdatesEnabled(false);
-    if (m_compact) {
+    if ((m_compact && !workspace().withoutTimeline) || workspace().onlyMainSide) {
         closeSide(side == Left ? Right : Left);
     }
     place(side, id);
@@ -655,7 +910,12 @@ void WorkspaceShell::preferPanel(const QString &id)
 void WorkspaceShell::collapse(Side side)
 {
     storeSizes();
+    m_docks->setUpdatesEnabled(false);
     closeSide(side);
+    if (side != workspace().mainSide) {
+        openMainSideAgain();
+    }
+    m_docks->setUpdatesEnabled(true);
     updateRails();
 }
 
@@ -692,8 +952,13 @@ void WorkspaceShell::dockOpenChanged(const QString &id)
             showPanel(id);
         } else if (!d->isOpen() && m_active[side] == id) {
             m_active[side].clear();
+            if (side != workspace().mainSide) {
+                openMainSideAgain();
+            }
         }
         applySizes();
+    } else if (d->isOpen() && !m_placed.contains(id)) {
+        openInCustom(id);
     }
     m_disturbed = false;
     updateRails();
@@ -728,21 +993,16 @@ void WorkspaceShell::windowResized()
     if (m_managed) {
         m_docks->setUpdatesEnabled(false);
         if (compact) {
-            m_wideOpen = {!m_active[Left].isEmpty(), !m_active[Right].isEmpty()};
+            m_wideOpen = sidesToRemember();
         }
         for (Side side : {Left, Right}) {
             closeSide(side);
         }
-        m_openedForExport = false;
         m_compact = compact;
         // The rails change the space available for the docks
         updateRails();
         layout()->activate();
-        for (Side side : {Left, Right}) {
-            if (!compact && m_wideOpen[side]) {
-                place(side, preferredPanel(side));
-            }
-        }
+        openSides(compact ? std::array<bool, 2>{} : m_wideOpen);
         m_docks->setUpdatesEnabled(true);
     }
     m_compact = compact;
@@ -790,9 +1050,10 @@ QMap<QString, QString> WorkspaceShell::saveState()
 {
     storeSizes();
     if (m_managed && !m_compact) {
-        m_wideOpen = {!m_active[Left].isEmpty(), !m_active[Right].isEmpty()};
+        m_wideOpen = sidesToRemember();
     }
     QMap<QString, QString> state;
+    state.insert(QStringLiteral("version"), QString::number(StateVersion));
     state.insert(QStringLiteral("workspace"), workspace().id);
     state.insert(QStringLiteral("managed"), QString::number(int(m_managed)));
     state.insert(QStringLiteral("locked"), QString::number(int(m_locked)));
@@ -800,7 +1061,10 @@ QMap<QString, QString> WorkspaceShell::saveState()
     state.insert(QStringLiteral("rightOpen"), QString::number(int(m_wideOpen[Right])));
     state.insert(QStringLiteral("leftWidth"), QString::number(m_width[0][Left]));
     state.insert(QStringLiteral("rightWidth"), QString::number(m_width[0][Right]));
-    state.insert(QStringLiteral("timelineRatio"), QString::number(m_timelineRatio));
+    state.insert(QStringLiteral("toolsRatio"), QString::number(m_toolsRatio));
+    for (size_t i = 0; i < m_timelineRatios.size(); i++) {
+        state.insert(RatioKeys.at(i), QString::number(m_timelineRatios[i]));
+    }
     for (auto it = m_lastPanel.cbegin(); it != m_lastPanel.cend(); ++it) {
         state.insert(QStringLiteral("panel.") + it.key(), it.value());
     }
@@ -817,31 +1081,44 @@ QMap<QString, QString> WorkspaceShell::saveState()
 void WorkspaceShell::restoreState(const QMap<QString, QString> &state)
 {
     auto flag = [&state](const char *key) { return state.value(QLatin1String(key), QStringLiteral("1")).toInt() != 0; };
+    // Older versions could save heights and custom arrangements that the user did not choose
+    const bool isCurrent = state.value(QStringLiteral("version")).toInt() == StateVersion;
     m_wideOpen = {flag("leftOpen"), flag("rightOpen")};
     m_width[0] = {state.value(QStringLiteral("leftWidth")).toInt(), state.value(QStringLiteral("rightWidth")).toInt()};
-    const double ratio = state.value(QStringLiteral("timelineRatio")).toDouble();
-    if (ratio >= 0.15 && ratio <= 0.8) {
-        m_timelineRatio = ratio;
+    for (size_t i = 0; i < m_timelineRatios.size(); i++) {
+        const double ratio = state.value(RatioKeys.at(i)).toDouble();
+        if (isCurrent && ratio >= 0.15 && ratio <= 0.8) {
+            m_timelineRatios[i] = ratio;
+        }
+    }
+    const double toolsRatio = state.value(QStringLiteral("toolsRatio")).toDouble();
+    if (toolsRatio >= 0.15 && toolsRatio <= 0.8) {
+        m_toolsRatio = toolsRatio;
     }
     const QString panelPrefix = QStringLiteral("panel.");
     const QString layoutPrefix = QStringLiteral("layout.");
     m_customLayouts.clear();
     for (auto it = state.cbegin(); it != state.cend(); ++it) {
         if (it.key().startsWith(panelPrefix)) {
-            m_lastPanel.insert(it.key().mid(panelPrefix.size()), it.value());
-        } else if (it.key().startsWith(layoutPrefix)) {
+            const QString key = it.key().mid(panelPrefix.size());
+            if (key == QLatin1String("color.left") && !state.contains(RatioKeys.at(1))) {
+                // Saved before there was a panel for all scopes, which is the main one now
+                continue;
+            }
+            m_lastPanel.insert(key, it.value());
+        } else if (isCurrent && it.key().startsWith(layoutPrefix)) {
             m_customLayouts.insert(it.key().mid(layoutPrefix.size()), qUncompress(QByteArray::fromBase64(it.value().toLatin1())));
         }
     }
-    setLocked(flag("locked"));
+    setLocked(!isCurrent || flag("locked"));
     for (int i = 0; i < m_workspaces.size(); ++i) {
         if (i != m_current && m_workspaces.at(i).id == state.value(QStringLiteral("workspace"))) {
-            m_current = i;
+            enterWorkspace(i);
             Q_EMIT workspaceChanged(workspace().id);
             break;
         }
     }
-    if (flag("managed") || !loadArrangement(m_customLayouts.value(workspace().id))) {
+    if (!isCurrent || flag("managed") || !loadArrangement(m_customLayouts.value(workspace().id))) {
         m_customLayouts.clear();
         resetArrangement();
     }

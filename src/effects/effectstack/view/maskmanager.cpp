@@ -685,7 +685,7 @@ void MaskManager::prepareMenu(const QPoint &pos)
     if (!item) {
         return;
     }
-    QAction *openFolder = new QAction(QIcon::fromTheme(QStringLiteral("edit-find")), i18n("Open Containing Folder"), this);
+    QAction *openFolder = new QAction(QIcon::fromTheme(QStringLiteral("edit-find-symbolic"), QIcon::fromTheme(QStringLiteral("edit-find"))), i18n("Open Containing Folder"), this);
     connect(openFolder, &QAction::triggered, this, &MaskManager::slotOpenFolder);
 
     QMenu menu(this);

@@ -45,6 +45,12 @@ public:
     bool isMasterMute() const;
     /** @brief Tracks that are currently solo */
     QList<int> soloTracks() const;
+    /** @brief The volume of a track in decibels */
+    double trackVolume(int tid) const;
+    void setTrackVolume(int tid, double decibels);
+    /** @brief The balance of a track, from -100 for the left to 100 for the right side */
+    double trackBalance(int tid) const;
+    void setTrackBalance(int tid, double balance);
 
 public Q_SLOTS:
     void recordStateChanged(int tid, bool recording);
@@ -62,6 +68,8 @@ Q_SIGNALS:
     void updateLevels(int);
     void purgeCache();
     void soloTracksChanged();
+    /** @brief The volume or balance of a track changed */
+    void trackMixChanged(int tid);
 
     void updateRecVolume();
     void showEffectStack(int tid);

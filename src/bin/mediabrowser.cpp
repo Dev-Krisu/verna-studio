@@ -117,7 +117,7 @@ void MediaBrowser::initializeView()
     configMenu->addAction(importOnDoubleClick);
     configMenu->addAction(autoPlay);
     configMenu->addAction(viewMenu);
-    but->setIcon(QIcon::fromTheme(QStringLiteral("application-menu")));
+    but->setIcon(QIcon::fromTheme(QStringLiteral("application-menu-symbolic"), QIcon::fromTheme(QStringLiteral("application-menu"))));
     but->setMenu(configMenu);
     but->setPopupMode(QToolButton::InstantPopup);
 

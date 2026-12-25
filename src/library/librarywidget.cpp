@@ -254,7 +254,7 @@ void LibraryWidget::setupActions()
     m_addAction->setWhatsThis(xi18nc("@info:whatsthis", "Adds the selected library clip to the project bin."));
     connect(m_addAction, &QAction::triggered, this, &LibraryWidget::slotAddToProject);
     m_addAction->setData(1);
-    m_deleteAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-delete")), i18n("Delete Clip from Library"), this);
+    m_deleteAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))), i18n("Delete Clip from Library"), this);
     m_deleteAction->setWhatsThis(xi18nc("@info:whatsthis", "Deletes the currently selected library clip from the library."));
     connect(m_deleteAction, &QAction::triggered, this, &LibraryWidget::slotDeleteFromLibrary);
     m_deleteAction->setData(1);
@@ -268,7 +268,7 @@ void LibraryWidget::setupActions()
     m_toolBar->addAction(m_addAction);
     m_toolBar->addSeparator();
     m_toolBar->addAction(addFolder);
-    QAction *sentToLibrary = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new")), i18n("Add Timeline Selection to Library"), this);
+    QAction *sentToLibrary = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), i18n("Add Timeline Selection to Library"), this);
     sentToLibrary->setWhatsThis(xi18nc("@info:whatsthis", "Adds the clip(s) currently selected in the timeline to the library. Note that the paths to images, "
                                                           "video and audio files are saved as absolute paths."));
     connect(sentToLibrary, &QAction::triggered, this, &LibraryWidget::slotAddToLibrary);
@@ -278,7 +278,7 @@ void LibraryWidget::setupActions()
     menuList << sentToLibrary;
     connect(this, &LibraryWidget::enableAddSelection, sentToLibrary, &QAction::setEnabled);
 
-    QAction *openFolder = new QAction(QIcon::fromTheme(QStringLiteral("edit-find")), i18n("Open Containing Folder"), this);
+    QAction *openFolder = new QAction(QIcon::fromTheme(QStringLiteral("edit-find-symbolic"), QIcon::fromTheme(QStringLiteral("edit-find"))), i18n("Open Containing Folder"), this);
     connect(openFolder, &QAction::triggered, this, &LibraryWidget::slotOpenFolder);
     menuList << openFolder;
 

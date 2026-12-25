@@ -1,0 +1,596 @@
+<?xml version="1.0"?>
+<!DOCTYPE kpartgui>
+<!--
+    The effects of the start page of the Effects panel, see src/assets/assetlist/view/assetgallery.cpp. They look good right after they
+    are added and have only a few settings. Their pictures are in the folder previews.
+-->
+<group xmlns="https://www.kdenlive.org">
+<effect tag="avfilter.gblur" id="verna.blur">
+    <name>Blur</name>
+    <description>Make the whole picture soft</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="av.sigma" default="16" min="0" max="100">
+        <name>Strength</name>
+    </parameter>
+    <parameter type="fixed" name="av.sigmaV" default="-1"/>
+    <parameter type="fixed" name="av.steps" default="2"/>
+</effect>
+<effect tag="avfilter.dblur" id="verna.motionblur">
+    <name>Fast Motion</name>
+    <description>Blur the picture in one direction, as if the camera was moving fast</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="av.radius" default="45" min="0" max="300">
+        <name>Strength</name>
+    </parameter>
+    <parameter type="animated" name="av.angle" default="0" min="0" max="360" decimals="0" suffix="°">
+        <name>Direction</name>
+    </parameter>
+</effect>
+<effect tag="frei0r.pixeliz0r" id="verna.pixels">
+    <name>Pixels</name>
+    <description>Turn the picture into large squares</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="0" default="0.03" min="0" max="25" factor="100" decimals="0" suffix="%">
+        <name>Block Width</name>
+    </parameter>
+    <parameter type="animated" name="1" default="0.053" min="0" max="25" factor="100" decimals="0" suffix="%">
+        <name>Block Height</name>
+    </parameter>
+</effect>
+<effect tag="obscure" id="verna.hide">
+    <name>Hide a Fragment</name>
+    <description>Cover a face or a number plate with squares. Move the frame on the preview</description>
+    <author>Verna Studio</author>
+    <parameter type="geometry" name="start" default="45% 8% 24% 36%" fixed="1" opacity="false">
+        <name>Fragment</name>
+    </parameter>
+</effect>
+<effect tag="frei0r.softglow" id="verna.dream">
+    <name>Dreamy Glow</name>
+    <description>Soft light around the bright parts of the picture</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="blurblend" default="0"/>
+    <parameter type="animated" name="blur" default="0.6" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Softness</name>
+    </parameter>
+    <parameter type="animated" name="brightness" default="0.45" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Brightness</name>
+    </parameter>
+    <parameter type="fixed" name="sharpness" default="0.35"/>
+</effect>
+<effect tag="pillar_echo" id="verna.sides">
+    <name>Blurred Sides</name>
+    <description>Fill the empty space next to a vertical or narrow picture with its blurred copy</description>
+    <author>Verna Studio</author>
+    <parameter type="animatedrect" name="rect" default="adjustcenter" fixed="1" opacity="false">
+        <name>Picture</name>
+    </parameter>
+    <parameter type="animated" name="blur" default="6" min="0" max="50" suffix="%">
+        <name>Strength</name>
+    </parameter>
+</effect>
+<effect tag="greyscale" id="verna.blackwhite">
+    <name>Black and White</name>
+    <description>Remove all colors</description>
+    <author>Verna Studio</author>
+</effect>
+<effect tag="sepia" id="verna.sepia">
+    <name>Sepia</name>
+    <description>Brown tones of an old photograph</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="u" default="107"/>
+    <parameter type="fixed" name="v" default="146"/>
+</effect>
+<effect tag="tcolor" id="verna.technicolor">
+    <name>Technicolor</name>
+    <description>Very strong colors of the first color films</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="oversaturate_cr" default="190" min="100" max="400">
+        <name>Blue and Yellow</name>
+    </parameter>
+    <parameter type="animated" name="oversaturate_cb" default="190" min="100" max="400">
+        <name>Red and Green</name>
+    </parameter>
+</effect>
+<effect tag="gradientmap" id="verna.twocolors">
+    <name>Two Colors</name>
+    <description>Replace the dark and the bright parts with two colors</description>
+    <author>Verna Studio</author>
+    <parameter type="gradient_editor" name="gradient" default="#ff1b0b45 0.0|#ffe2466b 0.5|#ffffe0a0 1.0">
+        <name>Colors</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.colorhold" id="verna.onecolor">
+    <name>One Color</name>
+    <description>Only one color stays, the rest is black and white</description>
+    <author>Verna Studio</author>
+    <parameter type="fixedcolor" name="av.color" default="0xc01424">
+        <name>Color</name>
+    </parameter>
+    <parameter type="constant" name="av.similarity" default="0.22" min="0" max="1" decimals="2">
+        <name>Similar Colors</name>
+    </parameter>
+    <parameter type="constant" name="av.blend" default="0.05" min="0" max="1" decimals="2">
+        <name>Soft Edge</name>
+    </parameter>
+</effect>
+<effect tag="oldfilm" id="verna.oldfilm">
+    <name>Old Film</name>
+    <description>Flickering and shaking picture of an old cinema</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="delta" default="10" min="0" max="100" suffix="px">
+        <name>Shaking</name>
+    </parameter>
+    <parameter type="animated" name="every" default="15" min="0" max="100" suffix="%">
+        <name>How Often</name>
+    </parameter>
+    <parameter type="animated" name="brightnessdelta_up" default="35" min="0" max="100">
+        <name>Flickering</name>
+    </parameter>
+    <parameter type="fixed" name="brightnessdelta_down" default="45"/>
+    <parameter type="fixed" name="brightnessdelta_every" default="70"/>
+    <parameter type="fixed" name="unevendevelop_up" default="60"/>
+    <parameter type="fixed" name="unevendevelop_down" default="20"/>
+    <parameter type="fixed" name="unevendevelop_duration" default="70"/>
+</effect>
+<effect tag="dust" id="verna.dust">
+    <name>Dust</name>
+    <description>Hairs and dust on the film</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="maxcount" default="20" min="0" max="200">
+        <name>Number</name>
+    </parameter>
+    <parameter type="animated" name="maxdiameter" default="3" min="0" max="20" suffix="%">
+        <name>Size</name>
+    </parameter>
+</effect>
+<effect tag="grain" id="verna.grain">
+    <name>Grain</name>
+    <description>Fine grain of a real film</description>
+    <author>Verna Studio</author>
+    <parameter type="constant" name="noise" default="60" min="0" max="200" suffix="%">
+        <name>Strength</name>
+    </parameter>
+    <parameter type="fixed" name="contrast" default="100"/>
+    <parameter type="fixed" name="brightness" default="100"/>
+</effect>
+<effect tag="frei0r.ntsc" id="verna.vhs">
+    <name>Video Tape</name>
+    <description>Picture of an old television or a video tape</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="0" default="0.1" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Noise</name>
+    </parameter>
+    <parameter type="fixed" name="1" default="1"/>
+    <parameter type="bool" name="2" default="1">
+        <name>Lines</name>
+    </parameter>
+</effect>
+<effect tag="frei0r.glitch0r" id="verna.glitch">
+    <name>Glitch</name>
+    <description>Torn picture of a broken transmission</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="0" default="0.65" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>How Often</name>
+    </parameter>
+    <parameter type="animated" name="1" default="0.06" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Height</name>
+    </parameter>
+    <parameter type="animated" name="2" default="0.35" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Shift</name>
+    </parameter>
+    <parameter type="animated" name="3" default="0.5" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Colors</name>
+    </parameter>
+</effect>
+<effect tag="frei0r.rgbsplit0r" id="verna.colorshift">
+    <name>Color Shift</name>
+    <description>Red and blue edges, as without 3D glasses</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="1" default="0.58" min="0.3" max="0.7" decimals="3">
+        <name>Left and Right</name>
+    </parameter>
+    <parameter type="animated" name="0" default="0.5" min="0.3" max="0.7" decimals="3">
+        <name>Up and Down</name>
+    </parameter>
+</effect>
+<effect tag="frei0r.cartoon" id="verna.cartoon">
+    <name>Cartoon</name>
+    <description>Black outlines like in a comic book</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="triplevel" default="0.9997" min="0.998" max="1" decimals="5">
+        <name>Outlines</name>
+    </parameter>
+    <parameter type="fixed" name="diffspace" default="0.0045"/>
+</effect>
+<effect tag="charcoal" id="verna.drawing">
+    <name>Drawing</name>
+    <description>Pencil drawing</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="x_scatter" default="2" min="1" max="10">
+        <name>Thickness</name>
+    </parameter>
+    <parameter type="fixed" name="y_scatter" default="2"/>
+    <parameter type="animated" name="scale" default="1.5" min="0" max="5" decimals="1">
+        <name>Contrast</name>
+    </parameter>
+    <parameter type="animated" name="mix" default="0" min="0" max="1" decimals="2">
+        <name>Colors</name>
+    </parameter>
+    <parameter type="bool" name="invert" default="0">
+        <name>Bright Lines</name>
+    </parameter>
+</effect>
+<effect tag="frei0r.edgeglow" id="verna.neon">
+    <name>Neon</name>
+    <description>Shining outlines on a dark picture</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="lthresh" default="0.35" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Fewer Lines</name>
+    </parameter>
+    <parameter type="animated" name="lupscale" default="0.9" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Brightness</name>
+    </parameter>
+    <parameter type="animated" name="lredscale" default="0.9" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Dark Background</name>
+    </parameter>
+</effect>
+<effect tag="frei0r.posterize" id="verna.poster">
+    <name>Poster</name>
+    <description>Only a few flat colors</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="0" default="0.05" min="1" max="20" factor="48" decimals="0">
+        <name>Number of Colors</name>
+    </parameter>
+</effect>
+<effect tag="invert" id="verna.negative">
+    <name>Negative</name>
+    <description>Swap bright and dark</description>
+    <author>Verna Studio</author>
+</effect>
+<effect tag="frei0r.colortap" id="verna.xpro">
+    <name>Photo Filter</name>
+    <description>Ready color filters</description>
+    <author>Verna Studio</author>
+    <parameter type="list" name="table" default="xpro" paramlist="xpro;old_photo;esses;yellow_blue;red_green;xray;heat">
+        <name>Filter</name>
+        <paramlistdisplay>Cross Process,Old Photo,Strong Contrast,Yellow and Blue,Red and Green,X-Ray,Heat</paramlistdisplay>
+    </parameter>
+</effect>
+<effect tag="frei0r.vignette" id="verna.vignette">
+    <name>Dark Edges</name>
+    <description>Draw attention to the middle of the picture</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="aspect" default="0.5"/>
+    <parameter type="animated" name="clearCenter" default="0.25" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Bright Middle</name>
+    </parameter>
+    <parameter type="animated" name="soft" default="0.45" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Softness</name>
+    </parameter>
+</effect>
+<effect tag="qtcrop" id="verna.bars">
+    <name>Cinema Bars</name>
+    <description>Black bars above and below the picture</description>
+    <author>Verna Studio</author>
+    <parameter type="animatedrect" name="rect" default="0% 12% 100% 76%" opacity="false">
+        <name>Picture</name>
+    </parameter>
+    <parameter type="fixed" name="radius" default="0"/>
+    <parameter type="fixed" name="circle" default="0"/>
+    <parameter type="color" name="color" default="0x000000ff">
+        <name>Color</name>
+    </parameter>
+</effect>
+<effect tag="qtcrop" id="verna.frame">
+    <name>Photo Frame</name>
+    <description>White frame around the picture</description>
+    <author>Verna Studio</author>
+    <parameter type="animatedrect" name="rect" default="3% 5.3% 94% 89.4%" opacity="false">
+        <name>Picture</name>
+    </parameter>
+    <parameter type="animated" name="radius" default="0.05" min="0" max="1" decimals="2">
+        <name>Round Corners</name>
+    </parameter>
+    <parameter type="fixed" name="circle" default="0"/>
+    <parameter type="color" name="color" default="0xffffffff">
+        <name>Color</name>
+    </parameter>
+</effect>
+<effect tag="qtblend" id="verna.zoomin">
+    <name>Slow Zoom In</name>
+    <description>The picture comes closer during the whole clip</description>
+    <author>Verna Studio</author>
+    <parameter type="animatedrect" name="rect" default="%in=0% 0% 100% 100% 1;%out=-10% -10% 120% 120% 1">
+        <name>Picture</name>
+    </parameter>
+    <parameter type="fixed" name="rotate_center" default="1"/>
+    <parameter type="fixed" name="distort" default="0"/>
+    <parameter type="fixed" name="compositing" default="0"/>
+</effect>
+<effect tag="qtblend" id="verna.zoomout">
+    <name>Slow Zoom Out</name>
+    <description>The picture moves away during the whole clip</description>
+    <author>Verna Studio</author>
+    <parameter type="animatedrect" name="rect" default="%in=-10% -10% 120% 120% 1;%out=0% 0% 100% 100% 1">
+        <name>Picture</name>
+    </parameter>
+    <parameter type="fixed" name="rotate_center" default="1"/>
+    <parameter type="fixed" name="distort" default="0"/>
+    <parameter type="fixed" name="compositing" default="0"/>
+</effect>
+<effect tag="qtblend" id="verna.moveleft">
+    <name>Slow Move</name>
+    <description>The camera moves slowly to the right</description>
+    <author>Verna Studio</author>
+    <parameter type="animatedrect" name="rect" default="%in=0% -7.5% 115% 115% 1;%out=-15% -7.5% 115% 115% 1">
+        <name>Picture</name>
+    </parameter>
+    <parameter type="fixed" name="rotate_center" default="1"/>
+    <parameter type="fixed" name="distort" default="0"/>
+    <parameter type="fixed" name="compositing" default="0"/>
+</effect>
+<effect tag="frei0r.camerashake" id="verna.shake">
+    <name>Shake</name>
+    <description>Shaking camera</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="0" default="0.12" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Left and Right</name>
+    </parameter>
+    <parameter type="animated" name="1" default="0.08" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Up and Down</name>
+    </parameter>
+    <parameter type="animated" name="2" default="0.04" min="0" max="45" factor="45" decimals="1" suffix="°">
+        <name>Rotation</name>
+    </parameter>
+    <parameter type="fixed" name="3" default="0.02"/>
+    <parameter type="animated" name="4" default="0.35" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Speed</name>
+    </parameter>
+    <parameter type="fixed" name="5" default="1"/>
+    <parameter type="fixed" name="6" default="0.1"/>
+</effect>
+<effect tag="mirror" id="verna.flip">
+    <name>Flip</name>
+    <description>Swap left and right, or turn upside down</description>
+    <author>Verna Studio</author>
+    <parameter type="list" name="mirror" default="flip" paramlist="flip;flop">
+        <name>Direction</name>
+        <paramlistdisplay>Left and Right,Up and Down</paramlistdisplay>
+    </parameter>
+    <parameter type="fixed" name="reverse" default="0"/>
+</effect>
+<effect tag="mirror" id="verna.mirror">
+    <name>Mirror</name>
+    <description>One half of the picture is the reflection of the other</description>
+    <author>Verna Studio</author>
+    <parameter type="list" name="mirror" default="horizontal" paramlist="horizontal;vertical">
+        <name>Direction</name>
+        <paramlistdisplay>Left and Right,Up and Down</paramlistdisplay>
+    </parameter>
+    <parameter type="bool" name="reverse" default="0">
+        <name>Other Half</name>
+    </parameter>
+</effect>
+<effect tag="wave" id="verna.wave">
+    <name>Waves</name>
+    <description>Waving picture, as under water</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="wave" default="14" min="1" max="100">
+        <name>Size</name>
+    </parameter>
+    <parameter type="animated" name="speed" default="6" min="0" max="50">
+        <name>Speed</name>
+    </parameter>
+    <parameter type="bool" name="deformX" default="1">
+        <name>Left and Right</name>
+    </parameter>
+    <parameter type="bool" name="deformY" default="1">
+        <name>Up and Down</name>
+    </parameter>
+</effect>
+<effect tag="frei0r.kaleid0sc0pe" id="verna.kaleidoscope">
+    <name>Kaleidoscope</name>
+    <description>Repeated fragments of the picture, arranged in a circle</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="segmentation" default="0.0625" min="4" max="32" factor="128" decimals="0">
+        <name>Number of Parts</name>
+    </parameter>
+    <parameter type="animated" name="origin_x" default="0.5" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Middle, Left and Right</name>
+    </parameter>
+    <parameter type="animated" name="origin_y" default="0.5" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Middle, Up and Down</name>
+    </parameter>
+    <parameter type="fixed" name="segmentation_direction" default="1"/>
+    <parameter type="fixed" name="reflect_edges" default="1"/>
+    <parameter type="fixed" name="corner_search" default="1"/>
+</effect>
+<effect tag="avfilter.lagfun" id="verna.trails">
+    <name>Light Trails</name>
+    <description>Bright things leave a trail behind them. Best for dark scenes</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="av.decay" default="0.96" min="0.8" max="1" decimals="2">
+        <name>Length</name>
+    </parameter>
+</effect>
+<effect tag="strobe" id="verna.strobe">
+    <name>Strobe</name>
+    <description>The picture blinks</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="interval" default="3" min="1" max="30">
+        <name>Speed</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.hqdn3d" id="verna.denoise">
+    <name>Remove Grain</name>
+    <description>Less noise in dark or old recordings</description>
+    <author>Verna Studio</author>
+    <parameter type="constant" name="av.luma_spatial" default="9" min="0" max="20" decimals="1">
+        <name>Strength</name>
+    </parameter>
+    <parameter type="fixed" name="av.chroma_spatial" default="8"/>
+    <parameter type="constant" name="av.luma_tmp" default="6" min="0" max="20" decimals="1">
+        <name>Between Frames</name>
+    </parameter>
+    <parameter type="fixed" name="av.chroma_tmp" default="6"/>
+</effect>
+<effect tag="avfilter.cas" id="verna.sharpen">
+    <name>Sharpen</name>
+    <description>More visible details</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="av.strength" default="0.7" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Strength</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.bilateral" id="verna.skin">
+    <name>Smooth Skin</name>
+    <description>Soften the skin, but keep the edges sharp</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="av.sigmaS" default="10" min="0" max="20" decimals="1">
+        <name>Strength</name>
+    </parameter>
+    <parameter type="animated" name="av.sigmaR" default="0.12" min="0" max="0.3" decimals="2">
+        <name>Range</name>
+    </parameter>
+</effect>
+<effect tag="avfilter.lenscorrection" id="verna.lens">
+    <name>Straight Lines</name>
+    <description>Remove the bulge of sports cameras and wide lenses</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="av.k1" default="-0.18" min="-50" max="50" factor="100" decimals="0" suffix="%">
+        <name>Strength</name>
+    </parameter>
+    <parameter type="animated" name="av.k2" default="0" min="-50" max="50" factor="100" decimals="0" suffix="%">
+        <name>Edges</name>
+    </parameter>
+    <parameter type="fixed" name="av.i" default="1"/>
+</effect>
+<effect tag="spot_remover" id="verna.spot">
+    <name>Remove a Spot</name>
+    <description>Cover a small thing or a logo with its surroundings. Move the frame on the preview</description>
+    <author>Verna Studio</author>
+    <parameter type="animatedrect" name="rect" default="42% 42% 16% 16%" opacity="false">
+        <name>Fragment</name>
+    </parameter>
+</effect>
+<effect tag="qtcrop" id="verna.crop">
+    <name>Crop</name>
+    <description>Cut off the edges of the picture. Move the frame on the preview</description>
+    <author>Verna Studio</author>
+    <parameter type="animatedrect" name="rect" default="10% 10% 80% 80%" opacity="false">
+        <name>Picture</name>
+    </parameter>
+    <parameter type="fixed" name="radius" default="0"/>
+    <parameter type="fixed" name="circle" default="0"/>
+    <parameter type="fixed" name="color" default="0x00000000"/>
+</effect>
+<effect tag="frei0r.select0r" id="verna.greenscreen">
+    <name>Green Screen</name>
+    <description>Make the green or blue background transparent</description>
+    <author>Verna Studio</author>
+    <parameter type="color" name="Color to select" default="0x00b140ff">
+        <name>Color</name>
+    </parameter>
+    <parameter type="fixed" name="Invert selection" default="1"/>
+    <parameter type="animated" name="Delta R / A / Hue" default="0.2" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Hue</name>
+    </parameter>
+    <parameter type="animated" name="Delta G / B / Chroma" default="0.2" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Saturation</name>
+    </parameter>
+    <parameter type="animated" name="Delta B / I / I" default="0.2" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Brightness</name>
+    </parameter>
+    <parameter type="animated" name="Slope" default="0.1" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Soft Edge</name>
+    </parameter>
+    <parameter type="fixed" name="Selection subspace" default="0.5"/>
+    <parameter type="fixed" name="Subspace shape" default="0.5"/>
+    <parameter type="fixed" name="Edge mode" default="0.9"/>
+    <parameter type="fixed" name="Operation" default="0.5"/>
+</effect>
+<effect tag="avfilter.despill" id="verna.despill">
+    <name>Remove Green Edge</name>
+    <description>Remove the green light from hair and clothes, after Green Screen</description>
+    <author>Verna Studio</author>
+    <parameter type="list" name="av.type" default="green" paramlist="green;blue">
+        <name>Background</name>
+        <paramlistdisplay>Green,Blue</paramlistdisplay>
+    </parameter>
+    <parameter type="constant" name="av.mix" default="0.5" min="0" max="1" decimals="2">
+        <name>Strength</name>
+    </parameter>
+    <parameter type="constant" name="av.expand" default="0" min="0" max="1" decimals="2">
+        <name>Range</name>
+    </parameter>
+</effect>
+<effect tag="qtcrop" id="verna.circle">
+    <name>Circle</name>
+    <description>Round picture, for example a small one in the corner</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="circle" default="1"/>
+    <parameter type="animated" name="radius" default="0.49" min="5" max="100" factor="100" decimals="0" suffix="%">
+        <name>Size</name>
+    </parameter>
+    <parameter type="fixed" name="color" default="0x00000000"/>
+</effect>
+<effect tag="qtcrop" id="verna.roundcorners">
+    <name>Round Corners</name>
+    <description>Picture with rounded corners</description>
+    <author>Verna Studio</author>
+    <parameter type="animatedrect" name="rect" default="0% 0% 100% 100%" opacity="false">
+        <name>Picture</name>
+    </parameter>
+    <parameter type="animated" name="radius" default="0.2" min="0" max="1" decimals="2">
+        <name>Strength</name>
+    </parameter>
+    <parameter type="fixed" name="circle" default="0"/>
+    <parameter type="fixed" name="color" default="0x00000000"/>
+</effect>
+<effect tag="frei0r.alpha0ps_alphaspot" id="verna.softmask">
+    <name>Soft Fragment</name>
+    <description>Only one part of the picture stays, with a soft edge</description>
+    <author>Verna Studio</author>
+    <parameter type="list" name="Shape" default="0.38" paramlist="0.38;0;0.62;1">
+        <name>Shape</name>
+        <paramlistdisplay>Ellipse,Rectangle,Triangle,Diamond</paramlistdisplay>
+    </parameter>
+    <parameter type="animated" name="Position X" default="0.5" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Left and Right</name>
+    </parameter>
+    <parameter type="animated" name="Position Y" default="0.5" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Up and Down</name>
+    </parameter>
+    <parameter type="animated" name="Size X" default="0.28" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Width</name>
+    </parameter>
+    <parameter type="animated" name="Size Y" default="0.4" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Height</name>
+    </parameter>
+    <parameter type="fixed" name="Tilt" default="0.5"/>
+    <parameter type="animated" name="Transition width" default="0.25" min="0" max="100" factor="100" decimals="0" suffix="%">
+        <name>Soft Edge</name>
+    </parameter>
+    <parameter type="fixed" name="Min" default="0"/>
+    <parameter type="fixed" name="Max" default="1"/>
+    <parameter type="fixed" name="Operation" default="0"/>
+</effect>
+<effect tag="dropshadow" id="verna.shadow">
+    <name>Shadow</name>
+    <description>Shadow of a cut out or smaller picture</description>
+    <author>Verna Studio</author>
+    <parameter type="animated" name="radius" default="14" min="0" max="100">
+        <name>Softness</name>
+    </parameter>
+    <parameter type="animated" name="x" default="14" min="-100" max="100">
+        <name>Left and Right</name>
+    </parameter>
+    <parameter type="animated" name="y" default="14" min="-100" max="100">
+        <name>Up and Down</name>
+    </parameter>
+    <parameter type="color" name="color" alpha="1" default="#b4000000">
+        <name>Color</name>
+    </parameter>
+</effect>
+</group>

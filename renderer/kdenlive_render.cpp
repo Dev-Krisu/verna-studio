@@ -202,8 +202,11 @@ int main(int argc, char **argv)
         QCommandLineOption pidOption("pid", "Process ID to send back progress.", "pid", QString::number(-1));
         parser.addOption(pidOption);
 
-        QCommandLineOption subtitleOption("subtitle", "Subtitle file.", "file");
-        parser.addOption(subtitleOption);
+        QCommandLineOption gifOption("gif", "The source file renders to this file. The destination is a GIF that is created from it.", "file");
+        parser.addOption(gifOption);
+
+        QCommandLineOption temporaryOption("temporary", "File that is removed when the job is over. Can be used more than once.", "file");
+        parser.addOption(temporaryOption);
 
         QCommandLineOption debugOption("debug", "Enable debug mode, doesn't delete log file on render success.");
         parser.addOption(debugOption);
@@ -289,10 +292,9 @@ int main(int argc, char **argv)
             }
         }
         int pid = parser.value(pidOption).toInt();
-        QString subtitleFile = parser.value(subtitleOption);
         bool debugMode = parser.isSet(debugOption);
 
-        auto *rJob = new RenderJob(render, playlist, target, pid, in, out, subtitleFile, debugMode, &app);
+        auto *rJob = new RenderJob(render, playlist, target, pid, in, out, parser.value(gifOption), parser.values(temporaryOption), debugMode, &app);
         QObject::connect(rJob, &RenderJob::renderingFinished, rJob, [&]() {
             rJob->deleteLater();
             qApp->quit();

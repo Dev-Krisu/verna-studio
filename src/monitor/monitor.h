@@ -101,6 +101,10 @@ public:
      * E.g. if the user sets in=100, out=101, then this returns <100, 102>.
      */
     QPoint getZoneInfo() const;
+    /** @brief Show a widget above the picture, it has the coordinates of pictureRect(). */
+    void addOverlay(QWidget *overlay);
+    /** @brief Where the picture is, without the ruler and the empty space around it. */
+    QRect pictureRect() const;
     /** @brief Initialize the qml monitor overlay with points and rect related to the current frame
      */
     void setUpEffectGeometry(const QVariantList &list, const QVariantList &types = QVariantList(), const QVariantList &keyframes = QVariantList(),

@@ -328,7 +328,7 @@ void LayoutManagement::updateAutosaveIcon()
     int iconSize = main->style()->pixelMetric(QStyle::PM_SmallIconSize);
 
     QSize iconPxSize = QSize(iconSize, iconSize) * dpr;
-    QIcon icon = QIcon::fromTheme(QStringLiteral("document-save"));
+    QIcon icon = QIcon::fromTheme(QStringLiteral("document-save-symbolic"), QIcon::fromTheme(QStringLiteral("document-save")));
     QPixmap iconPixmap = icon.pixmap(iconPxSize);
     iconPixmap.setDevicePixelRatio(dpr);
 

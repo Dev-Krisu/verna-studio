@@ -1,0 +1,195 @@
+<?xml version="1.0"?>
+<!DOCTYPE kpartgui>
+<!--
+    The transitions of the start page of the Transitions panel, see src/assets/assetlist/view/assetgallery.cpp.
+    They are made for the join of two clips. Lumas with a % are found, or drawn, by MLT itself.
+-->
+<group>
+<transition tag="luma" id="verna.wiperight" type="videotransition">
+    <name>Wipe Right</name>
+    <description>The next clip uncovers from left to right</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="resource" default="%luma01.pgm"/>
+    <parameter type="double" name="softness" default="0.12" min="0" max="100" factor="100" suffix="%">
+        <name>Soft Edge</name>
+    </parameter>
+    <parameter type="bool" name="reverse" default="0">
+        <name>Reverse</name>
+    </parameter>
+    <parameter type="fixed" name="alpha_over" default="0"/>
+    <parameter type="fixed" name="fix_background_alpha" default="1"/>
+</transition>
+<transition tag="luma" id="verna.wipedown" type="videotransition">
+    <name>Wipe Down</name>
+    <description>The next clip uncovers from top to bottom</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="resource" default="%luma02.pgm"/>
+    <parameter type="double" name="softness" default="0.12" min="0" max="100" factor="100" suffix="%">
+        <name>Soft Edge</name>
+    </parameter>
+    <parameter type="bool" name="reverse" default="0">
+        <name>Reverse</name>
+    </parameter>
+    <parameter type="fixed" name="alpha_over" default="0"/>
+    <parameter type="fixed" name="fix_background_alpha" default="1"/>
+</transition>
+<transition tag="luma" id="verna.diagonal" type="videotransition">
+    <name>Diagonal</name>
+    <description>The next clip uncovers from a corner</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="resource" default="%luma07.pgm"/>
+    <parameter type="double" name="softness" default="0.12" min="0" max="100" factor="100" suffix="%">
+        <name>Soft Edge</name>
+    </parameter>
+    <parameter type="bool" name="reverse" default="0">
+        <name>Reverse</name>
+    </parameter>
+    <parameter type="fixed" name="alpha_over" default="0"/>
+    <parameter type="fixed" name="fix_background_alpha" default="1"/>
+</transition>
+<transition tag="luma" id="verna.curtain" type="videotransition">
+    <name>Curtain</name>
+    <description>The next clip comes from both sides to the middle</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="resource" default="%luma03.pgm"/>
+    <parameter type="double" name="softness" default="0.08" min="0" max="100" factor="100" suffix="%">
+        <name>Soft Edge</name>
+    </parameter>
+    <parameter type="bool" name="reverse" default="0">
+        <name>Reverse</name>
+    </parameter>
+    <parameter type="fixed" name="alpha_over" default="0"/>
+    <parameter type="fixed" name="fix_background_alpha" default="1"/>
+</transition>
+<transition tag="luma" id="verna.gates" type="videotransition">
+    <name>Gates</name>
+    <description>The next clip comes from the top and the bottom</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="resource" default="%luma04.pgm"/>
+    <parameter type="double" name="softness" default="0.08" min="0" max="100" factor="100" suffix="%">
+        <name>Soft Edge</name>
+    </parameter>
+    <parameter type="bool" name="reverse" default="0">
+        <name>Reverse</name>
+    </parameter>
+    <parameter type="fixed" name="alpha_over" default="0"/>
+    <parameter type="fixed" name="fix_background_alpha" default="1"/>
+</transition>
+<transition tag="frei0r.sleid0r_push-left" id="verna.pushleft" type="videotransition">
+    <name>Push Left</name>
+    <description>The next clip pushes the previous one to the left</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="position" default="0=0;-1=1"/>
+</transition>
+<transition tag="frei0r.sleid0r_push-right" id="verna.pushright" type="videotransition">
+    <name>Push Right</name>
+    <description>The next clip pushes the previous one to the right</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="position" default="0=0;-1=1"/>
+</transition>
+<transition tag="frei0r.sleid0r_push-up" id="verna.pushup" type="videotransition">
+    <name>Push Up</name>
+    <description>The next clip pushes the previous one up</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="position" default="0=0;-1=1"/>
+</transition>
+<transition tag="frei0r.sleid0r_push-down" id="verna.pushdown" type="videotransition">
+    <name>Push Down</name>
+    <description>The next clip pushes the previous one down</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="position" default="0=0;-1=1"/>
+</transition>
+<transition tag="affine" id="verna.slideleft" type="videotransition">
+    <name>Slide Left</name>
+    <description>The next clip slides over the previous one</description>
+    <author>Verna Studio</author>
+    <parameter type="wipe" name="rect" default="0=100% 0% 100% 100% 100%;-1=0% 0% 100% 100% 100%">
+        <name>Direction</name>
+    </parameter>
+</transition>
+<transition tag="affine" id="verna.slideright" type="videotransition">
+    <name>Slide Right</name>
+    <description>The next clip slides over the previous one</description>
+    <author>Verna Studio</author>
+    <parameter type="wipe" name="rect" default="0=-100% 0% 100% 100% 100%;-1=0% 0% 100% 100% 100%">
+        <name>Direction</name>
+    </parameter>
+</transition>
+<transition tag="affine" id="verna.slideup" type="videotransition">
+    <name>Slide Up</name>
+    <description>The next clip slides over the previous one</description>
+    <author>Verna Studio</author>
+    <parameter type="wipe" name="rect" default="0=0% 100% 100% 100% 100%;-1=0% 0% 100% 100% 100%">
+        <name>Direction</name>
+    </parameter>
+</transition>
+<transition tag="affine" id="verna.slidedown" type="videotransition">
+    <name>Slide Down</name>
+    <description>The next clip slides over the previous one</description>
+    <author>Verna Studio</author>
+    <parameter type="wipe" name="rect" default="0=0% -100% 100% 100% 100%;-1=0% 0% 100% 100% 100%">
+        <name>Direction</name>
+    </parameter>
+</transition>
+<transition tag="affine" id="verna.zoom" type="videotransition">
+    <name>Zoom</name>
+    <description>The next clip grows from the middle</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="rect" default="0=50% 50% 0% 0% 100%;-1=0% 0% 100% 100% 100%"/>
+</transition>
+<transition tag="affine" id="verna.spin" type="videotransition">
+    <name>Spin</name>
+    <description>The next clip grows from the middle and rotates</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="rect" default="0=50% 50% 0% 0% 100%;-1=0% 0% 100% 100% 100%"/>
+    <parameter type="fixed" name="fix_rotate_x" default="0=-360;-1=0"/>
+</transition>
+<transition tag="affine" id="verna.closer" type="videotransition">
+    <name>Closer</name>
+    <description>The next clip appears slowly from a larger picture</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="rect" default="0=-35% -35% 170% 170% 0%;-1=0% 0% 100% 100% 100%"/>
+</transition>
+<transition tag="luma" id="verna.circle" type="videotransition">
+    <name>Circle</name>
+    <description>The next clip uncovers in a growing circle</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="resource" default="%luma16.pgm"/>
+    <parameter type="double" name="softness" default="0.08" min="0" max="100" factor="100" suffix="%">
+        <name>Soft Edge</name>
+    </parameter>
+    <parameter type="bool" name="reverse" default="0">
+        <name>Reverse</name>
+    </parameter>
+    <parameter type="fixed" name="alpha_over" default="0"/>
+    <parameter type="fixed" name="fix_background_alpha" default="1"/>
+</transition>
+<transition tag="luma" id="verna.box" type="videotransition">
+    <name>Rectangle</name>
+    <description>The next clip uncovers in a growing rectangle</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="resource" default="%luma18.pgm"/>
+    <parameter type="double" name="softness" default="0.08" min="0" max="100" factor="100" suffix="%">
+        <name>Soft Edge</name>
+    </parameter>
+    <parameter type="bool" name="reverse" default="0">
+        <name>Reverse</name>
+    </parameter>
+    <parameter type="fixed" name="alpha_over" default="0"/>
+    <parameter type="fixed" name="fix_background_alpha" default="1"/>
+</transition>
+<transition tag="luma" id="verna.clock" type="videotransition">
+    <name>Clock</name>
+    <description>The next clip uncovers like the hand of a clock</description>
+    <author>Verna Studio</author>
+    <parameter type="fixed" name="resource" default="%luma22.pgm"/>
+    <parameter type="double" name="softness" default="0.04" min="0" max="100" factor="100" suffix="%">
+        <name>Soft Edge</name>
+    </parameter>
+    <parameter type="bool" name="reverse" default="0">
+        <name>Reverse</name>
+    </parameter>
+    <parameter type="fixed" name="alpha_over" default="0"/>
+    <parameter type="fixed" name="fix_background_alpha" default="1"/>
+</transition>
+</group>

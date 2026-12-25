@@ -1852,7 +1852,7 @@ Bin::Bin(std::shared_ptr<ProjectItemModel> model, QWidget *parent, bool isMainBi
         m_videoIcon.setDevicePixelRatio(dpr);
         m_effectIcon = QImage(iconPxSize, QImage::Format_ARGB32_Premultiplied);
         m_effectIcon.setDevicePixelRatio(dpr);
-        m_folderIcon = QIcon::fromTheme(QStringLiteral("folder"));
+        m_folderIcon = QIcon::fromTheme(QStringLiteral("folder-symbolic"), QIcon::fromTheme(QStringLiteral("folder")));
         m_sequenceFolderIcon = QIcon::fromTheme(QStringLiteral("folder-yellow"));
         // Ensure icons are correctly created
         slotUpdatePalette();
@@ -2049,7 +2049,7 @@ Bin::Bin(std::shared_ptr<ProjectItemModel> model, QWidget *parent, bool isMainBi
     });
 
     // Settings menu
-    auto *settingsAction = new KActionMenu(QIcon::fromTheme(QStringLiteral("application-menu")), i18n("Options"), this);
+    auto *settingsAction = new KActionMenu(QIcon::fromTheme(QStringLiteral("application-menu-symbolic"), QIcon::fromTheme(QStringLiteral("application-menu"))), i18n("Options"), this);
     settingsAction->setWhatsThis(xi18nc("@info:whatsthis", "Opens a menu to configure the project bin (e.g. view mode, sort, show rating)."));
     settingsAction->setPopupMode(QToolButton::InstantPopup);
     settingsAction->addAction(zoomWidget);
@@ -2081,12 +2081,12 @@ Bin::Bin(std::shared_ptr<ProjectItemModel> model, QWidget *parent, bool isMainBi
     settingsAction->addAction(disableEffects);
     settingsAction->addAction(hoverPreview);
     settingsAction->addSeparator();
-    m_openInBin = addBinAction(QStringLiteral("add_bin"), i18n("Open Current Folder In New Bin"), QIcon::fromTheme(QStringLiteral("document-open")));
+    m_openInBin = addBinAction(QStringLiteral("add_bin"), i18n("Open Current Folder In New Bin"), QIcon::fromTheme(QStringLiteral("document-open-symbolic"), QIcon::fromTheme(QStringLiteral("document-open"))));
     connect(m_openInBin, &QAction::triggered, this, &Bin::slotOpenNewBin);
     settingsAction->addAction(m_openInBin);
 
     // Show tags panel
-    m_tagAction = new QAction(QIcon::fromTheme(QStringLiteral("tag")), i18n("Tags Panel"), this);
+    m_tagAction = new QAction(QIcon::fromTheme(QStringLiteral("tag-symbolic"), QIcon::fromTheme(QStringLiteral("tag"))), i18n("Tags Panel"), this);
     m_tagAction->setCheckable(true);
     settingsAction->addAction(m_tagAction);
     connect(m_tagAction, &QAction::triggered, this, [&](bool triggered) {
@@ -2251,10 +2251,10 @@ void Bin::slotUpdatePalette()
         qreal dpr = this->devicePixelRatioF();
         int iconSize = style()->pixelMetric(QStyle::PM_SmallIconSize);
         QSize iconPxSize = QSize(iconSize, iconSize) * dpr;
-        QIcon audioIcon = QIcon::fromTheme(QStringLiteral("audio-volume-high"));
+        QIcon audioIcon = QIcon::fromTheme(QStringLiteral("audio-volume-high-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-high")));
         QIcon videoIcon = QIcon::fromTheme(QStringLiteral("kdenlive-show-video"));
         QIcon effectIcon = QIcon::fromTheme(QStringLiteral("tools-wizard"));
-        QIcon folderIcon = QIcon::fromTheme(QStringLiteral("folder"));
+        QIcon folderIcon = QIcon::fromTheme(QStringLiteral("folder-symbolic"), QIcon::fromTheme(QStringLiteral("folder")));
 
         m_subClipIcon = QImage(iconPxSize, QImage::Format_ARGB32_Premultiplied);
         m_subClipIcon.setDevicePixelRatio(dpr);
@@ -3412,7 +3412,7 @@ void Bin::rebuildFilters(int tagsCount)
     m_filterMenu->addSeparator();
 
     for (int i = 0; i < 6; ++i) {
-        auto *rateFilter = new QAction(QIcon::fromTheme(QStringLiteral("favorite")), i18np("%1 Star", "%1 Stars", i), &m_filterRateGroup);
+        auto *rateFilter = new QAction(QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))), i18np("%1 Star", "%1 Stars", i), &m_filterRateGroup);
         rateFilter->setData(QStringLiteral(".%1").arg(2 * i));
         rateFilter->setCheckable(true);
         m_filterMenu->addAction(rateFilter);
@@ -4840,7 +4840,7 @@ void Bin::setupMenu()
     setupAddClipAction(addClipMenu, ClipType::Animation, QStringLiteral("add_animation_clip"), i18n("Create Animation…"),
                        QIcon::fromTheme(QStringLiteral("motion_path_animations")));
     setupAddClipAction(addClipMenu, ClipType::Timeline, QStringLiteral("add_playlist_clip"), i18n("Add Sequence…"),
-                       QIcon::fromTheme(QStringLiteral("list-add")));
+                       QIcon::fromTheme(QStringLiteral("list-add-symbolic"), QIcon::fromTheme(QStringLiteral("list-add"))));
 
     QAction *downloadResourceAction =
         addBinAction(QStringLiteral("download_resource"), i18n("Online Resources"), QIcon::fromTheme(QStringLiteral("edit-download")));
@@ -4852,13 +4852,13 @@ void Bin::setupMenu()
     m_locateAction->setEnabled(false);
     connect(m_locateAction, &QAction::triggered, this, &Bin::slotLocateClip);
 
-    m_reloadAction = addBinAction(QStringLiteral("reload_clip"), i18n("Reload Clip"), QIcon::fromTheme(QStringLiteral("view-refresh")));
+    m_reloadAction = addBinAction(QStringLiteral("reload_clip"), i18n("Reload Clip"), QIcon::fromTheme(QStringLiteral("view-refresh-symbolic"), QIcon::fromTheme(QStringLiteral("view-refresh"))));
     m_reloadAction->setData("reload_clip");
     m_reloadAction->setEnabled(false);
     connect(m_reloadAction, &QAction::triggered, this, &Bin::slotReloadClip);
 
     m_transcodeAction =
-        addBinAction(QStringLiteral("friendly_transcoder"), i18n("Transcode to Edit Friendly Format…"), QIcon::fromTheme(QStringLiteral("edit-copy")));
+        addBinAction(QStringLiteral("friendly_transcoder"), i18n("Transcode to Edit Friendly Format…"), QIcon::fromTheme(QStringLiteral("edit-copy-symbolic"), QIcon::fromTheme(QStringLiteral("edit-copy"))));
     m_transcodeAction->setData("transcode_clip");
     m_transcodeAction->setEnabled(false);
     connect(m_transcodeAction, &QAction::triggered, this, &Bin::requestSelectionTranscoding);
@@ -4879,7 +4879,7 @@ void Bin::setupMenu()
     m_replaceInTimelineAction->setEnabled(false);
     connect(m_replaceInTimelineAction, &QAction::triggered, this, &Bin::slotReplaceClipInTimeline);
 
-    m_duplicateAction = addBinAction(QStringLiteral("duplicate_clip"), i18n("Duplicate Clip"), QIcon::fromTheme(QStringLiteral("edit-copy")));
+    m_duplicateAction = addBinAction(QStringLiteral("duplicate_clip"), i18n("Duplicate Clip"), QIcon::fromTheme(QStringLiteral("edit-copy-symbolic"), QIcon::fromTheme(QStringLiteral("edit-copy"))));
     m_duplicateAction->setData("duplicate_clip");
     m_duplicateAction->setEnabled(false);
     connect(m_duplicateAction, &QAction::triggered, this, &Bin::slotDuplicateClip);
@@ -4896,7 +4896,7 @@ void Bin::setupMenu()
     m_editAction->setEnabled(false);
     connect(m_editAction, &QAction::triggered, this, static_cast<void (Bin::*)()>(&Bin::slotSwitchClipProperties));
 
-    m_openAction = addBinAction(QStringLiteral("edit_clip"), i18n("Edit Clip"), QIcon::fromTheme(QStringLiteral("document-open")));
+    m_openAction = addBinAction(QStringLiteral("edit_clip"), i18n("Edit Clip"), QIcon::fromTheme(QStringLiteral("document-open-symbolic"), QIcon::fromTheme(QStringLiteral("document-open"))));
     m_openAction->setData("edit_clip");
     m_openAction->setEnabled(false);
     connect(m_openAction, &QAction::triggered, this, &Bin::slotOpenClipExtern);
@@ -4908,18 +4908,18 @@ void Bin::setupMenu()
         m_renameAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     }
 
-    m_deleteAction = addBinAction(QStringLiteral("delete_clip"), i18n("Delete Clip"), QIcon::fromTheme(QStringLiteral("edit-delete")));
+    m_deleteAction = addBinAction(QStringLiteral("delete_clip"), i18n("Delete Clip"), QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))));
     m_deleteAction->setData("delete_clip");
     m_deleteAction->setEnabled(false);
     connect(m_deleteAction, &QAction::triggered, this, &Bin::slotDeleteClip);
 
     m_sequencesFolderAction =
-        addBinAction(QStringLiteral("sequence_folder"), i18n("Default Target Folder for Sequences"), QIcon::fromTheme(QStringLiteral("favorite")));
+        addBinAction(QStringLiteral("sequence_folder"), i18n("Default Target Folder for Sequences"), QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))));
     m_sequencesFolderAction->setCheckable(true);
     connect(m_sequencesFolderAction, &QAction::triggered, this, &Bin::setDefaultSequenceFolder);
 
     m_audioCapturesFolderAction =
-        addBinAction(QStringLiteral("audioCapture_folder"), i18n("Default Target Folder for Audio Captures"), QIcon::fromTheme(QStringLiteral("favorite")));
+        addBinAction(QStringLiteral("audioCapture_folder"), i18n("Default Target Folder for Audio Captures"), QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))));
     m_audioCapturesFolderAction->setCheckable(true);
     connect(m_audioCapturesFolderAction, &QAction::triggered, this, &Bin::setDefaultAudioCaptureFolder);
 

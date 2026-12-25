@@ -551,8 +551,8 @@ void MonitorManager::slotSwitchFullscreen()
 void MonitorManager::setupActions()
 {
     m_playAction = new KDualAction(i18n("Play"), i18n("Pause"), this);
-    m_playAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start")));
-    m_playAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause")));
+    m_playAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-start-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-start"))));
+    m_playAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("media-playback-pause-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-pause"))));
     connect(m_playAction, &KDualAction::activeChangedByUser, this, &MonitorManager::slotPlay);
     pCore->window()->addAction(QStringLiteral("monitor_play"), m_playAction, Qt::Key_Space, QStringLiteral("navandplayback"));
 
@@ -580,7 +580,7 @@ void MonitorManager::setupActions()
     connect(monitorZoomReset, &QAction::triggered, this, &MonitorManager::slotZoomReset);
     pCore->window()->addAction(QStringLiteral("monitor_zoomreset"), monitorZoomReset, {}, QStringLiteral("monitor"));
 
-    QAction *monitorSeekBackward = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-backward")), i18n("Rewind"), this);
+    QAction *monitorSeekBackward = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-backward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-backward"))), i18n("Rewind"), this);
     connect(monitorSeekBackward, &QAction::triggered, this, [&](bool) { MonitorManager::slotRewind(); });
     pCore->window()->addAction(QStringLiteral("monitor_seek_backward"), monitorSeekBackward, Qt::Key_J, QStringLiteral("navandplayback"));
 
@@ -593,7 +593,7 @@ void MonitorManager::setupActions()
     pCore->window()->addAction(QStringLiteral("monitor_seek_backward-one-second"), monitorSeekBackwardOneSecond, Qt::SHIFT | Qt::Key_Left,
                                QStringLiteral("navandplayback"));
 
-    QAction *monitorSeekForward = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-forward")), i18n("Forward"), this);
+    QAction *monitorSeekForward = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-forward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-forward"))), i18n("Forward"), this);
     connect(monitorSeekForward, &QAction::triggered, this, [&](bool) { MonitorManager::slotForward(); });
     pCore->window()->addAction(QStringLiteral("monitor_seek_forward"), monitorSeekForward, Qt::Key_L, QStringLiteral("navandplayback"));
 
@@ -623,7 +623,7 @@ void MonitorManager::setupActions()
     });
     pCore->window()->addAction(QStringLiteral("monitor_multitrack"), m_multiTrack, Qt::Key_F12, QStringLiteral("monitor"));
 
-    QAction *performMultiTrackOperation = new QAction(QIcon::fromTheme(QStringLiteral("media-playback-pause")), i18n("Perform Multitrack Operation"), this);
+    QAction *performMultiTrackOperation = new QAction(QIcon::fromTheme(QStringLiteral("media-playback-pause-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-pause"))), i18n("Perform Multitrack Operation"), this);
     connect(performMultiTrackOperation, &QAction::triggered, this, &MonitorManager::slotPerformMultiTrackMode);
     pCore->window()->addAction(QStringLiteral("perform_multitrack_mode"), performMultiTrackOperation);
 
@@ -683,16 +683,16 @@ void MonitorManager::setupActions()
     audioScrub->setChecked(KdenliveSettings::audio_scrub());
 
     m_muteAction = new KDualAction(i18n("Mute Monitor"), i18n("Unmute Monitor"), this);
-    m_muteAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-medium")));
-    m_muteAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-muted")));
+    m_muteAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-medium-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-medium"))));
+    m_muteAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-muted-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-muted"))));
     connect(m_muteAction, &KDualAction::activeChangedByUser, this, &MonitorManager::slotMuteCurrentMonitor);
     pCore->window()->addAction(QStringLiteral("mlt_mute"), m_muteAction, {}, QStringLiteral("monitor"));
 
-    QAction *zoneStart = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-backward")), i18n("Go to Zone Start"), this);
+    QAction *zoneStart = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-backward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-backward"))), i18n("Go to Zone Start"), this);
     connect(zoneStart, &QAction::triggered, this, &MonitorManager::slotZoneStart);
     pCore->window()->addAction(QStringLiteral("seek_zone_start"), zoneStart, Qt::SHIFT | Qt::Key_I, QStringLiteral("navandplayback"));
 
-    QAction *zoneEnd = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-forward")), i18n("Go to Zone End"), this);
+    QAction *zoneEnd = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-forward-symbolic"), QIcon::fromTheme(QStringLiteral("media-seek-forward"))), i18n("Go to Zone End"), this);
     connect(zoneEnd, &QAction::triggered, this, &MonitorManager::slotZoneEnd);
     pCore->window()->addAction(QStringLiteral("seek_zone_end"), zoneEnd, Qt::SHIFT | Qt::Key_O, QStringLiteral("navandplayback"));
 

@@ -6,10 +6,14 @@
 #include "test_utils.hpp"
 
 #include "assets/clipselection.h"
+#include "assets/equalizergraph.h"
 #include "assets/keyframes/model/keyframemodellist.hpp"
 #include "doc/kdenlivedoc.h"
 #include "effects/effectstack/model/effectitemmodel.hpp"
+#include "kdenlivesettings.h"
 #include "timeline2/model/clipadjustments.hpp"
+
+#include <map>
 
 using Setting = ClipAdjustments::Setting;
 using Section = ClipAdjustments::Section;
@@ -277,6 +281,8 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
         CHECK(ClipAdjustments::clipAt(timeline, 100, center) == upper);
         CHECK(ClipAdjustments::clipAt(timeline, 100, QPointF(-5, 5)) == -1);
         CHECK(ClipAdjustments::clipAt(timeline, 50, center) == -1);
+        CHECK(ClipAdjustments::clipsAt(timeline, 100) == QList<int>{upper, lower});
+        CHECK(ClipAdjustments::clipsAt(timeline, 50).isEmpty());
 
         // A smaller picture on top leaves the one below reachable
         REQUIRE(at(upper, 100).setValue(Setting::Scale, 50, undo, redo));
@@ -335,6 +341,196 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
         CHECK(undoStack->index() == step + 3);
         undoStack->undo();
         CHECK(at(upper, 100).rect() == rect);
+    }
+
+    SECTION("Colors")
+    {
+        using Tone = ClipAdjustments::Tone;
+        using Channel = ClipAdjustments::Channel;
+        const std::map<Setting, double> values{{Setting::Exposure, 50}, {Setting::Contrast, -40},  {Setting::Temperature, 30},
+                                               {Setting::Tint, -20},    {Setting::Saturation, 60}, {Setting::Vibrance, -50}};
+        const ClipAdjustments::Rgb midtones{1.2, 1, 0.9};
+        const QString points = QStringLiteral("0/0;0.5/0.7;1/1;");
+        CHECK_FALSE(at(upper, 100).hasColors());
+        CHECK_FALSE(at(sound, 100).has(Section::Colors));
+
+        auto clip = at(upper, 100);
+        for (const auto &[setting, value] : values) {
+            CHECK(clip.value(setting) == 0);
+            REQUIRE(clip.setValue(setting, value, undo, redo));
+        }
+        CHECK(clip.isChanged(Section::Colors));
+        CHECK_FALSE(clip.isChanged(Section::Wheels));
+        CHECK_FALSE(clip.isChanged(Section::Curves));
+        REQUIRE(clip.setTone(Tone::Midtones, midtones, undo, redo));
+        REQUIRE(clip.setCurve(Channel::Red, points, undo, redo));
+        const auto check = [&]() {
+            for (const auto &[setting, value] : values) {
+                CHECK(at(upper, 110).value(setting) == Approx(value).margin(0.5));
+            }
+            for (size_t channel = 0; channel < midtones.size(); channel++) {
+                CHECK(at(upper, 110).tone(Tone::Midtones)[channel] == Approx(midtones[channel]).margin(0.001));
+                CHECK(at(upper, 110).tone(Tone::Shadows)[channel] == Approx(0).margin(0.001));
+            }
+            CHECK(at(upper, 110).curve(Channel::Red) == points);
+            CHECK(at(upper, 110).curve(Channel::Blue).isEmpty());
+            CHECK(at(upper, 110).hasColors());
+        };
+        check();
+        REQUIRE(undo());
+        CHECK(stack->rowCount() == 0);
+        CHECK_FALSE(at(upper, 100).hasColors());
+        REQUIRE(redo());
+        check();
+    }
+
+    SECTION("Compare the picture without colors")
+    {
+        ClipSelection selection;
+        selection.setClips(timeline, {upper});
+        selection.setValue(Setting::Exposure, 50, 0);
+        const auto exposure = stack->getBuiltInEffect("avfilter.exposure");
+        REQUIRE(isEnabled(exposure));
+
+        selection.setColorsHidden(true);
+        CHECK(selection.areColorsHidden());
+        CHECK_FALSE(isEnabled(exposure));
+        CHECK(at(upper, 100).value(Setting::Exposure) == Approx(50).margin(0.5));
+        CHECK(at(upper, 100).hasColors());
+        {
+            // The project is saved with its colors
+            const ClipSelection::CompleteProject complete;
+            CHECK(isEnabled(exposure));
+        }
+        CHECK_FALSE(isEnabled(exposure));
+
+        // A change is always visible
+        selection.setValue(Setting::Saturation, 20, 0);
+        CHECK_FALSE(selection.areColorsHidden());
+        CHECK(isEnabled(exposure));
+
+        selection.resetColors();
+        CHECK_FALSE(at(upper, 100).hasColors());
+        CHECK(stack->rowCount() == 0);
+    }
+
+    SECTION("Sound tools")
+    {
+        CHECK(at(sound, 100).has(Section::SoundTools));
+        CHECK(at(sound, 100).has(Section::Equalizer));
+        CHECK_FALSE(at(upper, 100).has(Section::SoundTools));
+        CHECK_FALSE(at(sound, 100).hasSoundTools());
+        CHECK(at(sound, 100).bands() == ClipAdjustments::neutralBands());
+
+        std::map<Setting, double> values{
+            {Setting::Noise, 80}, {Setting::Voice, 50}, {Setting::Leveling, 40}, {Setting::Hissing, 30}, {Setting::Balance, -60}};
+        // Some of them need modules that can be missing
+        for (auto it = values.begin(); it != values.end();) {
+            it = ClipAdjustments::isAvailable(it->first) ? std::next(it) : values.erase(it);
+        }
+        ClipAdjustments::Bands bands = ClipAdjustments::neutralBands();
+        bands[0] = {80, 6};
+        bands[4] = {9000, -3.5};
+        auto clip = at(sound, 100);
+        for (const auto &[setting, value] : values) {
+            CHECK(clip.value(setting) == 0);
+            REQUIRE(clip.setValue(setting, value, undo, redo));
+        }
+        CHECK_FALSE(clip.isChanged(Section::Equalizer));
+        REQUIRE(clip.setBand(0, bands[0], undo, redo));
+        REQUIRE(clip.setBand(4, bands[4], undo, redo));
+        const auto check = [&]() {
+            for (const auto &[setting, value] : values) {
+                CHECK(at(sound, 110).value(setting) == Approx(value).margin(0.1));
+            }
+            CHECK(at(sound, 110).bands() == bands);
+            CHECK(at(sound, 110).isChanged(Section::Equalizer));
+            CHECK(at(sound, 110).value(Setting::Volume) == 0);
+        };
+        check();
+        REQUIRE(undo());
+        CHECK_FALSE(at(sound, 100).hasSoundTools());
+        CHECK(at(sound, 100).bands() == ClipAdjustments::neutralBands());
+        REQUIRE(redo());
+        check();
+    }
+
+    SECTION("A sound track has the same tools as its clips")
+    {
+        CHECK(at(audioTrack, 0).has(Section::SoundTools));
+        CHECK_FALSE(at(audioTrack, 0).has(Section::Sound));
+        CHECK_FALSE(at(audioTrack, 0).has(Section::Picture));
+        CHECK_FALSE(at(upperTrack, 0).has(Section::SoundTools));
+
+        const ClipAdjustments::Band louder{1200, 4};
+        ClipSelection clips;
+        ClipSelection track;
+        clips.setClips(timeline, {sound});
+        track.setClips(timeline, {audioTrack});
+        const int step = undoStack->index();
+        track.setBand(2, {1100, 2}, false);
+        track.setBand(2, louder, true);
+        CHECK(undoStack->index() == step + 1);
+        CHECK(at(audioTrack, 0).bands()[2] == louder);
+        CHECK_FALSE(at(sound, 100).hasSoundTools());
+
+        const auto effect = timeline->getTrackEffectStackModel(audioTrack)->getBuiltInEffect("verna.equalizer3");
+        REQUIRE(isEnabled(effect));
+        track.setSoundToolsHidden(true);
+        CHECK_FALSE(isEnabled(effect));
+        {
+            const ClipSelection::CompleteProject complete;
+            CHECK(isEnabled(effect));
+        }
+        CHECK_FALSE(isEnabled(effect));
+        track.setSoundToolsHidden(false);
+        CHECK(isEnabled(effect));
+
+        undoStack->undo();
+        CHECK_FALSE(at(audioTrack, 0).hasSoundTools());
+    }
+
+    SECTION("Higher sound tracks are not part of the project")
+    {
+        const auto height = [&](int track) { return timeline->data(timeline->makeTrackIndexFromID(track), TimelineModel::HeightRole).toInt(); };
+        timeline->setTrackHeight(audioTrack, 40);
+        timeline->setTrackHeight(upperTrack, 70);
+        timeline->setLargeSoundTracks(true);
+        int soundTracks = 0;
+        for (int i = 0; i < timeline->getTracksCount(); i++) {
+            soundTracks += timeline->isAudioTrack(timeline->getTrackIndexFromPosition(i)) ? 1 : 0;
+        }
+        const int videoTracks = timeline->getTracksCount() - soundTracks;
+
+        // The sound tracks share what the thin video tracks leave
+        timeline->setSoundViewHeight(videoTracks * 30 + soundTracks * 150, 30);
+        CHECK(height(audioTrack) == 150);
+        CHECK(height(upperTrack) == 30);
+        // The view scrolls when they would get too low
+        timeline->setSoundViewHeight(100, 30);
+        CHECK(height(audioTrack) == 75);
+
+        timeline->setTrackProperty(audioTrack, QStringLiteral("kdenlive:trackheight"), QStringLiteral("120"));
+        CHECK(height(audioTrack) == 120);
+        timeline->setTrackProperty(upperTrack, QStringLiteral("kdenlive:trackheight"), QStringLiteral("120"));
+        timeline->setTrackProperty(upperTrack, QStringLiteral("kdenlive:collapsed"), QStringLiteral("30"));
+        CHECK(height(upperTrack) == 30);
+
+        timeline->setLargeSoundTracks(false);
+        CHECK(height(audioTrack) == 40);
+        CHECK(height(upperTrack) == 70);
+    }
+
+    SECTION("The graph of the equalizer")
+    {
+        ClipAdjustments::Bands bands = ClipAdjustments::neutralBands();
+        CHECK(EqualizerGraph::response(bands, 440) == 0);
+        bands[0].gain = 6;
+        bands[2].gain = -9;
+        bands[4].gain = 3;
+        CHECK(EqualizerGraph::response(bands, 20) == Approx(6).margin(0.5));
+        CHECK(EqualizerGraph::response(bands, 1000) == Approx(-9).margin(0.5));
+        CHECK(EqualizerGraph::response(bands, 20000) == Approx(3).margin(0.5));
     }
 
     timeline.reset();

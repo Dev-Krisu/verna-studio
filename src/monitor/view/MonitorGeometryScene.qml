@@ -41,7 +41,7 @@ Item {
     property bool rotatable: false
     // Only show what is needed to adjust the picture of a clip, and nothing while the clip is not visible
     property bool frameOnly: false
-    property color frameColor: frameOnly ? activePalette.highlight : "#ff0000"
+    property color frameColor: activePalette.highlight
     property double rect_rotation: _rotation
     property point rect_anchor: Qt.point(0.5, 0.5)
     // private property used to prevent circular updates when frame is transformed via Monitor, the change is signaled to cpp, 
@@ -373,7 +373,9 @@ Item {
         visible: transformedFrame.isResizing || transformedFrame.isRotating || transformedFrame.isMoving
         width: root.pendingFramesize.width * root.scalex
         height: root.pendingFramesize.height * root.scaley
-        color: "transparent"
+        color: root.disableHandles ? "transparent" : Qt.rgba(activePalette.highlight.r, activePalette.highlight.g, activePalette.highlight.b, 0.08)
+        radius: 2
+        border.width: 2
         border.color: root.disableHandles ? 'transparent' : root.frameColor
         x: frame.x + root.pendingFramesize.x * root.scalex
         y: frame.y + root.pendingFramesize.y * root.scaley
@@ -446,6 +448,8 @@ Item {
         height: root._framesize.height * root.scaley
         enabled: root.controller.isKeyframe || K.KdenliveSettings.autoKeyframe
         color: "transparent"
+        radius: 2
+        border.width: 1.5
         border.color: root.disableHandles ? 'transparent' : root.frameColor
         opacity: (isMoving || isResizing || isRotating) ? 0 : 1
         visible: !(root.frameOnly && root.disableHandles)

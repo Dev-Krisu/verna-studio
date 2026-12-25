@@ -46,7 +46,7 @@ TimelineTabs::TimelineTabs(QWidget *parent)
     setDocumentMode(true);
     setMovable(true);
     QToolButton *pb = new QToolButton(this);
-    pb->setIcon(QIcon::fromTheme(QStringLiteral("list-add")));
+    pb->setIcon(QIcon::fromTheme(QStringLiteral("list-add-symbolic"), QIcon::fromTheme(QStringLiteral("list-add"))));
     pb->setAutoRaise(true);
     pb->setToolTip(i18n("Add Timeline Sequence"));
     pb->setWhatsThis(
@@ -113,7 +113,7 @@ void TimelineTabs::setModified(const QUuid &uuid, bool modified)
     for (int i = 0; i < count(); i++) {
         TimelineWidget *timeline = static_cast<TimelineWidget *>(widget(i));
         if (timeline->getUuid() == uuid) {
-            setTabIcon(i, modified ? QIcon::fromTheme(QStringLiteral("document-save")) : QIcon());
+            setTabIcon(i, modified ? QIcon::fromTheme(QStringLiteral("document-save-symbolic"), QIcon::fromTheme(QStringLiteral("document-save"))) : QIcon());
             break;
         }
     }

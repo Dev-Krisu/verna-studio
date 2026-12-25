@@ -70,6 +70,7 @@ protected:
         QString xmlFile;
         bool isGroupAsset{false}; // asset is an effect group
         bool uniqueAsset{false};  // asset xml carries the "unique" attribute
+        bool internal{false};     // not in the lists of assets, asset xml carries the "internal" attribute
         QString dependency;       // "dependency" attribute of the custom xml, if any
         QStringList groupEffects; // ids of the effects used by an effect group
         AssetType type;

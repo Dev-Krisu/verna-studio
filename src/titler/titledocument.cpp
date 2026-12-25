@@ -598,7 +598,10 @@ int TitleDocument::loadFromXml(const QString &path, const QDomDocument &doc, Gra
     int res = loadFromXml(path, doc, items, width, height, scene, startv, endv, duration, m_missingElements);
 
     if (m_width != width || m_height != height) {
-        KMessageBox::information(QApplication::activeWindow(), i18n("This title clip was created with a different frame size."), i18n("Title Profile"));
+        // Titles made in the Text panel are larger than the frame, but have the same shape
+        if (qAbs(double(m_width) / m_height - double(width) / height) > 0.01) {
+            KMessageBox::information(QApplication::activeWindow(), i18n("This title clip was created with a different frame size."), i18n("Title Profile"));
+        }
         // TODO: convert using QTransform
         m_width = width;
         m_height = height;

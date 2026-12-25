@@ -28,6 +28,8 @@ public:
     void setRedColor(double value);
     void setGreenColor(double value);
     void setBlueColor(double value);
+    /** @brief Everything is drawn in relation to this size, the widget is 11 units wide. */
+    void setUnitSize(int unitSize);
 
 public Q_SLOTS:
     void changeColor(const NegQColor &sourceColor, const NegQColor &color, bool createUndo);
@@ -75,6 +77,7 @@ private:
     void drawWheelDot(QPainter &painter);
     void drawSliderBar(QPainter &painter);
     void drawSlider();
+    void updateSize();
     const QString getParamValues() const;
 };
 
@@ -87,9 +90,17 @@ public:
     void setColor(const QList <double> &values);
     void setFactorDefaultZero(qreal factor, qreal defvalue, qreal zero);
     QSize sizeHint() const override;
+    /** @brief Make the wheel as large as possible, within reason. */
+    void fitInto(const QSize &available);
+    /** @brief Show other numbers than the parameters. They only have to be proportional to each other. */
+    void setNumberRange(double minimum, double maximum);
 
 private:
     WheelContainer *m_container;
+    double m_numberOffset{0};
+    double m_numberScale{1};
+    void updateSize();
+    void showNumbers(const QList<double> &values);
     QSize m_initialSize;
     QLabel *m_wheelName;
     QDoubleSpinBox *m_redEdit;

@@ -78,7 +78,7 @@ EffectSettings::EffectSettings(QWidget *parent)
     vbox1->addWidget(container);
     setLayout(vbox1);
 
-    // m_ui.buttonShowComments->setIcon(QIcon::fromTheme(QStringLiteral("help-about")));
+    // m_ui.buttonShowComments->setIcon(QIcon::fromTheme(QStringLiteral("help-about-symbolic"), QIcon::fromTheme(QStringLiteral("help-about"))));
     // m_ui.buttonShowComments->setToolTip(i18n("Show additional information for the parameters"));
     // connect(m_ui.buttonShowComments, SIGNAL(clicked()), this, SLOT(slotShowComments()));
     // m_ui.labelComment->setHidden(true);

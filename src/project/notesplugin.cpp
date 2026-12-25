@@ -156,7 +156,7 @@ void NotesPlugin::setProject(KdenliveDoc *document)
     if (m_tb->actions().isEmpty()) {
         // initialize toolbar
         m_tb->addAction(pCore->window()->action("add_project_note"));
-        m_reassingToBin = new QAction(QIcon::fromTheme(QStringLiteral("document-import")), i18n("Reassign selected timecodes to current Bin clip"));
+        m_reassingToBin = new QAction(QIcon::fromTheme(QStringLiteral("document-import-symbolic"), QIcon::fromTheme(QStringLiteral("document-import"))), i18n("Reassign selected timecodes to current Bin clip"));
         connect(m_reassingToBin, &QAction::triggered, m_widget, &NotesWidget::assignProjectNote);
         m_tb->addAction(m_reassingToBin);
         m_reassingToBin->setEnabled(false);
@@ -164,7 +164,7 @@ void NotesPlugin::setProject(KdenliveDoc *document)
         connect(m_reassingToTimeline, &QAction::triggered, m_widget, &NotesWidget::assignProjectNoteToTimelineClip);
         m_tb->addAction(m_reassingToTimeline);
         m_reassingToTimeline->setEnabled(false);
-        m_createFromSelection = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new")), i18n("Create markers from selected timecodes"));
+        m_createFromSelection = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new-symbolic"), QIcon::fromTheme(QStringLiteral("bookmark-new"))), i18n("Create markers from selected timecodes"));
         m_createFromSelection->setWhatsThis(
             xi18nc("@info:whatsthis", "Creates markers in the timeline from the selected timecodes (doesn’t matter if other text is selected too)."));
         connect(m_createFromSelection, &QAction::triggered, m_widget, &NotesWidget::createMarkers);
@@ -173,7 +173,7 @@ void NotesPlugin::setProject(KdenliveDoc *document)
         connect(m_widget, &QTextEdit::selectionChanged, this, &NotesPlugin::checkSelection);
 
         m_showSearch = new QToolButton(m_widget);
-        m_showSearch->setIcon(QIcon::fromTheme(QStringLiteral("edit-find")));
+        m_showSearch->setIcon(QIcon::fromTheme(QStringLiteral("edit-find-symbolic"), QIcon::fromTheme(QStringLiteral("edit-find"))));
         m_showSearch->setCheckable(true);
         m_showSearch->setAutoRaise(true);
         m_showSearch->setToolTip(i18n("Search…"));

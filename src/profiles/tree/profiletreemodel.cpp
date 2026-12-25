@@ -104,7 +104,7 @@ QVariant ProfileTreeModel::data(const QModelIndex &index, int role) const
     auto item = getItemById(int(index.internalId()));
     if (role == Qt::DecorationRole) {
         if (item->depth() == 1) {
-            return QIcon::fromTheme(QStringLiteral("folder"));
+            return QIcon::fromTheme(QStringLiteral("folder-symbolic"), QIcon::fromTheme(QStringLiteral("folder")));
         }
         return QIcon::fromTheme(QStringLiteral("file"));
     }

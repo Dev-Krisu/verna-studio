@@ -272,6 +272,8 @@ SPDX-License-Identifier: CC0-1.0
             <xs:attribute name="dependency" type="xs:string"/>
             <xs:attribute name="type" type="xs:string" default="video" use="optional"/>
             <xs:attribute name="unique" type="xs:boolean" default="0"/>
+            <!--Not in the list of effects, only used by other parts of the program-->
+            <xs:attribute name="internal" type="xs:boolean" default="0"/>
             <xs:attribute name="requires_in_out" type="xs:boolean" default="0"/>
             <xs:attribute name="condition" type="xs:string" use="optional"/>
             <!--This "context" seems unused, drop it?-->

@@ -377,15 +377,19 @@ void VideoWidget::requestSeek(int position, bool noAudioScrub)
 
 void VideoWidget::requestRefresh(bool slowRefresh)
 {
+    const int delay = slowRefresh ? 100 : 10;
     if (m_refreshTimer.isActive()) {
-        m_refreshTimer.start(slowRefresh ? 200 : 10);
+        // Never postpone a refresh. While the user drags a slider, the picture would not change until the end.
+        if (m_refreshTimer.remainingTime() > delay) {
+            m_refreshTimer.start(delay);
+        }
     } else if (m_producer && qFuzzyIsNull(m_producer->get_speed())) {
         m_consumer->set("scrub_audio", 0);
         if (m_consumer->get_int("_paused_prefill_ready")) {
             // Discard cached images for faster playback
             m_consumer->purge();
         }
-        m_refreshTimer.start(slowRefresh ? 200 : 10);
+        m_refreshTimer.start(delay);
     }
 }
 
@@ -619,8 +623,12 @@ static void onThreadJoin(mlt_properties owner, VideoWidget *self, mlt_event_data
         auto renderThread = (RenderThread *)threadData->thread;
         if (renderThread) {
             renderThread->quit();
-            renderThread->wait();
-            delete renderThread;
+            if (renderThread->wait(10000)) {
+                delete renderThread;
+            } else {
+                // A stuck render thread must not hang the app forever, and must not be deleted while running
+                qCWarning(KDENLIVE_LOG) << "Monitor render thread did not stop within 10 s, leaving it detached";
+            }
             // TODO: useless ?
             // self->releaseMonitor();
         }

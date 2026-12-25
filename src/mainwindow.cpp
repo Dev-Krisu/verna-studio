@@ -5,9 +5,12 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "mainwindow.h"
+#include "assets/assetlist/view/assetgallery.h"
 #include "assets/assetpanel.hpp"
+#include "assets/audiopanel.h"
 #include "assets/clipframe.h"
 #include "assets/clipselection.h"
+#include "assets/colorpanel.h"
 #include "audiomixer/mixermanager.hpp"
 #include "bin/clipcreator.hpp"
 #include "bin/generators/generators.h"
@@ -56,6 +59,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "filefilter.h"
 #include "lib/localeHandling.h"
 #include "mltcontroller/clipcontroller.h"
+#include "monitor/exportpreview.h"
 #include "monitor/monitor.h"
 #include "monitor/monitormanager.h"
 #include "monitor/scopes/audiographspectrum.h"
@@ -70,10 +74,12 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "project/projectmanager.h"
 #include "scopes/scopemanager.h"
 #include "style/vernastyle.h"
+#include "timeline2/view/clipstrip.h"
 #include "timeline2/view/timelinebar.h"
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinetabs.hpp"
 #include "timeline2/view/timelinewidget.h"
+#include "titler/textpanel.h"
 #include "titler/titlewidget.h"
 #include "transitions/transitionlist/view/transitionlistwidget.hpp"
 #include "transitions/transitionsrepository.hpp"
@@ -100,6 +106,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <KIconEffect>
 #include <KIconTheme>
 #include <KLocalizedString>
+#include <KMemoryInfo>
 #include <KMessageBox>
 #include <KNSWidgets/Dialog>
 #include <KNotifyConfigWidget>
@@ -122,10 +129,11 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QMenuBar>
 #include <QProxyStyle>
 #include <QPushButton>
-#include <QScrollArea>
 #include <QScreen>
+#include <QSplitter>
 #include <QStandardPaths>
 #include <QStyleFactory>
+#include <QThread>
 #include <QToolButton>
 #include <QUndoGroup>
 #include <QVBoxLayout>
@@ -163,6 +171,8 @@ MainWindow::MainWindow(QWidget *parent)
     flags |= KDDockWidgets::Config::Flag_HideTitleBarWhenTabsVisible;
     flags |= KDDockWidgets::Config::Flag_AllowReorderTabs;
     flags |= KDDockWidgets::Config::Flag_TitleBarShowAutoHide;
+    // A double click on the tab of a monitor would take it out of the window, even when the panels are locked
+    flags |= KDDockWidgets::Config::Flag_DisableDoubleClick;
 
     KDDockWidgets::Config::self().setFlags(flags);
     KDDockWidgets::Core::FloatingWindow::s_windowFlagsOverride = Qt::Tool;
@@ -177,8 +187,28 @@ MainWindow::MainWindow(QWidget *parent)
     mainDockWindow->setCenterWidgetMargins(QMargins());
 }
 
+namespace {
+/** @brief Creating thumbnails and waveforms takes most of the power of such a computer */
+bool isSlowComputer()
+{
+    constexpr quint64 minMemory = quint64(6) * 1024 * 1024 * 1024;
+    const KMemoryInfo memory;
+    return QThread::idealThreadCount() < 4 || (!memory.isNull() && memory.totalPhysical() < minMemory);
+}
+} // namespace
+
 void MainWindow::init()
 {
+    if (!KdenliveSettings::lighttimelinechecked()) {
+        // Only once, the user can change it in the options of the timeline
+        KdenliveSettings::setLighttimelinechecked(true);
+        if (isSlowComputer()) {
+            KdenliveSettings::setVideothumbnails(false);
+            KdenliveSettings::setAudiothumbnails(false);
+            m_lightTimelineSuggested = true;
+        }
+    }
+
     // Handle communication with the renderer app
     new RenderServer(this);
     QString defaultProfile = KdenliveSettings::default_profile();
@@ -208,11 +238,11 @@ void MainWindow::init()
 
     /// Add Widgets
     m_timelineContainer = new TimelineContainer(this);
-    auto *ctnLay = new QVBoxLayout;
+    m_timelineView = new QWidget(m_timelineContainer);
+    auto *ctnLay = new QVBoxLayout(m_timelineView);
     ctnLay->setSpacing(0);
     ctnLay->setContentsMargins(0, 0, 0, 0);
-    m_timelineContainer->setLayout(ctnLay);
-    m_timelineBar = new TimelineBar(m_timelineContainer);
+    m_timelineBar = new TimelineBar(m_timelineView);
     ctnLay->addWidget(m_timelineBar);
     setupActions();
     auto *layoutManager = new LayoutManagement(this);
@@ -260,6 +290,7 @@ void MainWindow::init()
     connect(m_timelineTabs, &TimelineTabs::timelineCreated, this, &MainWindow::connectTimelineApplication);
     connect(m_timelineTabs, &TimelineTabs::selectionStateChanged, this, &MainWindow::updateTimelineSelectionActions);
     ctnLay->addWidget(m_timelineTabs);
+    setupWorkspaceTools();
 
     // Timeline dock
     const QSize firstWindowSize = mainDockWindow->size();
@@ -271,7 +302,11 @@ void MainWindow::init()
     auto dockLib = addDock(i18n("Library"), QStringLiteral("library"), pCore->library(), KDDockWidgets::Location_OnRight);
     dockLib->close();
 
-    auto dockSubs = addDock(i18n("Subtitles"), QStringLiteral("subtitles"), pCore->subtitleWidget(), KDDockWidgets::Location_OnRight);
+    auto *textPanel = new TextPanel(pCore->subtitleWidget(), this);
+    auto dockSubs = addDock(i18nc("@title:window styles for titles, and subtitles", "Text"), QStringLiteral("subtitles"), textPanel, KDDockWidgets::Location_OnRight);
+    connect(textPanel, &TextPanel::styleChosen, this, &MainWindow::addTitle);
+    connect(textPanel, &TextPanel::speechRecognitionRequested, this, &MainWindow::slotSpeechRecognition);
+    connect(textPanel, &TextPanel::subtitleRequested, this, [this]() { slotAddSubtitle(); });
     dockSubs->close();
 
     auto dockText = addDock(i18n("Speech Editor"), QStringLiteral("textedit"), pCore->textEditWidget(), KDDockWidgets::Location_OnRight);
@@ -370,8 +405,9 @@ void MainWindow::init()
 
     connect(m_timelineTabs, &TimelineTabs::updateAssetPosition, m_assetPanel, &AssetPanel::updateAssetPosition);
 
-    connect(m_timelineTabs, &TimelineTabs::showSubtitle, this, [&, dockSubs](int id) {
+    connect(m_timelineTabs, &TimelineTabs::showSubtitle, this, [&, dockSubs, textPanel](int id) {
         if (id > -1) {
+            textPanel->showSubtitles();
             showDock(dockSubs);
         }
         pCore->subtitleWidget()->setActiveSubtitle(id);
@@ -414,30 +450,36 @@ void MainWindow::init()
     m_effectList2 = new EffectListWidget(includeList, tenBit, this);
     connect(m_effectList2, &EffectListWidget::activateAsset, pCore->projectManager(), &ProjectManager::activateAsset);
     connect(m_assetPanel, &AssetPanel::reloadEffect, m_effectList2, &EffectListWidget::reloadCustomEffect);
-    m_effectListDock = addDock(i18n("Effects"), QStringLiteral("effect_list"), m_effectList2, KDDockWidgets::Location_None, m_projectBinDock);
-    connect(m_effectListDock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, [&](bool visible) {
-        if (visible) {
-            m_effectList2->searchLine()->setFocus();
-        }
-    });
-    connect(m_effectListDock, &KDDockWidgets::QtWidgets::DockWidget::isCurrentTabChanged, this, [&](bool focused) {
-        if (focused) {
-            m_effectList2->searchLine()->setFocus();
-        }
-    });
+    m_effectGallery = new AssetGallery(AssetGallery::Kind::Effects, m_effectList2, this);
+    connect(m_effectGallery, &AssetGallery::chosen, this, &MainWindow::addEffectAtPlayhead);
+    m_effectListDock = addDock(i18n("Effects"), QStringLiteral("effect_list"), m_effectGallery, KDDockWidgets::Location_None, m_projectBinDock);
 
     m_compositionList = new TransitionListWidget(includeList, tenBit, this);
-    m_compositionListDock = addDock(i18n("Compositions"), QStringLiteral("transition_list"), m_compositionList, KDDockWidgets::Location_None, m_projectBinDock);
-    connect(m_compositionListDock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, [&](bool visible) {
-        if (visible) {
-            m_compositionList->searchLine()->setFocus();
+    connect(m_compositionList, &TransitionListWidget::activateAsset, this, [this](const QVariantMap &data) {
+        const QString id = data.value(QStringLiteral("kdenlive/composition")).toString();
+        const AssetListType::AssetType type = TransitionsRepository::get()->getType(id);
+        if (type == AssetListType::AssetType::VideoTransition || type == AssetListType::AssetType::LumaTransition) {
+            addTransition(id);
+        } else {
+            getCurrentTimeline()->controller()->addCompositionToClip(id);
         }
     });
-    connect(m_compositionListDock, &KDDockWidgets::QtWidgets::DockWidget::isCurrentTabChanged, this, [&](bool focused) {
-        if (focused) {
-            m_compositionList->searchLine()->setFocus();
-        }
-    });
+    auto *transitionGallery = new AssetGallery(AssetGallery::Kind::Transitions, m_compositionList, this);
+    connect(transitionGallery, &AssetGallery::chosen, this, &MainWindow::addTransition);
+    m_compositionListDock = addDock(i18n("Transitions"), QStringLiteral("transition_list"), transitionGallery, KDDockWidgets::Location_None, m_projectBinDock);
+
+    // Start to search right after a panel was opened
+    const QList<std::pair<KDDockWidgets::QtWidgets::DockWidget *, QWidget *>> searches{{m_effectListDock, m_effectGallery->searchLine()},
+                                                                                       {m_compositionListDock, transitionGallery->searchLine()}};
+    for (const auto &search : searches) {
+        const auto focus = [line = search.second](bool active) {
+            if (active) {
+                line->setFocus();
+            }
+        };
+        connect(search.first, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, search.second, focus);
+        connect(search.first, &KDDockWidgets::QtWidgets::DockWidget::isCurrentTabChanged, search.second, focus);
+    }
 
     // Clear history action
     QAction *cleanHistory = actionCollection()->action(QStringLiteral("clear_undo_history"));
@@ -475,11 +517,10 @@ void MainWindow::init()
 
     // Export. The content is only built when it is needed, see createRenderWidget()
     auto buildExportDock = [this](const QString &title, const QString &name) {
-        auto *area = new QScrollArea(this);
-        area->setFrameShape(QFrame::NoFrame);
-        area->setWidgetResizable(true);
-        area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        auto *dock = addDock(title, name, area);
+        auto *container = new QWidget(this);
+        auto *layout = new QVBoxLayout(container);
+        layout->setContentsMargins(0, 0, 0, 0);
+        auto *dock = addDock(title, name, container);
         connect(dock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, [this](bool open) {
             if (open && !m_renderWidget) {
                 // Wait until the dock is in place
@@ -489,7 +530,7 @@ void MainWindow::init()
         dock->close();
         return dock;
     };
-    m_exportPresetsDock = buildExportDock(i18n("Export Presets"), QStringLiteral("export_presets"));
+    m_exportPresetsDock = buildExportDock(i18n("Export Targets"), QStringLiteral("export_presets"));
     m_exportDock = buildExportDock(i18n("Export"), QStringLiteral("export"));
 
     // Close non-general docks for the initial layout
@@ -498,7 +539,11 @@ void MainWindow::init()
     m_projectBinDock->setAsCurrentTab();
 
     m_workspaceShell->setCenter(m_timelineDock, {m_projectMonitorDock, m_clipMonitorDock});
+    m_workspaceShell->addTools(QStringLiteral("audio"),
+                               addDock(i18n("Sound Tools"), QStringLiteral("audio_tools"), m_audioPanel, KDDockWidgets::Location_OnRight, m_projectMonitorDock));
     connect(m_workspaceShell, &WorkspaceShell::lockedChanged, this, []() { Q_EMIT pCore->hideBars(pCore->titleBarsHidden()); });
+    connect(m_workspaceShell, &WorkspaceShell::workspaceEntered, this, &MainWindow::updateWorkspaceTools);
+    connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, &m_playheadTimer, qOverload<>(&QTimer::start));
     // Opening a panel can give it the focus. Keep timeline shortcuts working when only switching to another workspace.
     connect(m_workspaceShell, &WorkspaceShell::workspaceChanged, this, &MainWindow::slotRemoveFocus);
 
@@ -531,7 +576,7 @@ void MainWindow::init()
     // widgetlist->setText(i18n("Favorite Effects"));
     widgetlist->setToolTip(i18n("Favorite Effects"));
     widgetlist->setWhatsThis(xi18nc("@info:whatsthis", "Click to show a list of favorite effects. Double-click on an effect to add it to the selected clip."));
-    widgetlist->setIcon(QIcon::fromTheme(QStringLiteral("favorite")));
+    widgetlist->setIcon(QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))));
     auto *menu = new QMenu(this);
     menu->addAction(widgetlist);
 
@@ -545,7 +590,7 @@ void MainWindow::init()
     basketButton->setWhatsThis(
         xi18nc("@info:whatsthis", "Click to show a list of favorite effects. Double-click on an effect to add it to the selected clip."));
 
-    basketButton->setIcon(QIcon::fromTheme(QStringLiteral("favorite")));
+    basketButton->setIcon(QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))));
 
     auto *toolButtonAction = qobject_cast<QWidgetAction *>(actionCollection()->action(QStringLiteral("favorite_effects")));
     toolButtonAction->setDefaultWidget(basketButton);
@@ -740,6 +785,163 @@ void MainWindow::init()
     }
 }
 
+void MainWindow::setupWorkspaceTools()
+{
+    auto *splitter = new QSplitter(Qt::Vertical, m_timelineContainer);
+    splitter->setChildrenCollapsible(false);
+    m_colorPanel = new ColorPanel(m_assetPanel->clipSelection(), splitter);
+    // Gets its own dock
+    m_audioPanel = new AudioPanel(m_assetPanel->clipSelection(), this);
+    m_clipStrip = new ClipStrip(m_projectMonitor, m_timelineContainer);
+    splitter->addWidget(m_timelineView);
+    splitter->addWidget(m_colorPanel);
+    splitter->setStretchFactor(0, 1);
+    splitter->setSizes({400, 600});
+
+    auto *layout = new QVBoxLayout(m_timelineContainer);
+    layout->setSpacing(0);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(m_clipStrip);
+    layout->addWidget(splitter, 1);
+
+    connect(m_timelineTabs, &QTabWidget::currentChanged, m_clipStrip, &ClipStrip::refresh);
+    connect(m_assetPanel->clipSelection(), &ClipSelection::changed, m_clipStrip, &ClipStrip::refresh);
+    m_exportPreview = new ExportPreview(m_projectMonitor);
+    connect(m_colorPanel, &ColorPanel::timelineRequested, this, [this](bool show) {
+        m_workspaceShell->setTimelineInColor(show);
+        updateWorkspaceTools();
+        slotRemoveFocus();
+    });
+    connect(m_colorPanel, &ColorPanel::largePreviewRequested, this, [this]() {
+        m_projectMonitor->slotActivateMonitor();
+        m_projectMonitor->slotSwitchFullScreen();
+    });
+    connect(m_colorPanel, &ColorPanel::aboutToChange, this, &MainWindow::showColoredClip);
+
+    m_playheadTimer.setSingleShot(true);
+    m_playheadTimer.setInterval(100);
+    connect(&m_playheadTimer, &QTimer::timeout, this, [this]() {
+        if (m_colorPanel->isVisible() && !m_projectMonitor->isPlaying()) {
+            // The clip monitor is hidden, but it can still be the active one
+            m_projectMonitor->slotTemporaryActivateMonitor();
+            selectClipAtPlayhead();
+        }
+    });
+    connect(m_projectMonitor, &Monitor::seekPosition, &m_playheadTimer, qOverload<>(&QTimer::start));
+    connect(m_projectMonitor, &Monitor::playbackChanged, &m_playheadTimer, qOverload<>(&QTimer::start));
+
+    // The volume can have keyframes
+    connect(m_projectMonitor, &Monitor::seekPosition, m_audioPanel, &AudioPanel::refresh);
+    connect(pCore->monitorManager(), &MonitorManager::frameDisplayed, m_audioPanel, &AudioPanel::showSound);
+    connect(m_projectMonitor, &Monitor::playbackChanged, m_audioPanel, [this](bool playing) {
+        if (!playing) {
+            m_audioPanel->clearSound();
+        }
+    });
+    connect(m_audioPanel, &AudioPanel::soundSwitched, m_projectMonitor, &Monitor::purgeCache);
+    updateWorkspaceTools();
+}
+
+void MainWindow::selectClipAtPlayhead()
+{
+    TimelineWidget *timeline = getCurrentTimeline();
+    const std::shared_ptr<TimelineItemModel> model = timeline ? timeline->model() : nullptr;
+    const ClipSelection *selection = m_assetPanel->clipSelection();
+    // Several clips were selected on purpose, and a change must stay with the clips where it started
+    if (!model || timeline->loading || selection->isChanging() || selection->clips(ClipSelection::Section::Colors).size() > 1) {
+        return;
+    }
+    const QList<int> clips = ClipAdjustments::clipsAt(model, m_projectMonitor->position());
+    const std::unordered_set<int> selected = model->getCurrentSelection();
+    if (clips.isEmpty() || std::any_of(clips.cbegin(), clips.cend(), [&selected](int clip) { return selected.count(clip) > 0; })) {
+        return;
+    }
+    // Below a title, the user wants to change the video
+    const auto picture = std::find_if(clips.cbegin(), clips.cend(), [&model](int clip) {
+        const auto type = model->data(model->makeClipIndexFromID(clip), TimelineModel::TypeRole).value<ClipType::ProducerType>();
+        return type != ClipType::Text && type != ClipType::TextTemplate;
+    });
+    const int clip = picture == clips.cend() ? clips.first() : *picture;
+    model->requestAddToSelection(clip, true);
+    timeline->controller()->showAsset(clip);
+}
+
+void MainWindow::showColoredClip()
+{
+    if (m_projectMonitor->isPlaying() || m_playheadTimer.isActive()) {
+        // The selection does not follow the playhead yet
+        m_playheadTimer.stop();
+        selectClipAtPlayhead();
+    }
+    const ClipSelection *selection = m_assetPanel->clipSelection();
+    const QList<int> clips = selection->clips(ClipSelection::Section::Colors);
+    if (!clips.isEmpty() && std::none_of(clips.cbegin(), clips.cend(), [selection](int clip) { return selection->settings(clip).isUnderPlayhead(); })) {
+        m_projectMonitor->requestSeek(getCurrentTimeline()->model()->getClipPosition(clips.first()));
+    }
+}
+
+void MainWindow::updateWorkspaceTools()
+{
+    // Panels are created during setup; a workspace switch can arrive before all of them exist
+    if (!m_workspaceShell) {
+        return;
+    }
+    const bool isColor = m_workspaceShell->currentWorkspace() == QLatin1String("color");
+    const bool isAudio = m_workspaceShell->currentWorkspace() == QLatin1String("audio");
+    const bool isExport = m_workspaceShell->currentWorkspace() == QLatin1String("export");
+    const bool showTimeline = !isExport && (!isColor || !m_colorPanel || m_colorPanel->isTimelineRequested());
+    if (m_timelineContainer) {
+        m_timelineContainer->setUpdatesEnabled(false);
+    }
+    if (m_clipStrip) {
+        m_clipStrip->setRangeVisible(isExport);
+        m_clipStrip->setVisible(!showTimeline);
+    }
+    if (m_timelineView) {
+        m_timelineView->setVisible(showTimeline);
+    }
+    if (m_colorPanel) {
+        m_colorPanel->setVisible(isColor);
+    }
+    if (m_effectGallery) {
+        m_effectGallery->setSoundOnly(isAudio);
+    }
+    updateSoundTracks();
+    if (m_timelineContainer) {
+        m_timelineContainer->setUpdatesEnabled(true);
+    }
+    if (isExport && pCore->currentDoc() && m_projectMonitor) {
+        // Only the project is exported, the clip monitor can still be the active one
+        m_projectMonitor->slotActivateMonitor();
+    }
+    if (m_exportPreview) {
+        m_exportPreview->setActive(isExport);
+    }
+    // The switches to compare the picture and the sound are only here
+    if (!isColor && m_assetPanel && m_assetPanel->clipSelection()) {
+        m_assetPanel->clipSelection()->setColorsHidden(false);
+    }
+    if (!isAudio && m_audioPanel) {
+        m_audioPanel->stopComparing();
+    }
+}
+
+void MainWindow::updateSoundTracks()
+{
+    if (!m_audioPanel || !m_workspaceShell) {
+        return;
+    }
+    TimelineWidget *timeline = getCurrentTimeline();
+    const std::shared_ptr<TimelineItemModel> model = timeline ? timeline->model() : nullptr;
+    if (!model) {
+        m_audioPanel->setTrack(nullptr, -1);
+        return;
+    }
+    const int track = timeline->controller()->activeTrack();
+    timeline->controller()->setLargeSoundTracks(m_workspaceShell->currentWorkspace() == QLatin1String("audio"));
+    m_audioPanel->setTrack(model, model->isTrack(track) && model->isAudioTrack(track) ? track : -1);
+}
+
 void MainWindow::setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects)
 {
     const auto action = [this](const char *name) { return actionCollection()->action(QLatin1String(name)); };
@@ -777,6 +979,7 @@ void MainWindow::setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, 
     tracks->addSeparator();
     tracks->addActions({action("timeline_mixed_view"), action("timeline_view_split"), action("timeline_view_split_reverse")});
     menu->addSeparator();
+    menu->addAction(m_buttonLightTimeline);
     menu->addAction(m_buttonSubtitleEditTool);
     menu->addAction(action("audiomixer_button"));
     favoriteEffects->setTitle(i18n("Favorite Effects"));
@@ -794,6 +997,7 @@ void MainWindow::setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, 
     options->setMenu(menu);
 
     m_timelineBar->addRight(previewProgress);
+    m_timelineBar->addRight(m_buttonMagnetic);
     m_timelineBar->addRight(m_buttonSnap);
     m_timelineBar->addRight(m_buttonFitZoom);
     m_timelineBar->addRight(m_zoomOut);
@@ -808,7 +1012,7 @@ void MainWindow::setupTopBar()
 
     auto *menuButton = new QToolButton(topBar);
     menuButton->setObjectName(QStringLiteral("main_menu_button"));
-    menuButton->setIcon(QIcon::fromTheme(QStringLiteral("application-menu")));
+    menuButton->setIcon(QIcon::fromTheme(QStringLiteral("application-menu-symbolic"), QIcon::fromTheme(QStringLiteral("application-menu"))));
     menuButton->setToolTip(i18nc("@info:tooltip", "Menu"));
     menuButton->setAccessibleName(menuButton->toolTip());
     menuButton->setAutoRaise(true);
@@ -817,6 +1021,13 @@ void MainWindow::setupTopBar()
     connect(menu, &QMenu::aboutToShow, this, [this, menu]() {
         // The menus change when the toolbars or shortcuts are configured
         menu->clear();
+        // The most used actions first, then the short categories from the menu bar
+        for (const QString &name : {QStringLiteral("file_new"), QStringLiteral("file_open"), QStringLiteral("file_save"), QStringLiteral("project_render")}) {
+            if (QAction *action = actionCollection()->action(name)) {
+                menu->addAction(action);
+            }
+        }
+        menu->addSeparator();
         menu->addActions(menuBar()->actions());
     });
     menuButton->setMenu(menu);
@@ -852,10 +1063,15 @@ void MainWindow::finishUiSetup()
     const bool firstTopBarStart = !windowConfig.readEntry("SingleTopBar", false);
     // This restores the size and state of the window, before it is shown by restoreLayout()
     setAutoSaveSettings();
+    // The menus live in the top bar button, the classic menu bar stays hidden
+    menuBar()->hide();
+    if (QAction *showMenuBarAction = actionCollection()->action(KStandardAction::name(KStandardAction::ShowMenubar))) {
+        showMenuBarAction->setChecked(false);
+        showMenuBarAction->setEnabled(false);
+        showMenuBarAction->setVisible(false);
+    }
     if (firstTopBarStart) {
-        // The top bar replaces the menu bar and these toolbars, which can still be enabled in the settings menu
-        menuBar()->hide();
-        actionCollection()->action(KStandardAction::name(KStandardAction::ShowMenubar))->setChecked(false);
+        // The top bar replaces these toolbars, which can still be enabled in the settings menu
         toolBar()->hide();
         toolBar(QStringLiteral("extraToolBar"))->hide();
         // There is no useful default size for the many panels of the window
@@ -883,6 +1099,10 @@ void MainWindow::finishUiSetup()
         m_loadingDialog->setMaximum(0);
         m_loadingDialog->close();
     });
+    if (m_lightTimelineSuggested) {
+        pCore->displayMessage(i18n("Light timeline without thumbnails for this slower computer. You can change it in the timeline options"), InformationMessage,
+                              15000);
+    }
 }
 
 void MainWindow::loadBins(QStringList binInfo)
@@ -986,9 +1206,10 @@ bool MainWindow::queryClose()
         int runningJobs = m_renderWidget->runningJobsCount();
         if (runningJobs > 0) {
             switch (KMessageBox::warningTwoActionsCancel(this,
-                                                         i18np("You have 1 rendering job running.\nWhat do you want to do with this job?",
-                                                               "You have %1 rendering jobs running.\nWhat do you want to do with these jobs?", runningJobs),
-                                                         QString(), KGuiItem(i18n("Continue rendering in the background")), KGuiItem(i18n("Abort rendering")),
+                                                         i18np("A video is still being exported.\nWhat do you want to do with it?",
+                                                               "%1 videos are still being exported.\nWhat do you want to do with them?",
+                                                               runningJobs + waitingJobs),
+                                                         QString(), KGuiItem(i18n("Continue in the background")), KGuiItem(i18n("Cancel the export")),
                                                          KStandardGuiItem::cancel(), QStringLiteral("warnOnRenderExit"))) {
             case KMessageBox::PrimaryAction:
                 // create script with waiting jobs and start it
@@ -997,7 +1218,8 @@ bool MainWindow::queryClose()
                 }
                 break;
             case KMessageBox::SecondaryAction:
-                // Abort the jobs
+                // The next one would start as soon as the current one is canceled
+                m_renderWidget->removeWaitingRenderJobs();
                 Q_EMIT abortAllRenderJobs();
                 break;
             default:
@@ -1005,10 +1227,10 @@ bool MainWindow::queryClose()
             }
         } else if (waitingJobs > 0) {
             switch (KMessageBox::warningTwoActionsCancel(this,
-                                                         i18np("You have 1 rendering job waiting in the queue.\nWhat do you want to do with this job?",
-                                                               "You have %1 rendering jobs waiting in the queue.\nWhat do you want to do with these jobs?",
+                                                         i18np("A video was not exported yet.\nWhat do you want to do with it?",
+                                                               "%1 videos were not exported yet.\nWhat do you want to do with them?",
                                                                waitingJobs),
-                                                         QString(), KGuiItem(i18n("Start them now")), KGuiItem(i18n("Delete them")))) {
+                                                         QString(), KGuiItem(i18n("Export now")), KGuiItem(i18n("Do not export")))) {
             case KMessageBox::PrimaryAction:
                 // create script with waiting jobs and start it
                 if (!m_renderWidget->startWaitingRenderJobs()) {
@@ -1290,7 +1512,7 @@ void MainWindow::slotEditProjectSettings(int ix)
         if (w->metadata() != project->metadata()) {
             project->setMetadata(w->metadata());
             if (m_renderWidget) {
-                m_renderWidget->updateMetadataToolTip();
+                m_renderWidget->refresh();
             }
         }
 
@@ -1440,47 +1662,38 @@ void MainWindow::createRenderWidget()
     KdenliveDoc *project = pCore->currentDoc();
 
     if (!m_renderWidget && project && getCurrentTimeline()) {
-        m_renderWidget = new RenderWidget(project->useProxy(), this);
+        m_renderWidget = new RenderWidget(this);
         connect(m_renderWidget, &RenderWidget::shutdown, this, &MainWindow::slotShutdown);
         connect(m_renderWidget, &RenderWidget::closeAfterRender, this, &MainWindow::slotCloseAfterRender);
         connect(m_renderWidget, &RenderWidget::selectedRenderProfile, this, &MainWindow::slotSetDocumentRenderProfile);
         connect(m_renderWidget, &RenderWidget::abortProcess, this, &MainWindow::abortRenderJob);
+        connect(m_renderWidget, &RenderWidget::settingsChanged, m_exportPreview, &ExportPreview::setSettings);
+        connect(m_renderWidget, &RenderWidget::rangeChanged, m_clipStrip, &ClipStrip::setRange);
+        connect(m_clipStrip, &ClipStrip::rangeMoved, m_renderWidget, &RenderWidget::setRange);
         connect(pCore.get(), &Core::gotMissingClipsCount, m_renderWidget, &RenderWidget::updateMissingClipsCount);
-        connect(pCore.get(), &Core::updateRenderOffset, m_renderWidget, &RenderWidget::updateRenderOffset);
-        connect(this, &MainWindow::updateRenderWidgetProfile, m_renderWidget, &RenderWidget::adjustViewToProfile);
+        connect(pCore.get(), &Core::updateRenderOffset, m_renderWidget, &RenderWidget::refresh);
+        connect(this, &MainWindow::updateRenderWidgetProfile, m_renderWidget, &RenderWidget::updateControls);
+        connect(this, &MainWindow::updateRenderWidgetProfile, m_exportPreview, &ExportPreview::refresh);
         m_renderWidget->setGuides(project->getGuideModel(getCurrentTimeline()->getUuid()));
         m_renderWidget->updateDocumentPath();
         m_renderWidget->setRenderProfile(project->getRenderProperties());
-        static_cast<QScrollArea *>(m_exportPresetsDock->widget())->setWidget(m_renderWidget->presetsPanel());
-        static_cast<QScrollArea *>(m_exportDock->widget())->setWidget(m_renderWidget);
+        m_exportPresetsDock->widget()->layout()->addWidget(m_renderWidget->destinationsPanel());
+        m_exportDock->widget()->layout()->addWidget(m_renderWidget);
     }
 }
 
 void MainWindow::slotRenderProject()
 {
     createRenderWidget();
-    slotCheckRenderStatus();
     m_workspaceShell->setWorkspace(QStringLiteral("export"));
     showDock(m_exportDock);
-
-    // What are the following lines supposed to do?
-    // m_renderWidget->enableAudio(false);
-    // m_renderWidget->export_audio;
 }
 
-void MainWindow::slotCheckRenderStatus()
-{
-    // Make sure there are no missing clips
-    // TODO
-    /*if (m_renderWidget)
-        m_renderWidget->missingClips(pCore->bin()->hasMissingClips());*/
-}
-
-void MainWindow::setRenderingProgress(const QString &url, int progress, int frame, int totalFrames)
+void MainWindow::setRenderingProgress(const QString &url, int progress, int, int)
 {
     Q_EMIT setRenderProgress(progress);
     if (m_renderWidget) {
-        m_renderWidget->setRenderProgress(url, progress, frame, totalFrames);
+        m_renderWidget->setRenderProgress(url, progress);
     }
 }
 
@@ -1513,15 +1726,6 @@ void MainWindow::addTimelineClip(const QString &url)
             // The clip monitor opens the clip from the event queue. Inserting now would use the previous clip
             QMetaObject::invokeMethod(this, &MainWindow::slotInsertClipInsert, Qt::QueuedConnection);
         }
-    }
-}
-
-void MainWindow::scriptRender(const QString &url)
-{
-    Q_UNUSED(url)
-    slotRenderProject();
-    if (m_renderWidget) {
-        m_renderWidget->slotPrepareExport(true);
     }
 }
 
@@ -1567,9 +1771,10 @@ void MainWindow::slotUpdateProjectDuration(int duration)
     if (pCore->currentDoc()) {
         slotUpdateTimelinePosition(-1, duration);
         m_assetPanel->updateProjectInfo();
+        m_clipStrip->refresh();
     }
     if (m_renderWidget) {
-        m_renderWidget->projectDurationChanged(duration);
+        m_renderWidget->refresh();
     }
 }
 
@@ -1616,11 +1821,9 @@ void MainWindow::connectDocument()
         createRenderWidget();
     }
     if (m_renderWidget) {
-        slotCheckRenderStatus();
         m_renderWidget->setGuides(pCore->currentDoc()->getGuideModel(uuid));
         m_renderWidget->updateDocumentPath();
         m_renderWidget->setRenderProfile(project->getRenderProperties());
-        m_renderWidget->updateMetadataToolTip();
     }
 
     m_commandStack->setActiveStack(project->commandStack().get());
@@ -1662,6 +1865,7 @@ void MainWindow::connectDocument()
     connect(m_clipMonitorDock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, m_clipMonitor, &Monitor::slotRefreshMonitor, Qt::UniqueConnection);
     // Initialize audio mixer
     getCurrentTimeline()->model()->rebuildMixer();
+    updateSoundTracks();
     getCurrentTimeline()->focusTimeline();
 }
 
@@ -1826,6 +2030,7 @@ void MainWindow::updateConfiguration()
     // TODO: we should apply settings to all projects, not only the current one
     m_buttonAudioThumbs->setChecked(KdenliveSettings::audiothumbnails());
     m_buttonVideoThumbs->setChecked(KdenliveSettings::videothumbnails());
+    m_buttonLightTimeline->setChecked(!KdenliveSettings::videothumbnails() && !KdenliveSettings::audiothumbnails());
     m_buttonShowMarkers->setChecked(KdenliveSettings::showmarkers());
 
     // Update list of transcoding profiles
@@ -1837,6 +2042,7 @@ void MainWindow::slotSwitchVideoThumbs()
 {
     KdenliveSettings::setVideothumbnails(!KdenliveSettings::videothumbnails());
     m_buttonVideoThumbs->setChecked(KdenliveSettings::videothumbnails());
+    m_buttonLightTimeline->setChecked(!KdenliveSettings::videothumbnails() && !KdenliveSettings::audiothumbnails());
 }
 
 void MainWindow::slotSwitchAudioThumbs()
@@ -1844,14 +2050,39 @@ void MainWindow::slotSwitchAudioThumbs()
     KdenliveSettings::setAudiothumbnails(!KdenliveSettings::audiothumbnails());
     pCore->bin()->checkAudioThumbs();
     m_buttonAudioThumbs->setChecked(KdenliveSettings::audiothumbnails());
+    m_buttonLightTimeline->setChecked(!KdenliveSettings::videothumbnails() && !KdenliveSettings::audiothumbnails());
     // Preserve icon colorization based on zoom level after toggle
     updateAudioWaveformActionIcon();
+}
+
+void MainWindow::slotSetLightTimeline(bool light)
+{
+    if (KdenliveSettings::videothumbnails() == light) {
+        slotSwitchVideoThumbs();
+    }
+    if (KdenliveSettings::audiothumbnails() == light) {
+        slotSwitchAudioThumbs();
+    }
 }
 
 void MainWindow::slotSwitchMarkersComments()
 {
     KdenliveSettings::setShowmarkers(!KdenliveSettings::showmarkers());
     m_buttonShowMarkers->setChecked(KdenliveSettings::showmarkers());
+}
+
+void MainWindow::slotSetMagneticTimeline(bool magnetic)
+{
+    TimelineWidget *timeline = getCurrentTimeline();
+    if (timeline == nullptr || timeline->model() == nullptr) {
+        return;
+    }
+    pCore->currentDoc()->setSequenceProperty(timeline->getUuid(), QStringLiteral("magnetic"), magnetic ? 1 : 0);
+    pCore->currentDoc()->setModified();
+    timeline->model()->setMagnetic(magnetic, true);
+    pCore->displayMessage(magnetic ? i18n("Magnetic timeline: the clips of the main track always follow each other")
+                                   : i18n("Classic timeline: every clip stays where you put it"),
+                          InformationMessage);
 }
 
 void MainWindow::slotSwitchSnap()
@@ -1896,6 +2127,10 @@ QAction *MainWindow::focusedDeleteAction() const
             Q_ASSERT(editor);
             return editor->deleteAction;
         }
+        if ((m_colorPanel && m_colorPanel->contains(focus)) || (m_audioPanel && m_audioPanel->contains(focus))) {
+            // Points of the curves, the clip must not disappear while working on its colors or sound
+            return nullptr;
+        }
         for (QWidget *widget = focus; widget != nullptr && widget != this; widget = widget->parentWidget()) {
             if (widget == m_effectStackDock && !m_assetPanel->showsClipSettings()) {
                 // This command has no shared action presentation.
@@ -1926,6 +2161,13 @@ void MainWindow::slotDeleteItem()
     QWidget *focus = QApplication::focusWidget();
     if (focus && (focus == pCore->guidesList() || pCore->guidesList()->isAncestorOf(focus))) {
         pCore->guidesList()->removeGuide();
+        return;
+    }
+    if (m_colorPanel && m_colorPanel->contains(focus)) {
+        m_colorPanel->deletePoint();
+        return;
+    }
+    if (m_audioPanel && m_audioPanel->contains(focus)) {
         return;
     }
     QAction *target = focusedDeleteAction();
@@ -2302,6 +2544,40 @@ void MainWindow::addEffect(const QString &effectId)
     } else {
         addEffectToSelection(effectId);
     }
+}
+
+void MainWindow::addEffectAtPlayhead(const QString &effectId)
+{
+    const std::shared_ptr<TimelineItemModel> model = getCurrentTimeline()->model();
+    const auto hasSelectedClip = [&model]() {
+        const std::unordered_set<int> selection = model->getCurrentSelection();
+        return std::any_of(selection.cbegin(), selection.cend(), [&model](int id) { return model->isClip(id); });
+    };
+    if (!hasSelectedClip()) {
+        const KdenliveObjectType owner = m_assetPanel->effectStackOwner().type;
+        if ((owner == KdenliveObjectType::TimelineTrack || owner == KdenliveObjectType::Master) && m_assetPanel->addEffect(effectId)) {
+            return;
+        }
+        selectClipAtPlayhead();
+    }
+    addEffectToSelection(effectId);
+}
+
+void MainWindow::addTransition(const QString &transitionId)
+{
+    getCurrentTimeline()->controller()->addTransition(transitionId);
+}
+
+void MainWindow::addTitle(const QString &styleId)
+{
+    getCurrentTimeline()->controller()->addTitle(styleId, [this](int clip) { showTitleSettings(clip); });
+}
+
+void MainWindow::showTitleSettings(int clip)
+{
+    m_workspaceShell->showPanel(m_effectStackDock->uniqueName());
+    // The panel gets the selected clip in the event loop
+    QMetaObject::invokeMethod(m_assetPanel, [this, clip]() { m_assetPanel->editTitle(clip); }, Qt::QueuedConnection);
 }
 
 void MainWindow::addEffectToSelection(const QString &effectId)
@@ -2882,7 +3158,7 @@ void MainWindow::buildDynamicActions()
         }
         cjobs->addAction(action->text(), action);
     }
-    action = new QAction(QIcon::fromTheme(QStringLiteral("configure")), i18n("Configure Clip Jobs…"), m_extraFactory->actionCollection());
+    action = new QAction(QIcon::fromTheme(QStringLiteral("configure-symbolic"), QIcon::fromTheme(QStringLiteral("configure"))), i18n("Configure Clip Jobs…"), m_extraFactory->actionCollection());
     cjobs->addAction(action->text(), action);
     connect(action, &QAction::triggered, this, [this]() { manageClipJobs(); });
     kdenliveCategoryMap.insert(QStringLiteral("clipjobs"), cjobs);
@@ -3136,8 +3412,11 @@ void MainWindow::applyZoomLevelButtonStyling()
 
 void MainWindow::slotRemoveFocus()
 {
-    if (TimelineWidget *timeline = getCurrentTimeline()) {
+    TimelineWidget *timeline = getCurrentTimeline();
+    if (timeline && timeline->isVisible()) {
         timeline->setFocus();
+    } else {
+        m_projectMonitor->setFocus();
     }
 }
 
@@ -3221,10 +3500,6 @@ void MainWindow::slotInsertZoneToTree()
 
 void MainWindow::slotUpdateProxySettings()
 {
-    KdenliveDoc *project = pCore->currentDoc();
-    if (m_renderWidget) {
-        m_renderWidget->updateProxyConfig(project->useProxy());
-    }
     for (auto &b : m_binWidgets) {
         b->refreshProxySettings();
     }
@@ -3234,7 +3509,7 @@ void MainWindow::slotArchiveProject()
 {
     KdenliveDoc *doc = pCore->currentDoc();
     pCore->projectManager()->prepareSave();
-    QString sceneData = pCore->projectManager()->projectSceneList(doc->url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toLocalFile()).first;
+    QString sceneData = pCore->projectManager()->projectSceneList(doc->url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toLocalFile());
     if (sceneData.isEmpty()) {
         KMessageBox::error(this, i18n("Project file could not be saved for archiving."));
         return;
@@ -3335,6 +3610,10 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
         otherDockWidget->addDockWidgetAsTab(dock, preferredSize);
     } else {
         mainDockWindow->addDockWidget(dock, area, otherDockWidget, preferredSize);
+    }
+    if (objectName == QLatin1String("audio_tools")) {
+        // Always open in its workspace and never in the others
+        return dock;
     }
     KActionCategory *guiActions = nullptr;
     if (kdenliveCategoryMap.contains(QStringLiteral("interface"))) {
@@ -4251,6 +4530,7 @@ void MainWindow::connectTimelineApplication(TimelineWidget *timeline)
     connect(timeline, &TimelineWidget::zoomOut, this, &MainWindow::slotZoomOut);
     connect(timeline, &TimelineWidget::processingDrag, this, &MainWindow::enableUndo);
     connect(timeline, &TimelineWidget::markerActivated, pCore->guidesList(), &GuidesList::markerActivated);
+    connect(timeline->controller(), &TimelineController::activeTrackChanged, this, &MainWindow::updateSoundTracks);
 }
 
 void MainWindow::connectTimeline()
@@ -4295,10 +4575,16 @@ void MainWindow::connectTimeline()
     bool compositing = project->getSequenceProperty(uuid, QStringLiteral("compositing"), QStringLiteral("1")).toInt() > 0;
     Q_EMIT project->updateCompositionMode(compositing);
 
+    // Every timeline has its own mode
+    const bool magnetic = project->getSequenceProperty(uuid, QStringLiteral("magnetic")).toInt() == 1;
+    getCurrentTimeline()->model()->setMagnetic(magnetic, false);
+    m_buttonMagnetic->setChecked(magnetic);
+
     // Ensure the active timeline has an opaque black background for compositing
     getCurrentTimeline()->model()->makeTransparentBg(false);
     // Initialize audio mixer
     getCurrentTimeline()->model()->rebuildMixer();
+    updateSoundTracks();
 
     // Audio record actions
     connect(pCore.get(), &Core::recordAudio, getCurrentTimeline()->controller(), &TimelineController::switchRecording, Qt::DirectConnection);
@@ -4321,9 +4607,8 @@ void MainWindow::connectTimeline()
     // Display timeline guides in the guides list
     pCore->guidesList()->setModel(project->getGuideModel(uuid), project->getFilteredGuideModel(uuid));
     if (m_renderWidget) {
-        slotCheckRenderStatus();
         m_renderWidget->setGuides(project->getGuideModel(uuid));
-        m_renderWidget->showRenderDuration();
+        m_renderWidget->refresh();
     }
 }
 

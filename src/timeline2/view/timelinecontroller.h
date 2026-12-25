@@ -76,6 +76,7 @@ class TimelineController : public QObject
     Q_PROPERTY(bool subtitlesLocked READ subtitlesLocked NOTIFY subtitlesLockedChanged)
     Q_PROPERTY(int activeSubPosition MEMBER m_activeSubPosition NOTIFY activeSubtitlePositionChanged)
     Q_PROPERTY(bool autotrackHeight MEMBER m_autotrackHeight NOTIFY autotrackHeightChanged)
+    Q_PROPERTY(bool largeSoundTracks READ hasLargeSoundTracks NOTIFY largeSoundTracksChanged)
     Q_PROPERTY(QPoint effectZone MEMBER m_effectZone NOTIFY effectZoneChanged)
     Q_PROPERTY(int trimmingMainClip READ trimmingMainClip NOTIFY trimmingMainClipChanged)
     Q_PROPERTY(int multicamIn MEMBER multicamIn NOTIFY multicamInChanged)
@@ -126,6 +127,9 @@ public:
     /** @brief Edit a title clip with a title widget
      */
     Q_INVOKABLE void editTitleClip(int itemId = -1);
+    /** @brief Show the settings of a title clip in the clip panel
+     */
+    Q_INVOKABLE void showTitleSettings(int itemId);
     /** @brief Open a sequence timeline
      */
     Q_INVOKABLE void focusTimelineSequence(int id);
@@ -305,6 +309,19 @@ public:
        @param transitionId is the data describing the dropped composition
     */
     Q_INVOKABLE void insertNewMix(int tid, int position, const QString &transitionId);
+    /** @brief The place for a transition that is dropped on a track: the clip after the closest cut, or -1 */
+    Q_INVOKABLE int transitionTarget(int tid, int frame) const;
+    /** @brief The frame of the cut before this clip */
+    Q_INVOKABLE int transitionPosition(int clipId) const;
+    /** @brief Put a transition between this clip and the one before */
+    Q_INVOKABLE void dropTransition(int clipId, const QString &transitionId);
+    /** @brief Put a transition between the selected clips, or at the cut that is the closest to the playhead. A selected transition is replaced */
+    void addTransition(const QString &transitionId);
+    /** @brief Put a new title over the film at the playhead and select it
+     *  @param styleId see TextStyles
+     *  @param added is called when that is done
+     */
+    void addTitle(const QString &styleId, const std::function<void(int clipId)> &added);
     /** @brief Returns the cut position if the composition is over a cut between 2 clips, -1 otherwise
     */
     Q_INVOKABLE int isOnCut(int cid) const;
@@ -584,6 +601,8 @@ public:
     Q_INVOKABLE bool hasKeyframeAt(int cid, int frame);
     /** @brief Make current timeline track active/inactive*/
     Q_INVOKABLE void switchTrackActive(int trackId = -1);
+    /** @brief Ask for a new name of the track */
+    Q_INVOKABLE void renameTrack(int trackId);
     /** @brief Toggle the active/inactive state of all tracks*/
     void switchAllTrackActive();
     /** @brief Make all tracks active or inactive */
@@ -837,6 +856,9 @@ public Q_SLOTS:
     void updateTrimmingMode();
     /** @brief When a clip or composition is moved, inform asset panel to update cursor position in keyframe views. */
     void checkClipPosition(const QModelIndex &topLeft, const QModelIndex &, const QVector<int> &roles);
+    /** @brief Thin video tracks, and sound tracks that fill the rest of the view. */
+    void setLargeSoundTracks(bool large);
+    bool hasLargeSoundTracks() const;
     /** @brief Adjust all tracks height to fit in view. */
     Q_INVOKABLE void autofitTrackHeight(int timelineHeight, int collapsedHeight);
     Q_INVOKABLE void subtitlesMenuActivatedAsync(int ix);
@@ -872,6 +894,8 @@ public:
     void setMulticamIn(int pos);
 
 private:
+    /** @brief A track over everything else in this part of the film. If there is none, it is created */
+    int trackForTitle(int position, int duration, Fun &undo, Fun &redo);
     SelectionState selectionState(const std::unordered_set<int> &selectedItems) const;
     /** @brief Replaces the current trim preview by the result of operation, which returns -1 on failure */
     int applyResizePreview(const std::function<int(Fun &, Fun &)> &operation);
@@ -948,6 +972,7 @@ Q_SIGNALS:
     void subtitlesWarningChanged();
     void multicamInChanged();
     void autotrackHeightChanged();
+    void largeSoundTracksChanged();
     void seeked(int position);
     void zoneChanged();
     void subtitlesListChanged();

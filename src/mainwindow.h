@@ -18,6 +18,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QProgressDialog>
 #include <QShortcut>
 #include <QString>
+#include <QTimer>
 #include <QUndoView>
 #include <QUuid>
 
@@ -44,6 +45,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "timeline2/view/timelinecontroller.h"
 
 class WorkspaceShell;
+class AssetGallery;
 class AssetPanel;
 class AudioGraphSpectrum;
 class EffectBasket;
@@ -59,6 +61,10 @@ class TimelineTabs;
 class TimelineWidget;
 class TimelineBar;
 class TimelineContainer;
+class AudioPanel;
+class ClipStrip;
+class ExportPreview;
+class ColorPanel;
 class Transition;
 class TimelineItemModel;
 class MonitorProxy;
@@ -286,6 +292,7 @@ private:
     KDDockWidgets::QtWidgets::DockWidget *m_compositionListDock{nullptr};
     TransitionListWidget *m_compositionList{nullptr};
     EffectListWidget *m_effectList2{nullptr};
+    AssetGallery *m_effectGallery{nullptr};
 
     AssetPanel *m_assetPanel{nullptr};
     KDDockWidgets::QtWidgets::DockWidget *m_effectStackDock{nullptr};
@@ -335,6 +342,8 @@ private:
     QList<QAction *> m_transitions;
     QAction *m_buttonAudioThumbs;
     QAction *m_buttonVideoThumbs;
+    /** @brief Checked if the timeline shows neither thumbnails nor waveforms */
+    QAction *m_buttonLightTimeline;
     QPushButton *m_statusZoomLevelButton;
     QMenu *m_audioThumbsMenu;
     QAction *m_buttonShowMarkers;
@@ -353,6 +362,8 @@ private:
     QAction *m_buttonSlideTool;
     QAction *m_buttonMulticamTool;
     QAction *m_buttonSnap;
+    /** @brief Checked if the main track of the current timeline has no gaps */
+    QAction *m_buttonMagnetic;
     QAction *m_buttonHideClipOverlays;
     QAction *m_saveAction;
     QSlider *m_zoomSlider;
@@ -372,6 +383,14 @@ private:
     KIconLoader *m_iconLoader;
     TimelineBar *m_timelineBar;
     TimelineContainer *m_timelineContainer;
+    /** @brief The timeline with its toolbar, hidden while the clips are shown as a strip. */
+    QWidget *m_timelineView{nullptr};
+    ClipStrip *m_clipStrip{nullptr};
+    ExportPreview *m_exportPreview{nullptr};
+    ColorPanel *m_colorPanel{nullptr};
+    AudioPanel *m_audioPanel{nullptr};
+    /** @brief Waits until the playhead stops before another clip is selected in the Color workspace. */
+    QTimer m_playheadTimer;
     QLabel *m_trimLabel;
     QActionGroup *m_scaleGroup;
     ToolType::ProjectTool m_activeTool;
@@ -388,6 +407,16 @@ private:
      *  @param previewProgress shown while the timeline preview is rendered
      *  @param previewMenu commands of the timeline preview */
     void setupTimelineBar(QWidget *previewProgress, QMenu *previewMenu, QMenu *favoriteEffects);
+    /** @brief Put the tools of the Color and Audio workspaces below the timeline. */
+    void setupWorkspaceTools();
+    /** @brief Show the timeline, the clip strip and the tools for colors and sound as needed for the current workspace. */
+    void updateWorkspaceTools();
+    /** @brief In the Audio workspace, show higher sound tracks and let the user change the sound of the active track. */
+    void updateSoundTracks();
+    /** @brief In the Color workspace, select the clip at the playhead if no selected clip is there. The user always changes the picture that he sees. */
+    void selectClipAtPlayhead();
+    /** @brief Make sure that a change of the colors is visible. */
+    void showColoredClip();
     void saveOptions();
 
     QStringList m_pluginFileNames;
@@ -398,6 +427,8 @@ private:
     QTime m_timer;
     KXMLGUIClient *m_extraFactory;
     bool m_themeInitialized{false};
+    /** @brief The light timeline was switched on because of the slow computer, the user has to be told once */
+    bool m_lightTimelineSuggested{false};
     bool m_isDarkTheme{false};
     EffectBasket *m_effectBasket{nullptr};
     QProgressDialog *m_loadingDialog{nullptr};
@@ -409,13 +440,19 @@ public Q_SLOTS:
     Q_SCRIPTABLE void addProjectClip(const QString &url, const QString &folder = QStringLiteral("-1"));
     Q_SCRIPTABLE void addTimelineClip(const QString &url);
     Q_SCRIPTABLE void addEffect(const QString &effectId);
-    Q_SCRIPTABLE void scriptRender(const QString &url);
+    /** @brief Show the settings of a title clip in the right panel. */
+    void showTitleSettings(int clip);
 #ifndef NODBUS
     Q_NOREPLY void exitApp();
 #endif
 
     void slotSwitchVideoThumbs();
     void slotSwitchAudioThumbs();
+    /** @brief Show the clips with only a color and a name, or with thumbnails and waveforms.
+     *  What is not shown is not created either */
+    void slotSetLightTimeline(bool light);
+    /** @brief Switch the current timeline to the mode without gaps on the main track, or back to the classic one. It is remembered in the project */
+    void slotSetMagneticTimeline(bool magnetic);
     void appHelpActivated();
     /** @brief Restart the application and delete config files if clean is true */
     void cleanRestart(bool clean, bool forceQuit = false);
@@ -584,6 +621,12 @@ private Q_SLOTS:
     /** @brief Tell the asset panel which clips are selected. */
     void updateSelectedClips();
     void addEffectToSelection(const QString &effectId);
+    /** @brief Add an effect to the selected clips. If there are none, the clip under the playhead is selected first. */
+    void addEffectAtPlayhead(const QString &effectId);
+    /** @brief Put a transition between the selected clips, or at the cut that is the closest to the playhead. */
+    void addTransition(const QString &transitionId);
+    /** @brief Add a title at the playhead, the user can type its text at once. */
+    void addTitle(const QString &styleId);
     /** @brief Select the clip at a point of the picture and show the frame to adjust it. */
     void selectPicture(const QPointF &position);
 
@@ -595,7 +638,6 @@ private Q_SLOTS:
     void slotSwitchMonitors();
     void slotSwitchMonitorOverlay(QAction *);
     void slotSwitchDropFrames(bool drop);
-    void slotCheckRenderStatus();
     void slotInsertZoneToTree();
     /** @brief Focus the timecode widget of current monitor. */
     void slotFocusTimecode();

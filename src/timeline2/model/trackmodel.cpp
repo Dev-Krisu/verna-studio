@@ -23,6 +23,30 @@
 #include <memory>
 #include <mlt++/MltTransition.h>
 
+namespace {
+
+/** The transition used for a mix. A luma file is not a transition itself, but a setting of one */
+QString mixAsset(const QString &mixId)
+{
+    if (TransitionsRepository::get()->isLuma(mixId)) {
+        return QStringLiteral("dissolve");
+    }
+    return mixId.isEmpty() || mixId == QLatin1String("mix") ? QStringLiteral("luma") : mixId;
+}
+
+/** The parameters of a mix that was just created */
+QDomElement newMixXml(const QString &mixId, Mlt::Transition &transition)
+{
+    QDomElement xml = TransitionsRepository::get()->getXml(mixAsset(mixId));
+    if (TransitionsRepository::get()->isLuma(mixId)) {
+        transition.set("resource", mixId.toUtf8().constData());
+        Xml::setXmlParameter(xml, QStringLiteral("resource"), mixId);
+    }
+    return xml;
+}
+
+} // namespace
+
 TrackModel::TrackModel(const std::weak_ptr<TimelineModel> &parent, int id, const QString &trackName, bool audioTrack)
     : m_parent(parent)
     , m_id(id == -1 ? TimelineModel::getNextId() : id)
@@ -2185,24 +2209,12 @@ bool TrackModel::requestClipMix(const QString &mixId, std::pair<int, int> clipId
                 }
                 m_track->plant_transition(*t.get(), 0, 1);
             } else {
-                bool isLuma = TransitionsRepository::get()->isLuma(mixId);
-                if (isLuma) {
-                    assetName = QStringLiteral("dissolve");
-                } else {
-                    assetName = mixId.isEmpty() || isLuma || mixId == QLatin1String("mix") ? QStringLiteral("luma") : mixId;
-                }
+                assetName = mixAsset(mixId);
                 t = TransitionsRepository::get()->getTransition(assetName);
                 t->set_in_and_out(mixPosition, mixPosition + mixDurations.first + mixDurations.second);
-                xml = TransitionsRepository::get()->getXml(assetName);
-                QDomDocument doc;
-                doc.importNode(xml, true);
+                xml = newMixXml(mixId, *t);
                 t->set("kdenlive:mixcut", secondClipCut);
                 t->set("kdenlive_id", assetName.toUtf8().constData());
-                if (isLuma) {
-                    QString res = mixId;
-                    t->set("resource", res.toUtf8().constData());
-                    Xml::setXmlParameter(xml, QStringLiteral("resource"), res);
-                }
                 if (dest_track == 0) {
                     t->set_tracks(1, 0);
                     m_track->plant_transition(*t.get(), 1, 0);
@@ -2919,7 +2931,9 @@ void TrackModel::switchMix(int cid, const QString &composition, Fun &undo, Fun &
         field->unlock();
         m_sameCompositions.erase(cid);
         if (auto ptr = m_parent.lock()) {
-            std::unique_ptr<Mlt::Transition> t = TransitionsRepository::get()->getTransition(composition);
+            const QString assetId = mixAsset(composition);
+            std::unique_ptr<Mlt::Transition> t = TransitionsRepository::get()->getTransition(assetId);
+            const QDomElement xml = newMixXml(composition, *t);
             t->set_in_and_out(in, out);
             if (reverse) {
                 t->set_tracks(1, 0);
@@ -2929,9 +2943,8 @@ void TrackModel::switchMix(int cid, const QString &composition, Fun &undo, Fun &
                 m_track->plant_transition(*t.get(), 0, 1);
             }
             t->set("kdenlive:mixcut", mixCutPos);
-            QDomElement xml = TransitionsRepository::get()->getXml(composition);
             std::shared_ptr<AssetParameterModel> asset(
-                new AssetParameterModel(std::move(t), xml, composition, ObjectId(KdenliveObjectType::TimelineMix, cid, ptr->uuid()), QString()));
+                new AssetParameterModel(std::move(t), xml, assetId, ObjectId(KdenliveObjectType::TimelineMix, cid, ptr->uuid()), QString()));
             m_sameCompositions[cid] = asset;
         }
         m_playlists[0].unlock();
@@ -2944,6 +2957,7 @@ void TrackModel::switchMix(int cid, const QString &composition, Fun &undo, Fun &
         Mlt::Transition &transition = *static_cast<Mlt::Transition *>(m_sameCompositions[cid]->getAsset());
         int in = transition.get_in();
         int out = transition.get_out();
+        int mixCutPos = transition.get_int("kdenlive:mixcut");
         QScopedPointer<Mlt::Field> field(m_track->field());
         field->lock();
         field->disconnect_service(transition);
@@ -2952,6 +2966,7 @@ void TrackModel::switchMix(int cid, const QString &composition, Fun &undo, Fun &
         if (auto ptr = m_parent.lock()) {
             std::unique_ptr<Mlt::Transition> t = TransitionsRepository::get()->getTransition(currentAsset);
             t->set_in_and_out(in, out);
+            t->set("kdenlive:mixcut", mixCutPos);
             t->set_tracks(originTracks.first, originTracks.second);
             m_track->plant_transition(*t.get(), originTracks.first, originTracks.second);
             QDomElement xml = TransitionsRepository::get()->getXml(currentAsset);

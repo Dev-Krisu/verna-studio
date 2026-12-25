@@ -22,7 +22,7 @@ ClickableLabelParamWidget::ClickableLabelParamWidget(std::shared_ptr<AssetParame
     auto *layout = new QHBoxLayout(this);
     m_tb = new QToolButton(this);
     m_tb->setCursor(Qt::PointingHandCursor);
-    m_tb->setIcon(QIcon::fromTheme(QStringLiteral("edit-copy")));
+    m_tb->setIcon(QIcon::fromTheme(QStringLiteral("edit-copy-symbolic"), QIcon::fromTheme(QStringLiteral("edit-copy"))));
     m_label = new QLabel(this);
     m_label->setWordWrap(true);
     layout->setContentsMargins(0, 0, 0, 0);

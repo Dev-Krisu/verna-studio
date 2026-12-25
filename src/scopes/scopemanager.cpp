@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "scopemanager.h"
+#include "scopepanel.h"
 #include "colorscopes/histogram.h"
 #include "kdenlive_debug.h"
 #include "colorscopes/rgbparade.h"
@@ -147,8 +148,8 @@ void ScopeManager::slotRequestFrame(const QString &widgetName)
     // in the distribution slots
     for (auto &m_colorScope : m_colorScopes) {
         if (m_colorScope.scope->widgetName() == widgetName) {
+            // Also in the panel for all scopes
             m_colorScope.singleFrameRequested = true;
-            break;
         }
     }
     for (auto &m_audioScope : m_audioScopes) {
@@ -276,6 +277,19 @@ void ScopeManager::createScopes()
     createScopeDock(new Waveform(pCore->window()), i18n("Waveform"), QStringLiteral("waveform"));
     createScopeDock(new RGBParade(pCore->window()), i18n("RGB Parade"), QStringLiteral("rgb_parade"));
     createScopeDock(new Histogram(pCore->window()), i18n("Histogram"), QStringLiteral("histogram"));
+
+    auto *panel = new ScopePanel(pCore->window());
+    const auto addToPanel = [this, panel](AbstractGfxScopeWidget *scope, const QString &title) {
+        panel->addScope(scope, title);
+        addScope(scope);
+    };
+    addToPanel(new Waveform(panel), i18n("Waveform"));
+    addToPanel(new RGBParade(panel), i18n("RGB Parade"));
+    addToPanel(new Vectorscope(panel), i18n("Vectorscope"));
+    addToPanel(new Histogram(panel), i18n("Histogram"));
+    panel->restoreScope();
+    createPanelDock(panel, i18n("Color Scopes"), QStringLiteral("color_scopes"));
+
     // Deprecated scopes
     // createScopeDock(new Spectrogram(pCore->window()),   i18n("Spectrogram"));
     // createScopeDock(new AudioSignal(pCore->window()),   i18n("Audio Signal"));
@@ -290,6 +304,20 @@ template <class T> void ScopeManager::createScopeDock(T *scopeWidget, const QStr
 
     // close for initial layout
     // actual state will be restored by session management
+    dock->close();
+}
+
+void ScopeManager::createPanelDock(ScopePanel *panel, const QString &title, const QString &name)
+{
+    auto *dock = pCore->window()->addDock(title, name, panel);
+    m_scopeNames << name;
+    const auto update = [this, panel]() {
+        slotCheckActiveScopes();
+        slotRequestFrame(panel->currentScope()->widgetName());
+    };
+    // Only visible scopes get a picture, and the new one is not visible yet
+    connect(dock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, update, Qt::QueuedConnection);
+    connect(panel, &ScopePanel::scopeChanged, this, update, Qt::QueuedConnection);
     dock->close();
 }
 

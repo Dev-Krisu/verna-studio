@@ -66,6 +66,8 @@ public:
     /** @brief Switch between the tabs for the settings and the effects of a clip */
     void showClipSettings();
     void showClipEffects();
+    /** @brief Show the settings of a title, its text can be typed right away */
+    void editTitle(int clip);
     /** @brief Whether the basic settings of clips are displayed instead of effects */
     bool showsClipSettings() const;
 

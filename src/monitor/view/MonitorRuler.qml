@@ -112,8 +112,8 @@ Rectangle {
 
     function zoomInRuler(xPos)
     {
-        var currentX = playhead.x
-        var currentCursor = playhead.x + playhead.width / 2 + ruler.rulerZoomOffset
+        var currentX = playheadKnob.x
+        var currentCursor = playheadKnob.x + playheadKnob.width / 2 + ruler.rulerZoomOffset
         
         // Adjust zoom factor
         monitorController.timeZoomFactor = Math.min(1, monitorController.timeZoomFactor / 1.2)
@@ -145,7 +145,8 @@ Rectangle {
     }
 
     onSeekingFinishedChanged : {
-        playhead.opacity = seekingFinished ? 1 : 0.5
+        playheadKnob.opacity = seekingFinished ? 1 : 0.55
+        playheadLine.opacity = seekingFinished ? 0.5 : 0.28
     }
 
     Timer {
@@ -158,7 +159,6 @@ Rectangle {
         // Enforce repaint
         rulerTicks.model = 0
         rulerTicks.model = ruler.rulerZoomWidth / ruler.tickDistance + 2
-        playhead.color = activePalette.windowText
     }
 
     // Ruler zone
@@ -166,12 +166,15 @@ Rectangle {
         id: zone
         visible: ruler.monitorController.zoneOut > ruler.monitorController.zoneIn
         color: activePalette.highlight
+        radius: 4
+        border.width: 1
+        border.color: Qt.rgba(activePalette.highlight.r, activePalette.highlight.g, activePalette.highlight.b, 0.9)
         x: ruler.monitorController.zoneIn * ruler.timeScale - ruler.rulerZoomOffset
         width: (ruler.monitorController.zoneOut - ruler.monitorController.zoneIn) * ruler.timeScale
         property bool zoneHovered: rulerMouseArea.pressed == false && zone.visible && ((rulerMouseArea.containsMouse && rulerMouseArea.mouseX >= zone.x && rulerMouseArea.mouseX < zone.x + zone.width) || trimOutMouseArea.containsMouse || trimOutMouseArea.pressed || trimInMouseArea.containsMouse)
-        anchors.bottom: parent.bottom
-        height: ruler.height / 2
-        opacity: 0.8
+        y: (ruler.height - height) / 2
+        height: Math.max(8, ruler.height * 0.4)
+        opacity: 0.5
         onXChanged: {
             if (zone.visible) {
                 zoneToolTipTimer.start()
@@ -191,12 +194,34 @@ Rectangle {
         Rectangle {
             required property int index
             x: index * ruler.tickDistance - (ruler.rulerZoomOffset % ruler.tickDistance)
-            anchors.bottom: ruler.bottom
-            height: (index % 5) ? ruler.height / 4 : ruler.height / 2
+            y: ruler.height / 2 - height / 2
+            height: (index % 5) ? ruler.height * 0.28 : ruler.height * 0.45
             width: 1
             color: activePalette.windowText
-            opacity: 0.5
+            opacity: (index % 5) ? 0.22 : 0.4
         }
+    }
+
+    // Track
+    Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width
+        height: 3
+        radius: 1.5
+        color: activePalette.windowText
+        opacity: 0.25
+    }
+
+    // Played portion
+    Rectangle {
+        visible: ruler.monitorController.position > -1
+        anchors.verticalCenter: parent.verticalCenter
+        height: 3
+        radius: 1.5
+        x: 0
+        width: Math.max(0, ruler.monitorController.position * ruler.timeScale - ruler.rulerZoomOffset)
+        color: activePalette.highlight
+        opacity: 0.85
     }
     MouseArea {
         id: rulerMouseArea
@@ -263,16 +288,33 @@ Rectangle {
             color: activePalette.text
         }
     }
-    K.TimelinePlayhead {
-        id: playhead
+    // Playhead line through the ruler
+    Rectangle {
+        id: playheadLine
         visible: ruler.monitorController.position > -1
-        height: ruler.height * 0.5
-        width: ruler.height * 1
-        opacity: 1
+        width: 1
         anchors.top: ruler.top
-        z: 2
-        color: activePalette.windowText
-        x: ruler.monitorController.position * ruler.timeScale - ruler.rulerZoomOffset - (playhead.width / 2)
+        anchors.bottom: ruler.bottom
+        x: ruler.monitorController.position * ruler.timeScale - ruler.rulerZoomOffset - 0.5
+        color: activePalette.highlight
+        opacity: 0.5
+        z: 1
+    }
+
+    // Round knob at the playhead position
+    Rectangle {
+        id: playheadKnob
+        visible: ruler.monitorController.position > -1
+        width: Math.max(6, ruler.height * 0.45)
+        height: width
+        radius: width / 2
+        x: ruler.monitorController.position * ruler.timeScale - ruler.rulerZoomOffset - width / 2
+        y: ruler.height * 0.5 - height / 2
+        color: activePalette.highlight
+        border.width: 1.5
+        border.color: activePalette.base
+        opacity: 1
+        z: 3
     }
     MouseArea {
         id: trimInMouseArea
@@ -317,8 +359,9 @@ Rectangle {
             id: trimIn
             anchors.fill: parent
             anchors.leftMargin: K.UiUtils.baseSizeMedium * .4
-            color: 'white'
-            opacity: zone.zoneHovered || trimInMouseArea.containsMouse || trimInMouseArea.drag.active ? 0.6 : 0
+            radius: 2
+            color: activePalette.highlight
+            opacity: zone.zoneHovered || trimInMouseArea.containsMouse || trimInMouseArea.drag.active ? 0.45 : 0.15
         }
     }
     MouseArea {
@@ -364,8 +407,9 @@ Rectangle {
             id: trimOut
             anchors.fill: parent
             anchors.rightMargin: K.UiUtils.baseSizeMedium * .4
-            color: 'white'
-            opacity: zone.zoneHovered || trimOutMouseArea.containsMouse || trimOutMouseArea.drag.active ? 0.6 : 0
+            radius: 2
+            color: activePalette.highlight
+            opacity: zone.zoneHovered || trimOutMouseArea.containsMouse || trimOutMouseArea.drag.active ? 0.45 : 0.15
         }
     }
 

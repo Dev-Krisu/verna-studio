@@ -316,6 +316,12 @@ public:
     void resetSequenceThumbnails();
     /** @brief Returns the clip name (usually file name) */
     QString clipName();
+    /** @brief The content of a title clip, or nothing if it is another type of clip or the title is in a file of its own. */
+    QString title() const;
+    /** @brief Change a title clip. The picture changes at once, the thumbnails follow when there are no more changes.
+     *  This is quick enough to be done for each letter that is typed.
+     *  @param name for the clip, empty to keep it */
+    void setTitle(const QString &xml, const QString &name);
     virtual bool audioSynced() const;
     virtual void markAudioDirty();
     /** @brief Save an xml playlist of current clip with in/out points as zone.x()/y() */
@@ -449,6 +455,7 @@ private:
     /** @brief If true, all timeline occurrences of this clip will be replaced from a fresh producer on reload. */
     bool m_resetTimelineOccurences;
     QTimer m_boundaryTimer;
+    QTimer m_titleTimer;
     QMap<int, int> m_recStartCodePerStream;
 
     // A temporary uuid used to reset thumbnails on producer change

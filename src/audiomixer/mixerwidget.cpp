@@ -25,14 +25,17 @@
 #include <QDial>
 #include <QDoubleSpinBox>
 #include <QFontDatabase>
-#include <QGridLayout>
+#include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QSizePolicy>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStyle>
 #include <QToolButton>
+#include <QVBoxLayout>
+#include <QWidgetAction>
 
 // Neutral values for spin boxes
 constexpr double NEUTRAL_VOLUME = 0.0;
@@ -57,9 +60,11 @@ MixerWidget::MixerWidget(int tid, Mlt::Tractor *service, QString trackTag, const
     , m_balanceSlider(nullptr)
     , m_maxLevels(qMax(30, int(service->get_fps() * 1.5)))
     , m_solo(nullptr)
+    , m_muteButton(nullptr)
+    , m_menuButton(nullptr)
+    , m_menu(nullptr)
     , m_collapse(nullptr)
     , m_monitor(nullptr)
-    , m_muteButton(nullptr)
     , m_showEffects(nullptr)
     , m_lastVolume(0)
     , m_listener(nullptr)
@@ -209,20 +214,27 @@ void MixerWidget::buildControlButtons()
     m_muteAction = new KDualAction(i18n("Mute track"), i18n("Unmute track"), this);
     m_muteAction->setWhatsThis(xi18nc("@info:whatsthis", "Mutes/un-mutes the audio track."));
     m_muteAction->setActiveIcon(QIcon::fromTheme(QStringLiteral("audio-off")));
-    m_muteAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-high")));
+    m_muteAction->setInactiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-high-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-high"))));
     m_muteButton = new QToolButton(this);
     m_muteButton->setDefaultAction(m_muteAction);
     m_muteButton->setAutoRaise(true);
 
-    m_showEffects = new QToolButton(this);
-    m_showEffects->setIcon(QIcon::fromTheme("autocorrection"));
-    m_showEffects->setToolTip(i18n("Open Effect Stack"));
-    if (m_tid > -1) {
-        m_showEffects->setWhatsThis(xi18nc("@info:whatsthis", "Opens the effect stack for the audio track."));
-    } else {
-        m_showEffects->setWhatsThis(xi18nc("@info:whatsthis", "Opens the effect stack for the audio master."));
+    m_menu = new QMenu(this);
+    if (m_balanceSlider) {
+        auto *balance = new QWidget(m_menu);
+        auto *layout = new QHBoxLayout(balance);
+        layout->setContentsMargins(12, 6, 12, 6);
+        layout->addWidget(new QLabel(i18n("Balance"), balance));
+        layout->addWidget(m_balanceLabelLeft);
+        m_balanceSlider->setMinimumWidth(140);
+        layout->addWidget(m_balanceSlider, 1);
+        layout->addWidget(m_balanceLabelRight);
+        layout->addWidget(m_balanceSpin);
+        auto *balanceAction = new QWidgetAction(m_menu);
+        balanceAction->setDefaultWidget(balance);
+        m_menu->addAction(balanceAction);
+        m_menu->addSeparator();
     }
-    m_showEffects->setAutoRaise(true);
 
     if (m_tid > -1) {
         // Solo / rec button only on tracks (not on master)
@@ -233,21 +245,28 @@ void MixerWidget::buildControlButtons()
         m_solo->setWhatsThis(xi18nc("@info:whatsthis", "When selected mutes all other audio tracks.\nUse Shift+Click to select multiple tracks to play at the same time."));
         m_solo->setAutoRaise(true);
 
-        m_monitor = new QToolButton(this);
-        m_monitor->setIcon(QIcon::fromTheme("audio-input-microphone"));
+        m_monitor = m_menu->addAction(QIcon::fromTheme("audio-input-microphone"), i18nc("@action:inmenu", "Record to This Track"));
         m_monitor->setToolTip(i18n("Monitor audio"));
         m_monitor->setWhatsThis(xi18nc("@info:whatsthis", "Puts the audio track into recording mode."));
         m_monitor->setCheckable(true);
-        m_monitor->setAutoRaise(true);
+    }
+    m_showEffects = m_menu->addAction(QIcon::fromTheme("autocorrection"), i18nc("@action:inmenu", "Show Effects"));
+    if (m_tid > -1) {
+        m_showEffects->setWhatsThis(xi18nc("@info:whatsthis", "Opens the effect stack for the audio track."));
     } else {
-        m_collapse = new QToolButton(this);
-        m_collapse->setIcon(KdenliveSettings::mixerCollapse() ? QIcon::fromTheme("arrow-left") : QIcon::fromTheme("arrow-right"));
-        m_collapse->setToolTip(i18n("Show channels"));
+        m_showEffects->setWhatsThis(xi18nc("@info:whatsthis", "Opens the effect stack for the audio master."));
+        m_collapse = m_menu->addAction(i18nc("@action:inmenu hide the audio tracks in the mixer", "Show Only Master"));
         m_collapse->setWhatsThis(xi18nc("@info:whatsthis", "Toggles the display of the audio track controls in the audio mixer view."));
         m_collapse->setCheckable(true);
-        m_collapse->setAutoRaise(true);
         m_collapse->setChecked(KdenliveSettings::mixerCollapse());
     }
+
+    m_menuButton = new QToolButton(this);
+    m_menuButton->setIcon(QIcon::fromTheme("application-menu"));
+    m_menuButton->setToolTip(m_tid > -1 ? i18n("Balance, recording and effects of the track") : i18n("Balance and effects of the whole sound"));
+    m_menuButton->setAutoRaise(true);
+    m_menuButton->setMenu(m_menu);
+    m_menuButton->setPopupMode(QToolButton::InstantPopup);
 }
 
 void MixerWidget::setupFilters(Mlt::Tractor *service)
@@ -320,31 +339,6 @@ void MixerWidget::setupLayouts()
     lay->setContentsMargins(0, 0, 0, 0);
     lay->addWidget(m_trackLabel);
 
-    auto *buttonslay = new QHBoxLayout;
-    buttonslay->setSpacing(0);
-    buttonslay->setContentsMargins(0, 0, 0, 0);
-    if (m_collapse) {
-        buttonslay->addWidget(m_collapse);
-    }
-    buttonslay->addWidget(m_muteButton);
-    if (m_solo) {
-        buttonslay->addWidget(m_solo);
-    }
-    if (m_monitor) {
-        buttonslay->addWidget(m_monitor);
-    }
-    buttonslay->addWidget(m_showEffects);
-    lay->addLayout(buttonslay);
-
-    if (m_balanceSlider) {
-        auto *balancelay = new QGridLayout;
-        balancelay->addWidget(m_balanceSlider, 0, 0, 1, 3);
-        balancelay->addWidget(m_balanceLabelLeft, 1, 0, 1, 1);
-        balancelay->addWidget(m_balanceSpin, 1, 1, 1, 1);
-        balancelay->addWidget(m_balanceLabelRight, 1, 2, 1, 1);
-        lay->addLayout(balancelay);
-    }
-
     auto *hlay = new QHBoxLayout;
     hlay->setContentsMargins(0, 0, 0, 0);
     hlay->addWidget(m_audioMeterWidget.get(), 1);
@@ -361,6 +355,18 @@ void MixerWidget::setupLayouts()
     volSpinLay->addWidget(m_dbLabel);
     volSpinLay->addStretch();
     lay->addLayout(volSpinLay, 0);
+
+    auto *buttonslay = new QHBoxLayout;
+    buttonslay->setSpacing(0);
+    buttonslay->setContentsMargins(0, 0, 0, 0);
+    buttonslay->addStretch();
+    buttonslay->addWidget(m_muteButton);
+    if (m_solo) {
+        buttonslay->addWidget(m_solo);
+    }
+    buttonslay->addWidget(m_menuButton);
+    buttonslay->addStretch();
+    lay->addLayout(buttonslay);
     setLayout(lay);
 }
 
@@ -403,7 +409,7 @@ void MixerWidget::setupConnections()
     }
 
     if (m_monitor) {
-        connect(m_monitor, &QToolButton::toggled, this, [&](bool toggled) {
+        connect(m_monitor, &QAction::toggled, this, [&](bool toggled) {
             if (!toggled && (m_recording || pCore->isMediaCapturing())) {
                 // Abort recording if in progress
                 Q_EMIT pCore->recordAudio(m_tid, false);
@@ -413,13 +419,12 @@ void MixerWidget::setupConnections()
     }
 
     if (m_collapse) {
-        connect(m_collapse, &QToolButton::clicked, this, [&]() {
+        connect(m_collapse, &QAction::triggered, this, [&]() {
             KdenliveSettings::setMixerCollapse(m_collapse->isChecked());
-            m_collapse->setIcon(m_collapse->isChecked() ? QIcon::fromTheme("arrow-left") : QIcon::fromTheme("arrow-right"));
             m_manager->collapseMixers();
         });
     }
-    connect(m_showEffects, &QToolButton::clicked, this, [&]() { Q_EMIT m_manager->showEffectStack(m_tid); });
+    connect(m_showEffects, &QAction::triggered, this, [&]() { Q_EMIT m_manager->showEffectStack(m_tid); });
 
     connect(m_volumeSlider, &QAbstractSlider::valueChanged, this, [&](int value) {
         QSignalBlocker bk(m_volumeSlider);
@@ -438,6 +443,7 @@ void MixerWidget::setupConnections()
             }
             Q_EMIT m_manager->purgeCache();
             pCore->setDocumentModified();
+            Q_EMIT mixChanged();
         }
     });
     connect(m_volumeSpin, &QDoubleSpinBox::valueChanged, this, [&](double val) {
@@ -465,6 +471,7 @@ void MixerWidget::setupConnections()
                 }
                 Q_EMIT m_manager->purgeCache();
                 pCore->setDocumentModified();
+                Q_EMIT mixChanged();
             }
         });
     }
@@ -553,6 +560,32 @@ void MixerWidget::reset()
     m_audioMeterWidget->reset();
 }
 
+double MixerWidget::volume() const
+{
+    return m_levelFilter ? m_levelFilter->get_double("level") : 0;
+}
+
+void MixerWidget::setVolume(double decibels)
+{
+    if (m_monitor && m_monitor->isChecked()) {
+        // The controls belong to the microphone
+        return;
+    }
+    m_volumeSpin->setValue(decibels);
+}
+
+int MixerWidget::balance() const
+{
+    return m_balanceSpin ? m_balanceSpin->value() : 0;
+}
+
+void MixerWidget::setBalance(int balance)
+{
+    if (m_balanceSpin) {
+        m_balanceSpin->setValue(balance);
+    }
+}
+
 bool MixerWidget::isMute() const
 {
     return m_muteAction->isActive();
@@ -614,6 +647,10 @@ void MixerWidget::updateMonitorState()
         m_volumeSlider->setNeutralPosition(fromDB(NEUTRAL_VOLUME) * 100);
         m_volumeSpin->setNeutralPosition(NEUTRAL_VOLUME);
         m_volumeSpin->setValue(level);
+    }
+    if (m_monitor) {
+        // Also visible while the menu is closed
+        m_menuButton->setIcon(QIcon::fromTheme(m_monitor->isChecked() ? QStringLiteral("audio-input-microphone") : QStringLiteral("application-menu")));
     }
     updateTrackLabelStyle();
 }

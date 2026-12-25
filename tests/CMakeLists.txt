@@ -13,6 +13,7 @@ set(KdenliveTest_SOURCES
     bintest.cpp
     cachetest.cpp
     clipadjustmentstest.cpp
+    cliptransitionstest.cpp
     colorscopestest.cpp
     compositiontest.cpp
     dataqueuetest.cpp
@@ -20,12 +21,14 @@ set(KdenliveTest_SOURCES
     dynamictrackstest.cpp
     effectstest.cpp
     effectsgrouptest.cpp
+    exporttest.cpp
     ffttoolstest.cpp
     filetest.cpp # codespell:ignore filetest
     gradienteditwidgettest.cpp
     groupstest.cpp
     hidetest.cpp
     keyframetest.cpp
+    magnetictimelinetest.cpp
     markertest.cpp
     mixtest.cpp
     modeltest.cpp
@@ -39,6 +42,7 @@ set(KdenliveTest_SOURCES
     replacetest.cpp
     selectionstatetest.cpp
     sequencetest.cpp
+    shortcutsetstest.cpp
     snaptest.cpp
     spacertest.cpp
     subtitlestest.cpp
@@ -46,6 +50,7 @@ set(KdenliveTest_SOURCES
     timelinepreviewtestb.cpp
     timewarptest.cpp
     titlertest.cpp
+    titletexttest.cpp
     treetest.cpp
     trimmingtest.cpp
     utilstest.cpp

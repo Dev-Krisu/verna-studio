@@ -8,5 +8,8 @@
 
 set(kdenlive_SRCS
   ${kdenlive_SRCS}
+  render/exportplaylist.cpp
+  render/exportsettings.cpp
+  render/renderqueue.cpp
   render/renderrequest.cpp
   PARENT_SCOPE)

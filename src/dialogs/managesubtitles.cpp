@@ -132,7 +132,7 @@ ManageSubtitles::ManageSubtitles(std::shared_ptr<SubtitleModel> model, TimelineC
             actionMoveLayer->setIcon(QIcon::fromTheme(QStringLiteral("go-next")));
             connect(actionMoveLayer, &QAction::triggered, this, [function = copyMoveLayer]() { function(true); });
             QAction *actionCopyLayer = new QAction(i18n("Copy To..."), this);
-            actionCopyLayer->setIcon(QIcon::fromTheme(QStringLiteral("edit-copy")));
+            actionCopyLayer->setIcon(QIcon::fromTheme(QStringLiteral("edit-copy-symbolic"), QIcon::fromTheme(QStringLiteral("edit-copy"))));
             connect(actionCopyLayer, &QAction::triggered, this, [function = copyMoveLayer]() { function(false); });
             QMenu *layerMenu = new QMenu(this);
             layerMenu->addAction(actionCopyLayer);
@@ -213,7 +213,7 @@ ManageSubtitles::ManageSubtitles(std::shared_ptr<SubtitleModel> model, TimelineC
             actionMoveStyle->setIcon(QIcon::fromTheme(QStringLiteral("go-next")));
             connect(actionMoveStyle, &QAction::triggered, this, [function = copyMoveStyle]() { function(true); });
             QAction *actionCopyStyle = new QAction(i18n("Copy To..."), this);
-            actionCopyStyle->setIcon(QIcon::fromTheme(QStringLiteral("edit-copy")));
+            actionCopyStyle->setIcon(QIcon::fromTheme(QStringLiteral("edit-copy-symbolic"), QIcon::fromTheme(QStringLiteral("edit-copy"))));
             connect(actionCopyStyle, &QAction::triggered, this, [function = copyMoveStyle]() { function(false); });
             QMenu *styleMenu = new QMenu(this);
             styleMenu->addAction(actionCopyStyle);
@@ -383,8 +383,8 @@ ManageSubtitles::ManageSubtitles(std::shared_ptr<SubtitleModel> model, TimelineC
 
     // Import/Export menu
     QMenu *menu = new QMenu(this);
-    QAction *importSub = new QAction(QIcon::fromTheme(QStringLiteral("document-import")), i18nc("@action:inmenu", "Import Subtitle"), this);
-    QAction *exportSub = new QAction(QIcon::fromTheme(QStringLiteral("document-export")), i18nc("@action:inmenu", "Export Subtitle"), this);
+    QAction *importSub = new QAction(QIcon::fromTheme(QStringLiteral("document-import-symbolic"), QIcon::fromTheme(QStringLiteral("document-import"))), i18nc("@action:inmenu", "Import Subtitle"), this);
+    QAction *exportSub = new QAction(QIcon::fromTheme(QStringLiteral("document-export-symbolic"), QIcon::fromTheme(QStringLiteral("document-export"))), i18nc("@action:inmenu", "Export Subtitle"), this);
     menu->addAction(importSub);
     menu->addAction(exportSub);
     connect(importSub, &QAction::triggered, this, &ManageSubtitles::importSubtitleFile);

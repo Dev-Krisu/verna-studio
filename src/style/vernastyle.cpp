@@ -76,6 +76,11 @@ bool hasKeyboardFocus(const QStyleOption *option)
     return (option->state & QStyle::State_HasFocus) && (option->state & QStyle::State_KeyboardFocusChange);
 }
 
+bool isSwitch(const QWidget *widget)
+{
+    return widget && widget->property("switch").toBool();
+}
+
 bool isAccented(const QWidget *widget)
 {
     return widget && widget->property("accent").toBool();
@@ -346,6 +351,23 @@ void VernaStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *opt
     case PE_IndicatorCheckBox: {
         const QRectF box = QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5);
         const bool on = option->state & (State_On | State_NoChange);
+        if (isSwitch(widget)) {
+            const double radius = box.height() / 2;
+            const QColor track = !on ? (isHovered(option) ? pressedColor(palette) : hoverColor(palette)) : isEnabled(option) ? accent : pressedColor(palette);
+            fillRounded(painter, box, radius, track);
+            if (hasKeyboardFocus(option)) {
+                strokeRounded(painter, box, radius, on ? palette.color(QPalette::WindowText) : accent, 1.5);
+            }
+            QRectF knob(0, 0, box.height() - 6, box.height() - 6);
+            const bool right = on != (option->direction == Qt::RightToLeft);
+            knob.moveCenter(QPointF(right ? box.right() - radius : box.left() + radius, box.center().y()));
+            QColor color = on ? onAccent(palette) : dimmedTextColor(palette);
+            if (!isEnabled(option)) {
+                color = withAlpha(color, 0.4);
+            }
+            fillRounded(painter, knob, radius, color);
+            return;
+        }
         if (on) {
             fillRounded(painter, box, 4, isEnabled(option) ? accent : pressedColor(palette));
             PainterSaver saver(painter);
@@ -512,6 +534,16 @@ void VernaStyle::drawControl(ControlElement element, const QStyleOption *option,
             if (isAccented(widget) || ((copy.features & QStyleOptionButton::DefaultButton) && isEnabled(option))) {
                 copy.palette.setColor(QPalette::ButtonText, onAccent(palette));
             }
+            QProxyStyle::drawControl(element, &copy, painter, widget);
+            return;
+        }
+        break;
+    case CE_ComboBoxLabel:
+        // Do not cut off a long text in the middle of a letter
+        if (const auto *box = qstyleoption_cast<const QStyleOptionComboBox *>(option); box && !box->editable) {
+            QStyleOptionComboBox copy(*box);
+            const int width = subControlRect(CC_ComboBox, box, SC_ComboBoxEditField, widget).width() - (box->currentIcon.isNull() ? 2 : box->iconSize.width() + 6);
+            copy.currentText = box->fontMetrics.elidedText(box->currentText, Qt::ElideRight, width);
             QProxyStyle::drawControl(element, &copy, painter, widget);
             return;
         }
@@ -718,7 +750,11 @@ void VernaStyle::drawSlider(const QStyleOptionSlider *option, QPainter *painter,
         fillRounded(painter, track, 2, pressedColor(option->palette));
         if (isEnabled(option)) {
             QRectF filled(track);
-            if (horizontal) {
+            if (horizontal && widget && widget->property("fillFromCenter").toBool()) {
+                const double middle = track.center().x();
+                filled.setLeft(qMin(middle, center.x()));
+                filled.setRight(qMax(middle, center.x()));
+            } else if (horizontal) {
                 option->upsideDown ? filled.setLeft(center.x()) : filled.setRight(center.x());
             } else {
                 option->upsideDown ? filled.setTop(center.y()) : filled.setBottom(center.y());
@@ -954,7 +990,9 @@ int VernaStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, cons
     case PM_SliderLength:
         return 16;
     case PM_IndicatorWidth:
+        return isSwitch(widget) ? 36 : 16;
     case PM_IndicatorHeight:
+        return isSwitch(widget) ? 20 : 16;
     case PM_ExclusiveIndicatorWidth:
     case PM_ExclusiveIndicatorHeight:
         return 16;

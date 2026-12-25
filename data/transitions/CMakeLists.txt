@@ -6,6 +6,7 @@ affine.xml
 autoduck.xml
 composite.xml
 dissolve.xml
+looks.xml
 luma.xml
 matte.xml
 mix.xml
@@ -123,6 +124,25 @@ previews/square.webp
 previews/square2.webp
 previews/square2-bars.webp
 previews/symmetric_clock.webp
+previews/verna.box.webp
+previews/verna.circle.webp
+previews/verna.clock.webp
+previews/verna.closer.webp
+previews/verna.curtain.webp
+previews/verna.diagonal.webp
+previews/verna.gates.webp
+previews/verna.pushdown.webp
+previews/verna.pushleft.webp
+previews/verna.pushright.webp
+previews/verna.pushup.webp
+previews/verna.slidedown.webp
+previews/verna.slideleft.webp
+previews/verna.slideright.webp
+previews/verna.slideup.webp
+previews/verna.spin.webp
+previews/verna.wipedown.webp
+previews/verna.wiperight.webp
+previews/verna.zoom.webp
 previews/vqm.webp
 previews/wipe.webp
 

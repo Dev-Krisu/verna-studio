@@ -428,7 +428,7 @@ QHBoxLayout *ClipPropertiesController::proxyProperty(const QString &label, const
 
     // Delete button
     auto *tb = new QToolButton(this);
-    tb->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete")));
+    tb->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))));
     tb->setAutoRaise(true);
     connect(tb, &QToolButton::clicked, this, [this, proxy]() { Q_EMIT deleteProxy(); });
     tb->setToolTip(i18n("Delete proxy file"));
@@ -437,25 +437,25 @@ QHBoxLayout *ClipPropertiesController::proxyProperty(const QString &label, const
     // Folder button
     tb = new QToolButton(this);
     auto *pMenu = new QMenu(this);
-    tb->setIcon(QIcon::fromTheme(QStringLiteral("application-menu")));
+    tb->setIcon(QIcon::fromTheme(QStringLiteral("application-menu-symbolic"), QIcon::fromTheme(QStringLiteral("application-menu"))));
     tb->setToolTip(i18n("Proxy options"));
     tb->setMenu(pMenu);
     tb->setAutoRaise(true);
     tb->setPopupMode(QToolButton::InstantPopup);
 
-    QAction *ac = new QAction(QIcon::fromTheme(QStringLiteral("document-open")), i18n("Open folder…"), this);
+    QAction *ac = new QAction(QIcon::fromTheme(QStringLiteral("document-open-symbolic"), QIcon::fromTheme(QStringLiteral("document-open"))), i18n("Open folder…"), this);
     connect(ac, &QAction::triggered, this, [this, propertyName]() {
         QString pxy = m_properties->get(propertyName.toUtf8().constData());
         pCore->highlightFileInExplorer({QUrl::fromLocalFile(pxy)});
     });
     pMenu->addAction(ac);
-    ac = new QAction(QIcon::fromTheme(QStringLiteral("media-playback-start")), i18n("Play proxy clip"), this);
+    ac = new QAction(QIcon::fromTheme(QStringLiteral("media-playback-start-symbolic"), QIcon::fromTheme(QStringLiteral("media-playback-start"))), i18n("Play proxy clip"), this);
     connect(ac, &QAction::triggered, this, [this, propertyName]() {
         QString pxy = m_properties->get(propertyName.toUtf8().constData());
         QDesktopServices::openUrl(QUrl::fromLocalFile(pxy));
     });
     pMenu->addAction(ac);
-    ac = new QAction(QIcon::fromTheme(QStringLiteral("edit-copy")), i18n("Copy file location to clipboard"), this);
+    ac = new QAction(QIcon::fromTheme(QStringLiteral("edit-copy-symbolic"), QIcon::fromTheme(QStringLiteral("edit-copy"))), i18n("Copy file location to clipboard"), this);
     connect(ac, &QAction::triggered, this, [this, propertyName]() {
         QString pxy = m_properties->get(propertyName.toUtf8().constData());
         QGuiApplication::clipboard()->setText(pxy);
@@ -838,7 +838,7 @@ QWidget *ClipPropertiesController::constructAudioPropertiesPage()
         auto hlay = new QHBoxLayout;
 
         KDualAction *ac = new KDualAction(i18n("Disable audio"), i18n("Enable audio"), this);
-        ac->setInactiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-high")));
+        ac->setInactiveIcon(QIcon::fromTheme(QStringLiteral("audio-volume-high-symbolic"), QIcon::fromTheme(QStringLiteral("audio-volume-high"))));
         ac->setActiveIcon(QIcon::fromTheme(QStringLiteral("audio-off")));
         auto *tbv = new QToolButton(this);
         tbv->setToolButtonStyle(Qt::ToolButtonIconOnly);
@@ -1126,11 +1126,11 @@ void ClipPropertiesController::constructAnalysisPage()
     box->addWidget(new QLabel(i18n("Analysis data")));
     box->addWidget(m_analysisTree);
     auto *bar = new QToolBar;
-    bar->addAction(QIcon::fromTheme(QStringLiteral("edit-delete")), i18n("Delete analysis"), this, SLOT(slotDeleteAnalysis()));
+    bar->addAction(QIcon::fromTheme(QStringLiteral("edit-delete-symbolic"), QIcon::fromTheme(QStringLiteral("edit-delete"))), i18n("Delete analysis"), this, SLOT(slotDeleteAnalysis()));
     bar->setWhatsThis(xi18nc("@info:whatsthis", "Deletes the data set(s)."));
-    bar->addAction(QIcon::fromTheme(QStringLiteral("document-save-as")), i18n("Export analysis…"), this, SLOT(slotSaveAnalysis()));
+    bar->addAction(QIcon::fromTheme(QStringLiteral("document-save-as-symbolic"), QIcon::fromTheme(QStringLiteral("document-save-as"))), i18n("Export analysis…"), this, SLOT(slotSaveAnalysis()));
     bar->setWhatsThis(xi18nc("@info:whatsthis", "Opens a file dialog window to export/save the analysis data."));
-    bar->addAction(QIcon::fromTheme(QStringLiteral("document-open")), i18n("Import analysis…"), this, SLOT(slotLoadAnalysis()));
+    bar->addAction(QIcon::fromTheme(QStringLiteral("document-open-symbolic"), QIcon::fromTheme(QStringLiteral("document-open"))), i18n("Import analysis…"), this, SLOT(slotLoadAnalysis()));
     bar->setWhatsThis(xi18nc("@info:whatsthis", "Opens a file dialog window to import/load analysis data."));
     box->addWidget(bar);
 
@@ -1142,7 +1142,7 @@ void ClipPropertiesController::updateStreamIcon(int row, int streamIndex)
     QStringList effects = m_controller->getAudioStreamEffect(streamIndex);
     QListWidgetItem *item = m_audioStreamsView->item(row);
     if (item) {
-        item->setIcon(effects.isEmpty() ? QIcon() : QIcon::fromTheme(QStringLiteral("favorite")));
+        item->setIcon(effects.isEmpty() ? QIcon() : QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))));
     }
 }
 
@@ -1884,7 +1884,7 @@ void ClipPropertiesController::updateStreamInfo(int streamIndex)
         }
     }
     if (item) {
-        item->setIcon(effects.isEmpty() ? QIcon() : QIcon::fromTheme(QStringLiteral("favorite")));
+        item->setIcon(effects.isEmpty() ? QIcon() : QIcon::fromTheme(QStringLiteral("favorite-symbolic"), QIcon::fromTheme(QStringLiteral("favorite"))));
     }
     if (streamIndex == m_activeAudioStreams) {
         QSignalBlocker bk(m_swapChannels);

@@ -62,14 +62,6 @@ public:
         return m_supportedFormats;
     };
 
-    /** @brief Saves given preset
-     *  @returns The name of the saved preset
-     */
-    const QString savePreset(RenderPresetModel *profile, bool editMode = false, const QString &oldName = QString());
-
-    /** @brief Delete a (custom) preset*/
-    bool deletePreset(const QString &path, bool dontRefresh = false);
-
 protected:
     // Constructor is protected because class is a Singleton
     RenderPresetRepository();

@@ -473,7 +473,7 @@ TitleWidget::TitleWidget(const QUrl &url, QString projectTitlePath, Monitor *mon
 
     m_toolbar->addSeparator();
     m_undoStack = new QUndoStack(this);
-    m_undoAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-undo")), i18n("Undo"), this);
+    m_undoAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-undo-symbolic"), QIcon::fromTheme(QStringLiteral("edit-undo"))), i18n("Undo"), this);
     m_undoAction->setShortcut(QKeySequence::Undo);
     m_undoAction->setShortcutContext(Qt::WindowShortcut);
     m_undoAction->setEnabled(false);
@@ -481,7 +481,7 @@ TitleWidget::TitleWidget(const QUrl &url, QString projectTitlePath, Monitor *mon
     connect(m_undoAction, &QAction::triggered, this, &TitleWidget::slotUndo);
     m_toolbar->addAction(m_undoAction);
 
-    m_redoAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-redo")), i18n("Redo"), this);
+    m_redoAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-redo-symbolic"), QIcon::fromTheme(QStringLiteral("edit-redo"))), i18n("Redo"), this);
     m_redoAction->setShortcut(QKeySequence::Redo);
     m_redoAction->setShortcutContext(Qt::WindowShortcut);
     m_redoAction->setEnabled(false);
@@ -490,12 +490,12 @@ TitleWidget::TitleWidget(const QUrl &url, QString projectTitlePath, Monitor *mon
     m_toolbar->addAction(m_redoAction);
 
     m_toolbar->addSeparator();
-    m_buttonLoad = m_toolbar->addAction(QIcon::fromTheme(QStringLiteral("document-open")), i18n("Open Title…"));
+    m_buttonLoad = m_toolbar->addAction(QIcon::fromTheme(QStringLiteral("document-open-symbolic"), QIcon::fromTheme(QStringLiteral("document-open"))), i18n("Open Title…"));
     m_buttonLoad->setCheckable(false);
     m_buttonLoad->setShortcut(Qt::CTRL | Qt::Key_O);
     connect(m_buttonLoad, &QAction::triggered, this, [this]() { loadTitle(); }, Qt::QueuedConnection);
 
-    m_buttonSave = m_toolbar->addAction(QIcon::fromTheme(QStringLiteral("document-save-as")), i18n("Save Title As…"));
+    m_buttonSave = m_toolbar->addAction(QIcon::fromTheme(QStringLiteral("document-save-as-symbolic"), QIcon::fromTheme(QStringLiteral("document-save-as"))), i18n("Save Title As…"));
     m_buttonSave->setCheckable(false);
     m_buttonSave->setShortcut(Qt::CTRL | Qt::Key_S);
     connect(m_buttonSave, &QAction::triggered, this, [this]() { saveTitle(); }, Qt::QueuedConnection);

@@ -24,17 +24,16 @@ const int MAXCLIPDURATION = 15000;
 namespace Kdenlive {
 
 enum MonitorId { NoMonitor = 0x01, ClipMonitor = 0x02, ProjectMonitor = 0x04, RecordMonitor = 0x08, StopMotionMonitor = 0x10, RenderMonitor = 0x20 };
+/** The pages of the settings, PageMask is the second tab of PageSpeech */
 enum ConfigPage {
-    PageMisc = 0,
-    PageEnv,
-    PageTimeline,
-    PageTools,
-    PageCapture,
-    PageJogShuttle,
-    PagePlayback,
-    PageTranscode,
+    PageGeneral = 0,
+    PageAppearance,
     PageProjectDefaults,
-    PageColorsGuides,
+    PageImport,
+    PageTimeline,
+    PagePlayback,
+    PageCapture,
+    PageFiles,
     PageSpeech,
     PageMask,
     NoPage

@@ -94,8 +94,6 @@ void ProjectManager::slotLoadOnOpen()
 {
     if (m_startUrl.isValid()) {
         slotOpenFile();
-    } else if (KdenliveSettings::openlastproject()) {
-        openLastFile();
     } else {
         newFile(false);
     }
@@ -134,20 +132,20 @@ void ProjectManager::init(const QUrl &projectUrl, const QStringList &clipList)
     m_fileRevert->setEnabled(false);
 
     QAction *a = KStandardAction::open(this, SLOT(slotOpenFile()), pCore->window()->actionCollection());
-    a->setIcon(QIcon::fromTheme(QStringLiteral("document-open")));
+    a->setIcon(QIcon::fromTheme(QStringLiteral("document-open-symbolic"), QIcon::fromTheme(QStringLiteral("document-open"))));
     a = KStandardAction::saveAs(this, SLOT(saveFileAs()), pCore->window()->actionCollection());
-    a->setIcon(QIcon::fromTheme(QStringLiteral("document-save-as")));
+    a->setIcon(QIcon::fromTheme(QStringLiteral("document-save-as-symbolic"), QIcon::fromTheme(QStringLiteral("document-save-as"))));
     a = KStandardAction::openNew(this, SLOT(newFile()), pCore->window()->actionCollection());
-    a->setIcon(QIcon::fromTheme(QStringLiteral("document-new")));
+    a->setIcon(QIcon::fromTheme(QStringLiteral("document-new-symbolic"), QIcon::fromTheme(QStringLiteral("document-new"))));
     m_recentFilesAction = KStandardAction::openRecent(this, &ProjectManager::openFile, pCore->window()->actionCollection());
     KSharedConfigPtr config = KSharedConfig::openConfig();
     m_recentFilesAction->loadEntries(KConfigGroup(config, "Recent Files"));
 
-    QAction *saveCopyAction = new QAction(QIcon::fromTheme(QStringLiteral("document-save-as")), i18n("Save Copy…"), this);
+    QAction *saveCopyAction = new QAction(QIcon::fromTheme(QStringLiteral("document-save-as-symbolic"), QIcon::fromTheme(QStringLiteral("document-save-as"))), i18n("Save Copy…"), this);
     pCore->window()->addAction(QStringLiteral("file_save_copy"), saveCopyAction);
     connect(saveCopyAction, &QAction::triggered, this, [this] { saveFileAs(true); });
 
-    QAction *backupAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-undo")), i18n("Open Backup File…"), this);
+    QAction *backupAction = new QAction(QIcon::fromTheme(QStringLiteral("edit-undo-symbolic"), QIcon::fromTheme(QStringLiteral("edit-undo"))), i18n("Open Backup File…"), this);
     pCore->window()->addAction(QStringLiteral("open_backup"), backupAction);
     connect(backupAction, SIGNAL(triggered(bool)), SLOT(slotOpenBackup()));
 
@@ -409,7 +407,7 @@ bool ProjectManager::testSaveFileAs(const QString &outputFileName)
     pCore->projectItemModel()->saveDocumentProperties(docProperties, QMap<QString, QString>());
     // QString scene = m_activeTimelineModel->sceneList(saveFolder);
     int duration = m_activeTimelineModel->duration();
-    const QString scene = pCore->projectItemModel()->sceneList(saveFolder, QString(), m_activeTimelineModel->tractor(), duration).first;
+    const QString scene = pCore->projectItemModel()->sceneList(saveFolder, m_activeTimelineModel->tractor(), duration);
     if (scene.isEmpty()) {
         qCDebug(KDENLIVE_LOG) << "ERROR writing EMPTY scene list to file: " << outputFileName;
         return false;
@@ -560,7 +558,7 @@ bool ProjectManager::saveFileAs(const QString &outputFileName, bool saveOverExis
     checkProjectIntegrity();
     bool firstSave = m_project->url().isEmpty();
     pCore->projectItemModel()->ensureRelativeTitlerPaths(saveFolder);
-    QString scene = projectSceneList(saveFolder).first;
+    QString scene = projectSceneList(saveFolder);
     if (!m_replacementPattern.isEmpty()) {
         QMapIterator<QString, QString> i(m_replacementPattern);
         while (i.hasNext()) {
@@ -1413,7 +1411,7 @@ void ProjectManager::slotAutoSave()
     m_lastSave.invalidate();
     prepareSave();
     QString saveFolder = m_project->url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toLocalFile();
-    QString scene = projectSceneList(saveFolder).first;
+    QString scene = projectSceneList(saveFolder);
     if (!m_replacementPattern.isEmpty()) {
         QMapIterator<QString, QString> i(m_replacementPattern);
         while (i.hasNext()) {
@@ -1442,8 +1440,7 @@ void ProjectManager::slotAutoSave()
     m_lastSave.start();
 }
 
-std::pair<QString, QString> ProjectManager::projectSceneList(const QString &outputFolder, bool timelineProducerOnly, const QString &overlayData,
-                                                             const QString &aspectRatio)
+QString ProjectManager::projectSceneList(const QString &outputFolder, bool timelineProducerOnly)
 {
     // Disable multitrack view and overlay
     bool isMultiTrack = pCore->monitorManager() && pCore->monitorManager()->isMultiTrack();
@@ -1468,8 +1465,7 @@ std::pair<QString, QString> ProjectManager::projectSceneList(const QString &outp
         // Ensure the producer has the correct duration
         m_activeTimelineModel->limitBlackTrack(true);
     }
-    std::pair<QString, QString> scene =
-        pCore->projectItemModel()->sceneList(outputFolder, overlayData, m_activeTimelineModel->tractor(), duration, timelineProducerOnly, aspectRatio);
+    const QString scene = pCore->projectItemModel()->sceneList(outputFolder, m_activeTimelineModel->tractor(), duration, timelineProducerOnly);
     if (timelineProducerOnly) {
         // Restore the producer's duration (with seeking offset)
         m_activeTimelineModel->limitBlackTrack(false);
@@ -1994,7 +1990,7 @@ void ProjectManager::saveWithUpdatedProfile(const QString &updatedProfile)
             return;
         }
         prepareSave();
-        QString scene = projectSceneList(saveFolder).first;
+        QString scene = projectSceneList(saveFolder);
         if (!m_replacementPattern.isEmpty()) {
             QMapIterator<QString, QString> i(m_replacementPattern);
             while (i.hasNext()) {
