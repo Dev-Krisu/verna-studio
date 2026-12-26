@@ -10,7 +10,7 @@ import QtQuick.Shapes 1.15
 
 import org.kde.ki18n
 
-import org.kde.kdenlive as K
+import org.verna.verna as K
 import "ResizeLogic.js" as ResizeLogic
 import "SnappingLogic.js" as SnappingLogic
 

@@ -4,7 +4,7 @@
 */
 
 import QtQuick
-import org.kde.kdenlive as K
+import org.verna.verna as K
 
 Item {
     id: overlay

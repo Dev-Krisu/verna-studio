@@ -358,7 +358,7 @@ void TimelineWidget::setModel(const std::shared_ptr<TimelineItemModel> &model, M
                           {"guidesModel", QVariant::fromValue(model->getFilteredGuideModel().get())},
                           {"proxy", QVariant::fromValue(proxy)},
                           {"subtitleModel", QVariant::fromValue(model->getSubtitleModel().get())}});
-    loadFromModule(QStringLiteral("org.kde.kdenlive"), QStringLiteral("Timeline"));
+    loadFromModule(QStringLiteral("org.verna.verna"), QStringLiteral("Timeline"));
 
     connect(rootObject(), SIGNAL(zoomIn(bool)), this, SIGNAL(zoomIn(bool)));
     connect(rootObject(), SIGNAL(zoomOut(bool)), this, SIGNAL(zoomOut(bool)));

@@ -52,12 +52,12 @@ int main(int argc, char **argv)
     // If you need to render on a headless server, you must start rendering using a
     // virtual server, like xvfb-run...
     QApplication app(argc, argv);
-    QCoreApplication::setApplicationName("kdenlive_render");
+    QCoreApplication::setApplicationName("verna_render");
     QCoreApplication::setApplicationVersion(KDENLIVE_VERSION);
     QImageReader::setAllocationLimit(1024);
 
     QCommandLineParser parser;
-    parser.setApplicationDescription("Kdenlive video renderer for MLT");
+    parser.setApplicationDescription("Verna Studio video renderer for MLT");
     parser.addHelpOption();
     parser.addVersionOption();
 

@@ -12,7 +12,7 @@ import QtQuick
 
 import org.kde.ki18n
 
-import org.kde.kdenlive as K
+import org.verna.verna as K
 
 Item {
     id: root

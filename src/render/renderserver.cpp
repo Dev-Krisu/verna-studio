@@ -17,7 +17,7 @@ RenderServer::RenderServer(QObject *parent)
 {
     qCWarning(KDENLIVE_LOG) << "Starting render server";
     m_server.setSocketOptions(QLocalServer::UserAccessOption);
-    QString servername = QStringLiteral("org.kde.kdenlive-%1").arg(QCoreApplication::applicationPid());
+    QString servername = QStringLiteral("org.verna.VernaStudio-%1").arg(QCoreApplication::applicationPid());
     if (m_server.listen(servername)) {
         connect(&m_server, &QLocalServer::newConnection, this, &RenderServer::jobConnected);
     } else {

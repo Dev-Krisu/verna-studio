@@ -8,7 +8,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import org.kde.kdenlive as K
+import org.verna.verna as K
 
 Rectangle {
     id: audioSeekZone

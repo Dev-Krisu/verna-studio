@@ -9,7 +9,7 @@ import QtQuick.Layouts
 
 import org.kde.ki18n
 
-import org.kde.kdenlive as K
+import org.verna.verna as K
 
 K.MonitorToolButton {
     id: zoomButton

@@ -13,8 +13,8 @@ void TitleFonts::provide()
 {
 #if defined(Q_OS_LINUX)
     const char *variable = "FONTCONFIG_FILE";
-    const QString fonts = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("kdenlive/fonts"), QStandardPaths::LocateDirectory);
-    const QDir cache(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/kdenlive"));
+    const QString fonts = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("verna/fonts"), QStandardPaths::LocateDirectory);
+    const QDir cache(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/verna"));
     if (fonts.isEmpty() || qEnvironmentVariableIsSet(variable) || !cache.mkpath(QStringLiteral("."))) {
         return;
     }

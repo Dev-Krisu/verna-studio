@@ -10,7 +10,7 @@ import QtQuick 2.15
 
 import org.kde.ki18n
 
-import org.kde.kdenlive as K
+import org.verna.verna as K
 
 // Monitor ruler
 Rectangle {

@@ -5,7 +5,7 @@
 
 import QtQuick
 import QtQuick.Shapes
-import org.kde.kdenlive as K
+import org.verna.verna as K
 
 Item {
     id: overlay

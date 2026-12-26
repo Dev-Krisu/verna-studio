@@ -6,7 +6,7 @@
 import QtQuick 2.15
 import QtQuick.Layouts 1.15
 
-import org.kde.kdenlive as K
+import org.verna.verna as K
 
 Item {
     id: recContainer

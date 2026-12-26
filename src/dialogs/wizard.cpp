@@ -461,18 +461,18 @@ const QString Wizard::fixKdenliveRenderPath()
     QString errorMessage;
     // Find path for Kdenlive renderer
 #ifdef Q_OS_WIN
-    kdenliverenderpath = QCoreApplication::applicationDirPath() + QStringLiteral("/kdenlive_render.exe");
+    kdenliverenderpath = QCoreApplication::applicationDirPath() + QStringLiteral("/verna_render.exe");
 #else
-    kdenliverenderpath = QCoreApplication::applicationDirPath() + QStringLiteral("/kdenlive_render");
+    kdenliverenderpath = QCoreApplication::applicationDirPath() + QStringLiteral("/verna_render");
 #endif
     if (!QFile::exists(kdenliverenderpath)) {
         const QStringList mltpath({QFileInfo(KdenliveSettings::meltpath()).canonicalPath(), qApp->applicationDirPath()});
-        kdenliverenderpath = QStandardPaths::findExecutable(QStringLiteral("kdenlive_render"), mltpath);
+        kdenliverenderpath = QStandardPaths::findExecutable(QStringLiteral("verna_render"), mltpath);
         if (kdenliverenderpath.isEmpty()) {
-            kdenliverenderpath = QStandardPaths::findExecutable(QStringLiteral("kdenlive_render"));
+            kdenliverenderpath = QStandardPaths::findExecutable(QStringLiteral("verna_render"));
         }
         if (kdenliverenderpath.isEmpty()) {
-            errorMessage = i18n("<li>Missing app: <b>kdenlive_render</b><br/>needed for rendering.</li>");
+            errorMessage = i18n("<li>Missing app: <b>verna_render</b><br/>needed for rendering.</li>");
         }
     }
 
