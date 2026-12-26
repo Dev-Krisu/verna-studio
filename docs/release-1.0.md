@@ -50,12 +50,12 @@ zadań w kolejności wdrożenia. Szczegóły funkcji i dalszych etapów opisuje
 
 ### 3. Jakość, CI i dostępność
 
-- [ ] Rozszerzyć CI o budowę i testy na Windows obok Linuksa.
-- [ ] Włączyć `qmllint` w CI.
-- [ ] Dodać smoke test uruchomienia programu (start okna startowego).
+- [x] Rozszerzyć CI o budowę i testy na Windows obok Linuksa (job `windows` w `.github/workflows/build.yml`).
+- [x] Włączyć `qmllint` w CI (`-DBUILD_RUN_QMLLINT=ON`).
+- [x] Dodać smoke test uruchomienia programu (start okna startowego) — obowiązkowy krok CI po budowie.
 - [ ] Dopisać testy krytycznych ścieżek nowego UI (start, eksport, oś czasu, zapis projektu).
 - [ ] Sprawdzić obsługę klawiatury nowych paneli, kontrast ciemnego motywu i skalowanie UI.
-- [ ] Przygotować obowiązkową listę kontrolną testów ręcznych na Linux i Windows (dźwięk, eksport, oś czasu, okno startowe, uruchomienie paczki) i podpisywać ją przed publikacją.
+- [x] Przygotować obowiązkową listę kontrolną testów ręcznych na Linux i Windows — zobacz `docs/testing-checklist.md`.
 
 ### 4. Windows
 

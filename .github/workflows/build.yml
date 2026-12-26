@@ -51,9 +51,7 @@ jobs:
             qt6-base qt6-declarative qt6-multimedia qt6-networkauth qt6-svg qt6-imageformats qt6-shadertools \
             xorg-server-xvfb openbox imagemagick gdb procps-ng xdotool \
             fftw libebur128 libsamplerate libxml2 libexif rubberband sox vid.stab ladspa rnnoise
-
       - uses: actions/checkout@v4
-
       # A branch can only read its own caches and those of the default branch. New branches start with
       # the cache of the default branch, so it has to be built there too.
       - name: Restore compiler cache
@@ -62,7 +60,6 @@ jobs:
           path: /ccache
           key: ccache-linux-${{ github.run_id }}
           restore-keys: ccache-linux-
-
       - name: Configure
         run: |
           set -o pipefail
@@ -70,8 +67,7 @@ jobs:
           cmake -B build -G Ninja \
             -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O1 -fpch-preprocess" -DCMAKE_C_FLAGS_DEBUG="-O1" \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache \
-            -DBUILD_TESTING=ON -DBUILD_RUN_QMLLINT=OFF 2>&1 | tee configure.log
-
+            -DBUILD_TESTING=ON -DBUILD_RUN_QMLLINT=ON 2>&1 | tee configure.log
       - name: Build
         id: build
         run: |
@@ -79,7 +75,6 @@ jobs:
           ccache --zero-stats
           # Keep going after an error, to report all of them in one run
           cmake --build build -- -k 0 2>&1 | tee build.log
-
       - name: Check the compiler cache
         if: always()
         continue-on-error: true
@@ -87,43 +82,37 @@ jobs:
           report() { echo "::notice title=$1::$(ccache --show-stats -v | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
           report "Compiler cache"
           # Compile the precompiled header and one source again: both must come from the cache
-          objects=src/CMakeFiles/kdenliveLib.dir
+          objects=src/CMakeFiles/vernaLib.dir
           rm $objects/cmake_pch.hxx.gch $objects/core.cpp.o
           ccache --zero-stats
           cmake --build . --target $objects/core.cpp.o
           report "Compiler cache, compiling again"
         working-directory: build
-
       # The tests use the effects and transitions from the installed data
       - name: Install
         run: cmake --install build > install.log
-
       - name: Test
         run: |
           set -o pipefail
           export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
           mkdir -p -m 700 "$XDG_RUNTIME_DIR"
           dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 600 2>&1 | tee test.log
-
-      - name: Try the program
-        # Also useful when some of the tests fail
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.TRY_PROGRAM == 'true' }}
+      - name: Smoke test: start the program
+        # Always run: verifies the application starts and the splash/start window appears
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           export XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
           mkdir -p -m 700 "$XDG_RUNTIME_DIR"
           dbus-run-session -- python3 .github/try-program.py
-
       - name: Summarize errors
         if: failure()
         run: python3 .github/summarize-errors.py configure.log build.log start-desktop.log start-laptop.log test.log
-
       - name: Save compiler cache
         if: always()
         uses: actions/cache/save@v4
         with:
           path: /ccache
           key: ccache-linux-${{ github.run_id }}
-
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -131,7 +120,6 @@ jobs:
           name: logs
           path: '*.log'
           if-no-files-found: ignore
-
       - name: Upload screenshots
         id: screenshots
         if: always()
@@ -140,6 +128,53 @@ jobs:
           name: screenshots
           path: screenshots
           if-no-files-found: ignore
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Install vcpkg
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
+          cd C:\vcpkg
+          .\bootstrap-vcpkg.bat -disableMetrics
+      - name: Install dependencies
+        shell: cmd
+        run: |
+          call C:\vcpkg\vcpkg.exe install qt6-base qt6-declarative qt6-multimedia qt6-networkauth qt6-svg qt6-imageformats qt6-shadertools extra-cmake-modules kf6-ki18n kf6-kconfig kf6-kcoreaddons kf6-kxmlgui kf6-kiconthemes kf6-kwidgetsaddons kf6-kcrash kf6-kdbusaddons kf6-kio kf6-knotifications kf6-knotifyconfig kf6-ktextwidgets kf6-solid kf6-purpose kf6-knewstuff kf6-kfilemetadata kf6-kcolorscheme kf6-kdoctools mlt opentimelineio ffmpeg kddockwidgets imath qqc2-desktop-style breeze-icons frei0r vid.stab rubberband sox rnnoise fftw libebur128 libsamplerate libxml2 libexif ninja cmake ccache python --triplet x64-windows
+      - uses: actions/checkout@v4
+      - name: Configure
+        shell: cmd
+        run: |
+          cmake -B build -G Ninja ^
+            -DCMAKE_INSTALL_PREFIX=/usr ^
+            -DCMAKE_BUILD_TYPE=Debug ^
+            -DCMAKE_CXX_FLAGS_DEBUG="-O1 -fpch-preprocess" ^
+            -DCMAKE_C_FLAGS_DEBUG="-O1" ^
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache ^
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache ^
+            -DBUILD_TESTING=ON ^
+            -DBUILD_RUN_QMLLINT=OFF ^
+            -DCMAKE_TOOLCHAIN_FILE=C:\vcpkg\scripts\buildsystems\vcpkg.cmake ^
+            -DVCPKG_TARGET_TRIPLET=x64-windows ^
+            2^>^&1 | tee configure.log
+      - name: Build
+        id: build
+        shell: cmd
+        run: |
+          cmake --build build -- -k 0 2^>^&1 | tee build.log
+      - name: Install
+        shell: cmd
+        run: |
+          cmake --install build > install.log
+      - name: Test
+        shell: cmd
+        run: |
+          ctest --test-dir build --output-on-failure --timeout 600 2^>^&1 | tee test.log
 
   # The files of a run can only be downloaded in the browser. This also keeps the screenshots as loose git objects,
   # without any commit or branch, so that they can be read with the GitHub API.
