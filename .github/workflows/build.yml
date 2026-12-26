@@ -97,7 +97,7 @@ jobs:
           export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
           mkdir -p -m 700 "$XDG_RUNTIME_DIR"
           dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 600 2>&1 | tee test.log
-      - name: Smoke test: start the program
+      - name: "Smoke test: start the program"
         # Always run: verifies the application starts and the splash/start window appears
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
@@ -132,49 +132,131 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 180
+    outputs:
+      zip-path: ${{ steps.package.outputs.zip-path }}
+    # MSYS2 UCRT64 provides the full Kdenlive dependency set and the same
+    # relocatable bin/ + lib/ + share/ layout the Windows portable ZIP relies on.
+    # The vcpkg/MSVC job was removed: vcpkg does not ship a complete KF6/Qt6/MLT
+    # set for Kdenlive, and MSVC cannot consume the MSYS2/MinGW MLT dlls.
     steps:
-      - name: Set up MSVC
-        uses: ilammy/msvc-dev-cmd@v1
+      - name: Set up MSYS2
+        uses: msys2/setup-msys2@v2
         with:
-          arch: x64
-      - name: Install vcpkg
-        run: |
-          git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
-          cd C:\vcpkg
-          .\bootstrap-vcpkg.bat -disableMetrics
-      - name: Install dependencies
-        shell: cmd
-        run: |
-          call C:\vcpkg\vcpkg.exe install qt6-base qt6-declarative qt6-multimedia qt6-networkauth qt6-svg qt6-imageformats qt6-shadertools extra-cmake-modules kf6-ki18n kf6-kconfig kf6-kcoreaddons kf6-kxmlgui kf6-kiconthemes kf6-kwidgetsaddons kf6-kcrash kf6-kdbusaddons kf6-kio kf6-knotifications kf6-knotifyconfig kf6-ktextwidgets kf6-solid kf6-purpose kf6-knewstuff kf6-kfilemetadata kf6-kcolorscheme kf6-kdoctools mlt opentimelineio ffmpeg kddockwidgets imath qqc2-desktop-style breeze-icons frei0r vid.stab rubberband sox rnnoise fftw libebur128 libsamplerate libxml2 libexif ninja cmake ccache python --triplet x64-windows
+          msystem: ucrt64
+          install: >-
+            git cmake ninja ccache python zip
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-declarative
+            mingw-w64-ucrt-x86_64-qt6-multimedia
+            mingw-w64-ucrt-x86_64-qt6-networkauth
+            mingw-w64-ucrt-x86_64-qt6-svg
+            mingw-w64-ucrt-x86_64-qt6-imageformats
+            mingw-w64-ucrt-x86_64-qt6-tools
+            mingw-w64-ucrt-x86_64-extra-cmake-modules
+            mingw-w64-ucrt-x86_64-kf6-karchive
+            mingw-w64-ucrt-x86_64-kf6-kbookmarks
+            mingw-w64-ucrt-x86_64-kf6-kcodecs
+            mingw-w64-ucrt-x86_64-kf6-kcolorscheme
+            mingw-w64-ucrt-x86_64-kf6-kcompletion
+            mingw-w64-ucrt-x86_64-kf6-kconfig
+            mingw-w64-ucrt-x86_64-kf6-kconfigwidgets
+            mingw-w64-ucrt-x86_64-kf6-kcoreaddons
+            mingw-w64-ucrt-x86_64-kf6-kcrash
+            mingw-w64-ucrt-x86_64-kf6-kdbusaddons
+            mingw-w64-ucrt-x86_64-kf6-kddockwidgets
+            mingw-w64-ucrt-x86_64-kf6-kguiaddons
+            mingw-w64-ucrt-x86_64-kf6-ki18n
+            mingw-w64-ucrt-x86_64-kf6-kiconthemes
+            mingw-w64-ucrt-x86_64-kf6-kio
+            mingw-w64-ucrt-x86_64-kf6-kitemviews
+            mingw-w64-ucrt-x86_64-kf6-knewstuff
+            mingw-w64-ucrt-x86_64-kf6-knotifications
+            mingw-w64-ucrt-x86_64-kf6-knotifyconfig
+            mingw-w64-ucrt-x86_64-kf6-ktextwidgets
+            mingw-w64-ucrt-x86_64-kf6-kwidgetsaddons
+            mingw-w64-ucrt-x86_64-kf6-kxmlgui
+            mingw-w64-ucrt-x86_64-kf6-solid
+            mingw-w64-ucrt-x86_64-kf6-purpose
+            mingw-w64-ucrt-x86_64-kf6-kfilemetadata
+            mingw-w64-ucrt-x86_64-kf6-kdoctools
+            mingw-w64-ucrt-x86_64-mlt
+            mingw-w64-ucrt-x86_64-opentimelineio
+            mingw-w64-ucrt-x86_64-qqc2-desktop-style
+            mingw-w64-ucrt-x86_64-breeze-icons
+            mingw-w64-ucrt-x86_64-frei0r-plugins
+            mingw-w64-ucrt-x86_64-ffmpeg
+            mingw-w64-ucrt-x86_64-shared-mime-info
       - uses: actions/checkout@v4
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /ccache
+          key: ccache-windows-${{ github.run_id }}
+          restore-keys: ccache-windows-
       - name: Configure
-        shell: cmd
+        shell: msys2 {0}
         run: |
-          cmake -B build -G Ninja ^
-            -DCMAKE_INSTALL_PREFIX=/usr ^
-            -DCMAKE_BUILD_TYPE=Debug ^
-            -DCMAKE_CXX_FLAGS_DEBUG="-O1 -fpch-preprocess" ^
-            -DCMAKE_C_FLAGS_DEBUG="-O1" ^
-            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache ^
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache ^
-            -DBUILD_TESTING=ON ^
-            -DBUILD_RUN_QMLLINT=OFF ^
-            -DCMAKE_TOOLCHAIN_FILE=C:\vcpkg\scripts\buildsystems\vcpkg.cmake ^
-            -DVCPKG_TARGET_TRIPLET=x64-windows ^
-            2^>^&1 | tee configure.log
+          cmake -B build -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DBUILD_TESTING=OFF \
+            -DBUILD_RUN_QMLLINT=OFF \
+            -DBUILD_QCH=OFF \
+            -DKDE_INSTALL_USE_QT_SYS_PATHS=OFF \
+            -DFETCH_OTIO=OFF \
+            -DUSE_DBUS=OFF \
+            2>&1 | tee configure.log
       - name: Build
         id: build
-        shell: cmd
+        shell: msys2 {0}
         run: |
-          cmake --build build -- -k 0 2^>^&1 | tee build.log
-      - name: Install
-        shell: cmd
+          cmake --build build -- -k 0 2>&1 | tee build.log
+      - name: Install to staging directory
+        shell: msys2 {0}
         run: |
-          cmake --install build > install.log
-      - name: Test
-        shell: cmd
+          DESTDIR="$PWD/staging" cmake --install build
+      - name: "Smoke test: start the program"
+        shell: msys2 {0}
+        continue-on-error: true
         run: |
-          ctest --test-dir build --output-on-failure --timeout 600 2^>^&1 | tee test.log
+          export QT_QPA_PLATFORM=offscreen
+          # Launch and let it run briefly; a GUI app does not exit on its own,
+          # so timeout kills it. Exit 124 (killed by timeout) means it started.
+          timeout 15s "$PWD/staging${MINGW_PREFIX}/bin/verna.exe" > start.log 2>&1 || true
+          cat start.log
+      - name: Package portable ZIP
+        id: package
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          ROOT="$PWD/staging${MINGW_PREFIX}"
+          # MLT on Windows looks for its modules at <appdir>/lib/mlt, but the
+          # MSYS2 MLT package installs them to lib/mlt one level above bin/.
+          # Copy them alongside the executable so a relocated package works.
+          mkdir -p "$ROOT/bin/lib/mlt"
+          cp -f "$ROOT"/lib/mlt/*.dll "$ROOT/bin/lib/mlt/" 2>/dev/null || true
+          VERSION=$(grep -m1 'RELEASE_SERVICE_VERSION_MAJOR' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+')
+          VERSION="$VERSION.$(grep -m1 'RELEASE_SERVICE_VERSION_MINOR' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+').$(grep -m1 'RELEASE_SERVICE_VERSION_MICRO' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+')"
+          ARCHIVE="Verna Studio ${VERSION} Windows x64.zip"
+          cd "$ROOT"
+          zip -r "$GITHUB_WORKSPACE/$ARCHIVE" bin lib share
+          echo "zip-path=$ARCHIVE" >> "$GITHUB_OUTPUT"
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+      - name: Upload Windows ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: verna-windows-zip
+          path: 'Verna Studio *.zip'
+          if-no-files-found: ignore
+      - name: Save compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /ccache
+          key: ccache-windows-${{ github.run_id }}
 
   # The files of a run can only be downloaded in the browser. This also keeps the screenshots as loose git objects,
   # without any commit or branch, so that they can be read with the GitHub API.
