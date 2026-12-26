@@ -2,7 +2,6 @@
 # SPDX-FileCopyrightText: Vincent Pinon <vpinon@kde.org>, Julius Künzel <julius.kuenzel@kde.org>, Jean-Baptiste Mardelle <jb@kdenlive.org>
 
 ecm_install_icons(ICONS
-  sc-apps-kdenlive.svg
   sc-apps-verna.svg
   16-apps-kdenlive.png
   22-apps-kdenlive.png

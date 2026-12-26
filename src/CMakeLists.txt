@@ -237,6 +237,13 @@ target_include_directories(verna
     PRIVATE ${CMAKE_BINARY_DIR}
     )
 
+# macOS: use the ready-made ICNS from data/icons (ecm_add_app_icon only takes png/svg)
+if(APPLE)
+  target_sources(verna PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../data/icons/verna.icns")
+  set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/../data/icons/verna.icns" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_target_properties(verna PROPERTIES MACOSX_BUNDLE_ICON_FILE "verna.icns")
+endif()
+
 if (APPLE)
 # Apple app package
 set_target_properties(verna PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/../data/Info.plist)
