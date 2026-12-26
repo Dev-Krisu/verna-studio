@@ -59,10 +59,10 @@ zadań w kolejności wdrożenia. Szczegóły funkcji i dalszych etapów opisuje
 
 ### 4. Windows
 
-- [ ] Zbudować paczkę przenośnego ZIP w CI.
-- [ ] Obsłużyć czcionki stylów napisów na Windows (odpowiednik mechanizmu fontconfig z Linuksa).
-- [ ] Opisać uruchomienie i obejście SmartScreen („Więcej informacji” → „Uruchom mimo to”).
-- [ ] Sprawdzić działanie paczki na Windows 10 i 11 zgodnie z listą kontrolną.
+- [x] Zbudować paczkę przenośnego ZIP w CI (job `windows` w `.github/workflows/build.yml`, MSYS2 UCRT64).
+- [x] Obsłużyć czcionki stylów napisów na Windows (odpowiednik mechanizmu fontconfig z Linuksa — `src/titler/titlefonts.cpp`).
+- [x] Opisać uruchomienie i obejście SmartScreen („Więcej informacji” → „Uruchom mimo to”) — zobacz `README.md` i `docs/build.md`.
+- [ ] Sprawdzić działanie paczki na Windows 10 i 11 zgodnie z listą kontrolną (test manualny, brak lokalnego runnera Windows).
 
 ### 5. Linux
 

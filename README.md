@@ -38,6 +38,16 @@ codespace from this branch, run `verna`, and open the desktop link it prints.
 
 New to the program? Start with the [user guide](docs/user-guide.md).
 
+### Windows
+
+Verna Studio ships for Windows as a **portable ZIP** (no installer, no Authenticode signature):
+
+1. Download `Verna Studio <version> Windows x64.zip` from the [GitHub Releases](https://github.com/Dev-Krisu/kdenlive/releases) page and extract it anywhere.
+2. Run `bin/verna.exe`. The bundled fonts are registered for your user automatically on first start.
+3. Because the package is not signed, Windows SmartScreen may show "Windows protected your PC". Select **More info** → **Run anyway** to start the program.
+
+See [Building on Windows (MSYS2)](docs/build.md#building-on-windows-msys2) for how the package is built.
+
 ## Documentation
 
 - [Build instructions](docs/build.md) — Codespaces, Linux, Windows/macOS via Craft

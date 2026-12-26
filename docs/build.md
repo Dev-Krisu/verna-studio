@@ -237,6 +237,56 @@ This is done by the auto-generated script in `kdenlive/build` that must be sourc
 kdenlive
 ```
 
+## Building on Windows (MSYS2)
+
+Verna Studio is built on Windows with [MSYS2](https://www.msys2.org/) (ucrt64 subsystem) and MinGW, the same toolchain used by the official MSYS2 Kdenlive package. The continuous integration job in [`.github/workflows/build.yml`](.github/workflows/build.yml) shows the exact dependency list and CMake flags.
+
+### Build
+
+1. Install MSYS2, then open the **UCRT64** shell and install the dependencies:
+
+```bash
+pacman -S --needed git cmake ninja ccache python zip \
+  mingw-w64-ucrt-x86_64-toolchain \
+  mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-declarative \
+  mingw-w64-ucrt-x86_64-qt6-multimedia mingw-w64-ucrt-x86_64-qt6-networkauth \
+  mingw-w64-ucrt-x86_64-qt6-svg mingw-w64-ucrt-x86_64-qt6-imageformats \
+  mingw-w64-ucrt-x86_64-qt6-tools mingw-w64-ucrt-x86_64-extra-cmake-modules \
+  mingw-w64-ucrt-x86_64-kf6-kconfig mingw-w64-ucrt-x86_64-kf6-kconfigwidgets \
+  mingw-w64-ucrt-x86_64-kf6-kcoreaddons mingw-w64-ucrt-x86_64-kf6-kcrash \
+  mingw-w64-ucrt-x86_64-kf6-kdbusaddons mingw-w64-ucrt-x86_64-kf6-kddockwidgets \
+  mingw-w64-ucrt-x86_64-kf6-kguiaddons mingw-w64-ucrt-x86_64-kf6-ki18n \
+  mingw-w64-ucrt-x86_64-kf6-kiconthemes mingw-w64-ucrt-x86_64-kf6-kio \
+  mingw-w64-ucrt-x86_64-kf6-kitemviews mingw-w64-ucrt-x86_64-kf6-knewstuff \
+  mingw-w64-ucrt-x86_64-kf6-knotifications mingw-w64-ucrt-x86_64-kf6-knotifyconfig \
+  mingw-w64-ucrt-x86_64-kf6-ktextwidgets mingw-w64-ucrt-x86_64-kf6-kwidgetsaddons \
+  mingw-w64-ucrt-x86_64-kf6-kxmlgui mingw-w64-ucrt-x86_64-kf6-solid \
+  mingw-w64-ucrt-x86_64-kf6-purpose mingw-w64-ucrt-x86_64-kf6-kfilemetadata \
+  mingw-w64-ucrt-x86_64-kf6-kdoctools mingw-w64-ucrt-x86_64-mlt \
+  mingw-w64-ucrt-x86_64-opentimelineio mingw-w64-ucrt-x86_64-qqc2-desktop-style \
+  mingw-w64-ucrt-x86_64-breeze-icons mingw-w64-ucrt-x86_64-frei0r-plugins \
+  mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-shared-mime-info
+```
+
+2. Configure and build (Release, no tests/QML lint, no DBus, no Qt system paths — matching the MSYS2 package layout):
+
+```bash
+cmake -B build -G Ninja \
+  -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_TESTING=OFF -DBUILD_RUN_QMLLINT=OFF -DBUILD_QCH=OFF \
+  -DKDE_INSTALL_USE_QT_SYS_PATHS=OFF -DFETCH_OTIO=OFF -DUSE_DBUS=OFF
+cmake --build build
+```
+
+3. Install into a staging directory to inspect the relocatable layout:
+
+```bash
+DESTDIR=staging cmake --install build
+```
+
+The install tree follows the MSYS2 convention: `bin/verna.exe`, `bin/data/...`, `lib/qml/org/verna/verna/...`, `lib/mlt/...`, `share/mlt/...`. For a fully portable ZIP, copy the MLT module DLLs from `lib/mlt/` into `bin/lib/mlt/` (MLT on Windows looks for its modules next to the executable under `lib/mlt`), then zip the `bin/`, `lib/` and `share/` directories.
+
 ## <a name="build-craft">Build with KDE Craft (Linux, Windows, macOS)</a>
 
 [Craft](https://community.kde.org/Craft) is a convenient tool for building and packaging Kdenlive and its third-party dependencies across Linux, Windows and macOS.

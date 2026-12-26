@@ -267,12 +267,12 @@ int main(int argc, char *argv[])
     // TODO: is it a good option ?
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts, true);
 
-    TitleFonts::provide();
-
     // trigger initialisation of proper icon theme
     KIconTheme::initTheme();
 
     Application app(argc, argv);
+
+    TitleFonts::provide();
 
 #ifdef Q_OS_WIN
     // The portable Windows package mirrors the MSYS2 prefix layout:

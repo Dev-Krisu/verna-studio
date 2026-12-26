@@ -82,9 +82,11 @@ void registerWindowsFonts(const QString &fontsDir)
         // The value name is what the Windows font installer would use. Windows
         // reads the actual family name from the font file itself.
         const QString valueName = sourceInfo.completeBaseName() + QStringLiteral(" (TrueType)");
-        const QByteArray valueData = QDir::toNativeSeparators(target).toUtf8();
-        if (RegSetValueExW(key, reinterpret_cast<LPCWSTR>(valueName.utf16()), 0, REG_SZ, reinterpret_cast<const BYTE *>(valueData.constData()),
-                           static_cast<DWORD>(valueData.size() + 1))
+        // REG_SZ via RegSetValueExW expects a UTF-16 string.
+        const std::wstring valueData = QDir::toNativeSeparators(target).toStdWString();
+        if (RegSetValueExW(key, reinterpret_cast<LPCWSTR>(valueName.utf16()), 0, REG_SZ,
+                           reinterpret_cast<const BYTE *>(valueData.c_str()),
+                           static_cast<DWORD>((valueData.size() + 1) * sizeof(wchar_t)))
             == ERROR_SUCCESS) {
             registered = true;
         }
