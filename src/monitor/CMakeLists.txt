@@ -4,25 +4,25 @@
 add_subdirectory(scopes)
 
 if (APPLE)
-    list(APPEND kdenlive_SRCS
+    list(APPEND verna_SRCS
         monitor/videowidget.cpp
         monitor/metalvideowidget.mm
     )
 elseif (WIN32)
-    list(APPEND kdenlive_SRCS
+    list(APPEND verna_SRCS
         monitor/videowidget.cpp
         monitor/openglvideowidget.cpp
         monitor/d3dvideowidget.cpp
     )
 else()
-    list(APPEND kdenlive_SRCS
+    list(APPEND verna_SRCS
         monitor/videowidget.cpp
         monitor/openglvideowidget.cpp
     )
 endif()
 
-set(kdenlive_SRCS
-    ${kdenlive_SRCS}
+set(verna_SRCS
+    ${verna_SRCS}
     monitor/abstractmonitor.cpp
     monitor/exportpreview.cpp
     monitor/monitor.cpp

@@ -92,7 +92,7 @@ ecm_qt_declare_logging_category(verna_SRCS
     HEADER kdenlive_debug.h
     IDENTIFIER KDENLIVE_LOG
     CATEGORY_NAME org.verna.verna
-    OLD_CATEGORY_NAMES org.kde.multimedia.kdenlive
+    OLD_CATEGORY_NAMES org.kde.multimedia.verna
     DESCRIPTION "Verna Studio"
     EXPORT KDENLIVE
 )
@@ -112,12 +112,12 @@ add_library(vernaLib STATIC ${verna_SRCS} ${verna_UIS} definitions.h lib/localeH
 # like shadowed fallback paths (see kdenlive_render.cpp history).
 # -Wextra enables -Wunused-parameter; unused parameters are idiomatic in Qt
 # slot signatures, so we silence that one to keep the signal/noise ratio high.
-target_compile_options(kdenliveLib PRIVATE
+target_compile_options(vernaLib PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wshadow -Wno-unused-parameter>
 )
 
 # Precompile some stdlib/Qt headers for faster build time
-target_precompile_headers(kdenliveLib PRIVATE
+target_precompile_headers(vernaLib PRIVATE
     "$<$<COMPILE_LANGUAGE:CXX>:<memory$<ANGLE-R>>"
     "$<$<COMPILE_LANGUAGE:CXX>:<utility$<ANGLE-R>>"
     "$<$<COMPILE_LANGUAGE:CXX>:<QObject$<ANGLE-R>>"
@@ -151,7 +151,7 @@ ecm_add_qml_module(vernaLib
       QtQuick
 )
 
-ecm_target_qml_sources(kdenliveLib
+ecm_target_qml_sources(vernaLib
     SOURCES
     qml/ZoomBar.qml
     monitor/view/AudioView.qml
@@ -218,7 +218,7 @@ qt_add_resources(verna_extra_SRCS icons.qrc uiresources.qrc)
 ## The svg (or svgz) icon must be provided first to be used on MacOS
 set(ICONS_FOLDER ${CMAKE_CURRENT_SOURCE_DIR}/../data/icons)
 set(ICON_FILES
-  ${ICONS_FOLDER}/sc-apps-kdenlive.svg
+  ${ICONS_FOLDER}/sc-apps-verna.svg
   ${ICONS_FOLDER}/16-apps-kdenlive.png
   ${ICONS_FOLDER}/22-apps-kdenlive.png
   ${ICONS_FOLDER}/32-apps-kdenlive.png
@@ -251,11 +251,11 @@ set_target_properties(verna PROPERTIES
 #set_target_properties(verna PROPERTIES MACOSX_BUNDLE ON)
 endif()
 
-target_link_libraries(verna PUBLIC vernaLib kdenliveLibplugin)
+target_link_libraries(verna PUBLIC vernaLib vernaLibplugin)
 install(TARGETS verna DESTINATION ${KDE_INSTALL_BINDIR})
 
 ## Kdenlive Lib
-target_include_directories(kdenliveLib PRIVATE
+target_include_directories(vernaLib PRIVATE
     ${CMAKE_BINARY_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/lib/external
@@ -273,7 +273,7 @@ target_include_directories(kdenliveLib PRIVATE
 # KDE definitions and include directories *must* always come first, Qt follows
 # (to avoid breaking builds when KDE and/or Qt are installed to different
 # prefixes).
-target_link_libraries(kdenliveLib PUBLIC
+target_link_libraries(vernaLib PUBLIC
     KF${KF_MAJOR}::I18n
     KF${KF_MAJOR}::WidgetsAddons
     KF${KF_MAJOR}::Archive
@@ -301,10 +301,10 @@ target_link_libraries(kdenliveLib PUBLIC
     )
 
 if(KF6_VERSION VERSION_GREATER_EQUAL "6.8.0")
-  target_link_libraries(kdenliveLib PUBLIC KF${KF_MAJOR}::I18nQml)
+  target_link_libraries(vernaLib PUBLIC KF${KF_MAJOR}::I18nQml)
 endif()
 
-target_link_libraries(kdenliveLib PUBLIC
+target_link_libraries(vernaLib PUBLIC
     Qt${QT_MAJOR_VERSION}::Core
     Qt${QT_MAJOR_VERSION}::Svg
     Qt${QT_MAJOR_VERSION}::Quick
@@ -318,67 +318,67 @@ target_link_libraries(kdenliveLib PUBLIC
     # Qt${QT_MAJOR_VERSION}::Test
 )
 
-target_link_libraries(kdenliveLib PUBLIC KDAB::kddockwidgets)
+target_link_libraries(vernaLib PUBLIC KDAB::kddockwidgets)
 
-target_link_libraries(kdenliveLib PUBLIC FFmpeg::FFmpeg)
+target_link_libraries(vernaLib PUBLIC FFmpeg::FFmpeg)
 
 if(WIN32)
-    target_link_libraries(kdenliveLib PUBLIC d3d11 d3dcompiler)
+    target_link_libraries(vernaLib PUBLIC d3d11 d3dcompiler)
 endif()
 
 if(USE_DBUS)
-  target_link_libraries(kdenliveLib PUBLIC KF${KF_MAJOR}::DBusAddons)
+  target_link_libraries(vernaLib PUBLIC KF${KF_MAJOR}::DBusAddons)
 endif()
 if(BUILD_COVERAGE)
-  target_link_libraries(kdenliveLib PUBLIC gcov)
+  target_link_libraries(vernaLib PUBLIC gcov)
 endif()
 
 add_definitions(${qt${QT_MAJOR_VERSION}gui_definitions} -DQT_STRICT_ITERATORS -DQT_NO_CAST_FROM_BYTEARRAY)
 
 # Optional deps
 if(CRASH_AUTO_TEST)
-    target_compile_definitions(kdenliveLib PRIVATE CRASH_AUTO_TEST)
+    target_compile_definitions(vernaLib PRIVATE CRASH_AUTO_TEST)
     if(TARGET RTTR::Core)
-        target_link_libraries(kdenliveLib RTTR::Core)
+        target_link_libraries(vernaLib RTTR::Core)
     else()
-        target_link_libraries(kdenliveLib RTTR::Core_Lib)
+        target_link_libraries(vernaLib RTTR::Core_Lib)
     endif()
 endif()
 
 if(DRMINGW_FOUND)
-    target_compile_definitions(kdenlive PRIVATE -DUSE_DRMINGW)
-    target_include_directories(kdenlive SYSTEM PRIVATE ${DRMINGW_INCLUDE_DIR})
-    target_link_libraries(kdenlive PUBLIC ${DRMINGW_LIBRARY})
+    target_compile_definitions(verna PRIVATE -DUSE_DRMINGW)
+    target_include_directories(verna SYSTEM PRIVATE ${DRMINGW_INCLUDE_DIR})
+    target_link_libraries(verna PUBLIC ${DRMINGW_LIBRARY})
 elseif(KF${KF_MAJOR}Crash_FOUND)
-    target_compile_definitions(kdenlive PRIVATE -DKF5_USE_CRASH)
-    target_link_libraries(kdenlive PUBLIC KF${KF_MAJOR}::Crash)
+    target_compile_definitions(verna PRIVATE -DKF5_USE_CRASH)
+    target_link_libraries(verna PUBLIC KF${KF_MAJOR}::Crash)
 endif()
 
 if(Q_WS_X11)
-	target_include_directories(kdenliveLib SYSTEM PRIVATE ${X11_Xlib_INCLUDE_PATH})
-    target_link_libraries(kdenliveLib PUBLIC ${X11_LIBRARIES})
+	target_include_directories(vernaLib SYSTEM PRIVATE ${X11_Xlib_INCLUDE_PATH})
+    target_link_libraries(vernaLib PUBLIC ${X11_LIBRARIES})
 endif()
 
 if(SDL2_FOUND)
-    target_link_libraries(kdenliveLib PUBLIC ${SDL2_LIBRARY})
+    target_link_libraries(vernaLib PUBLIC ${SDL2_LIBRARY})
 elseif(SDL_FOUND)
-    target_link_libraries(kdenliveLib PUBLIC ${SDL_LIBRARY})
+    target_link_libraries(vernaLib PUBLIC ${SDL_LIBRARY})
 endif()
 
 if(HAVE_LINUX_INPUT_H)
-    target_compile_definitions(kdenliveLib PRIVATE -DUSE_JOGSHUTTLE)
-    target_link_libraries(kdenliveLib PUBLIC media_ctrl)
+    target_compile_definitions(vernaLib PRIVATE -DUSE_JOGSHUTTLE)
+    target_link_libraries(vernaLib PUBLIC media_ctrl)
 endif()
 
 if(NOT USE_DBUS)
-    target_compile_definitions(kdenliveLib PRIVATE -DNODBUS)
-    target_compile_definitions(kdenlive PRIVATE -DNODBUS)
+    target_compile_definitions(vernaLib PRIVATE -DNODBUS)
+    target_compile_definitions(verna PRIVATE -DNODBUS)
 endif()
 
 if (BUILD_QCH)
     ecm_add_qch(
         Kdenlive_QCH
-        NAME kdenlive
+        NAME verna
         VERSION ${KDENLIVE_VERSION}
         ORG_DOMAIN org.kde
         SOURCE_DIRS
@@ -390,8 +390,8 @@ if (BUILD_QCH)
     )
 endif()
 
-add_dependencies(kdenlive all_qmllint)
+add_dependencies(verna all_qmllint)
 
-ecm_finalize_qml_module(kdenliveLib
+ecm_finalize_qml_module(vernaLib
     DESTINATION ${KDE_INSTALL_QMLDIR})
 

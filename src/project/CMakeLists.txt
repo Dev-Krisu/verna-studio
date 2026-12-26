@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: Vincent PINON <vincent.pinon@laposte.net>
 
 add_subdirectory(dialogs)
-set(kdenlive_SRCS
-  ${kdenlive_SRCS}
+set(verna_SRCS
+  ${verna_SRCS}
   project/clipstabilize.cpp
   project/cliptranscode.cpp
   project/invaliddialog.cpp

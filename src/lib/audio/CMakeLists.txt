@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2012 Simon A. Eugster (Granjow) <simon.eu@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
-set(kdenlive_SRCS
-    ${kdenlive_SRCS}
+set(verna_SRCS
+    ${verna_SRCS}
     lib/audio/audioCorrelation.cpp
     lib/audio/audioCorrelationInfo.cpp
     lib/audio/audioEnvelope.cpp

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # SPDX-FileCopyrightText: Jean-Baptiste Mardelle <jb@kdenlive.org>
 
-set(kdenlive_SRCS
-  ${kdenlive_SRCS}
+set(verna_SRCS
+  ${verna_SRCS}
   jobs/abstracttask.cpp
   jobs/taskmanager.cpp
   jobs/audiolevels/audiolevelstask.cpp

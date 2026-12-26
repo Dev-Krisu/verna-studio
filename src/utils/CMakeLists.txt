@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # SPDX-FileCopyrightText: Jean-Baptiste Mardelle <jb@kdenlive.org>, Nicolas Carion <french.ebook.lover@gmail.com>, Julius Künzel <julius.kuenzel@kde.org>
 
-set(kdenlive_SRCS
-  ${kdenlive_SRCS}
+set(verna_SRCS
+  ${verna_SRCS}
   utils/clipboardproxy.cpp
   utils/colortools.cpp
   utils/devices.cpp

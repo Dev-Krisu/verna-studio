@@ -2,12 +2,12 @@
 # SPDX-FileCopyrightText: Julius Künzel <julius.kuenzel@kde.org>
 
 #if(NOT USE_DBUS)
-    list(APPEND kdenlive_SRCS
+    list(APPEND verna_SRCS
       render/renderserver.cpp)
 #endif()
 
-set(kdenlive_SRCS
-  ${kdenlive_SRCS}
+set(verna_SRCS
+  ${verna_SRCS}
   render/exportplaylist.cpp
   render/exportsettings.cpp
   render/renderqueue.cpp

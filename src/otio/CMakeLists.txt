@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2024 Darby Johnston <darbyjohnston@yahoo.com>
 # SPDX-License-Identifier: BSD-2-Clause
 
-set(kdenlive_SRCS
-  ${kdenlive_SRCS}
+set(verna_SRCS
+  ${verna_SRCS}
   otio/otioexport.cpp
   otio/otioimport.cpp
   otio/otioutil.cpp

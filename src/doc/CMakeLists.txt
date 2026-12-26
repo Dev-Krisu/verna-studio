@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # SPDX-FileCopyrightText: Vincent PINON <vincent.pinon@laposte.net>
 
-set(kdenlive_SRCS
-  ${kdenlive_SRCS}
+set(verna_SRCS
+  ${verna_SRCS}
   doc/documentchecker.cpp
   doc/dcresolvedialog.cpp
   doc/documentcheckertreemodel.cpp

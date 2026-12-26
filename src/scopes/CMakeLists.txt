@@ -3,8 +3,8 @@
 
 add_subdirectory(colorscopes)
 add_subdirectory(audioscopes)
-set(kdenlive_SRCS
-  ${kdenlive_SRCS}
+set(verna_SRCS
+  ${verna_SRCS}
   scopes/scopemanager.cpp
   scopes/abstractscopewidget.cpp
   scopes/scopepanel.cpp

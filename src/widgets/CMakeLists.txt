@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # SPDX-FileCopyrightText: Jean-Baptiste Mardelle <jb@kdenlive.org>, Julius Künzel <julius.kuenzel@kde.org>
 
-set(kdenlive_SRCS
-  ${kdenlive_SRCS}
+set(verna_SRCS
+  ${verna_SRCS}
   widgets/choosecolorwidget.cpp
   widgets/colorpickerwidget.cpp
   widgets/doublewidget.cpp
@@ -76,7 +76,7 @@ if (BUILD_DESIGNERPLUGIN)
             PrecisionSpinBox
             ElidedFileLinkLabel
         LINK_LIBRARIES
-            kdenliveLib
+            vernaLib
         INSTALL_DESTINATION "${KDE_INSTALL_QTPLUGINDIR}/designer"
         COMPONENT Devel
     )

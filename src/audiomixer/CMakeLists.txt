@@ -3,8 +3,8 @@
 
 add_subdirectory(audiolevels)
 
-set(kdenlive_SRCS
-  ${kdenlive_SRCS}
+set(verna_SRCS
+  ${verna_SRCS}
   audiomixer/mixerwidget.cpp
   audiomixer/mixermanager.cpp
   audiomixer/audioslider.cpp

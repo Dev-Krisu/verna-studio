@@ -3,8 +3,8 @@
 
 add_subdirectory(audio)
 add_subdirectory(external)
-set(kdenlive_SRCS
-  ${kdenlive_SRCS}
+set(verna_SRCS
+  ${verna_SRCS}
   lib/qtimerWithTime.cpp
   PARENT_SCOPE)
 
