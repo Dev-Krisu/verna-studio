@@ -1248,7 +1248,8 @@ QString DocumentChecker::fixLutFile(const QString &file)
 {
     QDir searchPath(QCoreApplication::applicationDirPath());
 #ifdef Q_OS_WIN
-    searchPath.cd(QStringLiteral("data/luts/"));
+    // Portable Windows layout: <app>/bin/verna.exe, data in <app>/bin/data/verna/
+    searchPath.cd(QStringLiteral("data/verna/luts/"));
 #else
     searchPath.cd(QStringLiteral("../share/verna/luts/"));
 #endif
@@ -1290,7 +1291,8 @@ QString DocumentChecker::fixLumaPath(const QString &file)
     // try to find luma in application path
     searchPath.setPath(QCoreApplication::applicationDirPath());
 #ifdef Q_OS_WIN
-    searchPath.cd(QStringLiteral("data/"));
+    // Portable Windows layout: <app>/bin/verna.exe, data in <app>/bin/data/verna/
+    searchPath.cd(QStringLiteral("data/verna/"));
 #else
     searchPath.cd(QStringLiteral("../share/verna/"));
 #endif

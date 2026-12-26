@@ -58,6 +58,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QQmlEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QResource>
@@ -272,6 +273,20 @@ int main(int argc, char *argv[])
     KIconTheme::initTheme();
 
     Application app(argc, argv);
+
+#ifdef Q_OS_WIN
+    // The portable Windows package mirrors the MSYS2 prefix layout:
+    #verna.exe and the Qt/MLT dlls live in bin/, the application data in bin/data/,
+    #QML modules in lib/qml and share/qt6/qml, and Qt plugins in share/qt6/plugins,
+    #all relative to the application directory. Point Qt at them so a relocated
+    #(uninstalled) package keeps finding its QML modules, Qt Quick controls style
+    #and plugins after being unpacked to an arbitrary location.
+    const QString appDir = QCoreApplication::applicationDirPath();
+    QQmlEngine::addImportPath(QDir::cleanPath(appDir + QStringLiteral("/../lib/qml")));
+    QQmlEngine::addImportPath(QDir::cleanPath(appDir + QStringLiteral("/../share/qt6/qml")));
+    QCoreApplication::setLibraryPaths(QCoreApplication::libraryPaths()
+                                      << QDir::cleanPath(appDir + QStringLiteral("/../share/qt6/plugins")));
+#endif
 
     // Default to org.kde.desktop style unless the user forces another style
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
