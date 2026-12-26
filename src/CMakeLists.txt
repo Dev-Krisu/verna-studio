@@ -219,15 +219,15 @@ qt_add_resources(verna_extra_SRCS icons.qrc uiresources.qrc)
 set(ICONS_FOLDER ${CMAKE_CURRENT_SOURCE_DIR}/../data/icons)
 set(ICON_FILES
   ${ICONS_FOLDER}/sc-apps-verna.svg
-  ${ICONS_FOLDER}/16-apps-kdenlive.png
-  ${ICONS_FOLDER}/22-apps-kdenlive.png
-  ${ICONS_FOLDER}/32-apps-kdenlive.png
-  ${ICONS_FOLDER}/48-apps-kdenlive.png
-  ${ICONS_FOLDER}/64-apps-kdenlive.png
-  ${ICONS_FOLDER}/128-apps-kdenlive.png
-  ${ICONS_FOLDER}/256-apps-kdenlive.png
-  ${ICONS_FOLDER}/512-apps-kdenlive.png
-  ${ICONS_FOLDER}/1024-apps-kdenlive.png
+  ${ICONS_FOLDER}/16-apps-verna.png
+  ${ICONS_FOLDER}/22-apps-verna.png
+  ${ICONS_FOLDER}/32-apps-verna.png
+  ${ICONS_FOLDER}/48-apps-verna.png
+  ${ICONS_FOLDER}/64-apps-verna.png
+  ${ICONS_FOLDER}/128-apps-verna.png
+  ${ICONS_FOLDER}/256-apps-verna.png
+  ${ICONS_FOLDER}/512-apps-verna.png
+  ${ICONS_FOLDER}/1024-apps-verna.png
 )
 ecm_add_app_icon(verna ICONS ${ICON_FILES})
 
