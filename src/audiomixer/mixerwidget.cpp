@@ -441,11 +441,12 @@ void MixerWidget::setupConnections()
             } else {
                 m_levelFilter->clear("disable");
             }
-            Q_EMIT m_manager->purgeCache();
             pCore->setDocumentModified();
             Q_EMIT mixChanged();
         }
     });
+    connect(m_volumeSlider, &QAbstractSlider::sliderReleased, this, [this]() { Q_EMIT m_manager->purgeCache(); });
+    connect(m_volumeSpin, &QAbstractSpinBox::editingFinished, this, [this]() { Q_EMIT m_manager->purgeCache(); });
     connect(m_volumeSpin, &QDoubleSpinBox::valueChanged, this, [&](double val) {
         if (m_monitor && m_monitor->isChecked()) {
             m_volumeSlider->setValue(val * 100.);
@@ -469,11 +470,12 @@ void MixerWidget::setupConnections()
                 } else {
                     m_balanceFilter->clear("disable");
                 }
-                Q_EMIT m_manager->purgeCache();
                 pCore->setDocumentModified();
                 Q_EMIT mixChanged();
             }
         });
+        connect(m_balanceSlider, &QAbstractSlider::sliderReleased, this, [this]() { Q_EMIT m_manager->purgeCache(); });
+        connect(m_balanceSpin, &QAbstractSpinBox::editingFinished, this, [this]() { Q_EMIT m_manager->purgeCache(); });
     }
     connect(pCore.get(), &Core::updatePalette, this, [this]() {
         qCDebug(KDENLIVE_LOG) << "UPDATE PALETTE: " << getMixerBackgroundColor();

@@ -546,6 +546,12 @@ int TimelineController::insertClip(int tid, int position, const QString &data_st
     if (position == -1) {
         position = pCore->getMonitorPosition();
     }
+    // Pause audio invalidation while inserting a clip, so the audio pipeline is not forced to
+    // re-decode on every inserted clip
+    pCore->setAudioInvalidationPaused(true);
+    struct ScopeGuard {
+        ~ScopeGuard() { pCore->setAudioInvalidationPaused(false); }
+    } guard;
     if (!m_model->requestClipInsertion(data_str, tid, position, id, logUndo, refreshView, useTargets)) {
         id = -1;
     }
@@ -561,6 +567,12 @@ QList<int> TimelineController::insertClips(int tid, int position, const QStringL
     if (position == -1) {
         position = pCore->getMonitorPosition();
     }
+    // Pause audio invalidation while inserting clips, so the audio pipeline is not forced to
+    // re-decode on every inserted clip
+    pCore->setAudioInvalidationPaused(true);
+    struct ScopeGuard {
+        ~ScopeGuard() { pCore->setAudioInvalidationPaused(false); }
+    } guard;
     TimelineFunctions::requestMultipleClipsInsertion(m_model, binIds, tid, position, clipIds, logUndo, refreshView);
     // we don't need to check the return value of the above function, in case of failure it will return an empty list of ids.
     return clipIds;

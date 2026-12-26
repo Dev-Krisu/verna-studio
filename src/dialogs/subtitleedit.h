@@ -56,12 +56,22 @@ private Q_SLOTS:
     void slotSelectFont();
     void slotResetStyle();
     void slotSetPosition();
+    /** @brief Debounced project monitor refresh, so typing text does not stutter audio or text */
+    void scheduleProjectMonitorRefresh();
 
 private:
     std::shared_ptr<SubtitleModel> m_model;
     int m_activeSub{-1};
     int m_layer;
     bool m_isSimpleEdit{false};
+    /** @brief True while the user is actively typing in the subtitle editor.
+        While true, setActiveSubtitle() does not overwrite the editor contents from the model,
+        so typing while playback is running does not lose characters or jump the cursor. */
+    bool m_userIsEditing{false};
+    /** @brief Debounce timer for project monitor refresh, so rapid text edits do not stutter audio/text */
+    QTimer *m_monitorRefreshTimer{nullptr};
+    /** @brief Debounce timer for syncSimpleText(), so rapid typing does not reset the cursor or stutter audio */
+    QTimer *m_syncTextTimer{nullptr};
     /** @brief A list as the pos, original length and simplified length of each
      *  override block and escape sequences. This is used to sync the cursor position
      */

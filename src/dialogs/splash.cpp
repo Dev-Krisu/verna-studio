@@ -186,6 +186,9 @@ void pruneRecentThumbCache()
 
 void Splash::calculateDates(QPromise<int> &promise, const QStringList filesList) const
 {
+    if (!mlt_factory_repository()) {
+        Mlt::Factory::init();
+    }
     pruneRecentThumbCache();
     QLocale locale;
     int ix = 0;

@@ -75,6 +75,14 @@ SubtitleEdit::SubtitleEdit(QWidget *parent)
 {
     setupUi(this);
     setFont(QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
+    m_monitorRefreshTimer = new QTimer(this);
+    m_monitorRefreshTimer->setSingleShot(true);
+    m_monitorRefreshTimer->setInterval(300);
+    connect(m_monitorRefreshTimer, &QTimer::timeout, this, [this]() { scheduleProjectMonitorRefresh(); });
+    m_syncTextTimer = new QTimer(this);
+    m_syncTextTimer->setSingleShot(true);
+    m_syncTextTimer->setInterval(200);
+    connect(m_syncTextTimer, &QTimer::timeout, this, &SubtitleEdit::syncSimpleText);
     auto *filter = new SimpleEditorEventFilter(this);
     simpleSubText->installEventFilter(filter);
     connect(filter, &SimpleEditorEventFilter::singleKeyPress, this, [this](QKeyEvent *event) {
@@ -131,16 +139,16 @@ SubtitleEdit::SubtitleEdit(QWidget *parent)
         } else if (!event->text().isEmpty()) {
             cursor.insertText(event->text());
         }
-        QTimer::singleShot(10, this, [&]() { syncSimpleText(); });
+        m_syncTextTimer->start();
     });
     connect(filter, &SimpleEditorEventFilter::inputMethod, this, [this](QInputMethodEvent *event) {
         QTextCursor cursor = subText->textCursor();
         cursor.insertText(event->commitString());
-        QTimer::singleShot(10, this, [&]() { syncSimpleText(); });
+        m_syncTextTimer->start();
     });
     connect(filter, &SimpleEditorEventFilter::shortCut, this, [this](QKeyEvent * /*event*/) {
         // TODO: The shortcut hasn't been implemented yet
-        QTimer::singleShot(10, this, [&]() { syncSimpleText(); });
+        m_syncTextTimer->start();
     });
 
     connect(filter, &SimpleEditorEventFilter::triggerUpdate, this, &SubtitleEdit::updateSubtitle);
@@ -245,7 +253,7 @@ SubtitleEdit::SubtitleEdit(QWidget *parent)
                 comboStyle->setCurrentIndex(comboStyle->findText(styleName));
                 // update the style of the subtitle automatically
             }
-            pCore->refreshProjectMonitorOnce();
+            scheduleProjectMonitorRefresh();
         }
     });
     buttonEditStyle->setToolTip(i18n("Edit subtitle style"));
@@ -561,6 +569,20 @@ void SubtitleEdit::setActiveSubtitle(int id)
     buttonApply->setEnabled(false);
     buttonCut->setEnabled(false);
     if (m_model && id > -1) {
+        // If the user is actively typing in the editor, do not overwrite the contents from the model.
+        // Otherwise typing while playback is running loses characters and jumps the cursor
+        // (the monitor keeps calling setActiveSubtitle() as the playhead moves).
+        if (subText->hasFocus()) {
+            m_layer = m_model->getLayerForId(id);
+            m_startPos = m_model->getStartPosForId(id);
+            GenTime duration = GenTime(m_model->getSubtitlePlaytime(id), pCore->getCurrentFps());
+            m_endPos = m_startPos + duration;
+            subLayer->setValue(m_layer);
+            tc_position->setValue(m_startPos);
+            tc_end->setValue(m_endPos);
+            updateCharInfo();
+            return;
+        }
         subText->setEnabled(true);
         QSignalBlocker bk(subText);
         stackedWidget->widget(1)->setEnabled(true);
@@ -838,13 +860,21 @@ void SubtitleEdit::syncSimpleText()
 
     QSignalBlocker bk(simpleSubText);
 
-    // save the cursor position
-    int anchor = simpleSubText->textCursor().anchor();
-    int pos = simpleSubText->textCursor().position();
+    // skip if the simple editor already shows the same text (avoids resetting the cursor on every tick)
+    if (simpleSubText->toPlainText() == subText->toPlainText()) {
+        return;
+    }
 
     // update the simple editor
     simpleSubText->setCurrentCharFormat(QTextCharFormat());
     simpleSubText->setPlainText(subText->toPlainText());
+
+    // place the cursor at the end of the text. The previous position (saved before setPlainText)
+    // belongs to the old text and would point at the wrong character after the text was replaced,
+    // causing letters to be typed at the wrong spot (e.g. "hey" -> "yhe").
+    QTextCursor endCursor = simpleSubText->textCursor();
+    endCursor.movePosition(QTextCursor::End);
+    simpleSubText->setTextCursor(endCursor);
 
     // get the tags
     QString text = subText->toPlainText();
@@ -955,9 +985,8 @@ void SubtitleEdit::syncSimpleText()
         cursor.movePosition(QTextCursor::NextCharacter);
     }
 
-    // restore the cursor position
-    cursor.setPosition(anchor);
-    cursor.setPosition(pos, QTextCursor::KeepAnchor);
+    // restore the cursor position at the end
+    cursor.movePosition(QTextCursor::End);
     simpleSubText->setTextCursor(cursor);
 }
 
@@ -1080,7 +1109,7 @@ void SubtitleEdit::slotToggleBold()
         subText->setTextCursor(cursor);
     }
     if (buttonApply->isEnabled()) updateSubtitle();
-    pCore->refreshProjectMonitorOnce();
+    scheduleProjectMonitorRefresh();
 }
 
 void SubtitleEdit::slotToggleItalic()
@@ -1201,7 +1230,7 @@ void SubtitleEdit::slotToggleItalic()
         subText->setTextCursor(cursor);
     }
     if (buttonApply->isEnabled()) updateSubtitle();
-    pCore->refreshProjectMonitorOnce();
+    scheduleProjectMonitorRefresh();
 }
 
 void SubtitleEdit::slotToggleUnderline()
@@ -1319,7 +1348,7 @@ void SubtitleEdit::slotToggleUnderline()
         subText->setTextCursor(cursor);
     }
     if (buttonApply->isEnabled()) updateSubtitle();
-    pCore->refreshProjectMonitorOnce();
+    scheduleProjectMonitorRefresh();
 }
 
 void SubtitleEdit::slotToggleStrikeOut()
@@ -1438,7 +1467,7 @@ void SubtitleEdit::slotToggleStrikeOut()
         subText->setTextCursor(cursor);
     }
     if (buttonApply->isEnabled()) updateSubtitle();
-    pCore->refreshProjectMonitorOnce();
+    scheduleProjectMonitorRefresh();
 }
 
 void SubtitleEdit::slotSelectFont()
@@ -1558,7 +1587,7 @@ void SubtitleEdit::slotSelectFont()
         // restore cursor position
         cursor.setPosition(cursorPos);
         subText->setTextCursor(cursor);
-        pCore->refreshProjectMonitorOnce();
+        scheduleProjectMonitorRefresh();
     }
 }
 
@@ -1672,7 +1701,7 @@ void SubtitleEdit::slotResetStyle()
         }
     }
     if (buttonApply->isEnabled()) updateSubtitle();
-    pCore->refreshProjectMonitorOnce();
+    scheduleProjectMonitorRefresh();
 }
 
 void SubtitleEdit::slotSetPosition()
@@ -1717,7 +1746,7 @@ void SubtitleEdit::slotSetPosition()
         }
     }
     if (buttonApply->isEnabled()) updateSubtitle();
-    pCore->refreshProjectMonitorOnce();
+    scheduleProjectMonitorRefresh();
 }
 
 void SubtitleEdit::updateOffset()
@@ -1740,4 +1769,13 @@ void SubtitleEdit::updateOffset()
         int pos = match.capturedStart(0);
         m_offsets.push_back({pos, {2, 1}});
     }
+}
+
+void SubtitleEdit::scheduleProjectMonitorRefresh()
+{
+    // Debounce: restart the timer on every call, so rapid text edits only trigger one
+    // project monitor refresh after the user stops typing for 300 ms. This prevents
+    // audio stuttering (purgeCache) and text flickering while editing subtitles.
+    m_monitorRefreshTimer->stop();
+    m_monitorRefreshTimer->start();
 }

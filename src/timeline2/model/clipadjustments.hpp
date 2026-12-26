@@ -105,8 +105,10 @@ public:
         degrees, and all other values are percentages. Colors are between -100 and 100, where 0 is the unchanged picture. The sound
         tools begin at 0 for the unchanged sound, only the balance is between -100 for the left and 100 for the right side. */
     double value(Setting setting) const;
-    /** @brief Change a setting. If that fails, nothing is changed. */
-    bool setValue(Setting setting, double value, Fun &undo, Fun &redo);
+    /** @brief Change a setting. If that fails, nothing is changed.
+        @param finished true when the user released the control (end of a drag). When false, expensive
+        pipeline invalidation (e.g. re-decoding audio) is skipped so dragging a slider does not stutter. */
+    bool setValue(Setting setting, double value, Fun &undo, Fun &redo, bool finished = true);
 
     bool isFlipped(Qt::Orientation orientation) const;
     bool setFlipped(Qt::Orientation orientation, bool flipped, Fun &undo, Fun &redo);
@@ -140,7 +142,7 @@ public:
     /** @brief Whether the installed multimedia libraries can do that. */
     static bool isAvailable(Setting setting);
     Bands bands() const;
-    bool setBand(int index, const Band &band, Fun &undo, Fun &redo);
+    bool setBand(int index, const Band &band, Fun &undo, Fun &redo, bool finished = true);
     /** @brief The points of the equalizer for the unchanged sound. */
     static Bands neutralBands();
 
@@ -205,10 +207,12 @@ private:
     std::shared_ptr<EffectItemModel> requireColorEffect(const QString &id, Fun &undo, Fun &redo);
 
     double soundValue(Setting setting) const;
-    bool setSoundValue(Setting setting, double value, Fun &undo, Fun &redo);
+    bool setSoundValue(Setting setting, double value, Fun &undo, Fun &redo, bool finished = true);
     /** @brief A built-in effect for sound, which is added if necessary. */
     std::shared_ptr<EffectItemModel> requireSoundEffect(const QString &id, Fun &undo, Fun &redo);
     void setHidden(Section section, bool hidden);
-    /** @brief Change parameters that can't have keyframes. */
-    static bool setConstants(const std::shared_ptr<EffectItemModel> &effect, const QMap<QString, QString> &values, Fun &undo, Fun &redo);
+    /** @brief Change parameters that can't have keyframes.
+        @param invalidateAudio when false and the effect is an audio effect, skip invalidateAudio()
+        so dragging a sound slider does not force re-decoding on every tick. */
+    static bool setConstants(const std::shared_ptr<EffectItemModel> &effect, const QMap<QString, QString> &values, Fun &undo, Fun &redo, bool invalidateAudio = true);
 };

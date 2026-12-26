@@ -1046,6 +1046,12 @@ void VideoWidget::onFrameDisplayed(const SharedFrame &frame)
 
 void VideoWidget::purgeCache()
 {
+    // While an edit is in progress (sound sliders, colors, equalizer, timeline insertions, ...)
+    // skip flushing the audio buffer and seeking, so the audio pipeline is not forced to
+    // re-decode on every tick and playback does not stutter or glitch.
+    if (pCore->isAudioInvalidationPaused()) {
+        return;
+    }
     if (m_consumer) {
         // m_consumer->set("buffer", 1);
         m_consumer->purge();

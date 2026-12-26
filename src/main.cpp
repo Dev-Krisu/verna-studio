@@ -271,6 +271,11 @@ int main(int argc, char *argv[])
     KIconTheme::initTheme();
 
     Application app(argc, argv);
+    QIcon::setThemeSearchPaths(QStringList() << QDir::homePath() + QStringLiteral("/.local/share/icons") << QStringLiteral("/usr/share/icons") << QIcon::themeSearchPaths());
+    QIcon::setThemeName(QStringLiteral("breeze-dark"));
+    QIcon::setFallbackThemeName(QStringLiteral("breeze"));
+    KIconTheme::initTheme();
+    KIconLoader::global()->reconfigure(QStringLiteral("verna"));
 
     TitleFonts::provide();
 
@@ -345,7 +350,7 @@ int main(int argc, char *argv[])
     // non developers (alphabetical)
     aboutData.addCredit(i18n("Farid Abdelnour"), i18n("Logo, promotion, testing"));
     aboutData.addCredit(i18n("balooii"),  i18n("Monitor, scopes, and timeline QOL improvements"));
-    aboutData.addCredit(i18n("Nicolas Carion"), i18n("Code re-architecture & timeline rewrite (2019)"));
+    aboutData.addCredit(i18n("Nicolas Carion"), i18n("Code re-architecture && timeline rewrite (2019)"));
     aboutData.addCredit(i18n("Dan Dennedy"), i18n("MLT maintainer, Bug fixing, etc."));
     aboutData.addCredit(i18n("Darby Johnston"), i18n("OTIO rewrite"));
     aboutData.addCredit(i18n("Bernd Jordan"), i18n("Core team member, documentation, effect UI and testing, community support"));
@@ -368,6 +373,9 @@ int main(int argc, char *argv[])
 
     // Set application data
     KAboutData::setApplicationData(aboutData);
+    QIcon::setThemeSearchPaths(QStringList() << QDir::homePath() + QStringLiteral("/.local/share/icons") << QStringLiteral("/usr/share/icons") << QIcon::themeSearchPaths());
+    QIcon::setThemeName(QStringLiteral("breeze-dark"));
+    QIcon::setFallbackThemeName(QStringLiteral("breeze"));
 #ifndef Q_OS_MACOS // skip this on macOS to have proper mime-type icon visible
     app.setWindowIcon(QIcon(QStringLiteral(":/pics/verna.png")));
 #endif

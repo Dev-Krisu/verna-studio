@@ -217,7 +217,10 @@ void KisCurveWidget::mouseMoveEvent(QMouseEvent *e)
             leftX = m_curve.points().at(m_currentPointIndex - 1).x() + POINT_AREA;
             rightX = 1.0;
         } else {
-            Q_ASSERT(m_currentPointIndex > 0 && m_currentPointIndex < m_curve.points().count() - 1);
+            if (m_currentPointIndex <= 0 || m_currentPointIndex >= m_curve.points().count() - 1) {
+                // Point index invalid (e.g. after addPoint() re-sorted the points), abort this move
+                return;
+            }
 
             // the 1E-4 addition so we can grab the dot later.
             leftX = m_curve.points().at(m_currentPointIndex - 1).x() + POINT_AREA;

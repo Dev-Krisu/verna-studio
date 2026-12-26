@@ -194,7 +194,7 @@ void ClipSelection::setValue(Setting setting, double value, int decimals, bool f
         targets = all;
     }
     const bool done = change(
-        targets, changeText(setting), [setting, value](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setValue(setting, value, undo, redo); },
+        targets, changeText(setting), [setting, value, finished](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setValue(setting, value, undo, redo, finished); },
         finished);
     if (!done) {
         pCore->displayMessage(setting == Setting::Speed ? i18n("There is not enough free space behind the clip to change its speed")
@@ -289,7 +289,7 @@ void ClipSelection::setBand(int index, const ClipAdjustments::Band &band, bool f
     }
     change(
         targets, i18n("Change equalizer"),
-        [index, band](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setBand(index, band, undo, redo); }, finished);
+        [index, band, finished](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setBand(index, band, undo, redo, finished); }, finished);
 }
 
 void ClipSelection::resetColors()
@@ -402,6 +402,14 @@ void ClipSelection::reset(const QList<Section> &sections, const QString &text)
 
 bool ClipSelection::change(const QList<int> &clips, const QString &text, const Change &change, bool finished)
 {
+    // Pause audio invalidation while any edit is applied, so changing colors, tone, curve,
+    // volume, equalizer or any other setting does not force the audio pipeline to re-decode
+    // on every tick. The guard resets on every return path (including early returns).
+    pCore->setAudioInvalidationPaused(true);
+    struct ScopeGuard {
+        ~ScopeGuard() { pCore->setAudioInvalidationPaused(false); }
+    } guard;
+
     // Show what is changed
     setHidden(Tools::None);
     const int playhead = pCore->getMonitorPosition();

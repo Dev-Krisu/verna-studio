@@ -277,7 +277,7 @@ double ClipAdjustments::value(Setting setting) const
     return 0;
 }
 
-bool ClipAdjustments::setValue(Setting setting, double value, Fun &undo, Fun &redo)
+bool ClipAdjustments::setValue(Setting setting, double value, Fun &undo, Fun &redo, bool finished)
 {
     const QSize frame = pCore->getCurrentFrameSize();
     QRectF picture = rect();
@@ -330,7 +330,7 @@ bool ClipAdjustments::setValue(Setting setting, double value, Fun &undo, Fun &re
     case Setting::Leveling:
     case Setting::Hissing:
     case Setting::Balance:
-        return setSoundValue(setting, value, undo, redo);
+        return setSoundValue(setting, value, undo, redo, finished);
     }
     return false;
 }
@@ -669,11 +669,11 @@ double ClipAdjustments::soundValue(Setting setting) const
     }
 }
 
-bool ClipAdjustments::setSoundValue(Setting setting, double value, Fun &undo, Fun &redo)
+bool ClipAdjustments::setSoundValue(Setting setting, double value, Fun &undo, Fun &redo, bool finished)
 {
     const double part = value / 100;
     const auto set = [&](const QString &id, const QMap<QString, QString> &values) {
-        return setConstants(requireSoundEffect(id, undo, redo), values, undo, redo);
+        return setConstants(requireSoundEffect(id, undo, redo), values, undo, redo, finished);
     };
     switch (setting) {
     case Setting::Noise:
@@ -734,10 +734,10 @@ ClipAdjustments::Bands ClipAdjustments::bands() const
     return result;
 }
 
-bool ClipAdjustments::setBand(int index, const Band &band, Fun &undo, Fun &redo)
+bool ClipAdjustments::setBand(int index, const Band &band, Fun &undo, Fun &redo, bool finished)
 {
     return setConstants(requireSoundEffect(bandEffect(index), undo, redo),
-                        {{FrequencyParameter, QString::number(band.frequency)}, {GainParameter, QString::number(band.gain)}}, undo, redo);
+                        {{FrequencyParameter, QString::number(band.frequency)}, {GainParameter, QString::number(band.gain)}}, undo, redo, finished);
 }
 
 std::shared_ptr<EffectItemModel> ClipAdjustments::requireSoundEffect(const QString &id, Fun &undo, Fun &redo)
@@ -745,7 +745,7 @@ std::shared_ptr<EffectItemModel> ClipAdjustments::requireSoundEffect(const QStri
     return has(Section::SoundTools) ? requireEffect(stack()->getBuiltInEffect(id), id, HiddenBuiltIn, undo, redo) : nullptr;
 }
 
-bool ClipAdjustments::setConstants(const std::shared_ptr<EffectItemModel> &effect, const QMap<QString, QString> &values, Fun &undo, Fun &redo)
+bool ClipAdjustments::setConstants(const std::shared_ptr<EffectItemModel> &effect, const QMap<QString, QString> &values, Fun &undo, Fun &redo, bool invalidateAudio)
 {
     if (!effect) {
         return false;
@@ -755,11 +755,17 @@ bool ClipAdjustments::setConstants(const std::shared_ptr<EffectItemModel> &effec
     for (auto it = values.cbegin(); it != values.cend(); ++it) {
         previous.insert(it.key(), effect->getParamFromName(it.key()).toString());
     }
-    const auto apply = [effect](const QMap<QString, QString> &parameters) {
-        return [effect, parameters]() {
+    const auto apply = [effect, invalidateAudio](const QMap<QString, QString> &parameters) {
+        return [effect, parameters, invalidateAudio]() {
             for (auto it = parameters.cbegin(); it != parameters.cend(); ++it) {
                 if (effect->getParamFromName(it.key()).toString() != it.value()) {
-                    effect->AssetParameterModel::setParameter(it.key(), it.value());
+                    // When dragging a sound slider, skip invalidateAudio() so the audio pipeline is not
+                    // forced to re-decode on every tick. The value is still applied to the MLT asset.
+                    if (invalidateAudio || !effect->isAudio()) {
+                        effect->AssetParameterModel::setParameter(it.key(), it.value());
+                    } else {
+                        effect->AssetParameterModel::setParameter(it.key(), it.value(), false);
+                    }
                 }
             }
             return true;

@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+if [[ ! -f build/build.ninja ]]; then
+    cmake -B build -G Ninja \
+        -DCMAKE_INSTALL_PREFIX="$HOME/.local" \
+        -DCMAKE_PREFIX_PATH="$HOME/.local" \
+        -DCMAKE_BUILD_TYPE=Debug \
+        -DCMAKE_CXX_FLAGS_DEBUG="-O1 -fpch-preprocess" \
+        -DCMAKE_C_FLAGS_DEBUG="-O1" \
+        -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+        -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+        -DBUILD_TESTING=OFF \
+        -DBUILD_RUN_QMLLINT=OFF
+fi
+
+cmake --build build -j$(nproc)
+cmake --install build > build/install.log
+
+export PATH="$HOME/.local/bin:$PATH"
+export LD_LIBRARY_PATH="$HOME/.local/lib:$HOME/.local/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+export MLT_REPOSITORY="$HOME/.local/lib/mlt-7"
+export MLT_DATA="$HOME/.local/share/mlt-7"
+export MLT_PROFILES_PATH="$HOME/.local/share/mlt-7/profiles"
+export MLT_PRESETS_PATH="$HOME/.local/share/mlt-7/presets"
+export XDG_DATA_DIRS="$HOME/.local/share:/usr/local/share:/usr/share:${XDG_DATA_DIRS:-}"
+export ICON_THEME=breeze-dark
+
+exec verna "$@"

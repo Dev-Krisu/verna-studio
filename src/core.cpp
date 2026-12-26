@@ -1710,6 +1710,7 @@ void Core::invalidateRange(QPair<int, int> range)
 
 void Core::invalidateAudioRange(const QUuid &uuid, int /*in*/, int /*out*/)
 {
+    if (m_audioInvalidationPaused) return;
     if (!m_guiConstructed || !m_mainWindow->getCurrentTimeline() || m_mainWindow->getCurrentTimeline()->loading) return;
     // TODO: invalidate only the item range and regenerate partial audio
     const QString binId = m_projectItemModel->getSequenceId(uuid);
@@ -1718,6 +1719,7 @@ void Core::invalidateAudioRange(const QUuid &uuid, int /*in*/, int /*out*/)
 
 void Core::invalidateAudio(ObjectId itemId)
 {
+    if (m_audioInvalidationPaused) return;
     if (!m_guiConstructed || !m_mainWindow->getCurrentTimeline() || m_mainWindow->getCurrentTimeline()->loading) return;
     switch (itemId.type) {
     case KdenliveObjectType::TimelineClip:
@@ -1740,6 +1742,16 @@ void Core::invalidateAudio(ObjectId itemId)
         // compositions should not apply to audio
         break;
     }
+}
+
+void Core::setAudioInvalidationPaused(bool paused)
+{
+    m_audioInvalidationPaused = paused;
+}
+
+bool Core::isAudioInvalidationPaused() const
+{
+    return m_audioInvalidationPaused;
 }
 
 void Core::invalidateItem(ObjectId itemId)
