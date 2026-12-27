@@ -64,6 +64,9 @@ public:
      */
     void setEffectStackEnabled(bool enabled);
 
+    /** @brief Resolve a drag from an effect stack, rejecting stale rows or a different effect at the same row. */
+    static std::shared_ptr<EffectStackModel> resolveDragSource(const QStringList &source, const QString &effectId, int &row);
+
     /** @brief Returns an effect or group from the stack (at the given row) */
     std::shared_ptr<AbstractEffectItem> getEffectStackRow(int row, const std::shared_ptr<TreeItem> &parentItem = nullptr);
     std::shared_ptr<AssetParameterModel> getAssetModelById(const QString &effectId);

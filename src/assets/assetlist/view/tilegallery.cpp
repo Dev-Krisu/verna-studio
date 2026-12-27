@@ -6,6 +6,7 @@
 #include "tilegallery.h"
 #include "style/vernastyle.h"
 
+#include <KAcceleratorManager>
 #include <QAbstractButton>
 #include <QApplication>
 #include <QDrag>
@@ -37,7 +38,9 @@ public:
         : QAbstractButton(parent)
         , m_tile(tile)
     {
-        setText(tile.name);
+        // This custom painter displays plain text, without Qt mnemonic processing.
+        KAcceleratorManager::setNoAccel(this);
+        setAccessibleName(tile.name);
         setAccessibleDescription(tile.description);
         setToolTip(tile.description);
         setAttribute(Qt::WA_Hover);
@@ -120,7 +123,7 @@ protected:
             const int lineHeight = fontMetrics().height();
             const QRect name(RowPadding + 2, RowPadding, width() - 2 * RowPadding - 4 - (marked ? PlusSize + 4 : 0), lineHeight);
             painter.setPen(palette().color(QPalette::WindowText));
-            painter.drawText(name, Qt::AlignLeft | Qt::AlignVCenter, fontMetrics().elidedText(text(), Qt::ElideRight, name.width()));
+            painter.drawText(name, Qt::AlignLeft | Qt::AlignVCenter, fontMetrics().elidedText(m_tile.name, Qt::ElideRight, name.width()));
             painter.setPen(VernaStyle::dimmedTextColor(palette()));
             painter.drawText(name.translated(0, lineHeight), Qt::AlignLeft | Qt::AlignVCenter,
                              fontMetrics().elidedText(m_tile.description.simplified(), Qt::ElideRight, name.width()));
@@ -148,7 +151,7 @@ protected:
         }
         const QRect name(0, int(frame.bottom()) + TextGap, width(), fontMetrics().height());
         painter.setPen(marked ? palette().color(QPalette::WindowText) : VernaStyle::dimmedTextColor(palette()));
-        painter.drawText(name, Qt::AlignHCenter | Qt::AlignTop, fontMetrics().elidedText(text(), Qt::ElideRight, name.width()));
+        painter.drawText(name, Qt::AlignHCenter | Qt::AlignTop, fontMetrics().elidedText(m_tile.name, Qt::ElideRight, name.width()));
     }
 
 private:
@@ -186,14 +189,14 @@ private:
         if (!isRow() && !still().isNull()) {
             return still().scaledToWidth(int(96 * devicePixelRatioF()), Qt::SmoothTransformation);
         }
-        const QSize size(fontMetrics().horizontalAdvance(text()) + 2 * RowPadding, fontMetrics().height() + RowPadding);
+        const QSize size(fontMetrics().horizontalAdvance(m_tile.name) + 2 * RowPadding, fontMetrics().height() + RowPadding);
         QPixmap label(size * devicePixelRatioF());
         label.setDevicePixelRatio(devicePixelRatioF());
         label.fill(palette().color(QPalette::Highlight));
         QPainter painter(&label);
         painter.setFont(font());
         painter.setPen(palette().color(QPalette::HighlightedText));
-        painter.drawText(QRect(QPoint(), size), Qt::AlignCenter, text());
+        painter.drawText(QRect(QPoint(), size), Qt::AlignCenter, m_tile.name);
         return label;
     }
 
@@ -303,10 +306,16 @@ void TileGallery::arrange()
         int column = 0;
         int lineHeight = 0;
         for (GalleryTile *tile : group.tiles) {
+            // Finish a partial row of pictures before a full-width search result.
+            if (tile->isRow() && column > 0) {
+                column = 0;
+                y += lineHeight + Gap;
+            }
             const int left = tile->isRow() ? 0 : qRound(column * (tileWidth + Gap));
             const int right = tile->isRow() ? available : qRound(column * (tileWidth + Gap) + tileWidth);
-            lineHeight = tile->heightForWidth(right - left);
-            tile->setGeometry(Margin + left, y, right - left, lineHeight);
+            const int height = tile->heightForWidth(right - left);
+            lineHeight = column == 0 ? height : std::max(lineHeight, height);
+            tile->setGeometry(Margin + left, y, right - left, height);
             if (tile->isRow() || ++column == columns) {
                 column = 0;
                 y += lineHeight + (tile->isRow() ? Gap / 2 : Gap);

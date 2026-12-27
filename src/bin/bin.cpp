@@ -5268,6 +5268,9 @@ void Bin::slotEffectDropped(const QStringList &effectData, const QModelIndex &pa
 
 bool Bin::doPasteEffect(std::vector<QString> ids, const QStringList &effectData)
 {
+    if (ids.empty() || effectData.isEmpty() || effectData.constFirst().isEmpty()) {
+        return false;
+    }
     bool res = true;
     Fun undo = []() { return true; };
     Fun redo = []() { return true; };
@@ -5307,11 +5310,18 @@ bool Bin::doPasteEffect(std::vector<QString> ids, const QStringList &effectData)
             clipList << clip;
         }
     }
-    if (effectData.count() == 6) {
+    if (clipList.isEmpty()) {
+        return false;
+    }
+    if (effectData.size() > 2 || (effectData.size() == 2 && !effectData.at(1).isEmpty())) {
         // Paste effect from another stack
-        std::shared_ptr<EffectStackModel> sourceStack = pCore->getItemEffectStack(QUuid(effectData.at(4)), effectData.at(1).toInt(), effectData.at(2).toInt());
+        int row = -1;
+        const auto sourceStack = EffectStackModel::resolveDragSource(effectData.mid(1), effectData.constFirst(), row);
+        if (!sourceStack) {
+            return false;
+        }
         for (auto &c : clipList) {
-            res = res && c->copyEffectWithUndo(sourceStack, effectData.at(3).toInt(), undo, redo);
+            res = res && c->copyEffectWithUndo(sourceStack, row, undo, redo);
         }
     } else {
         for (auto &c : clipList) {
@@ -6701,25 +6711,29 @@ void Bin::invalidateClip(const QString &binId)
     }
 }
 
-void Bin::invalidateClipAudio(const QString &binId)
+void Bin::invalidateClipAudio(const QSet<QString> &binIds)
 {
-    std::shared_ptr<ProjectClip> clip = getBinClip(binId);
-    if (!clip) {
-        // Clip was deleted, abort
-        qCDebug(KDENLIVE_LOG) << "CLIP NOT FOUND: " << binId;
-        return;
-    }
-    if (clip->clipType() == ClipType::Timeline) {
-        clip->markAudioDirty();
-    }
-    if (clip->hasAudio()) {
-        QMap<QUuid, QList<int>> allIds = clip->getAllTimelineInstances();
-        QMapIterator<QUuid, QList<int>> i(allIds);
-        while (i.hasNext()) {
-            i.next();
-            QList<int> values = i.value();
-            for (int j : std::as_const(values)) {
-                pCore->invalidateAudio(ObjectId(KdenliveObjectType::TimelineClip, j, i.key()));
+    // A clip may occur thousands of times in one sequence. Visit each parent
+    // once, including shared ancestors of nested sequences.
+    QSet<QString> visited = binIds;
+    QStringList pending = binIds.values();
+    while (!pending.isEmpty()) {
+        const auto clip = getBinClip(pending.takeLast());
+        if (!clip) {
+            continue;
+        }
+        if (clip->clipType() == ClipType::Timeline) {
+            clip->markAudioDirty();
+        }
+        if (!clip->hasAudio()) {
+            continue;
+        }
+        const auto parents = clip->registeredUuids();
+        for (const QUuid &uuid : parents) {
+            const QString parent = m_itemModel->getSequenceId(uuid);
+            if (!parent.isEmpty() && !visited.contains(parent)) {
+                visited.insert(parent);
+                pending.append(parent);
             }
         }
     }

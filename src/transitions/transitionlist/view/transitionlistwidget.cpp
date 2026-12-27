@@ -17,6 +17,7 @@
 
 #include <QDir>
 #include <QHeaderView>
+#include <QPersistentModelIndex>
 #include <QProcess>
 #include <QScrollBar>
 #include <QStandardPaths>
@@ -290,6 +291,8 @@ void TransitionListWidget::previewDone(int exitCode, QProcess::ExitStatus exitSt
 {
     m_generatePreviewAction->setEnabled(true);
     if (exitCode == 0 && exitStatus == QProcess::NormalExit) {
+        iconViewExited();
+        m_iconDelegate->clearPreviews();
         // Force refresh of the view
         if (isIconView()) {
             m_effectsIcon->reset();
@@ -349,9 +352,10 @@ void TransitionListWidget::iconViewEntered(const QModelIndex &ix)
     if (movie) {
         m_hoveredTransition = transitionId;
         // Connect to frameChanged to trigger repaint
-        m_hoverAnimationConnection = connect(movie, &QMovie::updated, [this, ix]() {
-            auto index = m_proxyModel->mapToSource(ix);
-            Q_EMIT m_model->dataChanged(index, index, {Qt::DecorationRole, Qt::DisplayRole});
+        m_hoverAnimationConnection = connect(movie, &QMovie::updated, this, [this, index = QPersistentModelIndex(ix)]() {
+            if (index.isValid()) {
+                m_effectsIcon->update(index);
+            }
         });
         movie->start();
         qCDebug(KDENLIVE_LOG) << "Start Animation...";
@@ -361,9 +365,10 @@ void TransitionListWidget::iconViewEntered(const QModelIndex &ix)
 void TransitionListWidget::iconViewExited()
 {
     if (!m_hoveredTransition.isEmpty()) {
-        auto movie = m_iconDelegate->getMovie(m_hoveredTransition, true);
-        movie->stop();
         QObject::disconnect(m_hoverAnimationConnection);
+        if (auto *movie = m_iconDelegate->getMovie(m_hoveredTransition, true)) {
+            movie->stop();
+        }
         m_hoveredTransition.clear();
     }
 }

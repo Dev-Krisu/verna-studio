@@ -19,6 +19,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <array>
 
 namespace {
 
@@ -67,12 +68,16 @@ int matchQuality(const TileGallery::Tile &tile, const QString &text)
 
 QVector<TileGallery::Tile> bestMatches(const QVector<TileGallery::Tile> &tiles, const QString &text)
 {
-    QVector<TileGallery::Tile> result;
-    for (int quality = 0; quality < 3; ++quality) {
-        std::copy_if(tiles.cbegin(), tiles.cend(), std::back_inserter(result),
-                     [&text, quality](const TileGallery::Tile &tile) { return matchQuality(tile, text) == quality; });
+    std::array<QVector<TileGallery::Tile>, 3> matches;
+    for (const auto &tile : tiles) {
+        const int quality = matchQuality(tile, text);
+        if (quality >= 0) {
+            matches[quality].append(tile);
+        }
     }
-    return result;
+    matches[0] += matches[1];
+    matches[0] += matches[2];
+    return matches[0];
 }
 
 } // namespace
@@ -119,7 +124,7 @@ AssetGallery::AssetGallery(Kind kind, AssetListWidget *list, QWidget *parent)
         for (const QString &name : group.names) {
             TileGallery::Tile tile;
             tile.id = OwnPrefix + name;
-            if (!isEffects && !TransitionsRepository::get()->exists(tile.id)) {
+            if (!isEffects && name == QLatin1String("dissolve")) {
                 tile.id = name;
             }
             // Some of them need a library that is not installed everywhere

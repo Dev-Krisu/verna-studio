@@ -7,6 +7,7 @@
 #include "style/vernastyle.h"
 
 #include <KConfigGroup>
+#include <KAcceleratorManager>
 #include <KLocalizedString>
 #include <KSharedConfig>
 
@@ -71,10 +72,12 @@ public:
     DestinationTile(const QString &id, const QString &title, const QString &description, const ExportSettings &settings, QWidget *parent)
         : QAbstractButton(parent)
         , m_id(id)
+        , m_title(title)
         , m_description(description)
         , m_settings(settings)
     {
-        setText(title);
+        KAcceleratorManager::setNoAccel(this);
+        setAccessibleName(title);
         setAccessibleDescription(description);
         setCheckable(true);
         setAttribute(Qt::WA_Hover);
@@ -127,7 +130,7 @@ protected:
         const int lineHeight = fontMetrics().height();
         const QRect title(left, height() / 2 - lineHeight, right - left, lineHeight);
         painter.setPen(palette().color(QPalette::WindowText));
-        painter.drawText(title, Qt::AlignLeft | Qt::AlignVCenter, fontMetrics().elidedText(text(), Qt::ElideRight, title.width()));
+        painter.drawText(title, Qt::AlignLeft | Qt::AlignVCenter, fontMetrics().elidedText(m_title, Qt::ElideRight, title.width()));
         painter.setPen(VernaStyle::dimmedTextColor(palette()));
         painter.drawText(title.translated(0, lineHeight), Qt::AlignLeft | Qt::AlignVCenter,
                          fontMetrics().elidedText(m_description, Qt::ElideRight, title.width()));
@@ -135,6 +138,7 @@ protected:
 
 private:
     QString m_id;
+    QString m_title;
     QString m_description;
     ExportSettings m_settings;
     QToolButton *m_button{nullptr};

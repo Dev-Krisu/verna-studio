@@ -5,6 +5,7 @@
 
 #include "transitiontreemodel.hpp"
 #include "abstractmodel/treeitem.hpp"
+#include "assets/assetlist/view/assetgallery.h"
 #include "kdenlivesettings.h"
 #include "macros.hpp"
 #include "transitions/transitionsrepository.hpp"
@@ -150,13 +151,18 @@ void TransitionTreeModel::editCustomAsset(const QString &, const QString &, cons
 
 QMimeData *TransitionTreeModel::mimeData(const QModelIndexList &indexes) const
 {
+    if (indexes.isEmpty() || !indexes.constFirst().isValid()) {
+        return nullptr;
+    }
     QMimeData *mimeData = new QMimeData;
     std::shared_ptr<TreeItem> item = getItemById(int(indexes.first().internalId()));
     if (item) {
         const QString assetId = item->dataColumn(AssetTreeModel::IdCol).toString();
-        mimeData->setData(QStringLiteral("kdenlive/composition"), assetId.toUtf8());
-        AssetListType::AssetType type = item->dataColumn(TypeCol).value<AssetListType::AssetType>();
-        if (type == AssetListType::AssetType::AudioTransition) {
+        using Type = AssetListType::AssetType;
+        const auto type = item->dataColumn(TypeCol).value<Type>();
+        const bool atJoin = type == Type::VideoTransition || type == Type::LumaTransition;
+        mimeData->setData(atJoin ? AssetGallery::transitionMimeType() : QStringLiteral("kdenlive/composition"), assetId.toUtf8());
+        if (type == Type::AudioTransition || type == Type::AudioComposition) {
             mimeData->setData(QStringLiteral("type"), "audio");
         }
     }

@@ -1636,11 +1636,11 @@ void Core::clearAssetPanel(int itemId)
 
 std::shared_ptr<EffectStackModel> Core::getItemEffectStack(const QUuid &uuid, int itemType, int itemId)
 {
-    if (!m_guiConstructed) return nullptr;
+    if (!m_guiConstructed || !currentDoc()) return nullptr;
     switch (itemType) {
     case int(KdenliveObjectType::TimelineClip): {
         auto tl = currentDoc()->getTimeline(uuid, true);
-        if (tl) {
+        if (tl && tl->isClip(itemId)) {
             return tl->getClipEffectStack(itemId);
         } else {
             return nullptr;
@@ -1648,7 +1648,7 @@ std::shared_ptr<EffectStackModel> Core::getItemEffectStack(const QUuid &uuid, in
     }
     case int(KdenliveObjectType::TimelineTrack): {
         auto tl = currentDoc()->getTimeline(uuid, true);
-        if (tl) {
+        if (tl && tl->isTrack(itemId)) {
             return tl->getTrackEffectStackModel(itemId);
         } else {
             return nullptr;
@@ -1710,48 +1710,57 @@ void Core::invalidateRange(QPair<int, int> range)
 
 void Core::invalidateAudioRange(const QUuid &uuid, int /*in*/, int /*out*/)
 {
-    if (m_audioInvalidationPaused) return;
-    if (!m_guiConstructed || !m_mainWindow->getCurrentTimeline() || m_mainWindow->getCurrentTimeline()->loading) return;
     // TODO: invalidate only the item range and regenerate partial audio
-    const QString binId = m_projectItemModel->getSequenceId(uuid);
-    m_mainWindow->getBin()->invalidateClipAudio(binId);
+    if (m_guiConstructed) {
+        invalidateBinAudio(m_projectItemModel->getSequenceId(uuid));
+    }
 }
 
 void Core::invalidateAudio(ObjectId itemId)
 {
-    if (m_audioInvalidationPaused) return;
-    if (!m_guiConstructed || !m_mainWindow->getCurrentTimeline() || m_mainWindow->getCurrentTimeline()->loading) return;
     switch (itemId.type) {
     case KdenliveObjectType::TimelineClip:
-    case KdenliveObjectType::TimelineComposition: {
-        // TODO: invalidate only the item range and regenerate partial audio
-        const QString binId = m_projectItemModel->getSequenceId(itemId.uuid);
-        m_mainWindow->getBin()->invalidateClipAudio(binId);
-        break;
-    }
+    case KdenliveObjectType::TimelineComposition:
     case KdenliveObjectType::TimelineTrack:
-    case KdenliveObjectType::Master: {
-        const QString binId = m_projectItemModel->getSequenceId(itemId.uuid);
-        m_mainWindow->getBin()->invalidateClipAudio(binId);
+    case KdenliveObjectType::Master:
+        invalidateAudioRange(itemId.uuid, 0, 0);
         break;
-    }
     case KdenliveObjectType::BinClip:
-        m_mainWindow->getBin()->invalidateClipAudio(QString::number(itemId.itemId));
+        invalidateBinAudio(QString::number(itemId.itemId));
         break;
     default:
-        // compositions should not apply to audio
         break;
+    }
+}
+
+void Core::invalidateBinAudio(const QString &binId)
+{
+    if (binId.isEmpty() || !m_guiConstructed || !m_mainWindow->getCurrentTimeline() || m_mainWindow->getCurrentTimeline()->loading) {
+        return;
+    }
+    if (isAudioInvalidationPaused()) {
+        m_pendingAudioInvalidations.insert(binId);
+    } else {
+        m_mainWindow->getBin()->invalidateClipAudio({binId});
     }
 }
 
 void Core::setAudioInvalidationPaused(bool paused)
 {
-    m_audioInvalidationPaused = paused;
+    if (paused) {
+        ++m_audioInvalidationDepth;
+    } else if (m_audioInvalidationDepth > 0 && --m_audioInvalidationDepth == 0 && !m_pendingAudioInvalidations.isEmpty()) {
+        QSet<QString> pending;
+        pending.swap(m_pendingAudioInvalidations);
+        if (m_guiConstructed && m_mainWindow->getBin()) {
+            m_mainWindow->getBin()->invalidateClipAudio(pending);
+        }
+    }
 }
 
 bool Core::isAudioInvalidationPaused() const
 {
-    return m_audioInvalidationPaused;
+    return m_audioInvalidationDepth > 0;
 }
 
 void Core::invalidateItem(ObjectId itemId)

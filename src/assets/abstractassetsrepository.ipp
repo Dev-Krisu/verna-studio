@@ -184,7 +184,12 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::parseInf
         if (metadata->property_exists("title") && metadata->property_exists("identifier") && strlen(metadata->get("title")) > 0) {
             QString id = metadata->get("identifier");
             res.name = i18n(metadata->get("title"));
-            res.name[0] = res.name[0].toUpper();
+            if (res.name != QString::fromUtf8(metadata->get("title"))) {
+                res.name = KLocalizedString::removeAcceleratorMarker(res.name);
+            }
+            if (!res.name.isEmpty()) {
+                res.name[0] = res.name[0].toUpper();
+            }
             res.author = metadata->get("creator");
             res.version_str = metadata->get("version");
             res.version = int(ceil(100 * metadata->get_double("version")));
@@ -355,16 +360,6 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::exists(c
     return m_assets.count(assetId) > 0;
 }
 
-/** Asset names appear in lists, tiles and labels, where a Qt mnemonic '&'
- * would show up literally; strip it (keeping a literal '&&' as '&'). */
-inline QString plainAssetName(QString name)
-{
-    name.replace(QStringLiteral("&&"), QChar(0xE000));
-    name.remove(QLatin1Char('&'));
-    name.replace(QChar(0xE000), QLatin1Char('&'));
-    return name;
-}
-
 template <typename AssetType> QVector<QPair<QString, QString>> AbstractAssetsRepository<AssetType>::getNames() const
 {
     QVector<QPair<QString, QString>> res;
@@ -375,7 +370,7 @@ template <typename AssetType> QVector<QPair<QString, QString>> AbstractAssetsRep
             // Hide GPU effects/compositions when movit disabled
             continue;
         }
-        res.push_back({asset.first, plainAssetName(asset.second.name)});
+        res.push_back({asset.first, asset.second.name});
     }
     std::sort(res.begin(), res.end(), [](const QPair<QString, QString> &a, const QPair<QString, QString> &b) { return a.second < b.second; });
     return res;
@@ -401,7 +396,7 @@ template <typename AssetType> QVector<QPair<QString, QString>> AbstractAssetsRep
                 continue;
             }
         }
-        res.push_back({asset.first, plainAssetName(asset.second.name)});
+        res.push_back({asset.first, asset.second.name});
     }
     std::sort(res.begin(), res.end(), [](const QPair<QString, QString> &a, const QPair<QString, QString> &b) { return a.second < b.second; });
     return res;
@@ -440,7 +435,7 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::isUnique
 template <typename AssetType> QString AbstractAssetsRepository<AssetType>::getName(const QString &assetId) const
 {
     Q_ASSERT(m_assets.count(assetId) > 0);
-    return plainAssetName(m_assets.at(assetId).name);
+    return m_assets.at(assetId).name;
 }
 
 template <typename AssetType> QString AbstractAssetsRepository<AssetType>::getDescription(const QString &assetId) const
@@ -497,6 +492,11 @@ template <typename AssetType> bool AbstractAssetsRepository<AssetType>::parseInf
             res.name = i18nc(nameAndCtx.second.toUtf8().constData(), nameAndCtx.first.toUtf8().constData());
         } else {
             res.name = i18n(nameAndCtx.first.toUtf8().constData());
+        }
+        // Only translated strings may contain a keyboard mnemonic. Keep literal
+        // ampersands in XML names and user presets, including names like R&D.
+        if (res.name != nameAndCtx.first) {
+            res.name = KLocalizedString::removeAcceleratorMarker(res.name);
         }
     }
     // Update description if the xml provide one

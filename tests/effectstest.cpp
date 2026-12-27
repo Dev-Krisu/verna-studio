@@ -52,6 +52,23 @@ TEST_CASE("Effects stack", "[Effects]")
 
     REQUIRE(!anEffect.isEmpty());
 
+    SECTION("Apply the requested effect and reject invalid drag sources without adding undo steps")
+    {
+        const int step = undoStack->index();
+        REQUIRE(timeline->addClipEffect(cid1, QStringLiteral("missing.effect")).isEmpty());
+        REQUIRE(timeline->addClipEffect(-1, anEffect).isEmpty());
+        REQUIRE_FALSE(timeline->copyClipEffect(cid1, QStringLiteral("1-2-3"), anEffect));
+        REQUIRE_FALSE(timeline->copyTrackEffect(tid1, QStringLiteral("1,2,-1,,0"), anEffect));
+        REQUIRE(undoStack->index() == step);
+        const auto stack = timeline->getClipEffectStackModel(cid1);
+        REQUIRE(timeline->addClipEffect(cid1, anEffect).contains(cid1));
+        REQUIRE(stack->getAssetModelById(anEffect) != nullptr);
+        REQUIRE(undoStack->index() == step + 1);
+        undoStack->undo();
+        REQUIRE(stack->getAssetModelById(anEffect) == nullptr);
+        REQUIRE(stack->checkConsistency());
+    }
+
     SECTION("Create and delete effects")
     {
         REQUIRE(model->appendEffect(anEffect));

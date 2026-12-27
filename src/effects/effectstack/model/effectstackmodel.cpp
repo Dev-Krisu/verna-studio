@@ -755,6 +755,9 @@ bool EffectStackModel::appendEffect(const QString &effectId, bool makeCurrent, s
 
 std::pair<bool, bool> EffectStackModel::doAppendEffect(const QString &effectId, bool makeCurrent, stringMap params, Fun &undo, Fun &redo)
 {
+    if (!EffectsRepository::get()->exists(effectId)) {
+        return {false, false};
+    }
     QWriteLocker locker(&m_lock);
     if ((m_ownerId.type == KdenliveObjectType::TimelineClip || m_ownerId.type == KdenliveObjectType::TimelineTrack) && pCore->window() &&
         pCore->window()->effectIsMasterOnly(effectId)) {
@@ -1470,6 +1473,32 @@ void EffectStackModel::setEffectStackEnabled(bool enabled)
     }
     Q_EMIT dataChanged(indexes.first(), indexes.last(), {TimelineModel::EffectsEnabledRole});
     Q_EMIT enabledStateChanged();
+}
+
+std::shared_ptr<EffectStackModel> EffectStackModel::resolveDragSource(const QStringList &source, const QString &effectId, int &row)
+{
+    // EffectStackView::startDrag writes owner type, item, row, sequence and drop modifiers.
+    if (source.size() != 5 || effectId.isEmpty()) {
+        return nullptr;
+    }
+    bool typeOk, idOk, rowOk, flagsOk;
+    const int type = source.at(0).toInt(&typeOk);
+    const int id = source.at(1).toInt(&idOk);
+    row = source.at(2).toInt(&rowOk);
+    const QUuid uuid(source.at(3));
+    const int flags = source.at(4).toInt(&flagsOk);
+    if (!typeOk || !idOk || !rowOk || row < 0 || !flagsOk || flags < 0 || flags > 3 || (uuid.isNull() && type != int(KdenliveObjectType::BinClip))) {
+        return nullptr;
+    }
+    const auto stack = pCore->getItemEffectStack(uuid, type, id);
+    if (!stack || row >= stack->rowCount()) {
+        return nullptr;
+    }
+    const auto item = stack->getEffectStackRow(row);
+    if (!item || item->effectItemType() != EffectItemType::Effect || std::static_pointer_cast<EffectItemModel>(item)->getAssetId() != effectId) {
+        return nullptr;
+    }
+    return stack;
 }
 
 std::shared_ptr<AbstractEffectItem> EffectStackModel::getEffectStackRow(int row, const std::shared_ptr<TreeItem> &parentItem)

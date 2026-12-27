@@ -48,6 +48,7 @@ set(KdenliveTest_SOURCES
     subtitlestest.cpp
     timelinepreviewtest.cpp
     timelinepreviewtestb.cpp
+    tilegallerytest.cpp
     timewarptest.cpp
     titlertest.cpp
     titletexttest.cpp

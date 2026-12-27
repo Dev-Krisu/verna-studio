@@ -1080,7 +1080,9 @@ ParamType AssetParameterModel::paramTypeFromStr(const QString &type)
         return ParamType::Fontfamily;
     } else if (type == QLatin1String("filterjob")) {
         return ParamType::Filterjob;
-    } else if (type == QLatin1String("readonly")) {
+    } else if (type == QLatin1String("readonly") || type == QLatin1String("fixed")) {
+        // Fixed MLT values include luma resources, animations and EQ modes. Keep
+        // them as text through placeholder expansion, not as numeric expressions.
         return ParamType::Readonly;
     } else if (type == QLatin1String("hidden")) {
         return ParamType::Hidden;

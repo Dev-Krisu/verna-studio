@@ -217,6 +217,8 @@ public:
     Q_INVOKABLE int clipTargets() const;
     Q_INVOKABLE bool hasVideoTarget() const;
     bool autoScroll() const;
+    /** @brief Find an editable clip under the project monitor cursor, preferring the active audio track. */
+    int effectTargetAtPlayhead(bool audio) const;
     Q_INVOKABLE int activeTrack() const { return m_activeTrack; }
     Q_INVOKABLE int trimmingMainClip() const { return m_trimmingMainClip; }
     Q_INVOKABLE QColor videoColor() const;

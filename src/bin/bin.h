@@ -23,6 +23,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QListWidget>
 #include <QMutex>
 #include <QPushButton>
+#include <QSet>
 #include <QTimer>
 #include <QTreeView>
 #include <QUrl>
@@ -349,7 +350,7 @@ public:
     /** @brief A bin clip changed (its effects), invalidate preview */
     void invalidateClip(const QString &binId);
     /** @brief A bin clip changed (its effects), invalidate audio preview */
-    void invalidateClipAudio(const QString &binId);
+    void invalidateClipAudio(const QSet<QString> &binIds);
     /** @brief Update sequence audio thumb if necessary */
     void rebuildAudioThumb(const QString &binId);
     /** @brief Recreate missing proxies on document opening */
