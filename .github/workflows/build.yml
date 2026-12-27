@@ -131,6 +131,9 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    env:
+      CCACHE_DIR: ${{ github.workspace }}\.ccache
+      CCACHE_MAXSIZE: 1500M
     timeout-minutes: 180
     outputs:
       zip-path: ${{ steps.package.outputs.zip-path }}
@@ -144,7 +147,11 @@ jobs:
         with:
           msystem: ucrt64
           install: >-
-            git cmake ninja ccache python zip
+            git zip
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-ccache
+            mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-toolchain
             mingw-w64-ucrt-x86_64-qt6-base
             mingw-w64-ucrt-x86_64-qt6-declarative
@@ -191,12 +198,15 @@ jobs:
       - name: Restore compiler cache
         uses: actions/cache/restore@v4
         with:
-          path: /ccache
+          path: .ccache
           key: ccache-windows-${{ github.run_id }}
           restore-keys: ccache-windows-
       - name: Configure
         shell: msys2 {0}
         run: |
+          # The native CMake generator passes drive-letter paths to the compiler launcher.
+          # The MSYS build of ccache cannot resolve those paths.
+          command -v ccache
           cmake -B build -G Ninja \
             -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
             -DCMAKE_BUILD_TYPE=Release \
@@ -217,7 +227,7 @@ jobs:
       - name: Install to staging directory
         shell: msys2 {0}
         run: |
-          DESTDIR="$PWD/staging" cmake --install build
+          cmake --install build --prefix "$PWD/staging${MINGW_PREFIX}"
       - name: "Smoke test: start the program"
         shell: msys2 {0}
         continue-on-error: true
@@ -255,7 +265,7 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: /ccache
+          path: .ccache
           key: ccache-windows-${{ github.run_id }}
 
   # The files of a run can only be downloaded in the browser. This also keeps the screenshots as loose git objects,
