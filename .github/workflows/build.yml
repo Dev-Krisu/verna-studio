@@ -52,7 +52,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: /ccache
-          key: ccache-linux-${{ github.run_id }}
+          key: ccache-linux-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-linux-
       - name: Configure
         run: |
@@ -106,7 +106,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: /ccache
-          key: ccache-linux-${{ github.run_id }}
+          key: ccache-linux-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -128,10 +128,10 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: .ccache-appimage
-          key: ccache-appimage-${{ github.run_id }}
+          key: ccache-appimage-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-appimage-
       - name: Build Linux Release and package AppImage in Arch
         run: |
@@ -140,6 +140,13 @@ jobs:
             -e CCACHE_DIR=/src/.ccache-appimage -e CCACHE_MAXSIZE=1500M \
             -e CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime \
             -e CCACHE_COMPILERCHECK=content archlinux:base-devel bash .github/build-appimage.sh
+      # Keep the compiler results even if packaging or startup fails.
+      - name: Save AppImage compiler cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache-appimage
+          key: ccache-appimage-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Run packaged Verna on Ubuntu outside the build container
         run: bash packaging/appimage/verify.sh Verna-*.AppImage
       - uses: actions/upload-artifact@v4
@@ -156,7 +163,6 @@ jobs:
     env:
       CCACHE_DIR: ${{ github.workspace }}\.ccache
       CCACHE_MAXSIZE: 1500M
-      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
       CCACHE_COMPILERCHECK: content
     timeout-minutes: 180
     outputs:
@@ -237,7 +243,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ccache
-          key: ccache-windows-${{ github.run_id }}
+          key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-windows-
       - name: Configure
         shell: msys2 {0}
@@ -245,10 +251,12 @@ jobs:
           set -euo pipefail
           # The native CMake generator passes drive-letter paths to the compiler launcher.
           # The MSYS build of ccache cannot resolve those paths.
+          # A regenerated MinGW .gch changes the key of every vernaLib object.
+          # Let ccache track the actual headers across fresh Windows runners.
           command -v ccache
           cmake -B build -G Ninja \
             -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
-            -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-fpch-preprocess \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DBUILD_TESTING=OFF \
@@ -263,6 +271,7 @@ jobs:
         shell: msys2 {0}
         run: |
           set -o pipefail
+          ccache --zero-stats
           cmake --build build -- -k 0 2>&1 | tee build.log
           ccache --show-stats
       - name: Install to staging directory
@@ -307,7 +316,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .ccache
-          key: ccache-windows-${{ github.run_id }}
+          key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
 
   # The files of a run can only be downloaded in the browser. This also keeps the screenshots as loose git objects,
   # without any commit or branch, so that they can be read with the GitHub API.

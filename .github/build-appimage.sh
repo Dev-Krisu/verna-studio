@@ -10,7 +10,9 @@ cmake -B build-appimage -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_CXX_FLAGS=-fpch-preprocess \
     -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache \
     -DBUILD_TESTING=OFF -DBUILD_RUN_QMLLINT=OFF -DFETCH_OTIO=OFF
+ccache --zero-stats
 cmake --build build-appimage
 ccache --show-stats
+chown -R "$(stat -c %u:%g .)" "$CCACHE_DIR"
 bash packaging/appimage/build.sh
-chown -R "$(stat -c %u:%g .)" "$CCACHE_DIR" Verna-*.AppImage*
+chown "$(stat -c %u:%g .)" Verna-*.AppImage*

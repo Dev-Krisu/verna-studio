@@ -85,7 +85,15 @@ for exe in verna verna_render melt ffmpeg ffplay ffprobe; do
     mv "$prefix/bin/$exe" "$prefix/shared/bin/"
     ln "$prefix/sharun" "$prefix/bin/$exe"
 done
+# The GUI calls melt, while headless startup and render jobs look up melt-7.
+# sharun dispatches by argv[0], so provide both names on both sides.
+ln "$prefix/shared/bin/melt" "$prefix/shared/bin/melt-7"
+ln "$prefix/sharun" "$prefix/bin/melt-7"
 "$prefix/sharun" --gen-lib-path
+MLT_REPOSITORY="$prefix/lib/mlt-7" MLT_DATA="$prefix/share/mlt" \
+    FREI0R_PATH="$prefix/lib/frei0r-1" QT_QPA_PLATFORM=offscreen \
+    timeout 60 "$prefix/bin/melt-7" -query filters > "$work/filters"
+grep -Fq 'frei0r.pixeliz0r' "$work/filters"
 cp packaging/appimage/AppRun "$app/"
 cp "$prefix/share/applications/org.verna.VernaStudio.desktop" "$app/"
 cp data/icons/256-apps-verna.png "$app/verna.png"
