@@ -193,7 +193,12 @@ TimelineModel::~TimelineModel()
         field->block();
         // Make sure all previous track compositing is removed
         while (service != nullptr && service->is_valid()) {
-            if (service->type() == mlt_service_transition_type) {
+            const auto type = service->type();
+            if (type == mlt_service_multitrack_type) {
+                // A child tractor owns its own transitions.
+                break;
+            }
+            if (type == mlt_service_transition_type) {
                 Mlt::Transition t(mlt_transition(service->get_service()));
                 service.reset(service->producer());
                 // remove all compositing
@@ -7409,50 +7414,46 @@ bool TimelineModel::checkConsistency(const std::vector<int> &guideSnaps)
     QScopedPointer<Mlt::Field> field(m_tractor->field());
     field->block();
 
-    mlt_service nextservice = mlt_service_get_producer(field->get_service());
-    mlt_service_type mlt_type = mlt_service_identify(nextservice);
-    while (nextservice != nullptr) {
-        if (mlt_type == mlt_service_transition_type) {
-            auto tr = mlt_transition(nextservice);
-            if (mlt_properties_get_int(MLT_TRANSITION_PROPERTIES(tr), "internal_added") > 0) {
-                // Skip track compositing
-                nextservice = mlt_service_producer(nextservice);
-                continue;
-            }
-            int currentTrack = mlt_transition_get_b_track(tr);
-            int currentATrack = mlt_transition_get_a_track(tr);
-            if (currentTrack == currentATrack) {
-                // Skip invalid transitions created by MLT on track deletion
-                nextservice = mlt_service_producer(nextservice);
-                continue;
-            }
-
-            int currentIn = mlt_transition_get_in(tr);
-            int currentOut = mlt_transition_get_out(tr);
-
-            int foundId = -1;
-            // we iterate to try to find a matching compo
-            for (int compoId : remaining_compo) {
-                if (getTrackMltIndex(getCompositionTrackId(compoId)) == currentTrack && m_allCompositions[compoId]->getATrack() == currentATrack &&
-                    m_allCompositions[compoId]->getIn() == currentIn && m_allCompositions[compoId]->getOut() == currentOut) {
-                    foundId = compoId;
-                    break;
-                }
-            }
-            if (foundId == -1) {
-                qCWarning(KDENLIVE_LOG) << "No matching composition IN: " << currentIn << ", OUT: " << currentOut << ", TRACK: " << currentTrack << " / " << currentATrack
-                           << ", SERVICE: " << mlt_properties_get(MLT_TRANSITION_PROPERTIES(tr), "mlt_service")
-                           << "\nID: " << mlt_properties_get(MLT_TRANSITION_PROPERTIES(tr), "id");
-                field->unblock();
-                return false;
-            }
-            remaining_compo.erase(foundId);
-        }
-        nextservice = mlt_service_producer(nextservice);
-        if (nextservice == nullptr) {
+    // Only the field above this multitrack contains timeline compositions.
+    // Continuing into the last track would count its clip mixes a second time.
+    for (mlt_service nextservice = mlt_service_get_producer(field->get_service()); nextservice; nextservice = mlt_service_producer(nextservice)) {
+        const auto type = mlt_service_identify(nextservice);
+        if (type == mlt_service_multitrack_type) {
             break;
         }
-        mlt_type = mlt_service_identify(nextservice);
+        if (type != mlt_service_transition_type) {
+            continue;
+        }
+        auto tr = mlt_transition(nextservice);
+        if (mlt_properties_get_int(MLT_TRANSITION_PROPERTIES(tr), "internal_added") > 0) {
+            // Skip track compositing
+            continue;
+        }
+        int currentTrack = mlt_transition_get_b_track(tr);
+        int currentATrack = mlt_transition_get_a_track(tr);
+        if (currentTrack == currentATrack) {
+            // Skip invalid transitions created by MLT on track deletion
+            continue;
+        }
+        int currentIn = mlt_transition_get_in(tr);
+        int currentOut = mlt_transition_get_out(tr);
+        int foundId = -1;
+        // we iterate to try to find a matching compo
+        for (int compoId : remaining_compo) {
+            if (getTrackMltIndex(getCompositionTrackId(compoId)) == currentTrack && m_allCompositions[compoId]->getATrack() == currentATrack &&
+                m_allCompositions[compoId]->getIn() == currentIn && m_allCompositions[compoId]->getOut() == currentOut) {
+                foundId = compoId;
+                break;
+            }
+        }
+        if (foundId == -1) {
+            qCWarning(KDENLIVE_LOG) << "No matching composition IN: " << currentIn << ", OUT: " << currentOut << ", TRACK: " << currentTrack << " / " << currentATrack
+                       << ", SERVICE: " << mlt_properties_get(MLT_TRANSITION_PROPERTIES(tr), "mlt_service")
+                       << "\nID: " << mlt_properties_get(MLT_TRANSITION_PROPERTIES(tr), "id");
+            field->unblock();
+            return false;
+        }
+        remaining_compo.erase(foundId);
     }
     field->unblock();
 
