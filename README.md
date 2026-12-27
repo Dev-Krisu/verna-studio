@@ -2,7 +2,7 @@
 
 Video editing with the possibilities of DaVinci Resolve and the simplicity of CapCut.
 
-Verna Studio is a free and open-source video editor for Linux, built on
+Verna Studio is a free and open-source video editor for Linux and Windows, built on
 [Kdenlive](https://kdenlive.org) and the MLT multimedia framework. It keeps
 Kdenlive's professional engine — timeline editing, MLT rendering, the
 MLT XML project format (`.verna` and `.kdenlive`) — and redesigns the interface around workspaces:
@@ -38,11 +38,23 @@ codespace from this branch, run `verna`, and open the desktop link it prints.
 
 New to the program? Start with the [user guide](docs/user-guide.md).
 
+### Linux AppImage (x86-64)
+
+Open a successful [Build and test run](https://github.com/Dev-Krisu/verna/actions/workflows/build.yml), download `verna-linux-appimage` under **Artifacts** and extract the ZIP into an empty folder. In that folder, verify the checksum and run the editor.
+
+```bash
+sha256sum -c Verna-*.AppImage.sha256
+chmod +x Verna-*.AppImage
+./Verna-*.AppImage
+```
+
+If FUSE is unavailable, run `./Verna-*.AppImage --appimage-extract-and-run` instead. See [Building the Linux AppImage](docs/build.md#building-the-linux-appimage) for build and verification details.
+
 ### Windows
 
 Verna Studio ships for Windows as a **portable ZIP** (no installer, no Authenticode signature):
 
-1. Download `Verna Studio <version> Windows x64.zip` from the [GitHub Releases](https://github.com/Dev-Krisu/verna/releases) page and extract it anywhere.
+1. Download `verna-windows-zip` under **Artifacts** in a successful [Build and test run](https://github.com/Dev-Krisu/verna/actions/workflows/build.yml). Extract the artifact, then extract the enclosed `Verna Studio <version> Windows x64.zip` with its full directory structure.
 2. Run `bin/verna.exe`. The bundled fonts are registered for your user automatically on first start.
 3. Because the package is not signed, Windows SmartScreen may show "Windows protected your PC". Select **More info** → **Run anyway** to start the program.
 

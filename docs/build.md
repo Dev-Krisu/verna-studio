@@ -237,6 +237,22 @@ This is done by the auto-generated script in `verna/build` that must be sourced 
 verna
 ```
 
+## Building the Linux AppImage
+
+The `appimage` job builds Release on x86-64 in an Arch Linux container. The separate `linux` job runs the debug tests. To reproduce the package build, use a fresh checkout with Docker installed and run these commands from the repository root.
+
+```bash
+mkdir -p .ccache-appimage
+docker run --rm -v "$PWD:/src" -w /src \
+  -e CCACHE_DIR=/src/.ccache-appimage -e CCACHE_MAXSIZE=1500M \
+  archlinux:base-devel bash .github/build-appimage.sh
+bash packaging/appimage/verify.sh Verna-*.AppImage
+```
+
+The build pins sharun, appimagetool and the AppImage runtime by version and SHA-256. It bundles Qt, KDE, MLT, frei0r, the render helper and FFmpeg tools. The dependency check prints the path of any binary or plugin with an unresolved shared library. Check which package provides the library before adding a dependency or excluding an unused plugin.
+
+Run verification on the host with Bash, Python 3, GNU coreutils and `dbus-run-session` installed. It checks the SHA-256 file, runs the AppImage without FUSE in a temporary home directory and verifies that Verna reports AppImage mode and the expected effects and transitions. GitHub Actions runs this step on Ubuntu 24.04 before uploading the artifact.
+
 ## Building on Windows (MSYS2)
 
 Verna Studio is built on Windows with [MSYS2](https://www.msys2.org/) (ucrt64 subsystem) and MinGW, the same toolchain used by the official MSYS2 Kdenlive package. The continuous integration job in [`.github/workflows/build.yml`](../.github/workflows/build.yml) shows the exact dependency list and CMake flags.
