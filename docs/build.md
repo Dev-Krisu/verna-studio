@@ -246,7 +246,7 @@ Verna Studio is built on Windows with [MSYS2](https://www.msys2.org/) (ucrt64 su
 1. Install MSYS2, then open the **UCRT64** shell and install the dependencies:
 
 ```bash
-pacman -S --needed git zip \
+pacman -S --needed git zip unzip \
   mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja \
   mingw-w64-ucrt-x86_64-ccache mingw-w64-ucrt-x86_64-python \
   mingw-w64-ucrt-x86_64-python-pefile mingw-w64-ucrt-x86_64-toolchain \
@@ -270,6 +270,12 @@ pacman -S --needed git zip \
   mingw-w64-ucrt-x86_64-mlt mingw-w64-ucrt-x86_64-opentimelineio \
   mingw-w64-ucrt-x86_64-qqc2-desktop-style mingw-w64-ucrt-x86_64-breeze-icons \
   mingw-w64-ucrt-x86_64-frei0r-plugins mingw-w64-ucrt-x86_64-ffmpeg \
+  mingw-w64-ucrt-x86_64-sdl2-compat mingw-w64-ucrt-x86_64-sdl3 \
+  mingw-w64-ucrt-x86_64-fftw mingw-w64-ucrt-x86_64-ladspa-sdk \
+  mingw-w64-ucrt-x86_64-libebur128 mingw-w64-ucrt-x86_64-libsamplerate \
+  mingw-w64-ucrt-x86_64-lilv mingw-w64-ucrt-x86_64-rnnoise \
+  mingw-w64-ucrt-x86_64-rtaudio mingw-w64-ucrt-x86_64-rubberband \
+  mingw-w64-ucrt-x86_64-sox mingw-w64-ucrt-x86_64-libexif \
   mingw-w64-ucrt-x86_64-shared-mime-info
 ```
 
@@ -288,12 +294,16 @@ cmake --build build
 
 ```bash
 ROOT="$PWD/staging${MINGW_PREFIX}"
-cmake --install build --prefix "$ROOT"
+cmake --install build --strip --prefix "$ROOT"
 python packaging/stage-windows.py "$MINGW_PREFIX" "$ROOT"
-(cd "$ROOT" && zip -qr ../../verna-windows.zip bin lib share)
+archive="$PWD/verna-windows.zip"
+(cd "$ROOT" && zip -qr "$archive" bin lib share)
+target="$(mktemp -d)/Verna Studio"
+unzip -q "$archive" -d "$target"
+python packaging/stage-windows.py --verify "$target"
 ```
 
-The staging script includes the DLLs, Qt plugins, QML modules, MLT profiles, frei0r effects and FFmpeg tools. It runs `bin/verna.exe --setup-report` with the build tools removed from PATH and checks representative effects and transitions.
+The staging script includes the SDL3 runtime loaded dynamically by SDL2, imported DLLs, Qt plugins, QML modules, MLT profiles, frei0r effects and FFmpeg tools. The verification step probes the extracted MLT modules, runs `bin/verna.exe --setup-report` with the build tools removed from PATH and checks representative effects and transitions.
 
 ## <a name="build-craft">Build with KDE Craft (Linux, Windows, macOS)</a>
 

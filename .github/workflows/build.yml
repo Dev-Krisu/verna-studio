@@ -41,17 +41,11 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: Install dependencies
-        run: |
-          pacman -Syu --noconfirm --needed git cmake ninja ccache python dbus ttf-dejavu \
-            extra-cmake-modules imath kdoctools ffmpeg frei0r-plugins mlt opentimelineio kddockwidgets \
-            karchive kbookmarks kcodecs kcolorscheme kcompletion kconfig kconfigwidgets kcoreaddons kcrash \
-            kdbusaddons kfilemetadata kguiaddons ki18n kiconthemes kio kitemviews knewstuff knotifications \
-            knotifyconfig ktextwidgets kwidgetsaddons kxmlgui purpose solid qqc2-desktop-style breeze-icons \
-            qt6-base qt6-declarative qt6-multimedia qt6-networkauth qt6-svg qt6-imageformats qt6-shadertools \
-            xorg-server-xvfb openbox imagemagick gdb procps-ng xdotool \
-            fftw libebur128 libsamplerate libxml2 libexif rubberband sox vid.stab ladspa rnnoise
+      - name: Install Git for checkout
+        run: pacman -Syu --noconfirm --needed git
       - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: bash .github/install-arch.sh xorg-server-xvfb openbox imagemagick gdb procps-ng xdotool
       # A branch can only read its own caches and those of the default branch. New branches start with
       # the cache of the default branch, so it has to be built there too.
       - name: Restore compiler cache
@@ -95,14 +89,14 @@ jobs:
         run: |
           set -o pipefail
           export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
-          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          install -d -m 700 "$XDG_RUNTIME_DIR"
           dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 600 2>&1 | tee test.log
       - name: "Smoke test: start the program"
         # Always run: verifies the application starts and the splash/start window appears
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           export XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
-          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          install -d -m 700 "$XDG_RUNTIME_DIR"
           dbus-run-session -- python3 .github/try-program.py
       - name: Summarize errors
         if: failure()
@@ -129,6 +123,34 @@ jobs:
           path: screenshots
           if-no-files-found: ignore
 
+  appimage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .ccache-appimage
+          key: ccache-appimage-${{ github.run_id }}
+          restore-keys: ccache-appimage-
+      - name: Build Linux Release and package AppImage in Arch
+        run: |
+          mkdir -p .ccache-appimage
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src \
+            -e CCACHE_DIR=/src/.ccache-appimage -e CCACHE_MAXSIZE=1500M \
+            -e CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime \
+            -e CCACHE_COMPILERCHECK=content archlinux:base-devel bash .github/build-appimage.sh
+      - name: Run packaged Verna on Ubuntu outside the build container
+        run: bash packaging/appimage/verify.sh Verna-*.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verna-linux-appimage
+          compression-level: 0
+          path: |
+            Verna-*.AppImage
+            Verna-*.AppImage.sha256
+          if-no-files-found: error
+
   windows:
     runs-on: windows-latest
     env:
@@ -149,7 +171,7 @@ jobs:
         with:
           msystem: ucrt64
           install: >-
-            git zip
+            git zip unzip
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-ccache
@@ -192,6 +214,18 @@ jobs:
             mingw-w64-ucrt-x86_64-kfilemetadata
             mingw-w64-ucrt-x86_64-kdoctools
             mingw-w64-ucrt-x86_64-mlt
+            mingw-w64-ucrt-x86_64-sdl2-compat
+            mingw-w64-ucrt-x86_64-sdl3
+            mingw-w64-ucrt-x86_64-fftw
+            mingw-w64-ucrt-x86_64-ladspa-sdk
+            mingw-w64-ucrt-x86_64-libebur128
+            mingw-w64-ucrt-x86_64-libsamplerate
+            mingw-w64-ucrt-x86_64-lilv
+            mingw-w64-ucrt-x86_64-rnnoise
+            mingw-w64-ucrt-x86_64-rtaudio
+            mingw-w64-ucrt-x86_64-rubberband
+            mingw-w64-ucrt-x86_64-sox
+            mingw-w64-ucrt-x86_64-libexif
             mingw-w64-ucrt-x86_64-opentimelineio
             mingw-w64-ucrt-x86_64-qqc2-desktop-style
             mingw-w64-ucrt-x86_64-breeze-icons
@@ -208,6 +242,7 @@ jobs:
       - name: Configure
         shell: msys2 {0}
         run: |
+          set -euo pipefail
           # The native CMake generator passes drive-letter paths to the compiler launcher.
           # The MSYS build of ccache cannot resolve those paths.
           command -v ccache
@@ -233,8 +268,8 @@ jobs:
       - name: Install to staging directory
         shell: msys2 {0}
         run: |
-          cmake --install build --prefix "$PWD/staging${MINGW_PREFIX}"
-      - name: Bundle dependencies and verify portable effects and transitions
+          cmake --install build --strip --prefix "$PWD/staging${MINGW_PREFIX}"
+      - name: Bundle Windows runtime and plugins
         shell: msys2 {0}
         run: python packaging/stage-windows.py "$MINGW_PREFIX" "$PWD/staging${MINGW_PREFIX}"
       - name: Package portable ZIP
@@ -243,18 +278,29 @@ jobs:
         run: |
           set -euo pipefail
           ROOT="$PWD/staging${MINGW_PREFIX}"
-          VERSION=$(grep -m1 'RELEASE_SERVICE_VERSION_MAJOR' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+')
-          VERSION="$VERSION.$(grep -m1 'RELEASE_SERVICE_VERSION_MINOR' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+').$(grep -m1 'RELEASE_SERVICE_VERSION_MICRO' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+')"
-          ARCHIVE="Verna Studio ${VERSION} Windows x64.zip"
-          cd "$ROOT"
-          zip -qr "$GITHUB_WORKSPACE/$ARCHIVE" bin lib share
+          VERSION=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/CMakeCache.txt)
+          ARCHIVE="Verna Studio ${VERSION:?} Windows x64.zip"
+          archive_path="$PWD/$ARCHIVE"
+          (cd "$ROOT" && zip -qr "$archive_path" bin lib share)
+          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
           echo "zip-path=$ARCHIVE" >> "$GITHUB_OUTPUT"
-          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+      - name: Verify extracted Windows ZIP outside MSYS2
+        shell: msys2 {0}
+        env:
+          ARCHIVE: ${{ steps.package.outputs.zip-path }}
+        run: |
+          set -euo pipefail
+          target="$(mktemp -d)/Verna Studio"
+          unzip -q "$ARCHIVE" -d "$target"
+          python packaging/stage-windows.py --verify "$target"
       - name: Upload Windows ZIP artifact
         uses: actions/upload-artifact@v4
         with:
           name: verna-windows-zip
-          path: 'Verna Studio *.zip'
+          compression-level: 0
+          path: |
+            Verna Studio *.zip
+            Verna Studio *.zip.sha256
           if-no-files-found: error
       - name: Save compiler cache
         if: always()

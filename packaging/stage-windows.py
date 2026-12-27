@@ -3,7 +3,6 @@
 """Complete a staged Verna installation with its MSYS2 UCRT64 runtime."""
 
 import ctypes
-import json
 import os
 from pathlib import Path
 import shutil
@@ -12,6 +11,8 @@ import sys
 import tempfile
 
 import pefile
+
+from check_setup import check_setup
 
 
 def copy_dependencies(prefix, root):
@@ -32,7 +33,9 @@ def copy_dependencies(prefix, root):
 
 
 def stage(prefix, root):
-    for tool in ("melt.exe", "ffmpeg.exe", "ffplay.exe", "ffprobe.exe"):
+    # MSYS2's sdl2-compat loads SDL3 with LoadLibrary. It is invisible to
+    # the PE import walker and a missing DLL opens a blocking SDL dialog.
+    for tool in ("melt.exe", "ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "SDL3.dll"):
         shutil.copy2(prefix / "bin" / tool, root / "bin")
     for folder in ("bin/data", "lib/mlt", "lib/frei0r-1", "share/mlt",
                    "share/qt6/plugins", "share/qt6/qml", "share/licenses", "share/mime"):
@@ -58,13 +61,23 @@ def verify(root):
     env["QT_QPA_PLATFORM"] = "windows"
     env["QT_FORCE_STDERR_LOGGING"] = "1"
     for item in ("share/qt6/plugins/platforms/qwindows.dll", "share/mlt/profiles/atsc_1080p_25",
-                 "bin/melt.exe", "bin/ffmpeg.exe"):
+                 "bin/melt.exe", "bin/ffmpeg.exe", "bin/SDL2.dll", "bin/SDL3.dll"):
         if not (root / item).is_file():
             raise RuntimeError(f"Missing portable runtime file {item}")
     kernel = ctypes.windll.kernel32
     previous = kernel.SetErrorMode(kernel.GetErrorMode() | 0x0001 | 0x0002 | 0x8000)
     try:
         with tempfile.TemporaryDirectory() as work:
+            # MLT skips unloadable plugins and can still return success.
+            probe = subprocess.run([root / "bin/melt.exe", "-query", "filters"],
+                                   cwd=work, env=dict(env, MLT_REPOSITORY=str(root / "lib/mlt"),
+                                                      MLT_DATA=str(root / "share/mlt"),
+                                                      FREI0R_PATH=str(root / "lib/frei0r-1")),
+                                   stderr=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                   text=True, errors="replace", timeout=60, check=True)
+            print(probe.stderr, file=sys.stderr, flush=True)
+            if "failed to dlopen" in probe.stderr.lower():
+                raise RuntimeError("Cannot load packaged MLT modules")
             report = Path(work) / "setup.json"
             with subprocess.Popen([root / "bin/verna.exe", "--setup-report", report],
                                   cwd=work, env=env, stdout=sys.stdout, stderr=sys.stderr) as child:
@@ -81,22 +94,16 @@ def verify(root):
                     raise
                 if code:
                     raise RuntimeError(f"Portable startup failed with Windows status 0x{code:08x}")
-            setup = json.loads(report.read_text(encoding="utf-8"))
+            check_setup(report, "")
     finally:
         kernel.SetErrorMode(previous)
-    for group, required in (
-        ("enabledEffects", {"verna.blur", "verna.circle", "verna.pixels"}),
-        ("enabledTransitions", {"dissolve", "verna.circle", "verna.spin"}),
-    ):
-        print(group, len(setup[group]))
-        missing = required.difference(setup[group])
-        if missing:
-            raise RuntimeError(f"Missing {group} in portable build: {sorted(missing)}")
 
 
 if __name__ == "__main__":
-    source, destination = (Path(arg).resolve() for arg in sys.argv[1:])
-    if source == destination or not (destination / "bin/verna.exe").is_file():
-        sys.exit("Expected the UCRT64 prefix and a separate staged Verna installation")
-    stage(source, destination)
-    verify(destination)
+    if len(sys.argv) == 3 and sys.argv[1] == "--verify":
+        verify(Path(sys.argv[2]).resolve())
+    else:
+        source, destination = (Path(arg).resolve() for arg in sys.argv[1:])
+        if source == destination or not (destination / "bin/verna.exe").is_file():
+            sys.exit("Expected the UCRT64 prefix and a separate staged Verna installation")
+        stage(source, destination)
