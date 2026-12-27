@@ -1112,7 +1112,7 @@ const QUuid Core::currentTimelineId() const
 
 std::unique_ptr<Mlt::Repository> &Core::getMltRepository()
 {
-    return MltConnection::self()->getMltRepository();
+    return MltConnection::getMltRepository();
 }
 
 std::unique_ptr<ProfileModel> &Core::getCurrentProfile() const

@@ -7,6 +7,7 @@
 #include "splash.hpp"
 #include "core.h"
 #include "kdenlivesettings.h"
+#include "mltconnection.h"
 #include "doc/kthumb.h"
 #include "project/projectmanager.h"
 #include <QCryptographicHash>
@@ -109,7 +110,11 @@ Splash::Splash(const QString version, const QStringList urls, const QStringList 
         }
     }
     qApp->processEvents(QEventLoop::AllEvents);
-    m_datesCheck = QtConcurrent::run(&Splash::calculateDates, this, urls);
+    if (!urls.isEmpty()) {
+        // Initialize MLT on the GUI thread before any worker creates a producer.
+        MltConnection::getMltRepository();
+        m_datesCheck = QtConcurrent::run(&Splash::calculateDates, this, urls);
+    }
 }
 
 Splash::~Splash()
@@ -178,7 +183,7 @@ QImage projectThumb(const QString &file)
 void pruneRecentThumbCache()
 {
     const QDir dir(QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).filePath(QStringLiteral("recent-thumbs")));
-    const auto infos = dir.entryInfoList(QDir::Files, QDir::Time | QDir::Reversed);
+    const auto infos = dir.entryInfoList(QDir::Files, QDir::Time);
     for (int i = 150; i < infos.size(); ++i) {
         QFile::remove(infos.at(i).absoluteFilePath());
     }
@@ -186,9 +191,6 @@ void pruneRecentThumbCache()
 
 void Splash::calculateDates(QPromise<int> &promise, const QStringList filesList) const
 {
-    if (!mlt_factory_repository()) {
-        Mlt::Factory::init();
-    }
     pruneRecentThumbCache();
     QLocale locale;
     int ix = 0;

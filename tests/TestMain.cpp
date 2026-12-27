@@ -5,6 +5,7 @@
 */
 #define CATCH_CONFIG_RUNNER
 #include "catch.hpp"
+#include "tests_definitions.h"
 
 #include <QApplication>
 #include <QFile>
@@ -69,14 +70,14 @@ int main(int argc, char *argv[])
     MltConnection::construct(QString());
     // Create and decode a video to init MLT cache
     // Related to MLT issue https://github.com/mltframework/mlt/issues/1317
-    QString path = QFileInfo("../tests/dataset/blue.mp4").absoluteFilePath();
+    QString path = QFileInfo(sourcesPath + QStringLiteral("/dataset/blue.mp4")).absoluteFilePath();
     Mlt::Producer prod(pCore->getProjectProfile(), NULL, path.toUtf8().constData());
     Mlt::Frame *fr = prod.get_frame();
     delete fr;
 
     pCore->projectItemModel()->buildPlaylist(QUuid());
     // if Kdenlive is not installed, ensure we have one keyframable effect
-    EffectsRepository::get()->reloadCustom(QFileInfo("../data/effects/audiobalance.xml").absoluteFilePath());
+    EffectsRepository::get()->reloadCustom(QFileInfo(sourcesPath + QStringLiteral("/../data/effects/audiobalance.xml")).absoluteFilePath());
 
     int result = Catch::Session().run(argc, argv);
     pCore->cleanup();

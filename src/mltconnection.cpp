@@ -95,7 +95,7 @@ MltConnection::MltConnection(const QString &mltPath)
 
     // After initialising the MLT factory, set the locale back from user default to C
     // to ensure numbers are always serialised with . as decimal point.
-    m_repository = std::unique_ptr<Mlt::Repository>(Mlt::Factory::init());
+    const auto &repository = getMltRepository();
 
 #ifdef Q_OS_FREEBSD
     setlocale(MLT_LC_CATEGORY, nullptr);
@@ -104,7 +104,7 @@ MltConnection::MltConnection(const QString &mltPath)
 #endif
 
     // Retrieve the list of available producers.
-    QScopedPointer<Mlt::Properties> producers(m_repository->producers());
+    QScopedPointer<Mlt::Properties> producers(repository->producers());
     QStringList producersList;
     int nb_producers = producers->count();
     producersList.reserve(nb_producers);
@@ -407,7 +407,10 @@ void MltConnection::locateMeltAndProfilesPath(const QString &mltPath)
 
 std::unique_ptr<Mlt::Repository> &MltConnection::getMltRepository()
 {
-    return m_repository;
+    // Factory initialization touches process-global state. A second call
+    // must never observe the partially populated MLT service repository.
+    static std::unique_ptr<Mlt::Repository> repository(Mlt::Factory::init());
+    return repository;
 }
 
 void MltConnection::refreshLumas()
