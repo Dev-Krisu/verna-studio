@@ -574,14 +574,9 @@ template <typename AssetType> QDomElement AbstractAssetsRepository<AssetType>::g
 template <typename AssetType> QStringList AbstractAssetsRepository<AssetType>::qtDataDir(const QString &assetLocation) const
 {
     QStringList dirs;
-    QString qtDataDirsEnv = qEnvironmentVariable("QT_DATA_DIRS");
-#ifdef Q_OS_WIN
-    auto separator = u';';
-#else
-    auto separator = u':';
-#endif
-    for (const auto dir : qTokenize(qtDataDirsEnv, separator)) {
-        dirs.push_back(QDir::cleanPath(dir.toString() + "/kdenlive/" + assetLocation));
+    const auto paths = qEnvironmentVariable("QT_DATA_DIRS").split(QDir::listSeparator(), Qt::SkipEmptyParts);
+    for (const QString &path : paths) {
+        dirs.push_back(QDir::cleanPath(path + QStringLiteral("/verna/") + assetLocation));
     }
     return dirs;
 }

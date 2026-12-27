@@ -5,7 +5,7 @@ Video editing with the possibilities of DaVinci Resolve and the simplicity of Ca
 Verna Studio is a free and open-source video editor for Linux, built on
 [Kdenlive](https://kdenlive.org) and the MLT multimedia framework. It keeps
 Kdenlive's professional engine — timeline editing, MLT rendering, the
-`.kdenlive` project format — and redesigns the interface around workspaces:
+MLT XML project format (`.verna` and `.kdenlive`) — and redesigns the interface around workspaces:
 one clear place for each job, ready-made tiles instead of deep menus, and
 advanced options folded under "More" instead of removed.
 
@@ -42,7 +42,7 @@ New to the program? Start with the [user guide](docs/user-guide.md).
 
 Verna Studio ships for Windows as a **portable ZIP** (no installer, no Authenticode signature):
 
-1. Download `Verna Studio <version> Windows x64.zip` from the [GitHub Releases](https://github.com/Dev-Krisu/kdenlive/releases) page and extract it anywhere.
+1. Download `Verna Studio <version> Windows x64.zip` from the [GitHub Releases](https://github.com/Dev-Krisu/verna/releases) page and extract it anywhere.
 2. Run `bin/verna.exe`. The bundled fonts are registered for your user automatically on first start.
 3. Because the package is not signed, Windows SmartScreen may show "Windows protected your PC". Select **More info** → **Run anyway** to start the program.
 
