@@ -17,6 +17,7 @@ class FFTTools
 public:
     FFTTools();
     ~FFTTools();
+    Q_DISABLE_COPY(FFTTools)
 
     enum WindowType { Window_Rect, Window_Triangle, Window_Hamming };
 
@@ -70,6 +71,8 @@ public:
     static const QVector<float> interpolatePeakPreserving(const QVector<float> &in, const uint targetSize, uint left = 0, uint right = 0, float fill = 0.0);
 
 private:
+    QVector<float> m_input;
+    QVector<kiss_fft_cpx> m_output;
     QHash<QString, kiss_fftr_cfg> m_fftCfgs;          // FFT cfg cache
     QHash<QString, QVector<float>> m_windowFunctions; // Window function cache
 };

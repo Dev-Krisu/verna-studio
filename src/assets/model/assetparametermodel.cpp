@@ -22,6 +22,32 @@
 #include <QString>
 #define DEBUG_LOCALE false
 
+// Keep the editor values intact, but reserve space for all remaining
+// points when snapping to the FFmpeg grid. Clamping only the current point
+// to 1 could send several identical x coordinates and break playback.
+static QString avCurvePoints(const QString &value)
+{
+    QStringList points = QString(value).replace(QLatin1Char(' '), QLatin1Char(';')).split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    const double gap = points.size() > 251 ? 1.0 / double(points.size() - 1) : 0.004;
+    double previous = -gap;
+    for (qsizetype i = 0; i < points.size(); ++i) {
+        QString &point = points[i];
+        bool okX, okY;
+        const double x = point.section(QLatin1Char('/'), 0, 0).toDouble(&okX);
+        const double y = point.section(QLatin1Char('/'), 1, 1).toDouble(&okY);
+        if (!okX || !okY || !qIsFinite(x) || !qIsFinite(y)) {
+            return {};
+        }
+        const double right = 1.0 - (points.size() - i - 1) * gap;
+        const double snapped = qMin(right, qMax(previous + gap, x));
+        if (snapped != x || y < 0 || y > 1 || point.count(QLatin1Char('/')) != 1) {
+            point = QStringLiteral("%1/%2").arg(snapped, 0, 'f', 8).arg(qBound(0., y, 1.), 0, 'f', 8);
+        }
+        previous = snapped;
+    }
+    return points.join(QLatin1Char(' '));
+}
+
 AssetParameterModel::AssetParameterModel(std::unique_ptr<Mlt::Properties> asset, const QDomElement &assetXml, const QString &assetId, ObjectId ownerId,
                                          const QString &originalDecimalPoint, QObject *parent)
     : QAbstractListModel(parent)
@@ -293,7 +319,7 @@ QMap<QString, std::pair<ParamType, bool>> AssetParameterModel::getKeyframablePar
 const QString AssetParameterModel::getParam(const QString &paramName)
 {
     Q_ASSERT(m_asset->is_valid());
-    return qstrdup(m_asset->get(paramName.toUtf8().constData()));
+    return QString::fromUtf8(m_asset->get(paramName.toUtf8().constData()));
 }
 
 void AssetParameterModel::setParameter(const QString &name, int value, bool update)
@@ -434,23 +460,7 @@ void AssetParameterModel::internalSetParameter(const QString name, const QString
             }
             return;
         } else if (type == ParamType::AvCurve) {
-            // paramValue is a KisCubicCurve string "x/y;x/y;..."
-            // convert to avfilter space-separated format "x/y x/y" for MLT
-            // avfilter requires consecutive x values to differ by strictly more than 1/375 (~0.00267);
-            // use 0.004 as a safe margin and snap rather than reject
-            constexpr double minXDist = 0.004;
-            QStringList pts = paramValue.split(QLatin1Char(';'), Qt::SkipEmptyParts);
-            double prevX = -1.0;
-            for (QString &pt : pts) {
-                double x = pt.section(QLatin1Char('/'), 0, 0).toDouble();
-                double y = pt.section(QLatin1Char('/'), 1, 1).toDouble();
-                if (x - prevX < minXDist) {
-                    x = qMin(prevX + minXDist, 1.0);
-                    pt = QStringLiteral("%1/%2").arg(x, 0, 'f', 6).arg(y, 0, 'f', 6);
-                }
-                prevX = x;
-            }
-            const QString avVal = pts.join(QLatin1Char(' '));
+            const QString avVal = avCurvePoints(paramValue);
             m_asset->set(name.toLatin1().constData(), avVal.toUtf8().constData());
             m_params[name].value = paramValue;
             return;

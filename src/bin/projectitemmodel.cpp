@@ -1605,7 +1605,7 @@ QMap<QUuid, QString> ProjectItemModel::loadBinPlaylist(Mlt::Service *documentTra
                 int bid = binIds.takeFirst();
                 std::shared_ptr<Mlt::Producer> prod = binProducers.take(bid);
                 QString newId = QString::number(getFreeClipId());
-                QString parentId = qstrdup(prod->get("kdenlive:folderid"));
+                QString parentId = QString::fromUtf8(prod->get("kdenlive:folderid"));
                 if (parentId.isEmpty()) {
                     parentId = QStringLiteral("-1");
                 } else {
@@ -1724,7 +1724,7 @@ void ProjectItemModel::loadTractorPlaylist(Mlt::Tractor documentTractor, std::un
         int bid = binIds.takeFirst();
         std::shared_ptr<Mlt::Producer> prod = binProducers.take(bid);
         QString newId = QString::number(getFreeClipId());
-        QString parentId = qstrdup(prod->get("kdenlive:folderid"));
+        QString parentId = QString::fromUtf8(prod->get("kdenlive:folderid"));
         if (parentId.isEmpty()) {
             parentId = QStringLiteral("-1");
         } else {

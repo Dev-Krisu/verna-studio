@@ -21,7 +21,23 @@ ClipFrame::ClipFrame(ClipSelection *selection, QObject *parent)
 void ClipFrame::setMonitor(Monitor *monitor)
 {
     m_monitor = monitor;
-    connect(m_monitor, &Monitor::seekPosition, this, &ClipFrame::refresh);
+    connect(m_monitor, &Monitor::seekPosition, this, [this]() {
+        if (!isShown()) {
+            return;
+        }
+        if (m_selection->shownClip(Section::Picture) != m_clip) {
+            hide();
+            return;
+        }
+        const auto settings = m_selection->settings(m_clip);
+        if (settings.isAnimated(Section::Picture)) {
+            refresh();
+        } else {
+            // Avoid parsing title XML, measuring fonts and rewriting QML
+            // geometry when only the playhead has moved.
+            m_monitor->setEffectKeyframe(true, m_monitor->isPlaying() || !settings.isUnderPlayhead());
+        }
+    });
     connect(m_monitor, &Monitor::playbackChanged, this, &ClipFrame::refresh);
     // Queued because the monitor doesn't accept all properties before the change of the scene is complete
     connect(m_monitor, &Monitor::sceneChanged, this, &ClipFrame::refresh, Qt::QueuedConnection);
@@ -49,7 +65,7 @@ void ClipFrame::setMonitor(Monitor *monitor)
 
 bool ClipFrame::isShown() const
 {
-    return m_clip != -1 && m_monitor->effectSceneDisplayed(SceneType::MonitorSceneRotatedGeometry);
+    return m_clip != -1 && m_monitor && m_monitor->effectSceneDisplayed(SceneType::MonitorSceneRotatedGeometry);
 }
 
 int ClipFrame::clip() const

@@ -9,6 +9,7 @@
 #include "lib/audio/fftTools.h"
 #include "timeline2/model/clipadjustments.hpp"
 
+#include <QPolygonF>
 #include <QWidget>
 
 class SharedFrame;
@@ -68,7 +69,12 @@ private:
     int m_sampleRate{48000};
     /** @brief The loudness of all tones up to half of the sample rate, in decibels below the maximum. */
     QVector<float> m_spectrum;
+    QVector<float> m_levels;
     FFTTools m_fft;
+    // The response changes only with the controls or plot geometry.
+    QRectF m_responseArea;
+    QPolygonF m_response;
+    QPolygonF m_fill;
 
     /** @brief The area of the curve, without the texts around it. */
     QRectF plot() const;

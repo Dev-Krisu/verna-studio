@@ -8,6 +8,7 @@
 
 #include <QtMath>
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 namespace {
@@ -33,10 +34,31 @@ TEST_CASE("FFT of audio frames", "[FFT]")
     const int windowSize = 512;
     std::vector<float> spectrum(windowSize / 2);
 
+    SECTION("Invalid channel descriptions never read or write samples")
+    {
+        const auto input = sine(windowSize, 32, windowSize);
+        fftTools.fftNormalized(input, 0, 0, spectrum.data(), FFTTools::Window_Rect, windowSize);
+        fftTools.fftNormalized(input, 1, 1, spectrum.data(), FFTTools::Window_Rect, windowSize);
+        fftTools.fftNormalized(input, 0, 1, nullptr, FFTTools::Window_Rect, windowSize);
+        REQUIRE(std::all_of(spectrum.cbegin(), spectrum.cend(), [](float v) { return v == 0; }));
+    }
+
+    SECTION("Empty and one-pixel plots preserve the peak where possible")
+    {
+        const QVector<float> levels{-60, -8, -15};
+        REQUIRE(FFTTools::interpolatePeakPreserving(levels, 0).isEmpty());
+        REQUIRE(FFTTools::interpolatePeakPreserving(levels, 1).first() == -8);
+        REQUIRE(FFTTools::interpolatePeakPreserving({}, 2, 0, 0, -100) == QVector<float>(2, -100));
+        REQUIRE(FFTTools::interpolatePeakPreserving({-6}, 4) == QVector<float>(4, -6));
+    }
+
     SECTION("Peak of a full window")
     {
         fftTools.fftNormalized(sine(windowSize, 32, windowSize), 0, 1, spectrum.data(), FFTTools::Window_Rect, windowSize);
         CHECK(peakBin(spectrum) == 32);
+        CHECK(spectrum[32] == Approx(20 * std::log10(16000. / 32767.)).margin(0.01));
+        fftTools.fftNormalized({}, 0, 1, spectrum.data(), FFTTools::Window_Rect, windowSize);
+        CHECK(std::all_of(spectrum.cbegin(), spectrum.cend(), [](float v) { return std::isinf(v) && v < 0; }));
     }
 
     SECTION("Frames shorter than the window are padded with silence")

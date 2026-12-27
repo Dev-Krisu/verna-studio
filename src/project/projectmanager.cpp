@@ -2243,7 +2243,7 @@ bool ProjectManager::openTimeline(const QString &id, int ix, const QUuid &uuid, 
         Mlt::Properties sequenceProperties;
         sequenceProperties.pass_values(playlistProps, "kdenlive:sequenceproperties.");
         for (int i = 0; i < sequenceProperties.count(); i++) {
-            m_project->setSequenceProperty(uuid, qstrdup(sequenceProperties.get_name(i)), qstrdup(sequenceProperties.get(i)));
+            m_project->setSequenceProperty(uuid, QString::fromUtf8(sequenceProperties.get_name(i)), QString::fromUtf8(sequenceProperties.get(i)));
         }
         std::pair<int, int> durations = timelineModel->durations();
         int duration = durations.second > 0 ? durations.second : durations.first + 1;
@@ -2287,7 +2287,7 @@ bool ProjectManager::openTimeline(const QString &id, int ix, const QUuid &uuid, 
         Mlt::Properties sequenceProperties;
         sequenceProperties.pass_values(playlistProps, "kdenlive:sequenceproperties.");
         for (int i = 0; i < sequenceProperties.count(); i++) {
-            m_project->setSequenceProperty(uuid, qstrdup(sequenceProperties.get_name(i)), qstrdup(sequenceProperties.get(i)));
+            m_project->setSequenceProperty(uuid, QString::fromUtf8(sequenceProperties.get_name(i)), QString::fromUtf8(sequenceProperties.get(i)));
         }
 
         const QUuid sourceDocUuid(m_project->getSequenceProperty(uuid, QStringLiteral("documentuuid")));
@@ -2381,7 +2381,7 @@ bool ProjectManager::buildTimeline(const QString &binId, const QUuid &uuid)
     Mlt::Properties sequenceProperties;
     sequenceProperties.pass_values(playlistProps, "kdenlive:sequenceproperties.");
     for (int i = 0; i < sequenceProperties.count(); i++) {
-        m_project->setSequenceProperty(uuid, qstrdup(sequenceProperties.get_name(i)), qstrdup(sequenceProperties.get(i)));
+        m_project->setSequenceProperty(uuid, QString::fromUtf8(sequenceProperties.get_name(i)), QString::fromUtf8(sequenceProperties.get(i)));
     }
 
     const QUuid sourceDocUuid(m_project->getSequenceProperty(uuid, QStringLiteral("documentuuid")));

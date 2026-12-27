@@ -1514,8 +1514,8 @@ std::shared_ptr<Mlt::Producer> ProjectClip::cloneProducer(bool removeEffects, bo
         QStringList propertiesToRemove;
         for (int i = prod->count() - 1; i >= 0; --i) {
             char *current = prod->get_name(i);
-            if (strlen(current) >= prefix_len && strncmp(current, prefix, prefix_len) == 0) {
-                propertiesToRemove << qstrdup(current);
+            if (current && strncmp(current, prefix, prefix_len) == 0) {
+                propertiesToRemove << QString::fromUtf8(current);
             }
         }
         propertiesToRemove.removeAll(QLatin1String("kdenlive:id"));
@@ -1530,7 +1530,7 @@ std::shared_ptr<Mlt::Producer> ProjectClip::cloneProducer(bool removeEffects, bo
     const size_t prefix_len = strlen(prefix);
     for (int i = 0; i < m_masterProducer->count(); ++i) {
         char *current = m_masterProducer->get_name(i);
-        if (strlen(current) >= prefix_len && strncmp(current, prefix, prefix_len) == 0) {
+        if (current && strncmp(current, prefix, prefix_len) == 0) {
             prod->set(current, m_masterProducer->get(i));
         }
     }

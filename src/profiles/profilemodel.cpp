@@ -225,7 +225,7 @@ ProfileParam::ProfileParam(ProfileInfo *p)
 }
 
 ProfileParam::ProfileParam(ProfileParam *p)
-    : m_path(qstrdup(p->path().toUtf8().constData()))
+    : m_path(p->path())
     , m_description(p->description())
     , m_frame_rate_num(p->frame_rate_num())
     , m_frame_rate_den(p->frame_rate_den())

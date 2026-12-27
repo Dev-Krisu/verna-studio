@@ -110,6 +110,19 @@ TEST_CASE("AvCurve per-channel", "[AvCurve]")
         REQUIRE(snappedX >= 0.004);
     }
 
+    SECTION("Crowded points at the right edge stay strictly ordered in FFmpeg")
+    {
+        const QString name = QStringLiteral("av.r");
+        const QString curve = QStringLiteral("0/0;0.998/0.6;0.999/0.8;1/1");
+        model->setParameter(name, curve);
+        const auto points = model->getParam(name).split(QLatin1Char(' '));
+        REQUIRE(points.size() == 4);
+        REQUIRE(points.at(1).section(QLatin1Char('/'), 0, 0).toDouble() == Approx(0.992));
+        REQUIRE(points.at(2).section(QLatin1Char('/'), 0, 0).toDouble() == Approx(0.996));
+        REQUIRE(points.at(3) == QStringLiteral("1/1"));
+        REQUIRE(model->getParamFromName(name).toString() == curve);
+    }
+
     SECTION("Per-channel independence: setting av.r does not affect av.g")
     {
         QModelIndex ixR = model->getParamIndexFromName(QStringLiteral("av.r"));

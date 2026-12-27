@@ -3090,7 +3090,7 @@ void KdenliveDoc::loadSequenceProperties(const QUuid &uuid, Mlt::Properties sequ
 {
     QMap<QString, QString> sequenceProperties = m_sequenceProperties.take(uuid);
     for (int i = 0; i < sequenceProps.count(); i++) {
-        sequenceProperties.insert(qstrdup(sequenceProps.get_name(i)), qstrdup(sequenceProps.get(i)));
+        sequenceProperties.insert(QString::fromUtf8(sequenceProps.get_name(i)), QString::fromUtf8(sequenceProps.get(i)));
     }
     m_sequenceProperties.insert(uuid, sequenceProperties);
 }

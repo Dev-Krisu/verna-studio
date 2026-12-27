@@ -448,10 +448,11 @@ template <> void CurveParamWidget<KisCurveWidget>::slotRefresh()
     if (paramType == ParamType::AvCurve) {
         // each AvCurve param is a single channel — load directly from m_index
         const QString stored = m_model->data(m_index, AssetParameterModel::ValueRole).toString();
-        if (!stored.isEmpty()) {
-            m_edit->setFromString(stored);
-        } else {
-            m_edit->reset();
+        // Loading an empty channel must not emit modified(). A model echo
+        // during a drag must also preserve the selected control point.
+        const QString points = stored.isEmpty() ? QStringLiteral("0/0;1/1;") : stored;
+        if (m_edit->toString() != points) {
+            m_edit->setFromString(points);
         }
         // rebuild ghosts from model so saved-project state shows correctly on first load
         const int activeTab = m_tabBar ? m_tabBar->currentIndex() : 0;
