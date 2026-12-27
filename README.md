@@ -3,7 +3,8 @@
 [![Build and test](https://github.com/Dev-Krisu/verna-studio/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Dev-Krisu/verna-studio/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](COPYING)
 
-Verna Studio is a free, open-source video editor for **Windows and Linux**, built on [Kdenlive](https://kdenlive.org/) and the [MLT framework](https://www.mltframework.org/). Cut clips, grade color, mix audio, and export your video in four workspaces that share the same project.
+Verna Studio is a free, open-source video editor for Windows and Linux, built on Kdenlive and the MLT framework. It gives you the simplicity of CapCut with the pro tools of DaVinci Resolve.
+Cut clips, grade color, mix audio, and export your video across four focused workspaces that share the same timeline, redesigned to stay out of your way so you can just edit.
 
 **[Download the latest release](https://github.com/Dev-Krisu/verna-studio/releases/latest)** · [Install](#install) · [First project](#first-project) · [Build from source](#build-from-source) · [Report a bug](https://github.com/Dev-Krisu/verna-studio/issues/new/choose)
 
