@@ -5,11 +5,26 @@ interface organized into workspaces: one clear place for each job.
 
 ## Installing and starting
 
-Verna Studio is currently built from source. The easiest way is GitHub
-Codespaces (nothing to install locally): see
-[Building Verna Studio](build.md). In short: create a codespace from this
-repository, run `verna` in the terminal, and open the desktop link it
-prints. Run `verna` again after `git pull` to update.
+Follow the [installation instructions](../README.md#install) for Windows x64
+or Linux x86-64. Development builds are available through GitHub Actions.
+For a source build or Codespaces session, see [Building Verna Studio](build.md).
+
+### Verify a release
+
+When a release includes a signature, download `SHA256SUMS`, `SHA256SUMS.asc`
+and your package from the same release. Import the maintainer's public key
+and check its fingerprint against an independently trusted source.
+
+```bash
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+Check that the signature matches the expected key and the line for **your
+package** says `OK`. On Windows, compare the SHA-256 printed by
+`Get-FileHash -Algorithm SHA256 -Path .\Verna-Studio-*-Windows-x64.zip` with
+the entry in the verified list. A checksum alone detects file corruption.
+It cannot establish who published the package.
 
 ## Your first project
 
@@ -93,8 +108,8 @@ Changes apply immediately; no restart needed for most options.
 ## Files
 
 Projects are `.verna` files (MLT XML), with `.kdenlive` also supported for
-opening. They open in Kdenlive and other MLT-based tools, and projects made
-in Kdenlive open in Verna Studio.
+opening. When switching editors, use a copy and check that all media,
+fonts and effects are available on the target machine.
 Save often; the built-in autosave indicator in the top bar shows when your
 work is backed up.
 

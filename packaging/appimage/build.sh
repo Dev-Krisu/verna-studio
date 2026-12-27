@@ -46,6 +46,9 @@ install -Dm755 /usr/lib/qt6/plugins/sqldrivers/libqsqlite.so \
     "$prefix/lib/qt6/plugins/sqldrivers/libqsqlite.so"
 cp -a /usr/share/mlt-7 "$prefix/share/mlt"
 cp -a /usr/share/{mime,licenses} "$prefix/share/"
+install -Dm644 packaging/appimage/licenses/sharun.txt "$prefix/share/licenses/sharun/LICENSE"
+install -Dm644 packaging/appimage/licenses/type2-runtime.txt "$prefix/share/licenses/type2-runtime/LICENSE"
+pacman -Q > "$prefix/share/linux-build-packages.txt"
 for data in icons/breeze icons/breeze-dark kf6 kxmlgui6 color-schemes qt6/translations movit; do
     if [[ -d /usr/share/$data ]]; then
         mkdir -p "$prefix/share/$(dirname "$data")"

@@ -20,6 +20,39 @@ permissions:
   contents: read
 
 jobs:
+  history-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release metadata and support templates
+        run: |
+          bash -n packaging/prepare-release.sh
+          ruby -ryaml -e 'ARGV.each { |file| YAML.load_file(file) }' .github/ISSUE_TEMPLATE/*.yml
+          python3 - <<'PY'
+          from pathlib import Path
+          import tomllib
+          import xml.etree.ElementTree as ET
+          tomllib.loads(Path("REUSE.toml").read_text())
+          metadata = ET.parse("data/org.verna.VernaStudio.appdata.xml")
+          for image in metadata.iter("image"):
+              path = Path("docs/images") / Path(image.text).name
+              if not path.is_file():
+                  raise SystemExit(f"Missing AppStream screenshot {path}")
+          PY
+      - name: Scan tracked history for accidentally committed secrets
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o scanner.tgz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  scanner.tgz" | sha256sum -c
+          tar -xzf scanner.tgz gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --log-opts=--all .
+
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -290,6 +323,7 @@ jobs:
           VERSION=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/CMakeCache.txt)
           ARCHIVE="Verna Studio ${VERSION:?} Windows x64.zip"
           archive_path="$PWD/$ARCHIVE"
+          pacman -Q > "$ROOT/share/windows-build-packages.txt"
           (cd "$ROOT" && zip -qr "$archive_path" bin lib share)
           sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
           echo "zip-path=$ARCHIVE" >> "$GITHUB_OUTPUT"
@@ -317,6 +351,34 @@ jobs:
         with:
           path: .ccache
           key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # Prepare reviewable assets only. Publishing and signing remain separate.
+  release-files:
+    needs: [history-check, linux, windows, appimage]
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || contains(github.event.head_commit.message, '[release-check]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verna-windows-zip
+          path: packages
+      - uses: actions/download-artifact@v4
+        with:
+          name: verna-linux-appimage
+          path: packages
+      - name: Verify both packages and prepare release assets from this commit
+        run: bash packaging/prepare-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verna-release-files
+          path: release/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
 
   # The files of a run can only be downloaded in the browser. This also keeps the screenshots as loose git objects,
   # without any commit or branch, so that they can be read with the GitHub API.

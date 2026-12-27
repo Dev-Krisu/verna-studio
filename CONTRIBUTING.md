@@ -5,11 +5,20 @@ Thanks for helping! Contributions arrive as pull requests on GitHub
 
 ## Reporting bugs
 
-Open a GitHub issue and include:
+Use the [bug report form](https://github.com/Dev-Krisu/verna/issues/new/choose).
+Report vulnerabilities through [SECURITY.md](SECURITY.md). For other bugs, include
 
 - what you did, step by step, and what happened instead;
 - the exact commit/branch you built (`git log -1 --oneline`);
 - the log output from the `verna` run, if the program crashed or froze.
+
+To capture output on Linux, open a terminal in the AppImage folder and run
+`QT_FORCE_STDERR_LOGGING=1 ./Verna-*.AppImage > verna.log 2>&1`.
+On Windows, run `$env:QT_FORCE_STDERR_LOGGING="1"` and then
+`& .\bin\verna.exe --setup-report "$PWD\setup.json"` in PowerShell from the
+extracted folder. The JSON file lists available components, effects and
+transitions. Review the files and share only relevant, redacted excerpts.
+Do not post personal media, access tokens, private paths or memory dumps.
 
 For load/perf problems, the synthetic projects in
 [tests/synthetic](tests/synthetic/README.md) help reproduce them.

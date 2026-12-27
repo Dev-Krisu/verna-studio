@@ -1,8 +1,14 @@
 # Packaging Verna Studio
 
-> **Note:** Verna Studio is currently built from source (see [build.md](build.md)). The table below describes the packaging channels of upstream Kdenlive, on which Verna Studio is based.
+Verna Studio builds two portable packages in [GitHub Actions](../.github/workflows/build.yml).
+Follow the [AppImage](build.md#building-the-linux-appimage) or [Windows ZIP](build.md#building-on-windows-msys2) build instructions to reproduce them.
+See [Preparing a release](publishing.md) for verification, signing and publication.
 
-## Overview
+## Upstream Kdenlive reference
+
+The channels below describe Kdenlive. Verna Studio maintains its own packages.
+
+### Overview
 
 Package Type     | OS      | Script Location
 ---------------- | ------- | ----------------------------------------

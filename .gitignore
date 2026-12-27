@@ -23,3 +23,19 @@ compile_commands.json
 
 # Artefacts from running KDE CI locally
 kde-ci-reports/*
+
+# Local CI caches, packages and release material
+/.ccache/
+/.ccache-appimage/
+/staging/
+/packages/
+/release/
+/Verna-*.AppImage*
+/Verna Studio *.zip*
+__pycache__/
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key

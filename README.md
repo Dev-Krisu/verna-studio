@@ -1,88 +1,92 @@
 # Verna Studio
 
-Video editing with the possibilities of DaVinci Resolve and the simplicity of CapCut.
+[![Build and test](https://github.com/Dev-Krisu/verna/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Dev-Krisu/verna/actions/workflows/build.yml)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue)](COPYING)
 
-Verna Studio is a free and open-source video editor for Linux and Windows, built on
-[Kdenlive](https://kdenlive.org) and the MLT multimedia framework. It keeps
-Kdenlive's professional engine — timeline editing, MLT rendering, the
-MLT XML project format (`.verna` and `.kdenlive`) — and redesigns the interface around workspaces:
-one clear place for each job, ready-made tiles instead of deep menus, and
-advanced options folded under "More" instead of removed.
+Verna Studio is a free, open-source video editor for **Windows and Linux**.
+Cut a sequence, grade its colors, mix the sound and export the result from
+four workspaces that share one timeline. Verna Studio is based on
+[Kdenlive](https://kdenlive.org/) and the [MLT framework](https://www.mltframework.org/).
 
-The interface is in Polish; documentation in this repository is in English.
+[Install](#install) · [First project](docs/user-guide.md#your-first-project) · [Build from source](docs/build.md) · [Report a bug](https://github.com/Dev-Krisu/verna/issues/new/choose)
 
-## What's inside
+![Verna Studio Color workspace with a title preview, color wheels and RGB curves](docs/images/color.png)
 
-- **Edit workspace** — media bin, ready-made text styles (titles and captions
-  edited in the right panel), effect and transition tiles you can click or
-  drag onto the timeline.
-- **Color workspace** — sliders, color wheels, curves, scopes and a clip
-  strip preview for fast, repeatable looks.
-- **Audio workspace** — clip and track tools, an equalizer graph and a
-  simplified mixer.
-- **Export workspace** — preset tiles by destination (YouTube, TikTok,
-  Instagram and more), a range strip instead of the full timeline, live
-  picture-format preview and a queue of exports.
-- **Magnetic timeline** — clips move, snap and close gaps as one consistent
-  operation, with full undo/redo.
-- **Start window** — create a project in one click (horizontal, vertical or
-  square), with recent projects shown as thumbnail tiles; "More settings"
-  opens the full wizard.
-- **Settings window** organized by task, with advanced options folded away.
+## Install
 
-## Getting started
+[GitHub Releases](https://github.com/Dev-Krisu/verna/releases) lists published versions.
+For a development build, sign in to GitHub, open a successful
+[Build and test run](https://github.com/Dev-Krisu/verna/actions/workflows/build.yml?query=branch%3Amain)
+and download the artifact for your system. Extract the artifact into an empty folder first.
 
-The easiest way to build and run Verna Studio is GitHub Codespaces — no
-local toolchain needed. See [Building Verna Studio](docs/build.md): create a
-codespace from this branch, run `verna`, and open the desktop link it prints.
-
-New to the program? Start with the [user guide](docs/user-guide.md).
-
-### Linux AppImage (x86-64)
-
-Open a successful [Build and test run](https://github.com/Dev-Krisu/verna/actions/workflows/build.yml), download `verna-linux-appimage` under **Artifacts** and extract the ZIP into an empty folder. In that folder, verify the checksum and run the editor.
-
-```bash
-sha256sum -c Verna-*.AppImage.sha256
-chmod +x Verna-*.AppImage
-./Verna-*.AppImage
-```
-
-If FUSE is unavailable, run `./Verna-*.AppImage --appimage-extract-and-run` instead. See [Building the Linux AppImage](docs/build.md#building-the-linux-appimage) for build and verification details.
+| System | Actions artifact | Start the editor |
+| --- | --- | --- |
+| Windows x64 | `verna-windows-zip` | Extract the inner ZIP and run `bin\verna.exe` |
+| Linux x86-64 | `verna-linux-appimage` | Make the AppImage executable and run it |
 
 ### Windows
 
-Verna Studio ships for Windows as a **portable ZIP** (no installer, no Authenticode signature):
+Check the ZIP in PowerShell before extracting it. The two hashes should match.
 
-1. Download `verna-windows-zip` under **Artifacts** in a successful [Build and test run](https://github.com/Dev-Krisu/verna/actions/workflows/build.yml). Extract the artifact, then extract the enclosed `Verna Studio <version> Windows x64.zip` with its full directory structure.
-2. Run `bin/verna.exe`. The bundled fonts are registered for your user automatically on first start.
-3. Because the package is not signed, Windows SmartScreen may show "Windows protected your PC". Select **More info** → **Run anyway** to start the program.
+```powershell
+Get-FileHash -Algorithm SHA256 -Path ".\Verna Studio *.zip"
+Get-Content -Path ".\Verna Studio *.zip.sha256"
+```
 
-See [Building on Windows (MSYS2)](docs/build.md#building-on-windows-msys2) for how the package is built.
+Keep `bin`, `lib` and `share` together. The portable ZIP has no installer.
+Windows SmartScreen may warn about the unsigned executable. Verify the source
+and checksum before deciding whether to run it.
+
+### Linux
+
+In the folder containing the AppImage and its checksum, run the following commands.
+
+```bash
+sha256sum -c Verna-*.AppImage.sha256 && chmod +x Verna-*.AppImage && ./Verna-*.AppImage
+```
+
+Without FUSE, use `./Verna-*.AppImage --appimage-extract-and-run`.
+For published packages with a signed checksum list, see the
+[verification guide](docs/user-guide.md#verify-a-release).
+
+## Workspaces
+
+| Workspace | Tools |
+| --- | --- |
+| Edit | Multitrack timeline, clip trimming, titles, effects and transitions |
+| Color | Scopes, color wheels, RGB curves and before/after preview |
+| Audio | Track mixer, volume controls and equalizer |
+| Export | Presets, custom encoding settings and render queue |
+
+![Edit workspace showing the media bin, clip settings and a multitrack project with generated test media](docs/images/edit.png)
+
+Projects use `.verna` by default. You can also open `.kdenlive` files.
+Both formats store MLT XML. Keep a backup when moving a project between
+editors, especially if it uses custom effects, fonts or external media.
+
+## Coming soon
+
+The [roadmap](docs/plan.md) covers node-based color grading, reusable
+templates, animation tools and audio ducking.
 
 ## Documentation
 
-- [Build instructions](docs/build.md) — Codespaces, Linux, Windows/macOS via Craft
-- [User guide](docs/user-guide.md) — first project, workspaces, export
-- [Architecture](docs/architecture.md) — how the program is put together
-- [Coding](docs/coding.md) — locales, settings, effects data
-- [Project file format](docs/fileformat.md) — the `.kdenlive` XML format
-- [Redesign plan](docs/plan.md) — where Verna Studio is heading
-- [Suite design playbook](docs/suite-design-playbook.md) — shared design rules
-  for Verna Studio and future redesigns of darktable and Inkscape
-- [Synthetic test projects](tests/synthetic/README.md) — large generated
-  projects for stability and performance testing
-- [Packaging](docs/packaging.md) — upstream packaging channels (reference)
+- [User guide](docs/user-guide.md) and [project format](docs/fileformat.md)
+- [Build instructions](docs/build.md) and [packaging](docs/packaging.md)
+- [Architecture](docs/architecture.md) and [coding guidelines](docs/coding.md)
+- [Synthetic test projects](tests/synthetic/README.md) and [manual tests](docs/testing-checklist.md)
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and pull requests are
-welcome on GitHub.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to submit a fix, translation or
+reproducible bug report. Follow [SECURITY.md](SECURITY.md) for private
+reports of security issues.
 
 ## Credits and license
 
-Verna Studio is based on Kdenlive, developed by the Kdenlive team and many
-contributors — see [AUTHORS](AUTHORS) for the full list. Verna Studio's
-redesign and development are by Krzysztof Curkowicz.
-
-Licensed under the GNU General Public License v3.0; see [COPYING](COPYING).
+Krzysztof Curkowicz leads Verna Studio's redesign and development.
+The project builds on work by the Kdenlive team and contributors listed
+in [AUTHORS](AUTHORS). Verna Studio is distributed under the
+[GNU General Public License v3](COPYING). See [LICENSES](LICENSES/),
+[font licenses](data/fonts/licenses/) and the individual file headers
+for third-party terms.

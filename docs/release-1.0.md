@@ -8,13 +8,15 @@ Decyzje ustalone przed pierwszym publicznym wydaniem Verna Studio oraz lista
 zadań w kolejności wdrożenia. Szczegóły funkcji i dalszych etapów opisuje
 [plan przebudowy](plan.md).
 
+[Procedura przygotowania paczek i podpisu](publishing.md). Wersję kompilacji określa CMake. Numer 1.0 w tym planie oznacza cel wydania.
+
 ## Ustalenia
 
 | Temat | Decyzja |
 |---|---|
 | Tożsamość | Pełny rebrand: ID `org.verna.VernaStudio`, binarka `verna`, domena tłumaczeń `verna`, rozszerzenie `.verna`, katalog `~/.config/verna`. |
 | Licencja i atrybucja | GPL-3.0 bez zmian, zachowane `COPYING` i `AUTHORS`, widoczna notka „based on Kdenlive” w README, „O programie” i metadanych; bez logo KDE. |
-| Linux | AppImage na GitHub Releases budowany na bazie Ubuntu 24.04 (wsparcie: Ubuntu 24.04+, Debian 13+, Fedora, Arch). Flatpak później. |
+| Linux | AppImage x86-64 z kontenera Arch Linux, z testem uruchomienia na Ubuntu 24.04. Pozostałe dystrybucje wymagają testów. Flatpak później. |
 | Windows | Od razu w 1.0: przenośny ZIP bez certyfikatu, z instrukcją SmartScreen; własny build w CI i obsługa czcionek napisów. |
 | Format projektu | Domyślny zapis `.verna` jako to samo XML/MLT (bez zmiany prefiksów `kdenlive:*`), otwieranie `.verna` i `.kdenlive`, zostaje „Zapisz jako `.kdenlive`”. |
 | Zakres 1.0 | Obecny rdzeń redesignu. Węzły koloru, szablony i animacje, nowy format projektu i pełne audio – po premierze. |
@@ -66,24 +68,24 @@ zadań w kolejności wdrożenia. Szczegóły funkcji i dalszych etapów opisuje
 
 ### 5. Linux
 
-- [ ] Zbudować AppImage w CI na bazie Ubuntu 24.04.
+- [x] Zbudować AppImage w CI i sprawdzić uruchomienie poza kontenerem na Ubuntu 24.04.
 - [ ] Zweryfikować uruchomienie na Ubuntu 24.04+, Debianie 13+, Fedorze i Archu.
 - [ ] Opublikować AppImage na GitHub Releases razem z sumami SHA-256 i podpisem GPG.
-- [ ] Opisać w README i user guide sposób pobrania, uruchomienia i weryfikacji podpisu.
+- [x] Opisać w README i user guide sposób pobrania, uruchomienia i weryfikacji podpisu.
 
 ### 6. Wsparcie, awarie i aktualizacje
 
 - [ ] Wyłączyć DrKonqi, żeby raporty nie trafiały do bugtrackera KDE.
 - [ ] Po awarii przy następnym starcie pokazać okno z podglądem informacji i przyciskiem otwierającym wypełnione zgłoszenie na GitHubie (użytkownik sam wysyła).
-- [ ] Dodać szablony zgłoszeń błędów i propozycji funkcji na GitHubie oraz instrukcję zbierania logów.
+- [x] Dodać szablony zgłoszeń błędów i propozycji funkcji na GitHubie oraz instrukcję zbierania logów.
 - [ ] Dodać sprawdzanie aktualizacji w tle maks. raz na 24 h: dyskretne powiadomienie z linkiem, ciche błędy, brak tokenów, przełącznik w ustawieniach.
 - [ ] Udokumentować, że to jedyne połączenie sieciowe w tle i że nie ma telemetrii.
 
 ### 7. Dokumentacja i komunikacja
 
 - [ ] Zaktualizować README, user guide i architekturę pod nowe nazwy, format `.verna`, obsługiwane systemy i wymagania.
-- [ ] Przygotować release notes 1.0 i zrzuty ekranu.
-- [ ] Dodać po angielsku sekcję „Coming soon” z funkcjami z planu (węzły koloru, szablony i animacje, nowy format projektu, pełne narzędzia audio) i linkiem do planu.
+- [x] Przygotować [projekt informacji o wydaniu](release-notes.md) i zrzuty ekranu.
+- [x] Dodać po angielsku sekcję „Coming soon” z funkcjami z planu (węzły koloru, szablony i animacje, nowy format projektu, pełne narzędzia audio) i linkiem do planu.
 - [ ] Przetłumaczyć nowe teksty na angielski; pozostałe języki zostawić do uzupełnienia przez kontrybutorów.
 - [ ] Landing page (osobno, poza tym repozytorium).
 
