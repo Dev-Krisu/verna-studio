@@ -5,9 +5,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "colorpickerwidget.h"
-#include "core.h"
 #include "kdenlive_debug.h"
-#include "mainwindow.h"
 
 #include <KLocalizedString>
 #include <QApplication>
@@ -86,39 +84,14 @@ ColorPickerWidget::ColorPickerWidget(QWidget *parent)
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
 
-    // Check whether grabWindow() works. On some systems like with Wayland it does.
-    // We fallback to the Freedesktop portal with DBus which has less features than
-    // our custom implementation (eg. preview and average color are missing)
-    if (pCore) {
-        QPoint p(pCore->window()->geometry().center());
-        const auto screens = QGuiApplication::screens();
-        for (const auto screen : screens) {
-            QRect screenRect = screen->geometry();
-            if (screenRect.contains(p)) {
-                QPixmap pm = screen->grabWindow(pCore->window()->winId(), p.x(), p.y(), 1, 1);
-                qCDebug(KDENLIVE_LOG) << "got pixmap that is not null";
-                m_useDBus = pm.isNull();
-                break;
-            }
-        }
-    }
-
     auto *button = new QToolButton(this);
     button->setIcon(QIcon::fromTheme(QStringLiteral("color-picker")));
     button->setToolTip(i18n("Pick a color on the screen."));
     button->setAutoRaise(true);
-    if (!m_useDBus) {
-        button->setWhatsThis(xi18nc("@info:whatsthis", "Pick a color on the screen. By pressing the mouse button and then moving your mouse you can select a "
-                                                       "section of the screen from which to get an average color."));
-        connect(button, &QAbstractButton::clicked, this, &ColorPickerWidget::slotSetupEventFilter);
-        setFocusPolicy(Qt::StrongFocus);
-        setMouseTracking(true);
-    } else {
-#ifndef NODBUS
-        qDBusRegisterMetaType<QColor>();
-        connect(button, &QAbstractButton::clicked, this, &ColorPickerWidget::grabColorDBus);
-#endif
-    }
+    button->setWhatsThis(xi18nc("@info:whatsthis", "Pick a color on the screen. By pressing the mouse button and then moving your mouse you can select a "
+                                                    "section of the screen from which to get an average color."));
+    connect(button, &QAbstractButton::clicked, this, &ColorPickerWidget::slotSetupEventFilter);
+    setFocusPolicy(Qt::StrongFocus);
 
     layout->addWidget(button);
     m_grabRectFrame = new MyFrame();
@@ -154,11 +127,10 @@ void ColorPickerWidget::slotGetAverageColor()
     disconnect(m_grabRectFrame, &MyFrame::getColor, this, &ColorPickerWidget::slotGetAverageColor);
     m_grabRect = m_grabRect.normalized();
 
-    int numPixel = m_grabRect.width() * m_grabRect.height();
-
-    int sumR = 0;
-    int sumG = 0;
-    int sumB = 0;
+    qint64 numPixel = 0;
+    qint64 sumR = 0;
+    qint64 sumG = 0;
+    qint64 sumB = 0;
 
 /*
  Only getting the image once for the whole rect
@@ -167,34 +139,42 @@ void ColorPickerWidget::slotGetAverageColor()
 #ifdef Q_WS_X11
     Window root = RootWindow(QX11Info::display(), QX11Info::appScreen());
     m_image = XGetImage(QX11Info::display(), root, m_grabRect.x(), m_grabRect.y(), m_grabRect.width(), m_grabRect.height(), -1, ZPixmap);
-#else
-    for (QScreen *screen : QGuiApplication::screens()) {
-        QRect screenRect = screen->geometry();
-        if (screenRect.contains(m_grabRect.topLeft())) {
-            m_image =
-                screen->grabWindow(0, m_grabRect.x() - screenRect.x(), m_grabRect.y() - screenRect.y(), m_grabRect.width(), m_grabRect.height()).toImage();
-            break;
-        }
-    }
-#endif
-
-    for (int x = 0; x < m_grabRect.width(); ++x) {
+    if (m_image) {
+        numPixel = qint64(m_grabRect.width()) * m_grabRect.height();
         for (int y = 0; y < m_grabRect.height(); ++y) {
-            QColor color = grabColor(QPoint(x, y), false);
-            sumR += color.red();
-            sumG += color.green();
-            sumB += color.blue();
+            for (int x = 0; x < m_grabRect.width(); ++x) {
+                const QColor color = grabColor(QPoint(x, y), false);
+                sumR += color.red();
+                sumG += color.green();
+                sumB += color.blue();
+            }
+        }
+        XDestroyImage(m_image);
+        m_image = nullptr;
+    }
+#else
+    // Use the physical pixels returned by each screen, including on HiDPI.
+    for (QScreen *screen : QGuiApplication::screens()) {
+        const QRect rect = m_grabRect.intersected(screen->geometry()).translated(-screen->geometry().topLeft());
+        if (rect.isEmpty()) {
+            continue;
+        }
+        const auto pixmap = screen->grabWindow(0, rect.x(), rect.y(), rect.width(), rect.height());
+        const auto image = pixmap.toImage().convertToFormat(QImage::Format_RGB32);
+        numPixel += qint64(image.width()) * image.height();
+        for (int y = 0; y < image.height(); ++y) {
+            const auto *pixels = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+            for (int x = 0; x < image.width(); ++x) {
+                sumR += qRed(pixels[x]);
+                sumG += qGreen(pixels[x]);
+                sumB += qBlue(pixels[x]);
+            }
         }
     }
-
-#ifdef Q_WS_X11
-    XDestroyImage(m_image);
-    m_image = nullptr;
-#else
-    m_image = QImage();
 #endif
-
-    Q_EMIT colorPicked(QColor(sumR / numPixel, sumG / numPixel, sumB / numPixel));
+    if (numPixel > 0) {
+        Q_EMIT colorPicked(QColor(int(sumR / numPixel), int(sumG / numPixel), int(sumB / numPixel)));
+    }
     Q_EMIT disableCurrentFilter(false);
 }
 
@@ -202,6 +182,7 @@ void ColorPickerWidget::mousePressEvent(QMouseEvent *event)
 {
     if (event->button() != Qt::LeftButton) {
         closeEventFilter();
+        m_grabRectFrame->hide();
         Q_EMIT disableCurrentFilter(false);
         event->accept();
         return;
@@ -224,8 +205,11 @@ void ColorPickerWidget::mouseReleaseEvent(QMouseEvent *event)
         m_grabRect = m_grabRect.normalized();
         m_clickPoint = QPoint();
 
-        if (m_grabRect.width() * m_grabRect.height() == 0) {
-            Q_EMIT colorPicked(m_mouseColor);
+        if (m_grabRect.isEmpty()) {
+            m_grabRectFrame->hide();
+            if (m_mouseColor.isValid()) {
+                Q_EMIT colorPicked(m_mouseColor);
+            }
             Q_EMIT disableCurrentFilter(false);
         } else {
             // delay because m_grabRectFrame does not hide immediately
@@ -239,6 +223,9 @@ void ColorPickerWidget::mouseReleaseEvent(QMouseEvent *event)
 void ColorPickerWidget::mouseMoveEvent(QMouseEvent *event)
 {
     // Draw live rectangle of current color under mouse
+    if (!m_filterActive) {
+        return;
+    }
     m_mouseColor = grabColor(QCursor::pos(), true);
     update();
     if (m_filterActive && !m_clickPoint.isNull()) {
@@ -250,6 +237,15 @@ void ColorPickerWidget::mouseMoveEvent(QMouseEvent *event)
 
 void ColorPickerWidget::slotSetupEventFilter()
 {
+    // Probe only on demand. A panel can be constructed before the main window exists.
+    m_mouseColor = grabColor(QCursor::pos());
+    if (!m_mouseColor.isValid()) {
+#ifndef NODBUS
+        qDBusRegisterMetaType<QColor>();
+        grabColorDBus();
+#endif
+        return;
+    }
     Q_EMIT disableCurrentFilter(true);
     m_filterActive = true;
     setFocus();
@@ -271,6 +267,7 @@ bool ColorPickerWidget::eventFilter(QObject *object, QEvent *event)
     // Close color picker on any key press
     if (event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride) {
         closeEventFilter();
+        m_grabRectFrame->hide();
         Q_EMIT disableCurrentFilter(false);
         event->setAccepted(true);
         return true;
@@ -293,6 +290,9 @@ QColor ColorPickerWidget::grabColor(const QPoint &p, bool destroyImage)
     if (m_image == nullptr) {
         Window root = RootWindow(QX11Info::display(), QX11Info::appScreen());
         m_image = XGetImage(QX11Info::display(), root, p.x(), p.y(), 1, 1, -1, ZPixmap);
+        if (!m_image) {
+            return {};
+        }
         xpixel = XGetPixel(m_image, 0, 0);
     } else {
         xpixel = XGetPixel(m_image, p.x(), p.y());
@@ -308,19 +308,14 @@ QColor ColorPickerWidget::grabColor(const QPoint &p, bool destroyImage)
     return QColor::fromRgbF(xcol.red / 65535.0, xcol.green / 65535.0, xcol.blue / 65535.0);
 #else
     Q_UNUSED(destroyImage)
-    if (m_image.isNull()) {
-        for (QScreen *screen : QGuiApplication::screens()) {
-            QRect screenRect = screen->geometry();
-            if (screenRect.contains(p)) {
-                QPixmap pm = screen->grabWindow(0, p.x() - screenRect.x(), p.y() - screenRect.y(), 1, 1);
-                QImage i = pm.toImage();
-                return i.pixel(0, 0);
-            }
+    if (auto *screen = QGuiApplication::screenAt(p)) {
+        const QPoint local = p - screen->geometry().topLeft();
+        const QImage image = screen->grabWindow(0, local.x(), local.y(), 1, 1).toImage();
+        if (!image.isNull()) {
+            return image.pixelColor(0, 0);
         }
-        return qRgb(0, 0, 0);
     }
-    return m_image.pixel(p.x(), p.y());
-
+    return {};
 #endif
 }
 
@@ -331,7 +326,7 @@ void ColorPickerWidget::grabColorDBus()
                                                           QLatin1String("org.freedesktop.portal.Screenshot"), QLatin1String("PickColor"));
     message << QLatin1String("x11:") << QVariantMap{};
     QDBusPendingCall pendingCall = QDBusConnection::sessionBus().asyncCall(message);
-    QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(pendingCall);
+    QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(pendingCall, this);
     Q_EMIT disableCurrentFilter(true);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, &ColorPickerWidget::callFinishedSlot);
 }
