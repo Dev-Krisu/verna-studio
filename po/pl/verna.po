@@ -44455,6 +44455,26 @@ msgid "Export"
 msgstr "Eksport"
 
 #, kde-format
+msgid "Verna Studio Project"
+msgstr "Projekt Verna Studio"
+
+#, kde-format
+msgid "Copyright © 2007–2026 Verna Studio contributors"
+msgstr "Copyright © 2007–2026 Twórcy Verna Studio"
+
+#, kde-format
+msgid "Verna Studio render preset name (MP4-H264/AAC will be used if none given)."
+msgstr "Nazwa ustawienia renderowania w Verna Studio (domyślnie MP4-H264/AAC)."
+
+#, kde-format
+msgid "Verify whether a Verna Studio project file is valid, print details, and exit."
+msgstr "Sprawdź poprawność pliku projektu Verna Studio, wypisz szczegóły i zakończ."
+
+#, kde-format
+msgid "Verna Studio document to open."
+msgstr "Dokument Verna Studio do otwarcia."
+
+#, kde-format
 msgid "Based on <a href=\"%1\">Kdenlive</a>, developed independently."
 msgstr "Oparty na <a href=\"%1\">Kdenlive</a>, rozwijany niezależnie."
 

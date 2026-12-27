@@ -8,7 +8,7 @@
     <color type="primary" scheme_preference="light">#E09A3E</color>
     <color type="primary" scheme_preference="dark">#1C1C1C</color>
   </branding>
-  <nameNone>Verna Studio</name>
+  <name>Verna Studio</name>
   <name xml:lang="ar">كدنلايف</name>
   <name xml:lang="ast">Verna Studio</name>
   <name xml:lang="az">Verna Studio</name>
@@ -1120,14 +1120,12 @@
       <url>https://kdenlive.org/news/releases/23.08.5/</url>
     </release>
   </releases>
-  <url type="homepage">https://kdenlive.org/?mtm_campaign=appstream_data&amp;mtm_kwd=homepage</url>
-  <url type="bugtracker">https://bugs.kde.org/enter_bug.cgi?product=kdenlive</url>
-  <url type="help">https://docs.kdenlive.org/?mtm_campaign=appstream_data&amp;mtm_kwd=help</url>
-  <url type="donation">https://kdenlive.org/fund/?mtm_campaign=appstream_data&amp;mtm_kwd=donation</url>
-  <url type="contact">https://kdenlive.org/support/?mtm_campaign=appstream_data&amp;mtm_kwd=contact</url>
-  <url type="contribute">https://kdenlive.org/get-involved/?mtm_campaign=appstream_data&amp;mtm_kwd=contribute</url>
-  <url type="translate">https://l10n.kde.org/</url>
-  <url type="vcs-browser">https://invent.kde.org/multimedia/kdenlive</url>
+  <url type="homepage">https://github.com/Dev-Krisu/verna</url>
+  <url type="bugtracker">https://github.com/Dev-Krisu/verna/issues</url>
+  <url type="help">https://github.com/Dev-Krisu/verna/blob/main/docs/user-guide.md</url>
+  <url type="contribute">https://github.com/Dev-Krisu/verna/blob/main/CONTRIBUTING.md</url>
+  <url type="translate">https://github.com/Dev-Krisu/verna/blob/main/docs/build.md#translating-verna-studio</url>
+  <url type="vcs-browser">https://github.com/Dev-Krisu/verna</url>
   <screenshots>
     <screenshot type="default">
       <caption>Dark theme</caption>
@@ -1359,12 +1357,8 @@
   <project_group>Verna Studio</project_group>
   <launchable type="desktop-id">org.verna.VernaStudio.desktop</launchable>
   <provides>
-    <binary>kdenlive</binary>
-    <binary>kdenlive_render</binary>
+    <binary>verna</binary>
+    <binary>verna_render</binary>
   </provides>
-  <custom>
-    <value key="Verna Studio::mastodon">https://floss.social/@kdenlive</value>
-    <value key="Verna Studio::matrix">#kdenlive:kde.org</value>
-  </custom>
   <content_rating type="oars-1.1"/>
 </component>

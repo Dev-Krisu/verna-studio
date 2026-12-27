@@ -202,13 +202,13 @@ If you want to uninstall it later, you can try
 sudo xargs -d '\n' rm < install_manifest.txt
 ```
 
-### Build Kdenlive itself
+### Build Verna Studio
 
 In your development directory, run:
 
 ```bash
-git clone https://github.com/Dev-Krisu/kdenlive.git
-cd kdenlive
+git clone https://github.com/Dev-Krisu/verna.git
+cd verna
 mkdir build && cd build
 cmake .. -GNinja -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX -DKDE_INSTALL_USE_QT_SYS_PATHS=ON \
 -DRELEASE_BUILD=OFF -DCMAKE_FIND_ROOT_PATH=/usr/local/KDAB/KDDockWidgets-2.5.0 -DBUILD_TESTING=ON
@@ -216,30 +216,30 @@ ninja -j$JOBS
 sudo ninja install
 ```
 
-Please note that `ninja install` is required for Kdenlive, otherwise the effects will not be installed and cannot be used.
+Please note that `ninja install` is required for Verna Studio, otherwise the effects will not be installed and cannot be used.
 
 The application library uses precompiled Qt and standard-library headers to speed up builds.
 To build without precompiled headers, add `-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON` to the CMake command.
 
-To uninstall Kdenlive:
+To uninstall Verna Studio:
 
 ```bash
 sudo ninja uninstall
 ```
 
-### Running Kdenlive
+### Running Verna Studio
 
 If you didn't build in a system path in which all libs and data are automatically found, you will need to set environment variables to point to them.
-This is done by the auto-generated script in `kdenlive/build` that must be sourced (to keep variables set in current shell, unlike just executing the script):
+This is done by the auto-generated script in `verna/build` that must be sourced (to keep variables set in current shell, unlike just executing the script):
 
 ```bash
 . prefix.sh
-kdenlive
+verna
 ```
 
 ## Building on Windows (MSYS2)
 
-Verna Studio is built on Windows with [MSYS2](https://www.msys2.org/) (ucrt64 subsystem) and MinGW, the same toolchain used by the official MSYS2 Kdenlive package. The continuous integration job in [`.github/workflows/build.yml`](.github/workflows/build.yml) shows the exact dependency list and CMake flags.
+Verna Studio is built on Windows with [MSYS2](https://www.msys2.org/) (ucrt64 subsystem) and MinGW, the same toolchain used by the official MSYS2 Kdenlive package. The continuous integration job in [`.github/workflows/build.yml`](../.github/workflows/build.yml) shows the exact dependency list and CMake flags.
 
 ### Build
 
@@ -403,9 +403,9 @@ apt install …
 exit
 ```
 
-## Translating Kdenlive
+## Translating Verna Studio
 
-Verna Studio uses KDE's internationalization (i18n) system for translations. Polish translations live in [`po/pl/kdenlive.po`](../po/pl/kdenlive.po) in this repository; edit them there and include the change in your pull request.
+Verna Studio uses KDE's internationalization (i18n) system for translations. Polish translations live in [`po/pl/verna.po`](../po/pl/verna.po) in this repository; edit them there and include the change in your pull request.
 
 The local translation workflow described below is for debugging purposes only. It can be useful when debugging translation issues or verifying translations work correctly in your local build in case you added or updated strings in the codebase.
 
@@ -426,9 +426,9 @@ sudo apt install gettext kde-dev-utils
 #### Translation Workflow
 
 1. **Extract strings (creates `.pot` file with all translatable strings from the source code)**: `bash extract_i18n_strings.sh`
-2. **Update existing translation (updates `.po` file)**: `msgmerge --update po/fi/kdenlive.po po/kdenlive.pot`
+2. **Update existing translation (updates `.po` file)**: `msgmerge --update po/fi/verna.po po/verna.pot`
 3. **Edit translations**: Modify the `msgstr` entries in the `.po` file
-4. **Compile translations (creates .mo file)**: `msgfmt -o po/fi/kdenlive.mo po/fi/kdenlive.po`
-5. **Test**: Run Kdenlive (Switch to the target language via Settings | Configure Language)
+4. **Compile translations (creates .mo file)**: `msgfmt -o po/fi/verna.mo po/fi/verna.po`
+5. **Test**: Run Verna Studio (Switch to the target language via Settings | Configure Language)
 
 [fuzzer-blog]: https://kdenlive.org/en/2019/03/inside-kdenlive-how-to-fuzz-a-complex-gui-application/

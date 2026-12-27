@@ -1,7 +1,7 @@
 # Contributing to Verna Studio
 
 Thanks for helping! Contributions arrive as pull requests on GitHub
-(Dev-Krisu/kdenlive). Small fixes and translations are welcome too.
+(Dev-Krisu/verna). Small fixes and translations are welcome too.
 
 ## Reporting bugs
 
@@ -36,8 +36,8 @@ rebuild in every sandbox).
 - Document unclear parts (for example what a mutex is locking).
 - One topic per pull request; keep unrelated reformatting out of the diff.
 - New user-visible strings need a Polish translation in
-  `po/pl/kdenlive.po` in the same change. Use the i18n functions
-  (`i18n()`, `i18nc()`, ...) — see [docs/build.md](docs/build.md#translations)
+  `po/pl/verna.po` in the same change. Use the i18n functions
+  (`i18n()`, `i18nc()`, ...) — see [docs/build.md](docs/build.md#translating-verna-studio)
   and Locale handling in [docs/coding.md](docs/coding.md).
 
 ## Documentation

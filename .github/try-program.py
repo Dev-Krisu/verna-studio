@@ -6,6 +6,7 @@
 Needs a session bus. The exit status is 1 if the program crashes or does not react.
 """
 
+import gettext
 import os
 import re
 import subprocess
@@ -16,9 +17,9 @@ from pathlib import Path
 WORKSPACES = ["edit", "color", "audio", "export"]
 SIZES = {"desktop": "1920x1080", "laptop": "1366x768"}
 START_TIMEOUT = 180
+WINDOW_PATH = "/verna/MainWindow_1"
 
 shots = Path("screenshots")
-shots.mkdir(exist_ok=True)
 
 
 def gdbus(destination, path, method, *arguments):
@@ -33,9 +34,9 @@ def gdbus(destination, path, method, *arguments):
 
 def main_window():
     names = gdbus("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus.ListNames")
-    match = re.search(r"'(org\.kde\.kdenlive[^']*)'", names)
-    if match and gdbus(match[1], "/kdenlive/MainWindow_1", "org.kde.KMainWindow.actions"):
-        return match[1]
+    for service in re.findall(r"'(org\.verna\.verna(?:-\d+|\.kdbus-[\w_]+)?)'", names):
+        if gdbus(service, WINDOW_PATH, "org.kde.KMainWindow.actions"):
+            return service
     return None
 
 
@@ -67,7 +68,7 @@ def make_media():
 
 def fill_timeline(service, media):
     """Each clip is inserted at the start of the timeline, before the previous ones."""
-    path = "/kdenlive/MainWindow_1"
+    path = WINDOW_PATH
     description = subprocess.run(["gdbus", "introspect", "--session", "--dest", service, "--object-path", path], capture_output=True, text=True).stdout
     interface = None
     for line in description.splitlines():
@@ -90,7 +91,7 @@ def fill_timeline(service, media):
 
 
 def activate(service, action):
-    gdbus(service, "/kdenlive/MainWindow_1", "org.kde.KMainWindow.activateAction", action)
+    gdbus(service, WINDOW_PATH, "org.kde.KMainWindow.activateAction", action)
 
 
 def screenshot(name, display):
@@ -202,7 +203,7 @@ def try_size(number, label, size, media):
                 for _ in range(20):
                     activate(service, "edit_undo")
                 time.sleep(2)
-                quitting = subprocess.Popen(["gdbus", "call", "--session", "--dest", service, "--object-path", "/kdenlive/MainWindow_1",
+                quitting = subprocess.Popen(["gdbus", "call", "--session", "--dest", service, "--object-path", WINDOW_PATH,
                                              "--method", "org.kde.KMainWindow.activateAction", "file_quit"],
                                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 try:
@@ -234,6 +235,12 @@ def try_size(number, label, size, media):
     return not problems
 
 
-clips = make_media()
-results = [try_size(90 + index, label, size, clips) for index, (label, size) in enumerate(SIZES.items())]
-sys.exit(0 if all(results) else 1)
+if __name__ == "__main__":
+    # Exercise the installed Verna catalog even on the English CI desktop.
+    polish = gettext.translation("verna", localedir="/usr/share/locale", languages=["pl"])
+    if polish.gettext("Verna Studio Project") == "Verna Studio Project":
+        sys.exit("Missing Polish project translation in verna.mo")
+    shots.mkdir(exist_ok=True)
+    clips = make_media()
+    results = [try_size(90 + index, label, size, clips) for index, (label, size) in enumerate(SIZES.items())]
+    sys.exit(0 if all(results) else 1)

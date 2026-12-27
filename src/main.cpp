@@ -58,7 +58,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
-#include <QQmlEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QResource>
@@ -271,6 +270,17 @@ int main(int argc, char *argv[])
     KIconTheme::initTheme();
 
     Application app(argc, argv);
+#ifdef Q_OS_WIN
+    // Set the portable import paths before any QML engines are created.
+    const QDir prefix(QCoreApplication::applicationDirPath() + QStringLiteral("/.."));
+    QStringList imports = {prefix.absoluteFilePath(QStringLiteral("lib/qml")), prefix.absoluteFilePath(QStringLiteral("share/qt6/qml"))};
+    const QString existingImports = qEnvironmentVariable("QML_IMPORT_PATH");
+    if (!existingImports.isEmpty()) {
+        imports.append(existingImports);
+    }
+    qputenv("QML_IMPORT_PATH", imports.join(QDir::listSeparator()).toLocal8Bit());
+    QCoreApplication::addLibraryPath(prefix.absoluteFilePath(QStringLiteral("share/qt6/plugins")));
+#endif
     QIcon::setThemeSearchPaths(QStringList() << QDir::homePath() + QStringLiteral("/.local/share/icons") << QStringLiteral("/usr/share/icons") << QIcon::themeSearchPaths());
     QIcon::setThemeName(QStringLiteral("breeze-dark"));
     QIcon::setFallbackThemeName(QStringLiteral("breeze"));
@@ -278,20 +288,6 @@ int main(int argc, char *argv[])
     KIconLoader::global()->reconfigure(QStringLiteral("verna"));
 
     TitleFonts::provide();
-
-#ifdef Q_OS_WIN
-    // The portable Windows package mirrors the MSYS2 prefix layout:
-    #verna.exe and the Qt/MLT dlls live in bin/, the application data in bin/data/,
-    #QML modules in lib/qml and share/qt6/qml, and Qt plugins in share/qt6/plugins,
-    #all relative to the application directory. Point Qt at them so a relocated
-    #(uninstalled) package keeps finding its QML modules, Qt Quick controls style
-    #and plugins after being unpacked to an arbitrary location.
-    const QString appDir = QCoreApplication::applicationDirPath();
-    QQmlEngine::addImportPath(QDir::cleanPath(appDir + QStringLiteral("/../lib/qml")));
-    QQmlEngine::addImportPath(QDir::cleanPath(appDir + QStringLiteral("/../share/qt6/qml")));
-    QCoreApplication::setLibraryPaths(QCoreApplication::libraryPaths()
-                                      << QDir::cleanPath(appDir + QStringLiteral("/../share/qt6/plugins")));
-#endif
 
     // Default to org.kde.desktop style unless the user forces another style
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
@@ -334,9 +330,9 @@ int main(int argc, char *argv[])
     QString otherText = i18n("Based on <a href=\"%1\">Kdenlive</a>, developed independently.", QStringLiteral("https://kdenlive.org"));
 
     KAboutData aboutData(QByteArray("verna"), QStringLiteral("Verna Studio"), KDENLIVE_VERSION, i18n("An open source video editor."), KAboutLicense::GPL_V3,
-                         i18n("Copyright © 2007–2026 Verna Studio contributors"), otherText, QStringLiteral("https://github.com/Dev-Krisu/kdenlive"));
+                         i18n("Copyright © 2007–2026 Verna Studio contributors"), otherText, QStringLiteral("https://github.com/Dev-Krisu/verna"));
     // Problems of this program are not for the Kdenlive developers
-    aboutData.setBugAddress(QByteArray("https://github.com/Dev-Krisu/kdenlive/issues"));
+    aboutData.setBugAddress(QByteArray("https://github.com/Dev-Krisu/verna/issues"));
     // main developers (alphabetical)
     aboutData.addAuthor(i18n("Jean-Baptiste Mardelle"), i18n("Core team member, main developer and maintainer, MLT, and KDE SC 4 / KF5 port"), QStringLiteral("jb@kdenlive.org"));
     // active developers with major involvement

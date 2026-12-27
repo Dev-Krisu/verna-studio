@@ -38,4 +38,4 @@ fi
 printf '\nVerna Studio is starting. Open the desktop: %s\n\n' "$url"
 
 # In the foreground, because only the messages in the terminal tell Codespaces that the program is in use
-exec kdenlive "$@"
+exec /usr/bin/verna "$@"
