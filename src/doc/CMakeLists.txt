@@ -8,6 +8,7 @@ set(verna_SRCS
   doc/documentcheckertreemodel.cpp
   doc/documentvalidator.cpp
   doc/kdenlivedoc.cpp
+  doc/projectbackup.cpp
   doc/kthumb.cpp
   doc/docundostack.cpp
   PARENT_SCOPE)

@@ -1343,15 +1343,23 @@ bool ProjectManager::slotOpenBackup(const QUrl &url)
         projectFile = url;
     } else {
         projectFolder = QUrl::fromLocalFile(m_project ? m_project->projectTempFolder().first : QString());
-        projectFile = m_project->url();
-        projectId = m_project->getDocumentProperty(QStringLiteral("documentid"));
+        if (m_project) {
+            projectFile = m_project->url();
+            projectId = m_project->getDocumentProperty(QStringLiteral("documentid"));
+        }
     }
     bool result = false;
     QPointer<BackupWidget> dia = new BackupWidget(projectFile, projectFolder, projectId, pCore->window());
-    if (dia->exec() == QDialog::Accepted) {
-        QString requestedBackup = dia->selectedFile();
+    if (dia->exec() == QDialog::Accepted && dia && !dia->selectedFile().isEmpty()) {
+        const QString requestedBackup = dia->selectedFile();
+        const QFileInfo backup(requestedBackup);
+        if (!backup.isFile() || !backup.isReadable()) {
+            KMessageBox::error(dia, i18n("Cannot read file %1.", requestedBackup));
+            delete dia;
+            return false;
+        }
         if (m_project) {
-            m_project->backupLastSavedVersion(projectFile.toLocalFile());
+            m_project->backupLastSavedVersion(projectFile.toLocalFile(), requestedBackup);
             // Keep the project lock while reloading, so there is no unlocked window
             auto keptLock = std::move(m_projectLock);
             const QString keptPath = m_lockedProjectPath;

@@ -172,7 +172,7 @@ public:
     /** @brief Read the display ratio from an xml project file. */
     static double getDisplayRatio(const QString &path);
     /** @brief Backup the project file */
-    void backupLastSavedVersion(const QString &path);
+    void backupLastSavedVersion(const QString &path, const QString &restoring = QString());
     /** @brief Returns the document metadata (author, copyright, ...) */
     const QMap<QString, QString> metadata() const;
     /** @brief Set the document metadata (author, copyright, ...) */
@@ -405,8 +405,6 @@ private Q_SLOTS:
     void slotMoveFinished(KJob *job);
     /** @brief Save the project guide categories in the document properties. */
     void saveGuideCategories();
-    /** @brief Only keep some backup files, delete some */
-    void cleanupBackupFiles();
 
 Q_SIGNALS:
     void resetProjectList();
