@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 """Complete a staged Verna installation with its MSYS2 UCRT64 runtime."""
 
+import ctypes
 import json
 import os
 from pathlib import Path
@@ -52,12 +53,37 @@ def verify(root):
            if not k.startswith(("MLT_", "QT_", "QML", "FREI0R_", "XDG_"))}
     windows = Path(env["SYSTEMROOT"])
     env["PATH"] = os.pathsep.join(map(str, (root / "bin", windows / "System32", windows)))
-    env["QT_QPA_PLATFORM"] = "offscreen"
-    with tempfile.TemporaryDirectory() as work:
-        report = Path(work) / "setup.json"
-        subprocess.run([root / "bin/verna.exe", "--setup-report", report],
-                       cwd=work, env=env, check=True, timeout=120)
-        setup = json.loads(report.read_text(encoding="utf-8"))
+    # Use the same platform plugin as desktop users. A GUI executable can otherwise
+    # wait indefinitely on a native loader error dialog in an unattended session.
+    env["QT_QPA_PLATFORM"] = "windows"
+    env["QT_FORCE_STDERR_LOGGING"] = "1"
+    for item in ("share/qt6/plugins/platforms/qwindows.dll", "share/mlt/profiles/atsc_1080p_25",
+                 "bin/melt.exe", "bin/ffmpeg.exe"):
+        if not (root / item).is_file():
+            raise RuntimeError(f"Missing portable runtime file {item}")
+    kernel = ctypes.windll.kernel32
+    previous = kernel.SetErrorMode(kernel.GetErrorMode() | 0x0001 | 0x0002 | 0x8000)
+    try:
+        with tempfile.TemporaryDirectory() as work:
+            report = Path(work) / "setup.json"
+            with subprocess.Popen([root / "bin/verna.exe", "--setup-report", report],
+                                  cwd=work, env=env, stdout=sys.stdout, stderr=sys.stderr) as child:
+                try:
+                    code = child.wait(timeout=120)
+                except subprocess.TimeoutExpired:
+                    print("Setup report created before timeout:", report.exists(), flush=True)
+                    try:
+                        if debugger := shutil.which("gdb"):
+                            subprocess.run([debugger, "-batch", "-p", str(child.pid),
+                                            "-ex", "thread apply all bt 20"], timeout=45, check=False)
+                    finally:
+                        child.kill()
+                    raise
+                if code:
+                    raise RuntimeError(f"Portable startup failed with Windows status 0x{code:08x}")
+            setup = json.loads(report.read_text(encoding="utf-8"))
+    finally:
+        kernel.SetErrorMode(previous)
     for group, required in (
         ("enabledEffects", {"verna.blur", "verna.circle", "verna.pixels"}),
         ("enabledTransitions", {"dissolve", "verna.circle", "verna.spin"}),
