@@ -7,7 +7,7 @@ Verna Studio is a free, open-source video editor for **Windows and Linux**, buil
 
 **[Download the latest release](https://github.com/Dev-Krisu/verna-studio/releases/latest)** · [Install](#install) · [First project](#first-project) · [Build from source](#build-from-source) · [Report a bug](https://github.com/Dev-Krisu/verna-studio/issues/new/choose)
 
-![Verna Studio’s Edit workspace with a media bin, video preview, and multitrack timeline](docs/images/edit.png)
+![Verna Studio’s Edit workspace with a media bin, video preview, and multitrack timeline](docs/images/color.png)
 
 ## Install
 
