@@ -14,3 +14,6 @@ export HOME="$work" XDG_RUNTIME_DIR="$work" QT_QPA_PLATFORM=offscreen QT_QUICK_B
 # Exercise the real type-2 runtime without requiring a privileged FUSE mount.
 timeout 180 dbus-run-session -- "$image" --appimage-extract-and-run --setup-report "$work/setup.json"
 python3 "$checker" "$work/setup.json" appimage
+# Exercise KDE Controls and both monitor scenes from the shipped runtime.
+unset QT_QUICK_CONTROLS_STYLE QML2_IMPORT_PATH
+SDL_AUDIODRIVER=dummy timeout 180 dbus-run-session -- "$image" --appimage-extract-and-run --check-ui

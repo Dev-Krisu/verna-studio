@@ -31,17 +31,21 @@ cp -a /usr/lib/{mlt-7,frei0r-1} "$prefix/lib/"
 mkdir -p "$prefix/lib/qt6"
 # Arch ships optional plugins even when their backends are absent. Leave
 # unrelated services out of the bundle, and check every remaining ELF below.
+# Only omit optional spelling backends. KDE Controls needs the Sonnet QML plugin.
 tar -C /usr/lib/qt6 -cf - \
     --exclude=plugins/crypto/libqca-botan.so \
     --exclude=plugins/crypto/libqca-pkcs11.so \
     --exclude=plugins/kf6/kfilemetadata/kfilemetadata_appimageextractor.so \
     --exclude=plugins/kf6/kfilemetadata/kfilemetadata_mobiextractor.so \
-    --exclude=plugins/kf6/sonnet --exclude=qml/org/kde/sonnet \
+    --exclude=plugins/kf6/sonnet \
     --exclude=plugins/platformthemes/libqgtk3.so \
     --exclude=plugins/position --exclude=qml/QtPositioning \
     --exclude=plugins/texttospeech --exclude=qml/QtTextToSpeech \
     --exclude=qml/QtQuick3D --exclude=plugins/sqldrivers \
     plugins qml | tar -C "$prefix/lib/qt6" -xf -
+for file in qmldir libsonnetquickplugin.so; do
+    test -s "$prefix/lib/qt6/qml/org/kde/sonnet/$file" || { echo "Missing Sonnet QML file: $file" >&2; exit 1; }
+done
 install -Dm755 /usr/lib/qt6/plugins/sqldrivers/libqsqlite.so \
     "$prefix/lib/qt6/plugins/sqldrivers/libqsqlite.so"
 cp -a /usr/share/mlt-7 "$prefix/share/mlt"

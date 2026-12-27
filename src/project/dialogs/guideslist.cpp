@@ -266,7 +266,7 @@ GuidesList::GuidesList(QWidget *parent)
         xi18nc("@info:whatsthis", "Filter marker categories. This allows you to show or hide selected marker categories in this dialog and in the timeline."));
     default_category->setToolTip(i18n("Default marker category."));
     default_category->setWhatsThis(xi18nc("@info:whatsthis", "Default marker category. The category used for newly created markers."));
-    connect(pCore.get(), &Core::profileChanged, m_proxy, &GuidesProxyModel::refreshDar);
+    connect(pCore.get(), &Core::updateProjectTimecode, m_proxy, &GuidesProxyModel::refreshDar);
     connect(m_proxy, &QIdentityProxyModel::rowsInserted, this, [this](const QModelIndex parent, int first, int) {
         QSignalBlocker bk(guides_list->selectionModel());
         guides_list->selectionModel()->select(m_proxy->index(first, 0, parent), QItemSelectionModel::ClearAndSelect);

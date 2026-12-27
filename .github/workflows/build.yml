@@ -249,6 +249,7 @@ jobs:
             mingw-w64-ucrt-x86_64-kwidgetsaddons
             mingw-w64-ucrt-x86_64-kxmlgui
             mingw-w64-ucrt-x86_64-solid
+            mingw-w64-ucrt-x86_64-sonnet
             mingw-w64-ucrt-x86_64-purpose
             mingw-w64-ucrt-x86_64-kfilemetadata
             mingw-w64-ucrt-x86_64-kdoctools

@@ -58,7 +58,11 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QQuickStyle>
+#include <QQuickWidget>
+#include <QTimer>
 #include <QQuickWindow>
 #include <QResource>
 
@@ -89,6 +93,37 @@ static QString getShortPath(const QString &longPath)
     return longPath;
 }
 #endif
+
+// Check the dependency before importing QtQuick.Controls, which locks the style.
+static bool hasDesktopStyleDependencies()
+{
+    QQmlEngine engine;
+    QQmlComponent sonnet(&engine);
+    sonnet.setData(QByteArrayLiteral("import QtQml\nimport org.kde.sonnet as Sonnet\nQtObject { property Sonnet.Settings settings }"), QUrl());
+    if (!sonnet.isReady()) {
+        qWarning() << "KDE Controls unavailable, using Fusion" << sonnet.errorString();
+        return false;
+    }
+    return true;
+}
+
+static bool checkMonitorScenes()
+{
+    QStringList missing{QStringLiteral("ClipMonitor.qml"), QStringLiteral("ProjectMonitor.qml")};
+    const auto widgets = QApplication::allWidgets();
+    for (auto *widget : widgets) {
+        auto *view = qobject_cast<QQuickWidget *>(widget);
+        if (view && view->status() == QQuickWidget::Ready && view->rootObject()) {
+            missing.removeAll(view->source().fileName());
+        }
+    }
+    if (!missing.isEmpty()) {
+        qCritical() << "Missing monitor scenes" << missing;
+        return false;
+    }
+    qInfo() << "Both monitor scenes loaded";
+    return true;
+}
 
 static KdenlivePackageType getPackageType()
 {
@@ -302,7 +337,7 @@ int main(int argc, char *argv[])
 
     // Default to org.kde.desktop style unless the user forces another style
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
-        QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
+        QQuickStyle::setStyle(hasDesktopStyleDependencies() ? QStringLiteral("org.kde.desktop") : QStringLiteral("Fusion"));
     }
 
     // trigger initialisation of proper application style
@@ -418,6 +453,9 @@ int main(int argc, char *argv[])
     QCommandLineOption disableWelcome(QStringLiteral("no-welcome"), i18n("Do not show any welcome screen."));
     parser.addOption(disableWelcome);
 
+    QCommandLineOption checkUiOption(QStringLiteral("check-ui"), i18n("Check startup and monitor components, then exit."));
+    parser.addOption(checkUiOption);
+
     QCommandLineOption debugOption(QStringLiteral("debug"), i18n("Show some development specific features in the UI, disable all exclude lists for assets."));
     parser.addOption(debugOption);
 
@@ -433,6 +471,23 @@ int main(int argc, char *argv[])
     // Parse command line
     parser.process(app);
     aboutData.processCommandLine(&parser);
+
+    const bool checkUi = parser.isSet(checkUiOption);
+    if (checkUi) {
+        // Never allow the recovery style to hide a broken portable build.
+        if (QQuickStyle::name() != QStringLiteral("org.kde.desktop")) {
+            qCritical() << "Expected the KDE desktop style, got" << QQuickStyle::name();
+            return EXIT_FAILURE;
+        }
+        // Validate the interactive welcome screen without blocking for input.
+        QQmlEngine engine;
+        QQmlComponent splash(&engine, QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/Splash.qml")));
+        if (!splash.isReady()) {
+            qCritical() << splash.errorString();
+            return EXIT_FAILURE;
+        }
+        qInfo() << "Welcome component loaded";
+    }
 
     if (parser.isSet(saveDebugOption)) {
         const QString outputFilename = parser.value(saveDebugOption);
@@ -644,12 +699,22 @@ int main(int argc, char *argv[])
 
     KDDockWidgets::initFrontend(KDDockWidgets::FrontendType::QtWidgets);
 
-    if (!Core::build(packageType, false, parser.isSet(debugOption), app.url.isEmpty() && clipsToLoad.isEmpty() && !parser.isSet(disableWelcome))) {
+    if (!Core::build(packageType, false, parser.isSet(debugOption), !checkUi && app.url.isEmpty() && clipsToLoad.isEmpty() && !parser.isSet(disableWelcome))) {
         // App is crashing, delete config files and restart
-        result = EXIT_CLEAN_RESTART;
+        result = checkUi ? EXIT_FAILURE : EXIT_CLEAN_RESTART;
     } else {
         pCore->initGUI(parser.value(mltPathOption), app.url, clipsToLoad);
+        bool checked = false;
+        if (checkUi) {
+            QTimer::singleShot(0, &app, [&checked]() {
+                checked = checkMonitorScenes();
+                QCoreApplication::exit(checked ? EXIT_SUCCESS : EXIT_FAILURE);
+            });
+        }
         result = app.exec();
+        if (checkUi && !checked) {
+            result = EXIT_FAILURE;
+        }
     }
     Core::clean();
     if (result == EXIT_RESTART || result == EXIT_CLEAN_RESTART) {
