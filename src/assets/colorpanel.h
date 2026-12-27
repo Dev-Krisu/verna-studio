@@ -7,6 +7,7 @@
 
 #include "clipselection.h"
 
+#include <QElapsedTimer>
 #include <QWidget>
 #include <map>
 
@@ -80,9 +81,9 @@ private:
     void createCurve();
     Channel channel() const;
     /** @brief Call this before a new value is applied. */
-    void prepareChange();
+    QElapsedTimer m_previewClock;
+    bool prepareChange(bool finished);
     void refresh();
-    void refreshCurve(const ClipAdjustments &settings);
     /** @brief Fit the wheels and the curve into the available space. */
     void updateSizes();
 };

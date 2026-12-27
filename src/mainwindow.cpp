@@ -834,7 +834,7 @@ void MainWindow::setupWorkspaceTools()
     connect(m_projectMonitor, &Monitor::playbackChanged, &m_playheadTimer, qOverload<>(&QTimer::start));
 
     // The volume can have keyframes
-    connect(m_projectMonitor, &Monitor::seekPosition, m_audioPanel, &AudioPanel::refresh);
+    connect(m_projectMonitor, &Monitor::seekPosition, m_audioPanel, &AudioPanel::refreshVolume);
     connect(pCore->monitorManager(), &MonitorManager::frameDisplayed, m_audioPanel, &AudioPanel::showSound);
     connect(m_projectMonitor, &Monitor::playbackChanged, m_audioPanel, [this](bool playing) {
         if (!playing) {

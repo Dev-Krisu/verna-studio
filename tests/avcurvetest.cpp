@@ -9,9 +9,30 @@
 #include "doc/kdenlivedoc.h"
 
 #include "assets/model/assetparametermodel.hpp"
+#include "assets/view/widgets/curves/cubic/kis_cubic_curve.h"
 #include "core.h"
 #include "effects/effectsrepository.hpp"
 #include "effects/effectstack/model/effectstackmodel.hpp"
+
+TEST_CASE("Cubic curve preview is safe and invalidates cached samples", "[AvCurve]")
+{
+    KisCubicCurve curve;
+    curve.fromString(QStringLiteral("bad;nan/0;"));
+    REQUIRE(curve.value(0.25) == Approx(0.25));
+    curve.fromString(QStringLiteral("0.4/0.6"));
+    REQUIRE(curve.value(0.75) == Approx(0.6));
+    curve.fromString(QStringLiteral("1/1;0.5/0.75;0/0;0.5/0.75"));
+    REQUIRE(curve.value(0.5) == Approx(0.75));
+    curve.fromString(QStringLiteral("0/0 0.5/0.75 1/1"));
+    const auto samples = curve.floatTransfer(501);
+    REQUIRE(samples.at(250) == Approx(0.75));
+    REQUIRE(samples.constData() == curve.floatTransfer(501).constData());
+    curve.setPoint(1, QPointF(0.5, 0.25));
+    REQUIRE(curve.floatTransfer(501).at(250) == Approx(0.25));
+    REQUIRE(samples.at(250) == Approx(0.75));
+    REQUIRE(curve.floatTransfer(0).isEmpty());
+    REQUIRE(curve.floatTransfer(1).size() == 1);
+}
 
 TEST_CASE("AvCurve per-channel", "[AvCurve]")
 {

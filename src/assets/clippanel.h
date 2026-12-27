@@ -65,6 +65,7 @@ private:
         QToolButton *toggle;
         QToolButton *next;
         QToolButton *reset;
+        bool onKeyframe{false};
     };
 
     ClipSelection *m_selection;
@@ -94,7 +95,7 @@ private:
     static QWidget *joinFields(QWidget *parent, const QList<DragValue *> &fields);
     /** @brief Make the labels and numbers of all parts equally wide. */
     void alignParts();
-    void refreshSection(Section section, QWidget *part);
+    void refreshSection(Section section, QWidget *part, bool positionOnly = false);
     void showValue(Setting setting, double value);
     Section keyframeSection() const;
 };

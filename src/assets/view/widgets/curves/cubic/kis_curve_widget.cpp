@@ -70,35 +70,26 @@ void KisCurveWidget::paintEvent(QPaintEvent *)
     QPainter p(this);
     paintBackground(&p);
 
-    // Draw ghost curves (other channels) at reduced opacity before the active curve.
-    for (const auto &ghost : std::as_const(m_ghostCurves)) {
-        QColor ghostColor = ghost.second.isValid() ? ghost.second : palette().text().color();
-        ghostColor.setAlphaF(0.33);
-        p.setPen(QPen(ghostColor, 1, Qt::SolidLine));
-        QPolygonF ghostPoly;
-        ghostPoly.reserve(m_wWidth);
-        int gx;
-        for (gx = 0; gx < m_wWidth; ++gx) {
-            double nx = double(gx) / m_wWidth;
-            ghostPoly.append(QPointF(gx, m_wHeight - ghost.first.value(nx) * m_wHeight));
+    if (m_wWidth <= 0 || m_wHeight <= 0) {
+        return;
+    }
+    QPolygonF poly(m_wWidth + 1);
+    const auto draw = [&](const KisCubicCurve &curve, QColor color, qreal opacity) {
+        if (!color.isValid()) {
+            color = palette().text().color();
         }
-        ghostPoly.append(QPointF(gx, m_wHeight - ghost.first.value(1.0) * m_wHeight));
-        p.drawPolyline(ghostPoly);
+        color.setAlphaF(opacity);
+        p.setPen(QPen(color, 1, Qt::SolidLine));
+        const auto samples = curve.floatTransfer(m_wWidth + 1);
+        for (int x = 0; x <= m_wWidth; ++x) {
+            poly[x] = QPointF(x, m_wHeight * (1.0 - samples.at(x)));
+        }
+        p.drawPolyline(poly);
+    };
+    for (const auto &ghost : std::as_const(m_ghostCurves)) {
+        draw(ghost.first, ghost.second, 0.33);
     }
-
-    // Draw curve.
-    int x;
-    QPolygonF poly;
-
-    p.setPen(QPen(m_curveColor.isValid() ? m_curveColor : palette().text().color(), 1, Qt::SolidLine));
-    poly.reserve(m_wWidth);
-    for (x = 0; x < m_wWidth; ++x) {
-        double normalizedX = double(x) / m_wWidth;
-        double curY = m_wHeight - m_curve.value(normalizedX) * m_wHeight;
-        poly.append(QPointF(x, curY));
-    }
-    poly.append(QPointF(x, m_wHeight - m_curve.value(1.0) * m_wHeight));
-    p.drawPolyline(poly);
+    draw(m_curve, m_curveColor, 1.0);
 
     // Drawing curve handles.
     for (int i = 0; i < m_curve.points().count(); ++i) {
@@ -123,6 +114,9 @@ void KisCurveWidget::mousePressEvent(QMouseEvent *e)
     int offsetY = int(1 / 8. * m_zoomLevel * wHeight);
     wWidth -= 2 * offsetX;
     wHeight -= 2 * offsetY;
+    if (wWidth <= 0 || wHeight <= 0) {
+        return;
+    }
     double x = (e->pos().x() - offsetX) / double(wWidth);
     double y = 1.0 - (e->pos().y() - offsetY) / double(wHeight);
 
@@ -171,6 +165,9 @@ void KisCurveWidget::mouseMoveEvent(QMouseEvent *e)
     int offsetY = int(1 / 8. * m_zoomLevel * wHeight);
     wWidth -= 2 * offsetX;
     wHeight -= 2 * offsetY;
+    if (wWidth <= 0 || wHeight <= 0) {
+        return;
+    }
     double x = (e->pos().x() - offsetX) / double(wWidth);
     double y = 1.0 - (e->pos().y() - offsetY) / double(wHeight);
 
@@ -204,6 +201,9 @@ void KisCurveWidget::mouseMoveEvent(QMouseEvent *e)
         x += m_grabOffsetX;
         y += m_grabOffsetY;
 
+        if (m_currentPointIndex < 0 || m_currentPointIndex >= m_curve.count() || m_curve.count() < 2) {
+            return;
+        }
         double leftX;
         double rightX;
         if (m_currentPointIndex == 0) {
@@ -265,7 +265,8 @@ int KisCurveWidget::nearestPointInRange(QPointF pt, int wWidth, int wHeight) con
     int nearestIndex = -1;
     int i = 0;
 
-    for (QPointF &point : m_curve.points()) {
+    const auto points = m_curve.points();
+    for (const QPointF &point : points) {
         double distanceSquared = (pt.x() - point.x()) * (pt.x() - point.x()) + (pt.y() - point.y()) * (pt.y() - point.y());
 
         if (distanceSquared < nearestDistanceSquared) {

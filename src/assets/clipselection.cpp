@@ -225,12 +225,15 @@ QList<int> ClipSelection::titles() const
 
 void ClipSelection::setText(int clip, const QString &text, bool finished)
 {
+    if (!clips().contains(clip)) {
+        return;
+    }
     std::optional<TitleText> title = settings(clip).title();
     if (!title || (title->text == text && !m_pending)) {
         return;
     }
     title->text = text;
-    change({clip}, i18n("Change text"), [title](ClipAdjustments &current, Fun &undo, Fun &redo) { return current.setTitle(*title, undo, redo); }, finished);
+    change({clip}, i18n("Change text"), [title](ClipAdjustments &current, Fun &undo, Fun &redo) { return current.setTitle(*title, undo, redo); }, finished, Scope::WholeClip);
 }
 
 void ClipSelection::changeTitles(const std::function<void(TitleText &)> &changeTitle, bool finished)
@@ -252,11 +255,14 @@ void ClipSelection::changeTitles(const std::function<void(TitleText &)> &changeT
     change(
         targets, i18n("Change style of the text"),
         [changeTitle](ClipAdjustments &current, Fun &undo, Fun &redo) {
-            TitleText title = *current.title();
-            changeTitle(title);
-            return current.setTitle(title, undo, redo);
+            auto title = current.title();
+            if (!title) {
+                return false;
+            }
+            changeTitle(*title);
+            return current.setTitle(*title, undo, redo);
         },
-        finished);
+        finished, Scope::WholeClip);
 }
 
 void ClipSelection::setTone(ClipAdjustments::Tone tone, const ClipAdjustments::Rgb &values, bool finished)
@@ -278,18 +284,21 @@ void ClipSelection::setCurve(ClipAdjustments::Channel channel, const QString &po
     }
     change(
         targets, i18n("Change colors"),
-        [channel, points](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setCurve(channel, points, undo, redo); }, finished);
+        [channel, points](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setCurve(channel, points, undo, redo); }, finished, Scope::WholeClip);
 }
 
 void ClipSelection::setBand(int index, const ClipAdjustments::Band &band, bool finished)
 {
+    if (index < 0 || index >= ClipAdjustments::BandCount) {
+        return;
+    }
     const QList<int> targets = clips(Section::Equalizer);
     if (!m_pending && std::all_of(targets.cbegin(), targets.cend(), [&](int clip) { return settings(clip).bands()[index] == band; })) {
         return;
     }
     change(
         targets, i18n("Change equalizer"),
-        [index, band, finished](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setBand(index, band, undo, redo, finished); }, finished);
+        [index, band, finished](ClipAdjustments &clip, Fun &undo, Fun &redo) { return clip.setBand(index, band, undo, redo, finished); }, finished, Scope::WholeClip);
 }
 
 void ClipSelection::resetColors()
@@ -400,7 +409,7 @@ void ClipSelection::reset(const QList<Section> &sections, const QString &text)
     }
 }
 
-bool ClipSelection::change(const QList<int> &clips, const QString &text, const Change &change, bool finished)
+bool ClipSelection::change(const QList<int> &clips, const QString &text, const Change &change, bool finished, Scope scope)
 {
     // Preserve the playback buffer while applying an edit. Mark each affected
     // sequence's audio thumbnail dirty once when the outermost guard exits.
@@ -411,7 +420,9 @@ bool ClipSelection::change(const QList<int> &clips, const QString &text, const C
 
     // Show what is changed
     setHidden(Tools::None);
-    const int playhead = pCore->getMonitorPosition();
+    // A monitor tick must not split one text edit or curve drag into a
+    // series of undo commands. Animated parameters still need frame boundaries.
+    const int playhead = scope == Scope::WholeClip ? -1 : pCore->getMonitorPosition();
     if (m_pending && (m_pending->text != text || m_pending->playhead != playhead)) {
         finishChange();
     }

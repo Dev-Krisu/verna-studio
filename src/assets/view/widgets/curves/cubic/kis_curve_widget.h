@@ -66,6 +66,9 @@ public:
     /** @brief Set the color used to draw the curve line. An invalid/default-constructed QColor means "use palette text". */
     void setCurveColor(const QColor &color)
     {
+        if (m_curveColor == color) {
+            return;
+        }
         m_curveColor = color;
         update();
     }
@@ -73,6 +76,9 @@ public:
     /** @brief Set ghost curves (other channels) to draw faintly behind the active curve. */
     void setGhostCurves(const QList<QPair<KisCubicCurve, QColor>> &curves)
     {
+        if (m_ghostCurves == curves) {
+            return;
+        }
         m_ghostCurves = curves;
         update();
     }

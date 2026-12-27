@@ -65,6 +65,7 @@ private:
     DragValue *m_draggedField{nullptr};
     /** @brief One undo step contains everything that was typed without a longer break */
     QTimer m_typing;
+    bool m_writingText{false};
 
     using Change = std::function<void(TitleText &title)>;
 

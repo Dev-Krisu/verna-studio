@@ -124,7 +124,8 @@ TEST_CASE("Transitions between clips", "[ClipTransitions]")
         REQUIRE(timeline->getMixDuration(audio) == length);
         undoStack->undo();
         REQUIRE(timeline->checkConsistency());
-        REQUIRE_FALSE(track->hasStartMix(second));
+        REQUIRE(track->mixCount() == 0);
+        REQUIRE(soundTrack->mixCount() == 0);
         REQUIRE(timeline->getClipPosition(second) == duration - cut);
         undoStack->redo();
         REQUIRE(timeline->checkConsistency());

@@ -7,12 +7,16 @@
 
 #include "assets/clipselection.h"
 #include "assets/equalizergraph.h"
+#include "assets/titlepanel.h"
 #include "assets/keyframes/model/keyframemodellist.hpp"
 #include "doc/kdenlivedoc.h"
 #include "effects/effectstack/model/effectitemmodel.hpp"
 #include "kdenlivesettings.h"
 #include "timeline2/model/clipadjustments.hpp"
 
+#include "titler/textstyles.h"
+
+#include <QPlainTextEdit>
 #include <map>
 
 using Setting = ClipAdjustments::Setting;
@@ -341,6 +345,71 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
         CHECK(undoStack->index() == step + 3);
         undoStack->undo();
         CHECK(at(upper, 100).rect() == rect);
+    }
+
+    SECTION("Typing survives synchronous panel refresh and undo")
+    {
+        const auto title = TextStyles::create(QStringLiteral("simple"), QStringLiteral("Your text"), frame);
+        REQUIRE(title);
+        const auto id = KdenliveTests::createTextProducer(pCore->getProjectProfile(), binModel, title->toXml(), QStringLiteral("Custom name"), 20);
+        int textClip = -1;
+        REQUIRE(timeline->requestClipInsertion(id, upperTrack, 140, textClip));
+        ClipSelection selection;
+        selection.setClips(timeline, {textClip});
+        QWidget parent;
+        TitlePanel panel(&selection, &parent);
+        QObject::connect(&selection, &ClipSelection::changed, &panel, &TitlePanel::refresh);
+        QObject::connect(undoStack.get(), &QUndoStack::indexChanged, &selection, &ClipSelection::changed);
+        panel.editText();
+        auto *editor = panel.findChild<QPlainTextEdit *>();
+        REQUIRE(editor);
+        REQUIRE(editor->textCursor().hasSelection());
+        // The next keystroke will push a previous command, like a playhead
+        // change used to do. Its indexChanged arrives inside textChanged.
+        selection.setValue(Setting::Opacity, 80, 0, false);
+        const int step = undoStack->index();
+        QString expected;
+        for (const auto letter : QStringLiteral("hey")) {
+            expected.append(letter);
+            editor->insertPlainText(QString(letter));
+            panel.refresh();
+            REQUIRE(editor->toPlainText() == expected);
+            REQUIRE(editor->textCursor().position() == expected.size());
+        }
+        selection.finishChange();
+        REQUIRE(undoStack->index() == step + 2);
+        REQUIRE(selection.settings(textClip).title()->text == QStringLiteral("hey"));
+        undoStack->undo();
+        REQUIRE(editor->toPlainText() == title->text);
+        undoStack->redo();
+        REQUIRE(editor->toPlainText() == QStringLiteral("hey"));
+        QTextCursor cursor = editor->textCursor();
+        cursor.setPosition(2);
+        cursor.setPosition(1, QTextCursor::KeepAnchor);
+        editor->setTextCursor(cursor);
+        panel.refresh();
+        REQUIRE(editor->textCursor().selectedText() == QStringLiteral("e"));
+        editor->insertPlainText(QStringLiteral("ę & "));
+        selection.finishChange();
+        REQUIRE(editor->toPlainText() == QStringLiteral("hę & y"));
+    }
+
+    SECTION("The final curve position survives undo and redo")
+    {
+        ClipSelection selection;
+        selection.setClips(timeline, {upper});
+        const int step = undoStack->index();
+        const auto red = ClipAdjustments::Channel::Red;
+        const QString finalPoints = QStringLiteral("0/0;0.4/0.8;1/1;");
+        selection.setCurve(red, QStringLiteral("0/0;0.4/0.6;1/1;"), false);
+        selection.setCurve(red, QStringLiteral("0/0;0.4/0.7;1/1;"), false);
+        selection.setCurve(red, finalPoints, true);
+        REQUIRE(undoStack->index() == step + 1);
+        REQUIRE(selection.settings(upper).curve(red) == finalPoints);
+        undoStack->undo();
+        REQUIRE(selection.settings(upper).curve(red).isEmpty());
+        undoStack->redo();
+        REQUIRE(selection.settings(upper).curve(red) == finalPoints);
     }
 
     SECTION("Colors")

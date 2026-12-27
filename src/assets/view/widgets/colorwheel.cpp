@@ -386,10 +386,7 @@ void WheelContainer::paintEvent(QPaintEvent *event)
 void WheelContainer::drawWheel()
 {
     int r = wheelSize();
-    QImage buffer = m_image;
-    qreal scalingFactor = devicePixelRatioF();
-    buffer.setDevicePixelRatio(scalingFactor);
-    QPainter painter(&buffer);
+    QPainter painter(&m_image);
     painter.setRenderHint(QPainter::Antialiasing);
     QConicalGradient conicalGradient;
     conicalGradient.setColorAt(0.0, Qt::red);
@@ -422,16 +419,11 @@ void WheelContainer::drawWheel()
 
     m_wheelRegion = QRegion(r / 2, r / 2, r - 2 * m_margin, r - 2 * m_margin, QRegion::Ellipse);
     m_wheelRegion.translate(-(r - 2 * m_margin) / 2, -(r - 2 * m_margin) / 2);
-    painter.end();
-    m_image = buffer;
 }
 
 void WheelContainer::drawSlider()
 {
-    QImage buffer = m_image;
-    qreal scalingFactor = devicePixelRatioF();
-    buffer.setDevicePixelRatio(scalingFactor);
-    QPainter painter(&buffer);
+    QPainter painter(&m_image);
     painter.setRenderHint(QPainter::Antialiasing);
     int pos = int(wheelSize() + m_unitSize * .2 + 2 * m_sliderBorder);
     int w = int(m_sliderWidth - m_unitSize * .2 - m_sliderBorder);
@@ -449,8 +441,6 @@ void WheelContainer::drawSlider()
     painter.translate(pos, m_margin);
     painter.drawRoundedRect(QRect(0, 0, w, sliderHeight()), w / 3, w / 3);
     m_sliderRegion = QRegion(pos, m_margin + m_sliderBorder, w, sliderHeight() - m_margin);
-    painter.end();
-    m_image = buffer;
 }
 
 void WheelContainer::drawWheelDot(QPainter &painter)
@@ -510,7 +500,7 @@ void WheelContainer::drawSliderBar(QPainter &painter)
 void WheelContainer::changeColor(const NegQColor &sourceColor, const NegQColor &color, bool createUndo)
 {
     m_color = color;
-    drawWheel();
+    // The hue wheel is independent of the selected color.
     drawSlider();
     update();
     Q_EMIT colorChange(sourceColor, m_color, createUndo);
