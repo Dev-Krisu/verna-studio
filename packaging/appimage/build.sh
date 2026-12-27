@@ -29,9 +29,21 @@ mkdir -p "$prefix/shared/bin" "$libs" "$prefix/lib"
 cp -L /usr/bin/{melt,ffmpeg,ffprobe,ffplay} "$prefix/bin/"
 cp -a /usr/lib/{mlt-7,frei0r-1} "$prefix/lib/"
 mkdir -p "$prefix/lib/qt6"
-cp -a /usr/lib/qt6/{plugins,qml} "$prefix/lib/qt6/"
-# Arch ships optional SQL drivers for databases absent from the image.
-find "$prefix/lib/qt6/plugins/sqldrivers" -name '*.so' ! -name libqsqlite.so -delete
+# Arch ships optional plugins even when their backends are absent. Leave
+# unrelated services out of the bundle, and check every remaining ELF below.
+tar -C /usr/lib/qt6 -cf - \
+    --exclude=plugins/crypto/libqca-botan.so \
+    --exclude=plugins/crypto/libqca-pkcs11.so \
+    --exclude=plugins/kf6/kfilemetadata/kfilemetadata_appimageextractor.so \
+    --exclude=plugins/kf6/kfilemetadata/kfilemetadata_mobiextractor.so \
+    --exclude=plugins/kf6/sonnet --exclude=qml/org/kde/sonnet \
+    --exclude=plugins/platformthemes/libqgtk3.so \
+    --exclude=plugins/position --exclude=qml/QtPositioning \
+    --exclude=plugins/texttospeech --exclude=qml/QtTextToSpeech \
+    --exclude=qml/QtQuick3D --exclude=plugins/sqldrivers \
+    plugins qml | tar -C "$prefix/lib/qt6" -xf -
+install -Dm755 /usr/lib/qt6/plugins/sqldrivers/libqsqlite.so \
+    "$prefix/lib/qt6/plugins/sqldrivers/libqsqlite.so"
 cp -a /usr/share/mlt-7 "$prefix/share/mlt"
 cp -a /usr/share/{mime,licenses} "$prefix/share/"
 for data in icons/breeze icons/breeze-dark kf6 kxmlgui6 color-schemes qt6/translations movit; do
@@ -56,10 +68,11 @@ CONF
 cp -L /usr/lib/{ld-linux-x86-64.so.2,libSDL3.so.0,libasound.so.2,libpulse.so.0,libpulse-simple.so.0} "$libs/"
 find "$prefix/lib" "$libs" -type f -name '*.so*' -print0 \
     | xargs -0 ldd "$prefix/bin/"{verna,verna_render,melt,ffmpeg,ffprobe,ffplay} > "$work/ldd.log"
-if grep '=> not found' "$work/ldd.log"; then
-    echo "Missing shared libraries in the build environment" >&2
-    exit 1
-fi
+awk '
+    /^\// { binary = $0 }
+    /=> not found/ { print binary, $0 > "/dev/stderr"; missing = 1 }
+    END { exit missing }
+' "$work/ldd.log"
 awk '$2 == "=>" && $3 ~ /^\// {print $3}' "$work/ldd.log" | sort -u > "$work/libs"
 while read -r lib; do
     cp -L "$lib" "$libs/"
