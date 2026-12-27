@@ -15,15 +15,17 @@ Window {
     id: splash
     visible: true
     color: "transparent"
-    title: "Splash Screen"
+    title: "Verna Studio"
     SystemPalette { id: activePalette }
+    palette.buttonText: activePalette.buttonText
+    palette.button: activePalette.button
+    palette.highlight: activePalette.highlight
+    palette.highlightedText: activePalette.highlightedText
     modality: Qt.WindowModal
     flags: crashRecovery ? Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint : Qt.SplashScreen | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
-    property int timeoutInterval: 5000
     property string version
     property bool crashRecovery: false
     property bool wasUpgraded: false
-    signal timeout
     x: (Screen.width - splashContent.width) / 2
     y: (Screen.height - splashContent.height) / 2
     width: splashContent.width
@@ -32,314 +34,111 @@ Window {
     signal openBlank()
     signal resetConfig()
 
-    property int border: 10
-    readonly property int sizeUnit: Math.ceil(splashFontMetrics.height * 1.2)
+    FontMetrics { id: metrics }
+    readonly property int unit: Math.ceil(metrics.height)
+    readonly property color ink: activePalette.windowText
+    readonly property color accent: activePalette.window.hslLightness < 0.5 ? "#ffb339" : "#965000"
+    property bool waiting: crashRecovery || wasUpgraded
 
-    FontMetrics {
-        id: splashFontMetrics
+    function fade() { fadeAnimation.start() }
+    function hideWindow() { hide() }
+    function displayProgress(message) { loadingLabel.text = message }
+    function activate() {
+        requestActivate()
+        if (waiting)
+            continueButton.forceActiveFocus()
     }
 
-    function fade()
-    {
-        fadeAnimation.start()
-    }
-
-    function activate()
-    {
-        // Hack to ensure the qml Window stays on top of our QWidget MainWindow while loading
-        splash.requestActivate()
-        if (splash.crashRecovery) {
-            normalStartButton.forceActiveFocus();
-        } else if (splash.wasUpgraded) {
-            notesStartButton.forceActiveFocus();
-        } else {
-            splashContent.forceActiveFocus()
-        }
-    }
-
-    function displayProgress(message)
-    {
-        loadingLabel.text = message
-        loadingBox.visible = message.length > 0
+    function startNormally() {
+        if (!waiting)
+            return
+        waiting = false
+        displayProgress(KI18n.i18n("Starting…"))
+        openBlank()
     }
 
     Rectangle {
         id: splashContent
-        height: splash.crashRecovery || splash.wasUpgraded ? splash.sizeUnit * 15 : splash.sizeUnit * 13
-        width: height * 2
-        radius: 8
-        border.width: 2
-        border.color: "#d7566e"
+        width: Math.min(splash.unit * 35, Screen.width * 0.94)
+        height: Math.max(splash.unit * 11, content.implicitHeight + 3 * splash.unit)
+        radius: 12
+        border.color: Qt.alpha(splash.ink, 0.26)
         color: activePalette.window
-        clip: true
         NumberAnimation on opacity {
             id: fadeAnimation
             running: false
-            duration: 600
-            easing.type: Easing.InCubic
-            from: 1
+            duration: 230
             to: 0
         }
-        onActiveFocusChanged: {
-            if (!activeFocus) {
-                splash.activate()
-            }
-        }
-        Keys.onEscapePressed: {
-            console.log('ESC PRESSED!!!')
-            if (splash.wasUpgraded) {
-                notesStartButton.animateClick()
-            } else if (splash.crashRecovery) {
-                normalStartButton.animateClick()
-            }
-        }
 
-        Item {
-            id: header
-            anchors.fill: parent
-            Image {
-                id: background
-                anchors.fill: parent
-                anchors.margins: 5
-                source: "qrc:/pics/splash-background.webp"
-                verticalAlignment: Image.AlignTop
-                fillMode: Image.PreserveAspectCrop
-                // Made By KDE
-                Image {
-                    id: kdelogo
-                    asynchronous: true
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.margins: 10
-                    height: kdelabel.height
-                    width: height
-                    source: "qrc:/pics/kde-logo.png"
-                    fillMode: Image.PreserveAspectFit
+        Keys.onEscapePressed: splash.startNormally()
+        ColumnLayout {
+            id: content
+            anchors.centerIn: parent
+            width: parent.width - splash.unit * 3
+            spacing: splash.unit
+            StartupHeader {
+                Layout.fillWidth: true
+                version: splash.version
+                ink: splash.ink
+                accent: splash.accent
+                unit: splash.unit
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: Qt.alpha(splash.ink, 0.16)
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: splash.waiting
+                color: splash.ink
+                wrapMode: Text.Wrap
+                text: splash.crashRecovery ? KI18n.i18n("Verna Studio crashed on last start.")
+                                           : KI18n.i18n("Verna Studio has been updated.")
+            }
+            RowLayout {
+                visible: splash.waiting
+                Layout.fillWidth: true
+                spacing: splash.unit * 0.6
+                Button {
+                    text: splash.crashRecovery ? KI18n.i18n("Reset Configuration") : KI18n.i18n("What's New")
+                    icon.name: splash.crashRecovery ? "view-refresh" : "help-contents"
+                    onClicked: {
+                        if (splash.crashRecovery) {
+                            splash.waiting = false
+                            splash.displayProgress(KI18n.i18n("Starting…"))
+                            splash.resetConfig()
+                        } else {
+                            splash.openLink("https://github.com/Dev-Krisu/verna/releases")
+                        }
+                    }
+                    Keys.onReturnPressed: click()
                 }
-                Label {
-                    id: kdelabel
-                    anchors.verticalCenter: kdelogo.verticalCenter
-                    anchors.left: kdelogo.right
-                    text: KI18n.i18n("Made by KDE")
-                    color: "#ffffff"
+                Item { Layout.fillWidth: true }
+                Button {
+                    id: continueButton
+                    text: splash.crashRecovery ? KI18n.i18n("Start Normally") : KI18n.i18n("Continue")
+                    icon.name: "go-next"
+                    highlighted: true
+                    onClicked: splash.startNormally()
+                    Keys.onReturnPressed: click()
                 }
             }
-            Rectangle { // rounded corners for image
-                anchors.fill: parent
-                anchors.margins: 2
-                color: "transparent"
-                border.color: splashContent.color
-                border.width: 4
-                radius: 8
-            }
-        }
-        Rectangle {
-            id: buttonBar
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: 2
-            height: 1.7 * kdenliveid.height
-            color: splashContent.color
-            opacity: 0.5
-        }
-        Label {
-            id: kdenliveid
-            anchors.right: buttonBar.right
-            anchors.rightMargin: 10
-            anchors.verticalCenter: buttonBar.verticalCenter
-            text: "Verna Studio " + splash.version
-        }
-        MouseArea {
-            anchors.fill: parent
-            enabled: !splash.crashRecovery && !splash.wasUpgraded
-            acceptedButtons: Qt.NoButton
-            onClicked: {
-                splashContent.visible = false
-            }
-        }
-        Rectangle {
-            id: loadingBox
-            visible: false
-            color: activePalette.window
-            opacity: 0.85
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: splashContent.border.width + 5
-            anchors.rightMargin: splashContent.border.width + 5
-            anchors.bottom: buttonBar.top
-            height: Math.max(loadingLabel.height, restartButton.height + 15)
-            Label {
+            Text {
                 id: loadingLabel
-                anchors.fill: parent
-                anchors.margins: 10
-                verticalAlignment: Text.AlignVCenter
+                Layout.fillWidth: true
+                visible: !splash.waiting
                 wrapMode: Text.Wrap
-            }
-        }
-        Rectangle {
-            // Crash recovery
-            id: resetBox
-            visible: splash.crashRecovery
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: buttonBar.top
-            anchors.leftMargin: splashContent.border.width
-            anchors.rightMargin: splashContent.border.width
-            height: restartButton.height + 15
-            color: activePalette.window
-            Rectangle {
-                anchors.fill: parent
-                color: "#11FF0000"
-            }
-            Label {
-                id: restartLabel
-                anchors.left: parent.left
-                anchors.leftMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.right: restartButton.left
-                text: KI18n.i18n("Verna Studio crashed on last start.")
-                Layout.alignment: Qt.AlignVCenter
-                wrapMode: Text.Wrap
-            }
-            Button {
-                id: restartButton
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.right: normalStartButton.left
-                anchors.rightMargin: 10
-                text: KI18n.i18n("Reset Configuration")
-                icon.name: "view-refresh"
-                property bool buttonPressed: false
-                onClicked: {
-                    loadingLabel.text = KI18n.i18n("Starting…")
-                    resetBox.visible = false
-                    loadingBox.visible = true
-                    console.log('--------resetting config--.------')
-                    splash.resetConfig()
-                }
-                Keys.onPressed: (event)=> {
-                    if (event.key === Qt.Key_Return) {
-                        buttonPressed = true
-                    }
-                }
-                Keys.onReleased: {
-                    if (buttonPressed) {
-                        animateClick()
-                    }
-                    buttonPressed = false
-                }
-            }
-            Button {
-                id: normalStartButton
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.right: parent.right
-                anchors.rightMargin: 10
-                property bool buttonPressed: false
-                text: KI18n.i18n("Start Normally")
-                icon.name: "go-next"
-                focus: true
-                onClicked: {
-                    console.log('--------normal start--.------')
-                    resetBox.visible = false
-                    loadingBox.visible = true
-                    loadingLabel.text = KI18n.i18n("Starting…")
-                    splash.openBlank()
-                }
-                Keys.onPressed: (event)=> {
-                    if (event.key === Qt.Key_Return) {
-                        buttonPressed = true
-                    }
-                }
-                Keys.onReleased: {
-                    if (buttonPressed) {
-                        animateClick()
-                    }
-                    buttonPressed = false
-                }
-            }
-        }
-        Rectangle {
-            // Upgrade notice
-            id: upgradeBox
-            visible: splash.wasUpgraded && !splash.crashRecovery
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: splashContent.border.width + 5
-            anchors.rightMargin: splashContent.border.width + 5
-            anchors.bottom: buttonBar.top
-            height: Math.max(upgradedLabel.height, notesButton.height) + 15
-            color: activePalette.window
-            Rectangle {
-                anchors.fill: parent
-                color: "#2200FF00"
-            }
-            Label {
-                id: upgradedLabel
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.left
-                anchors.leftMargin: 10
-                anchors.right: notesButton.left
-                text: KI18n.i18n("Verna Studio has been updated.")
-                wrapMode: Text.Wrap
-            }
-            Button {
-                id: notesButton
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.right: notesStartButton.left
-                anchors.rightMargin: 10
-                property bool buttonPressed: false
-                text: KI18n.i18n("What's New")
-                icon.name: "help-contents"
-                onClicked: splash.openLink("https://github.com/Dev-Krisu/verna/releases")
-                Keys.onPressed: (event)=> {
-                    if (event.key === Qt.Key_Return) {
-                        buttonPressed = true
-                    }
-                }
-                Keys.onReleased: {
-                    if (buttonPressed) {
-                        animateClick()
-                    }
-                    buttonPressed = false
-                }
-
-            }
-            Button {
-                id: notesStartButton
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.rightMargin: 10
-                property bool buttonPressed: false
-                text: KI18n.i18n("Continue")
-                icon.name: "go-next"
-                onClicked: {
-                    loadingLabel.text = KI18n.i18n("Starting…")
-                    upgradeBox.visible = false
-                    loadingBox.visible = true
-                    splash.openBlank()
-                }
-                Keys.onPressed: (event)=> {
-                    if (event.key === Qt.Key_Return) {
-                        buttonPressed = true
-                    }
-                }
-                Keys.onReleased: {
-                    if (buttonPressed) {
-                        animateClick()
-                    }
-                    buttonPressed = false
-                }
+                color: splash.ink
+                opacity: 0.8
+                textFormat: Text.PlainText
+                text: KI18n.i18n("Starting…")
             }
         }
     }
     Component.onCompleted: {
-        visible = true;
-        if (splash.crashRecovery) {
-            normalStartButton.forceActiveFocus();
-        } else if (splash.wasUpgraded) {
-            notesStartButton.forceActiveFocus();
-        } else {
-            splashContent.forceActiveFocus()
-        }
+        if (waiting)
+            continueButton.forceActiveFocus()
     }
 }

@@ -16,7 +16,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
-#include <QRegularExpression>
+#include <cmath>
 #include <QStandardPaths>
 
 #include <mlt++/Mlt.h>
@@ -25,8 +25,6 @@
 #include <KColorSchemeModel>
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
-#include <QDir>
-#include <QStandardPaths>
 #include <QtConcurrent/QtConcurrentRun>
 
 Splash::Splash(const QString version, const QStringList urls, const QStringList profileIds, const QStringList profileNames, bool showWelcome, bool firstRun,
@@ -42,7 +40,6 @@ Splash::Splash(const QString version, const QStringList urls, const QStringList 
 
     QStringList fileNames;
     for (auto &s : urls) {
-        QFileInfo info(s);
         fileNames.append(QFileInfo(s).fileName());
     }
     if (firstRun) {
@@ -69,7 +66,12 @@ Splash::Splash(const QString version, const QStringList urls, const QStringList 
     }
     m_engine->load(showWelcome ? QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/Splash.qml"))
                                : QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/Simplesplash.qml")));
-    m_rootObject = m_engine->rootObjects().at(0);
+    if (m_engine->rootObjects().isEmpty()) {
+        qCWarning(KDENLIVE_LOG) << "Cannot load startup window, continuing directly to the editor";
+        m_showWelcome = m_hasCrashRecovery = m_wasUpgraded = false;
+        return;
+    }
+    m_rootObject = m_engine->rootObjects().first();
     if (showWelcome) {
         connect(m_rootObject, SIGNAL(openBlank()), this, SIGNAL(openBlank()));
         connect(m_rootObject, SIGNAL(openOtherFile()), this, SIGNAL(openOtherFile()));
@@ -110,7 +112,7 @@ Splash::Splash(const QString version, const QStringList urls, const QStringList 
         }
     }
     qApp->processEvents(QEventLoop::AllEvents);
-    if (!urls.isEmpty()) {
+    if (showWelcome && !firstRun && !urls.isEmpty()) {
         // Initialize MLT on the GUI thread before any worker creates a producer.
         MltConnection::getMltRepository();
         m_datesCheck = QtConcurrent::run(&Splash::calculateDates, this, urls);
@@ -139,25 +141,6 @@ QString recentThumbPath(const QString &file)
     return QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).filePath(QStringLiteral("recent-thumbs/") + name);
 }
 
-/** Frame size ratio of a project file, read from its profile tag. Defaults to 16:9. */
-QSize projectThumbSize(const QString &file)
-{
-    QFile f(file);
-    if (f.open(QIODevice::ReadOnly)) {
-        const QString head = QString::fromUtf8(f.read(4096));
-        const QRegularExpression re(QStringLiteral("width=.(\\d+).{0,40}height=.(\\d+)."));
-        const auto match = re.match(head);
-        if (match.hasMatch()) {
-            const int w = match.captured(1).toInt();
-            const int h = match.captured(2).toInt();
-            if (w > 0 && h > 0) {
-                return QSize(320, qBound(80, 320 * h / w, 320));
-            }
-        }
-    }
-    return QSize(320, 180);
-}
-
 /** First frame of a project, rendered by MLT. An empty image when it cannot be read. */
 QImage projectThumb(const QString &file)
 {
@@ -166,16 +149,21 @@ QImage projectThumb(const QString &file)
         return {};
     }
     Mlt::Profile profile;
-    Mlt::Producer producer(profile, file.toUtf8().constData());
+    // MLT does not associate the .verna extension with its XML producer.
+    Mlt::Producer producer(profile, "xml", file.toUtf8().constData());
     if (!producer.is_valid()) {
         return {};
     }
-    const QSize size = projectThumbSize(file);
+    const double ratio = profile.dar();
+    if (!std::isfinite(ratio) || ratio <= 0.) {
+        return {};
+    }
+    const QSize size = ratio >= 1. ? QSize(320, qMax(2, qRound(320 / ratio))) : QSize(qMax(2, qRound(320 * ratio)), 320);
     const QImage image = KThumb::getFrame(producer, 0, size.width(), size.height());
     if (image.isNull() || image.width() <= 0) {
         return {};
     }
-    return image.scaled(size, Qt::KeepAspectRatioByExpanding);
+    return image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
 }
 } // namespace
 
@@ -193,28 +181,26 @@ void Splash::calculateDates(QPromise<int> &promise, const QStringList filesList)
 {
     pruneRecentThumbCache();
     QLocale locale;
-    int ix = 0;
     for (auto &s : filesList) {
         if (promise.isCanceled()) {
             return; // Exit cleanly
         }
-        QMetaObject::invokeMethod(m_rootObject, "updateDate", Q_ARG(QVariant, ix),
+        QMetaObject::invokeMethod(m_rootObject, "updateDate", Q_ARG(QVariant, s),
                                   Q_ARG(QVariant, locale.toString(QFileInfo(s).lastModified(), "dd/MM/yy HH:mm")));
         const QString thumb = recentThumbPath(s);
         if (QFileInfo::exists(thumb)) {
-            QMetaObject::invokeMethod(m_rootObject, "updateThumb", Q_ARG(QVariant, ix),
+            QMetaObject::invokeMethod(m_rootObject, "updateThumb", Q_ARG(QVariant, s),
                                       Q_ARG(QVariant, QUrl::fromLocalFile(thumb).toString()));
         } else if (!promise.isCanceled()) {
             const QImage image = projectThumb(s);
             if (!image.isNull()) {
                 QDir().mkpath(QFileInfo(thumb).absolutePath());
                 if (image.save(thumb, "PNG")) {
-                    QMetaObject::invokeMethod(m_rootObject, "updateThumb", Q_ARG(QVariant, ix),
+                    QMetaObject::invokeMethod(m_rootObject, "updateThumb", Q_ARG(QVariant, s),
                                               Q_ARG(QVariant, QUrl::fromLocalFile(thumb).toString()));
                 }
             }
         }
-        ix++;
     }
 }
 
@@ -240,20 +226,26 @@ void Splash::updateWelcomeDisplay(bool show)
 
 void Splash::hideSplash()
 {
-    QMetaObject::invokeMethod(m_rootObject, "hideWindow");
+    if (m_rootObject) {
+        QMetaObject::invokeMethod(m_rootObject, "hideWindow");
+    }
     m_datesCheck.cancel();
 }
 
 void Splash::fadeOutAndDelete()
 {
-    QMetaObject::invokeMethod(m_rootObject, "close");
+    if (m_rootObject) {
+        QMetaObject::invokeMethod(m_rootObject, "close");
+    }
     // Plan deletion
     QTimer::singleShot(100, this, &Splash::deleteLater);
 }
 
 void Splash::fadeOut()
 {
-    QMetaObject::invokeMethod(m_rootObject, "fade");
+    if (m_rootObject) {
+        QMetaObject::invokeMethod(m_rootObject, "fade");
+    }
 }
 
 void Splash::setReady()
@@ -268,7 +260,10 @@ void Splash::switchPalette(bool dark)
 
 void Splash::showProgressMessage(const QString &message, int)
 {
-    QMetaObject::invokeMethod(m_rootObject, "displayProgress", Qt::DirectConnection, Q_ARG(QVariant, message));
+    if (!m_rootObject) {
+        return;
+    }
+    QMetaObject::invokeMethod(m_rootObject, "displayProgress", Q_ARG(QVariant, message));
     qApp->processEvents();
 }
 
@@ -298,22 +293,21 @@ void Splash::forgetFile(const QString &path)
 
 void Splash::forgetProfile(const QString &path)
 {
-    KConfigGroup history(KSharedConfig::openConfig(), "Recent Profiles");
-    QStringList profileIds = history.readEntry("recentProfiles").split(QLatin1Char(','));
-    QStringList profileNames = history.readEntry("recentProfileNames").split(QLatin1Char(','));
-    int ix = profileIds.indexOf(path);
-    if (ix > -1) {
+    auto profileIds = KdenliveSettings::recentProfiles();
+    auto profileNames = KdenliveSettings::recentProfileNames();
+    const auto ix = profileIds.indexOf(path);
+    if (ix >= 0) {
         profileIds.removeAt(ix);
         if (profileNames.size() > ix) {
             profileNames.removeAt(ix);
         }
-        history.writeEntry("recentProfiles", profileIds);
-        history.writeEntry("recentProfileNames", profileNames);
+        KdenliveSettings::setRecentProfiles(profileIds);
+        KdenliveSettings::setRecentProfileNames(profileNames);
     }
 }
 
 void Splash::clearProfiles()
 {
-    KConfigGroup history(KSharedConfig::openConfig(), "Recent Profiles");
-    history.deleteGroup();
+    KdenliveSettings::setRecentProfiles(QStringList{});
+    KdenliveSettings::setRecentProfileNames(QStringList{});
 }

@@ -1199,6 +1199,11 @@ bool Core::setCurrentProfile(const QString profilePath)
         // Store profile in history
         QStringList profiles = KdenliveSettings::recentProfiles();
         QStringList profileNames = KdenliveSettings::recentProfileNames();
+        // Old settings can contain fewer display names than profile IDs.
+        while (profileNames.size() < profiles.size()) {
+            profileNames.append(profiles.at(profileNames.size()));
+        }
+        profileNames.resize(profiles.size());
         int ix = profiles.indexOf(profilePath);
         bool profileInserted = false;
         if (ix > -1) {

@@ -208,6 +208,7 @@ ecm_target_qml_sources(vernaLib
     timeline2/view/qml/Composition.qml
     timeline2/view/qml/PulsingAnimation.qml
     timeline2/view/qml/GuidesMenu.qml
+    dialogs/StartupHeader.qml
     dialogs/Splash.qml
     dialogs/Simplesplash.qml
 )

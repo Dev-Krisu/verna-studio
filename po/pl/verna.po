@@ -51771,3 +51771,11 @@ msgstr "Verna Studio jest niezależnie rozwijaną wersją <a href=\"%1\">orygina
 
 msgid "Verna Studio has been updated."
 msgstr "Zaktualizowano Verna Studio."
+
+#, kde-format
+msgid "No backups found"
+msgstr "Nie znaleziono kopii zapasowych"
+
+#, kde-format
+msgid "No recent projects"
+msgstr "Brak ostatnich projektów"
