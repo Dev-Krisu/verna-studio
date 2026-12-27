@@ -18,7 +18,8 @@ static void initFilterDb() {
     // clang-format off
     FileFilterDb supported_mime_types = {
         {Other, {
-            qsl("application/x-kdenlivetitle"), 
+            qsl("application/x-vernatitle"),
+            qsl("application/x-kdenlivetitle"),
             qsl("video/mlt-playlist"), 
             qsl("text/plain")
         }},
@@ -88,6 +89,10 @@ static void initFilterDb() {
 
     // Some newer mimetypes might not be registered on some older Operating Systems, so register manually
     QMap<QString, QString> manualMap = {
+        {qsl("application/x-verna"), qsl("*.verna")},
+        {qsl("application/x-kdenlive"), qsl("*.kdenlive")},
+        {qsl("application/x-vernatitle"), qsl("*.verna-title")},
+        {qsl("application/x-kdenlivetitle"), qsl("*.kdenlivetitle")},
         {qsl("image/avif"), qsl("*.avif")},
         {qsl("image/heif"), qsl("*.heif")},
         {qsl("image/x-exr"), qsl("*.exr")},
@@ -117,6 +122,7 @@ static void initFilterDb() {
 
             supported_file_exts[category].append(globs);
         }
+        supported_file_exts[category].removeDuplicates();
     }
 }
 
@@ -133,7 +139,7 @@ static QString i18n_label(Category type) {
     case User:
         return i18n("User Files");
     case Kdenlive:
-        return i18n("Kdenlive Files");
+        return i18n("Verna Studio Files");
     case Other:
         return i18n("Other Files");
     case All:

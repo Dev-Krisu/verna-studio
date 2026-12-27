@@ -8,8 +8,13 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "core.h"
 
 #include <QDir>
+#include <QImageReader>
+#include <QResizeEvent>
+#include <QScreen>
 #include <QPushButton>
 #include <QStandardPaths>
+#include <algorithm>
+#include <utility>
 
 BackupWidget::BackupWidget(const QUrl &projectUrl, QUrl projectFolder, const QString &projectId, QWidget *parent)
     : QDialog(parent)
@@ -18,6 +23,11 @@ BackupWidget::BackupWidget(const QUrl &projectUrl, QUrl projectFolder, const QSt
     setupUi(this);
     setWindowTitle(i18nc("@title:window", "Restore Backup File"));
 
+    const int unit = fontMetrics().lineSpacing();
+    gridLayout->setContentsMargins(unit, unit, unit, unit);
+    backup_preview->setBackgroundRole(QPalette::Base);
+    backup_preview->setAutoFillBackground(true);
+    resize(QSize(unit * 46, unit * 22).boundedTo(screen()->availableSize() * 0.9));
     if (!projectUrl.isValid()) {
         // No url, means we opened the backup dialog from an empty project
         info_label->setText(i18n("Showing all backup files in folder"));
@@ -38,7 +48,7 @@ BackupWidget::BackupWidget(const QUrl &projectUrl, QUrl projectFolder, const QSt
     m_projectWildcard.append(QStringLiteral("-??"));
     m_projectWildcard.append(QStringLiteral("-??"));
     m_projectWildcard.append(QStringLiteral("-??"));
-    m_projectWildcard.append(QStringLiteral("-??.verna"));
+    m_projectWildcard.append(QStringLiteral("-??"));
     QAction *openContainingFolder = new QAction(QIcon::fromTheme(QStringLiteral("edit-find-symbolic"), QIcon::fromTheme(QStringLiteral("edit-find"))), i18n("Open Containing Folder"), this);
     connect(openContainingFolder, &QAction::triggered, [&]() {
         if (backup_list->currentItem()) {
@@ -49,10 +59,29 @@ BackupWidget::BackupWidget(const QUrl &projectUrl, QUrl projectFolder, const QSt
     backup_list->addAction(openContainingFolder);
     backup_list->setContextMenuPolicy(Qt::ActionsContextMenu);
     slotParseBackupFiles();
-    search_list->setListWidget(backup_list);
+    search_list->setEnabled(backup_list->count() > 0);
+    connect(search_list, &QLineEdit::textChanged, this, [this](const QString &query) {
+        int first = -1;
+        for (int row = 0; row < backup_list->count(); ++row) {
+            auto *item = backup_list->item(row);
+            const bool match = item->text().contains(query, Qt::CaseInsensitive);
+            item->setHidden(!match);
+            if (match && first < 0) {
+                first = row;
+            }
+        }
+        // Never allow Open to restore a previously selected, now hidden file.
+        if (!backup_list->currentItem() || backup_list->currentItem()->isHidden()) {
+            backup_list->setCurrentRow(first);
+        }
+    });
     connect(backup_list, &QListWidget::currentRowChanged, this, &BackupWidget::slotDisplayBackupPreview);
-    backup_list->setCurrentRow(0);
-    backup_list->setMinimumHeight(QFontMetrics(font()).lineSpacing() * 12);
+    if (backup_list->count()) {
+        backup_list->setCurrentRow(0);
+    } else {
+        slotDisplayBackupPreview();
+    }
+    backup_list->setMinimumHeight(unit * 8);
 }
 
 BackupWidget::~BackupWidget() = default;
@@ -60,53 +89,30 @@ BackupWidget::~BackupWidget() = default;
 void BackupWidget::slotParseBackupFiles()
 {
     QLocale locale;
-    QStringList filter = {m_projectWildcard};
+    const QStringList filter{m_projectWildcard + QStringLiteral(".verna"), m_projectWildcard + QStringLiteral(".kdenlive")};
     backup_list->clear();
 
-    // Parse new XDG backup folder $HOME/.local/share/kdenlive/.backup
-    QDir backupFolder(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/.backup"));
-    backupFolder.setNameFilters(filter);
-    QFileInfoList resultList = backupFolder.entryInfoList(QDir::Files, QDir::Time);
-    for (int i = 0; i < resultList.count(); ++i) {
-        const QString fileName = resultList.at(i).baseName();
-        QString label = getDateFromName(locale, fileName);
+    const QDir backupFolder(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/.backup"));
+    QFileInfoList backups = backupFolder.entryInfoList(filter, QDir::Files, QDir::Time);
+    if (!m_projectFolder.toLocalFile().isEmpty()) {
+        const QDir legacy(m_projectFolder.toLocalFile() + QStringLiteral("/.backup"));
+        if (legacy.exists() && legacy != backupFolder) {
+            backups.append(legacy.entryInfoList(filter, QDir::Files, QDir::Time));
+        }
+    }
+    std::stable_sort(backups.begin(), backups.end(), [](const QFileInfo &a, const QFileInfo &b) { return a.lastModified() > b.lastModified(); });
+    for (const QFileInfo &file : std::as_const(backups)) {
+        QString label = getDateFromName(locale, file.completeBaseName());
         if (label.isEmpty()) {
-            // Use file timestamp
-            label = locale.toString(resultList.at(i).lastModified(), QLocale::ShortFormat);
+            label = locale.toString(file.lastModified(), QLocale::ShortFormat);
         }
         if (m_projectWildcard.startsWith(QLatin1Char('*'))) {
-            // Displaying all backup files, so add project name in the entries
-            label.prepend(resultList.at(i).fileName().section(QLatin1Char('-'), 0, -7) + QStringLiteral(".kdenlive - "));
+            label.prepend(file.fileName().section(QLatin1Char('-'), 0, -7) + QLatin1Char('.') + file.suffix() + QStringLiteral(" - "));
         }
         auto *item = new QListWidgetItem(label, backup_list);
-        item->setData(Qt::UserRole, resultList.at(i).absoluteFilePath());
-        item->setToolTip(resultList.at(i).absoluteFilePath());
+        item->setData(Qt::UserRole, file.absoluteFilePath());
+        item->setToolTip(file.absoluteFilePath());
     }
-
-    // Parse old $HOME/kdenlive/.backup folder
-    QDir dir(m_projectFolder.toLocalFile() + QStringLiteral("/.backup"));
-    if (dir.exists()) {
-        dir.setNameFilters(filter);
-        QFileInfoList resultList2 = dir.entryInfoList(QDir::Files, QDir::Time);
-        for (int i = 0; i < resultList2.count(); ++i) {
-            // Get modified time from filename
-            const QString fileName = resultList2.at(i).baseName();
-            QString label = getDateFromName(locale, fileName);
-            if (label.isEmpty()) {
-                // Use file timestamp
-                label = locale.toString(resultList2.at(i).lastModified(), QLocale::ShortFormat);
-            }
-            if (m_projectWildcard.startsWith(QLatin1Char('*'))) {
-                // Displaying all backup files, so add project name in the entries
-                label.prepend(resultList2.at(i).fileName().section(QLatin1Char('-'), 0, -7) + QStringLiteral(".kdenlive - "));
-            }
-            auto *item = new QListWidgetItem(label, backup_list);
-            item->setData(Qt::UserRole, resultList2.at(i).absoluteFilePath());
-            item->setToolTip(resultList2.at(i).absoluteFilePath());
-        }
-    }
-
-    buttonBox->button(QDialogButtonBox::Open)->setEnabled(backup_list->count() > 0);
 }
 
 const QString BackupWidget::getDateFromName(const QLocale locale, const QString &fileName)
@@ -126,19 +132,39 @@ const QString BackupWidget::getDateFromName(const QLocale locale, const QString 
 
 void BackupWidget::slotDisplayBackupPreview()
 {
-    if (!backup_list->currentItem()) {
-        backup_preview->setPixmap(QPixmap());
+    const QString path = selectedFile();
+    buttonBox->button(QDialogButtonBox::Open)->setEnabled(!path.isEmpty());
+    m_preview = QPixmap();
+    if (path.isEmpty()) {
+        backup_preview->setText(i18n("No backups found"));
         return;
     }
-    const QString path = backup_list->currentItem()->data(Qt::UserRole).toString();
-    QPixmap pix(path + QStringLiteral(".jpg"));
-    backup_preview->setPixmap(pix);
+    QImageReader reader(path + QStringLiteral(".jpg"));
+    const QSize size = reader.size();
+    if (size.isValid() && (size.width() > 1280 || size.height() > 720)) {
+        reader.setScaledSize(size.scaled(1280, 720, Qt::KeepAspectRatio));
+    }
+    m_preview = QPixmap::fromImage(reader.read());
+    fitPreview();
+}
+
+void BackupWidget::resizeEvent(QResizeEvent *event)
+{
+    QDialog::resizeEvent(event);
+    fitPreview();
+}
+
+void BackupWidget::fitPreview()
+{
+    if (!m_preview.isNull()) {
+        backup_preview->setPixmap(m_preview.scaled(backup_preview->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    } else if (!selectedFile().isEmpty()) {
+        backup_preview->setText(i18n("No Preview"));
+    }
 }
 
 QString BackupWidget::selectedFile() const
 {
-    if (!backup_list->currentItem()) {
-        return QString();
-    }
-    return backup_list->currentItem()->data(Qt::UserRole).toString();
+    const auto *item = backup_list->currentItem();
+    return item && !item->isHidden() ? item->data(Qt::UserRole).toString() : QString();
 }

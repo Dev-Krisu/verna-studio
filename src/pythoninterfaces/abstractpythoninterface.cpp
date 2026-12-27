@@ -359,7 +359,7 @@ bool AbstractPythonInterface::checkVenv(bool calculateSize, bool forceInstall)
         PythonExec execs = venvPythonExecs(true);
         if (execs.python.isEmpty() || !QFile::exists(execs.python)) {
             setStatus(Broken);
-            Q_EMIT setupError(i18n("Cannot find python3 in the kdenlive venv.\n"
+            Q_EMIT setupError(i18n("Cannot find python3 in the Verna Studio venv.\n"
                                    "Try to uninstall and then reinstall the plugin."));
             if (calculateSize) {
                 Q_EMIT gotPythonSize(QString());
@@ -367,7 +367,7 @@ bool AbstractPythonInterface::checkVenv(bool calculateSize, bool forceInstall)
             return false;
         }
         if (execs.pip.isEmpty() || !QFile::exists(execs.pip)) {
-            Q_EMIT setupError(i18n("Cannot find pip3 in the kdenlive venv.\n"
+            Q_EMIT setupError(i18n("Cannot find pip3 in the Verna Studio venv.\n"
                                    "Try to uninstall and then reinstall the plugin."));
             if (calculateSize) {
                 Q_EMIT gotPythonSize(QString());

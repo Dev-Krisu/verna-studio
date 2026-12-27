@@ -272,7 +272,13 @@ void ClipPanel::setMonitor(Monitor *monitor)
 {
     m_monitor = monitor;
     m_frame->setMonitor(monitor);
-    connect(monitor, &Monitor::seekPosition, this, &ClipPanel::refresh);
+    connect(monitor, &Monitor::seekPosition, this, [this]() {
+        if (isVisible()) {
+            // Text, styling, speed and selection do not depend on the frame.
+            refreshSection(Section::Picture, m_picture, true);
+            refreshSection(Section::Sound, m_sound, true);
+        }
+    });
 }
 
 ClipSelection *ClipPanel::selection() const
@@ -335,7 +341,7 @@ void ClipPanel::refresh()
     m_showAllValues = false;
 }
 
-void ClipPanel::refreshSection(Section section, QWidget *part)
+void ClipPanel::refreshSection(Section section, QWidget *part, bool positionOnly)
 {
     const int clip = m_selection->shownClip(section);
     part->setVisible(clip != -1);
@@ -343,6 +349,12 @@ void ClipPanel::refreshSection(Section section, QWidget *part)
         return;
     }
     const ClipAdjustments settings = m_selection->settings(clip);
+    auto &buttons = m_keyframeButtons.at(section);
+    const bool animated = settings.isAnimated(section);
+    if (positionOnly && !animated) {
+        buttons.toggle->setEnabled(settings.isUnderPlayhead());
+        return;
+    }
     if (section == Section::Sound) {
         showValue(Setting::Volume, settings.value(Setting::Volume));
     } else {
@@ -355,12 +367,13 @@ void ClipPanel::refreshSection(Section section, QWidget *part)
         }
     }
 
-    const KeyframeButtons &buttons = m_keyframeButtons.at(section);
-    const bool animated = settings.isAnimated(section);
     const bool onKeyframe = settings.isOnKeyframe(section);
-    buttons.toggle->setIcon(QIcon(new KeyframeIcon(onKeyframe)));
+    if (!positionOnly || buttons.onKeyframe != onKeyframe) {
+        buttons.onKeyframe = onKeyframe;
+        buttons.toggle->setIcon(QIcon(new KeyframeIcon(onKeyframe)));
+        buttons.toggle->setToolTip(onKeyframe ? i18n("Remove the keyframe at the playhead") : i18n("Add a keyframe at the playhead, to change the values over time"));
+    }
     buttons.toggle->setEnabled(settings.canToggleKeyframe(section));
-    buttons.toggle->setToolTip(onKeyframe ? i18n("Remove the keyframe at the playhead") : i18n("Add a keyframe at the playhead, to change the values over time"));
     buttons.previous->setVisible(animated);
     buttons.next->setVisible(animated);
     if (animated) {

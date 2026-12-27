@@ -834,7 +834,7 @@ void MainWindow::setupWorkspaceTools()
     connect(m_projectMonitor, &Monitor::playbackChanged, &m_playheadTimer, qOverload<>(&QTimer::start));
 
     // The volume can have keyframes
-    connect(m_projectMonitor, &Monitor::seekPosition, m_audioPanel, &AudioPanel::refresh);
+    connect(m_projectMonitor, &Monitor::seekPosition, m_audioPanel, &AudioPanel::refreshVolume);
     connect(pCore->monitorManager(), &MonitorManager::frameDisplayed, m_audioPanel, &AudioPanel::showSound);
     connect(m_projectMonitor, &Monitor::playbackChanged, m_audioPanel, [this](bool playing) {
         if (!playing) {
@@ -2000,7 +2000,7 @@ void MainWindow::slotRestart(bool clean)
 {
     if (clean) {
         if (KMessageBox::warningContinueCancel(this,
-                                               i18n("This will delete Kdenlive's configuration file and restart the application. Do you want to proceed?"),
+                                               i18n("This will delete Verna Studio's configuration file and restart the application. Do you want to proceed?"),
                                                i18nc("@title:window", "Reset Configuration")) != KMessageBox::Continue) {
             return;
         }
@@ -4424,18 +4424,16 @@ void MainWindow::checkMaxCacheSize()
                             // Propose update
                             QAction *updateAction = new QAction(i18n("Go to download page"), this);
                             connect(updateAction, &QAction::triggered, this, []() {
-                                QDesktopServices::openUrl(
-                                    QUrl(QStringLiteral("https://kdenlive.org/download?utm_campaign=kdenlive_inapp&utm_term=update_reminder&utm_content=%1")
-                                             .arg(KAboutData::applicationData().version())));
+                                QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Dev-Krisu/verna/releases")));
                             });
                             QAction *abortAction = new QAction(i18n("Never check again"), this);
                             connect(abortAction, &QAction::triggered, this, []() { KdenliveSettings::setCheckForUpdate(false); });
                             if (days > 360) {
-                                Q_EMIT pCore->displayBinMessage(i18n("Your Kdenlive version is older than 1 year, we strongly encourage you to upgrade"),
+                                Q_EMIT pCore->displayBinMessage(i18n("Your Verna Studio version is older than 1 year, we strongly encourage you to upgrade"),
                                                                 KMessageWidget::Warning, {updateAction, abortAction}, true,
                                                                 BinMessage::BinCategory::UpdateMessage);
                             } else {
-                                Q_EMIT pCore->displayBinMessage(i18n("Your Kdenlive version is older than 6 months, we encourage you to upgrade"),
+                                Q_EMIT pCore->displayBinMessage(i18n("Your Verna Studio version is older than 6 months, we encourage you to upgrade"),
                                                                 KMessageWidget::Information, {updateAction, abortAction}, true,
                                                                 BinMessage::BinCategory::UpdateMessage);
                             }

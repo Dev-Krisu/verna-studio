@@ -477,6 +477,10 @@ void AssetPanel::showClipEffects()
 
 void AssetPanel::editTitle(int clip)
 {
+    // This request is queued while the title loads. Selection may have changed.
+    if (clipSelection()->titles().value(0, -1) != clip) {
+        return;
+    }
     showClipSettings();
     m_clipPanel->frame()->show(clip);
     m_sc->verticalScrollBar()->setValue(0);

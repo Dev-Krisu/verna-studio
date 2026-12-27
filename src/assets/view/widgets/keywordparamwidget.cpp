@@ -35,7 +35,6 @@ KeywordParamWidget::KeywordParamWidget(std::shared_ptr<AssetParameterModel> mode
         if (ix > 0) {
             QString comboval = comboboxwidget->itemData(ix).toString();
             this->lineeditwidget->insertPlainText(comboval);
-            Q_EMIT valueChanged(m_index, lineeditwidget->toPlainText(), true);
             comboboxwidget->setCurrentIndex(0);
         }
     });
@@ -48,5 +47,9 @@ void KeywordParamWidget::slotShowComment(bool show)
 
 void KeywordParamWidget::slotRefresh()
 {
-    lineeditwidget->setPlainText(m_model->data(m_index, AssetParameterModel::ValueRole).toString());
+    const QString text = m_model->data(m_index, AssetParameterModel::ValueRole).toString();
+    if (lineeditwidget->toPlainText() != text) {
+        const QSignalBlocker blocker(lineeditwidget);
+        lineeditwidget->setPlainText(text);
+    }
 }

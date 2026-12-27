@@ -10,11 +10,13 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>576</width>
-    <height>360</height>
+    <width>760</width>
+    <height>370</height>
    </rect>
   </property>
+  <property name="windowTitle"><string>Title Template</string></property>
   <layout class="QGridLayout" name="gridLayout_2">
+   <property name="spacing"><number>12</number></property>
    <item row="0" column="0">
     <widget class="QLabel" name="label">
      <property name="text">
@@ -22,7 +24,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
      </property>
     </widget>
    </item>
-   <item row="0" column="1" colspan="2">
+   <item row="0" column="1">
     <widget class="KUrlComboRequester" name="template_list">
      <property name="sizePolicy">
       <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
@@ -32,55 +34,53 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
      </property>
     </widget>
    </item>
-   <item row="1" column="0" colspan="3">
-    <widget class="QGroupBox" name="text_box">
-     <property name="title">
-      <string/>
-     </property>
-     <layout class="QGridLayout" name="gridLayout">
-      <item row="0" column="1">
-       <widget class="QLabel" name="preview">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="minimumSize">
-         <size>
-          <width>300</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="text">
-         <string/>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="0">
-       <widget class="QTextEdit" name="description">
-        <property name="placeholderText">
-         <string>Enter the text that will replace the %s string from the template</string>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="0" colspan="2">
-       <widget class="KMessageWidget" name="errorMessage">
-        <property name="wordWrap">
-         <bool>true</bool>
-        </property>
-        <property name="closeButtonVisible">
-         <bool>false</bool>
-        </property>
-        <property name="messageType">
-         <enum>KMessageWidget::MessageType::Warning</enum>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
+   <item row="1" column="0" colspan="2">
+    <layout class="QGridLayout" name="gridLayout" columnstretch="2,3">
+     <property name="spacing"><number>10</number></property>
+     <item row="0" column="0">
+      <widget class="QLabel" name="textLabel">
+       <property name="text"><string>Text</string></property>
+       <property name="buddy"><cstring>description</cstring></property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QLabel" name="previewLabel">
+       <property name="text"><string>Preview</string></property>
+      </widget>
+     </item>
+     <item row="1" column="0">
+      <widget class="QTextEdit" name="description">
+       <property name="acceptRichText"><bool>false</bool></property>
+       <property name="placeholderText">
+        <string>Enter the text that will replace the %s string from the template</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QLabel" name="preview">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Ignored" vsizetype="Ignored">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="minimumSize"><size><width>180</width><height>110</height></size></property>
+       <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
+       <property name="text"><string>No Preview</string></property>
+      </widget>
+     </item>
+     <item row="2" column="0" colspan="2">
+      <widget class="KMessageWidget" name="errorMessage">
+       <property name="wordWrap"><bool>true</bool></property>
+       <property name="closeButtonVisible"><bool>false</bool></property>
+       <property name="messageType">
+        <enum>KMessageWidget::MessageType::Warning</enum>
+       </property>
+      </widget>
+     </item>
+    </layout>
    </item>
-   <item row="2" column="2">
+   <item row="2" column="0" colspan="2">
     <widget class="QDialogButtonBox" name="buttonBox">
      <property name="orientation">
       <enum>Qt::Orientation::Horizontal</enum>

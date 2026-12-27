@@ -6,91 +6,56 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  </author>
  <class>BackupDialog_UI</class>
  <widget class="QDialog" name="BackupDialog_UI">
-  <property name="geometry">
-   <rect>
-    <x>0</x>
-    <y>0</y>
-    <width>430</width>
-    <height>252</height>
-   </rect>
-  </property>
-  <property name="windowTitle">
-   <string>Dialog</string>
-  </property>
-  <layout class="QGridLayout" name="gridLayout">
-   <item row="0" column="0">
-    <widget class="KListWidgetSearchLine" name="search_list">
-     <property name="placeholderText">
-      <string>Search backup</string>
-     </property>
+  <layout class="QGridLayout" name="gridLayout" columnstretch="1,1">
+   <property name="spacing"><number>12</number></property>
+   <item row="0" column="0" colspan="2">
+    <widget class="QLabel" name="info_label">
+     <property name="font"><font><bold>true</bold></font></property>
+     <property name="textFormat"><enum>Qt::TextFormat::PlainText</enum></property>
+     <property name="wordWrap"><bool>true</bool></property>
     </widget>
    </item>
    <item row="1" column="0">
-    <widget class="QListWidget" name="backup_list">
-     <property name="alternatingRowColors">
-      <bool>true</bool>
-     </property>
+    <widget class="QLineEdit" name="search_list">
+     <property name="placeholderText"><string>Search backup</string></property>
+     <property name="clearButtonEnabled"><bool>true</bool></property>
+    </widget>
+   </item>
+   <item row="1" column="1">
+    <widget class="QLabel" name="preview_label">
+     <property name="text"><string>Preview</string></property>
+     <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
     </widget>
    </item>
    <item row="2" column="0">
+    <widget class="QListWidget" name="backup_list">
+     <property name="alternatingRowColors"><bool>true</bool></property>
+     <property name="spacing"><number>2</number></property>
+     <property name="textElideMode"><enum>Qt::TextElideMode::ElideMiddle</enum></property>
+    </widget>
+   </item>
+   <item row="2" column="1">
     <widget class="QLabel" name="backup_preview">
-     <property name="frameShape">
-      <enum>QFrame::Shape::Box</enum>
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Ignored" vsizetype="Ignored">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
      </property>
-     <property name="text">
-      <string/>
+     <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
+     <property name="wordWrap"><bool>true</bool></property>
+     <property name="text"><string>No Preview</string></property>
+    </widget>
+   </item>
+   <item row="3" column="0" colspan="2">
+    <widget class="QDialogButtonBox" name="buttonBox">
+     <property name="standardButtons">
+      <set>QDialogButtonBox::StandardButton::Cancel|QDialogButtonBox::StandardButton::Open</set>
      </property>
     </widget>
    </item>
-   <item row="3" column="0">
-    <layout class="QHBoxLayout" name="horizontalLayout">
-     <item>
-      <widget class="QLabel" name="info_label">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="text">
-        <string/>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <spacer name="horizontalSpacer">
-       <property name="orientation">
-        <enum>Qt::Orientation::Horizontal</enum>
-       </property>
-       <property name="sizeHint" stdset="0">
-        <size>
-         <width>40</width>
-         <height>20</height>
-        </size>
-       </property>
-      </spacer>
-     </item>
-     <item>
-      <widget class="QDialogButtonBox" name="buttonBox">
-       <property name="orientation">
-        <enum>Qt::Orientation::Horizontal</enum>
-       </property>
-       <property name="standardButtons">
-        <set>QDialogButtonBox::StandardButton::Cancel|QDialogButtonBox::StandardButton::Open</set>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </item>
   </layout>
  </widget>
- <customwidgets>
-  <customwidget>
-   <class>KListWidgetSearchLine</class>
-   <extends>QLineEdit</extends>
-   <header>klistwidgetsearchline.h</header>
-  </customwidget>
- </customwidgets>
  <resources/>
  <connections>
   <connection>

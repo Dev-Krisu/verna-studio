@@ -134,7 +134,7 @@ void PlaylistClip::parsePlaylistProps()
         while (ix.hasNext()) {
             ix.next();
             if (playlist.property_exists(ix.value().toUtf8().constData())) {
-                m_extraProperties.insert(ix.key(), qstrdup(playlist.get(ix.value().toUtf8().constData())));
+                m_extraProperties.insert(ix.key(), QString::fromUtf8(playlist.get(ix.value().toUtf8().constData())));
             }
         }
         int max = playlist.count();
@@ -150,9 +150,9 @@ void PlaylistClip::parsePlaylistProps()
                     SequenceInfo info;
                     Mlt::Properties props(prod->parent());
                     const QUuid sequenceUuid(props.get("kdenlive:uuid"));
-                    info.sequenceName = qstrdup(props.get("kdenlive:clipname"));
-                    info.sequenceId = qstrdup(props.get("id"));
-                    info.sequenceDuration = qstrdup(props.get("kdenlive:duration"));
+                    info.sequenceName = QString::fromUtf8(props.get("kdenlive:clipname"));
+                    info.sequenceId = QString::fromUtf8(props.get("id"));
+                    info.sequenceDuration = QString::fromUtf8(props.get("kdenlive:duration"));
                     info.sequenceFrameDuration = m_masterProducer->time_to_frames(info.sequenceDuration.toUtf8().constData());
                     m_sequences.insert(sequenceUuid, info);
                 }
@@ -439,7 +439,7 @@ bool PlaylistClip::hasAlpha() const
         QTextStream in(&inputFile);
         while (!in.atEnd()) {
             const QString line = in.readLine();
-            if (line.contains(png) || line.contains(title) || line.contains(kdenliveAlpha)) {
+            if (line.contains(png) || line.contains(title) || line.contains(QLatin1String(".verna-title")) || line.contains(kdenliveAlpha)) {
                 hasAlpha = true;
                 break;
             }

@@ -8,6 +8,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #pragma once
 
 #include "ui_templateclip_ui.h"
+#include <QTimer>
 
 class QResizeEvent;
 
@@ -25,8 +26,9 @@ protected:
 
 private:
     Ui::TemplateClip_UI m_view;
-    QStringList validatedUrls;
-    QStringList brokenUrls;
+    QTimer m_previewTimer;
+    QString m_checkedTemplate;
+    void templateChanged();
 
 private Q_SLOTS:
     void updatePreview();

@@ -171,7 +171,7 @@ void EffectListWidget::exportCustomEffect(const QModelIndex &index)
         return;
     }
 
-    QString filter = QStringLiteral("%1 (*.xml);;%2 (*)").arg(i18n("Kdenlive Effect definitions"), i18n("All Files"));
+    QString filter = QStringLiteral("%1 (*.xml);;%2 (*)").arg(i18n("Verna Studio Effect definitions"), i18n("All Files"));
     QString startFolder = KRecentDirs::dir(QStringLiteral(":KdenliveExportCustomEffect"));
     QUrl source = QUrl::fromLocalFile(EffectsRepository::get()->getCustomPath(assetId));
     startFolder.append(source.fileName());

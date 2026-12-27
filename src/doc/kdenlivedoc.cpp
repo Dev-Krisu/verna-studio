@@ -5,6 +5,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "kdenlivedoc.h"
+#include "projectbackup.h"
 #include "bin/bin.h"
 #include "bin/bincommands.h"
 #include "bin/binplaylist.hpp"
@@ -242,14 +243,14 @@ DocOpenResult KdenliveDoc::Open(const QUrl &url, const QString &projectFolder, Q
     bool success = validator.isProject();
     if (!success) {
         // It is not a project file
-        result.setError(i18n("File %1 is not a Kdenlive project file", url.toLocalFile()));
+        result.setError(i18n("File %1 is not a Verna Studio project file", url.toLocalFile()));
         return result;
     }
 
     auto validationResult = validator.validate(DOCUMENTVERSION, DOCUMENTPATCHVERSION);
     success = validationResult.first;
     if (!success) {
-        result.setError(i18n("File %1 is not a valid Kdenlive project file.", url.toLocalFile()));
+        result.setError(i18n("File %1 is not a valid Verna Studio project file.", url.toLocalFile()));
         return result;
     }
 
@@ -262,7 +263,7 @@ DocOpenResult KdenliveDoc::Open(const QUrl &url, const QString &projectFolder, Q
         success = validator.checkMovit();
     }
     if (!success) {
-        result.setError(i18n("GPU acceleration is turned off in Kdenlive settings, but is required for this project's Movit filters."));
+        result.setError(i18n("GPU acceleration is turned off in Verna Studio settings, but is required for this project's Movit filters."));
         return result;
     }
 
@@ -773,7 +774,8 @@ bool KdenliveDoc::saveSceneList(const QString &path, const QString &scene, bool 
     backupLastSavedVersion(path);
     if (m_documentOpenStatus != CleanProject && saveOverExistingFile) {
         // create visible backup file and warn user
-        QString baseFile = path.section(QStringLiteral(".verna"), 0, 0);
+        const QFileInfo original(path);
+        const QString baseFile = original.dir().absoluteFilePath(original.completeBaseName());
         int ct = 0;
         QString backupFile = baseFile + QStringLiteral("_backup") + QString::number(ct) + QStringLiteral(".verna");
         while (QFile::exists(backupFile)) {
@@ -783,11 +785,11 @@ bool KdenliveDoc::saveSceneList(const QString &path, const QString &scene, bool 
         QString message;
         if (m_documentOpenStatus == UpgradedProject) {
             message =
-                i18n("Your project file was upgraded to the latest Kdenlive document version.\nTo make sure you do not lose data, a backup copy called %1 "
+                i18n("Your project file was upgraded to the latest Verna Studio document version.\nTo make sure you do not lose data, a backup copy called %1 "
                      "was created.",
                      backupFile);
         } else {
-            message = i18n("Your project file was modified by Kdenlive.\nTo make sure you do not lose data, a backup copy called %1 was created.", backupFile);
+            message = i18n("Your project file was modified by Verna Studio.\nTo make sure you do not lose data, a backup copy called %1 was created.", backupFile);
         }
 
         KIO::FileCopyJob *copyjob = KIO::file_copy(QUrl::fromLocalFile(path), QUrl::fromLocalFile(backupFile));
@@ -797,7 +799,7 @@ bool KdenliveDoc::saveSceneList(const QString &path, const QString &scene, bool 
         } else {
             KMessageBox::information(
                 QApplication::activeWindow(),
-                i18n("Your project file was upgraded to the latest Kdenlive document version, but it was not possible to create the backup copy %1.",
+                i18n("Your project file was upgraded to the latest Verna Studio document version, but it was not possible to create the backup copy %1.",
                      backupFile));
         }
     }
@@ -813,13 +815,13 @@ bool KdenliveDoc::saveSceneList(const QString &path, const QString &scene, bool 
         KMessageBox::error(QApplication::activeWindow(), i18n("Cannot write to file %1", path));
         return false;
     }
-    (void)QtConcurrent::run(&KdenliveDoc::cleanupBackupFiles, this);
     QFileInfo info(path);
     QString fileName = info.completeBaseName();
     const QString timeStamp = info.lastModified().toString(QStringLiteral("yyyy-MM-dd-hh-mm"));
     fileName.append(QLatin1Char('-') + m_documentProperties.value(QStringLiteral("documentid")));
     fileName.append(QStringLiteral("-%1.verna.jpg").arg(timeStamp));
     QDir backupFolder(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/.backup"));
+    (void)QtConcurrent::run(&ProjectBackup::prune, backupFolder.absolutePath(), info.completeBaseName(), m_documentProperties.value(QStringLiteral("documentid")));
     Q_EMIT pCore->saveTimelinePreview(backupFolder.absoluteFilePath(fileName));
     return true;
 }
@@ -1476,7 +1478,7 @@ double KdenliveDoc::getDisplayRatio(const QString &path)
     return 0;
 }
 
-void KdenliveDoc::backupLastSavedVersion(const QString &path)
+void KdenliveDoc::backupLastSavedVersion(const QString &path, const QString &restoring)
 {
     // Ensure backup folder exists
     if (path.isEmpty()) {
@@ -1491,140 +1493,31 @@ void KdenliveDoc::backupLastSavedVersion(const QString &path)
     fileName.append(QStringLiteral("-%1.verna").arg(timeStamp));
     QString backupFile = backupFolder.absoluteFilePath(fileName);
     if (file.exists()) {
-        // delete previous backup if it was done less than 60 seconds ago
-        QFile::remove(backupFile);
-        if (!QFile::copy(path, backupFile)) {
+        if (!restoring.isEmpty() && QFileInfo(restoring) == QFileInfo(backupFile)) {
+            // Restoring this minute's snapshot must not overwrite it with the current document.
+            return;
+        }
+        if (!backupFolder.mkpath(QStringLiteral(".")) || !ProjectBackup::copy(path, backupFile)) {
             KMessageBox::information(QApplication::activeWindow(), i18n("Cannot create backup copy:\n%1", backupFile));
         }
         // backup subtitle file in case we have one
         QStringList subFiles = getAllSubtitlesPath(true);
         if (!subFiles.isEmpty()) {
             // Create folder for subtitles backup
-            backupFolder.mkpath(timeStamp);
-            backupFolder.cd(timeStamp);
+            if (!backupFolder.mkpath(timeStamp) || !backupFolder.cd(timeStamp)) {
+                KMessageBox::information(QApplication::activeWindow(), i18n("Cannot create backup copy:\n%1", backupFolder.filePath(timeStamp)));
+                return;
+            }
             for (auto &s : subFiles) {
                 QFileInfo info(s);
                 if (info.exists()) {
                     const QString targetPath = backupFolder.absoluteFilePath(info.fileName());
-                    if (QFileInfo::exists(targetPath)) {
-                        // Remove backup if it was created less than 60 seconds ago
-                        QFile::remove(targetPath);
-                    }
-                    if (!QFile::copy(s, targetPath)) {
+                    if (!ProjectBackup::copy(s, targetPath)) {
                         KMessageBox::information(QApplication::activeWindow(), i18n("Cannot create backup copy:\n%1", targetPath));
                     }
                 }
             }
         }
-    }
-}
-
-void KdenliveDoc::cleanupBackupFiles()
-{
-    QDir backupFolder(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/.backup"));
-    QString projectFile = url().fileName().section(QLatin1Char('.'), 0, -2);
-    projectFile.append(QLatin1Char('-') + m_documentProperties.value(QStringLiteral("documentid")));
-    projectFile.append(QStringLiteral("-??"));
-    projectFile.append(QStringLiteral("??"));
-    projectFile.append(QStringLiteral("-??"));
-    projectFile.append(QStringLiteral("-??"));
-    projectFile.append(QStringLiteral("-??"));
-    projectFile.append(QStringLiteral("-??.verna"));
-
-    QStringList filter;
-    filter << projectFile;
-    backupFolder.setNameFilters(filter);
-    QFileInfoList resultList = backupFolder.entryInfoList(QDir::Files, QDir::Time);
-
-    QDateTime d = QDateTime::currentDateTime();
-    QStringList hourList;
-    QStringList dayList;
-    QStringList weekList;
-    QStringList oldList;
-    for (int i = 0; i < resultList.count(); ++i) {
-        if (d.secsTo(resultList.at(i).lastModified()) < 3600) {
-            // files created in the last hour
-            hourList.append(resultList.at(i).absoluteFilePath());
-        } else if (d.secsTo(resultList.at(i).lastModified()) < 43200) {
-            // files created in the day
-            dayList.append(resultList.at(i).absoluteFilePath());
-        } else if (d.daysTo(resultList.at(i).lastModified()) < 8) {
-            // files created in the week
-            weekList.append(resultList.at(i).absoluteFilePath());
-        } else {
-            // older files
-            oldList.append(resultList.at(i).absoluteFilePath());
-        }
-    }
-    if (hourList.count() > 20) {
-        int step = hourList.count() / 10;
-        for (int i = 0; i < hourList.count(); i += step) {
-            hourList.removeAt(i);
-            --i;
-        }
-    } else {
-        hourList.clear();
-    }
-    if (dayList.count() > 20) {
-        int step = dayList.count() / 10;
-        for (int i = 0; i < dayList.count(); i += step) {
-            dayList.removeAt(i);
-            --i;
-        }
-    } else {
-        dayList.clear();
-    }
-    if (weekList.count() > 20) {
-        int step = weekList.count() / 10;
-        for (int i = 0; i < weekList.count(); i += step) {
-            weekList.removeAt(i);
-            --i;
-        }
-    } else {
-        weekList.clear();
-    }
-    if (oldList.count() > 20) {
-        int step = oldList.count() / 10;
-        for (int i = 0; i < oldList.count(); i += step) {
-            oldList.removeAt(i);
-            --i;
-        }
-    } else {
-        oldList.clear();
-    }
-
-    QString f;
-    while (hourList.count() > 0) {
-        f = hourList.takeFirst();
-        QFile::remove(f);
-        QFile::remove(f + QStringLiteral(".png"));
-        QFile::remove(f + QStringLiteral(".jpg"));
-        QFile::remove(f + QStringLiteral(".srt"));
-        QFile::remove(f + QStringLiteral(".ass"));
-    }
-    while (dayList.count() > 0) {
-        f = dayList.takeFirst();
-        QFile::remove(f);
-        QFile::remove(f + QStringLiteral(".png"));
-        QFile::remove(f + QStringLiteral(".jpg"));
-        QFile::remove(f + QStringLiteral(".srt"));
-        QFile::remove(f + QStringLiteral(".ass"));
-    }
-    while (weekList.count() > 0) {
-        f = weekList.takeFirst();
-        QFile::remove(f);
-        QFile::remove(f + QStringLiteral(".png"));
-        QFile::remove(f + QStringLiteral(".jpg"));
-        QFile::remove(f + QStringLiteral(".srt"));
-        QFile::remove(f + QStringLiteral(".ass"));
-    }
-    while (oldList.count() > 0) {
-        f = oldList.takeFirst();
-        QFile::remove(f);
-        QFile::remove(f + QStringLiteral(".png"));
-        QFile::remove(f + QStringLiteral(".jpg"));
-        QFile::remove(f + QStringLiteral(".srt"));
-        QFile::remove(f + QStringLiteral(".ass"));
     }
 }
 
@@ -3090,7 +2983,7 @@ void KdenliveDoc::loadSequenceProperties(const QUuid &uuid, Mlt::Properties sequ
 {
     QMap<QString, QString> sequenceProperties = m_sequenceProperties.take(uuid);
     for (int i = 0; i < sequenceProps.count(); i++) {
-        sequenceProperties.insert(qstrdup(sequenceProps.get_name(i)), qstrdup(sequenceProps.get(i)));
+        sequenceProperties.insert(QString::fromUtf8(sequenceProps.get_name(i)), QString::fromUtf8(sequenceProps.get(i)));
     }
     m_sequenceProperties.insert(uuid, sequenceProperties);
 }

@@ -22,6 +22,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPlainTextEdit>
+#include <QScopedValueRollback>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QToolButton>
@@ -239,11 +240,16 @@ int TitlePanel::bestWeight(const QString &family, bool bold)
 void TitlePanel::refresh()
 {
     const QList<int> titles = m_selection->titles();
-    if (m_title != (titles.isEmpty() ? -1 : titles.first())) {
-        // What is dragged belongs to the title shown before
+    const int next = titles.isEmpty() ? -1 : titles.first();
+    if (m_title != next) {
+        m_typing.stop();
         m_draggedField = nullptr;
+        m_title = next;
+    } else if (m_writingText) {
+        // Committing a previous undo command can synchronously refresh the
+        // panel before the new character has reached the title producer.
+        return;
     }
-    m_title = titles.isEmpty() ? -1 : titles.first();
     setVisible(m_title != -1);
     if (m_title == -1) {
         return;
@@ -288,7 +294,7 @@ void TitlePanel::refresh()
 void TitlePanel::editText()
 {
     refresh();
-    if (m_text->isVisibleTo(this)) {
+    if (m_title != -1 && m_text->isVisibleTo(this) && !m_text->hasFocus()) {
         m_text->selectAll();
         m_text->setFocus();
     }
@@ -297,8 +303,9 @@ void TitlePanel::editText()
 void TitlePanel::changeText()
 {
     if (m_title != -1) {
-        m_selection->setText(m_title, m_text->toPlainText(), false);
+        const QScopedValueRollback<bool> writing(m_writingText, true);
         m_typing.start();
+        m_selection->setText(m_title, m_text->toPlainText(), false);
     }
 }
 

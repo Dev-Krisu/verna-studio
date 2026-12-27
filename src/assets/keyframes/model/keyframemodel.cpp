@@ -1749,7 +1749,10 @@ const QString KeyframeModel::getAnimationStringWithOffset(std::shared_ptr<AssetP
             }
         }
     }
-    return qstrdup(anim.serialize_cut(0, duration));
+    char *cut = anim.serialize_cut(0, duration);
+    const QString result = QString::fromUtf8(cut);
+    free(cut);
+    return result;
 }
 
 const QString KeyframeModel::getIconByKeyframeType(KeyframeType::KeyframeEnum type)

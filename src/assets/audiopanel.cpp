@@ -346,6 +346,24 @@ void AudioPanel::refresh()
     m_equalizer->setBands(settings ? settings->bands() : ClipAdjustments::neutralBands());
 }
 
+void AudioPanel::refreshVolume()
+{
+    // Only clip volume can be keyframed. Do not fetch the complete EQ and
+    // mixer state, or overwrite a number being typed, on every frame.
+    if (!isVisible() || isTrackMode() || m_shown.isEmpty()) {
+        return;
+    }
+    DragValue *slider = m_sliders.at(Setting::Volume);
+    if (slider == m_draggedSlider || slider->hasEditFocus() || !m_clips->clips().contains(m_shown.first())) {
+        return;
+    }
+    const auto settings = m_clips->settings(m_shown.first());
+    if (settings.isAnimated(Section::Sound)) {
+        const QSignalBlocker blocker(slider);
+        slider->setValue(settings.value(Setting::Volume));
+    }
+}
+
 void AudioPanel::showSound(const SharedFrame &frame)
 {
     if (isVisible()) {

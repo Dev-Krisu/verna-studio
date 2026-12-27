@@ -11,6 +11,8 @@
 #include <QPointF>
 #include <QSharedData>
 #include <QStringList>
+#include <algorithm>
+#include <cmath>
 
 template <typename T> class KisTridiagonalSystem
 {
@@ -251,8 +253,20 @@ void KisCubicCurve::Data::updateSpline()
     if (validSpline) {
         return;
     }
+    // Imported or partially edited curves can have coincident points.
+    // The spline needs at least two strictly increasing x coordinates.
+    QList<QPointF> knots = points;
+    knots.removeIf([](const QPointF &p) { return !std::isfinite(p.x()) || !std::isfinite(p.y()); });
+    std::stable_sort(knots.begin(), knots.end(), pointLessThan);
+    knots.erase(std::unique(knots.begin(), knots.end(), [](const QPointF &a, const QPointF &b) { return a.x() == b.x(); }), knots.end());
+    if (knots.isEmpty()) {
+        knots = {{0, 0}, {1, 1}};
+    } else if (knots.size() == 1) {
+        const qreal y = knots.first().y();
+        knots = {{0, y}, {1, y}};
+    }
+    spline.createSpline(knots);
     validSpline = true;
-    spline.createSpline(points);
 }
 
 void KisCubicCurve::Data::invalidate()
@@ -284,10 +298,10 @@ template <typename _T_, typename _T2_> void KisCubicCurve::Data::updateTransfer(
         if (transfer->size() != size) {
             transfer->resize(size);
         }
-        qreal end = 1.0 / (size - 1);
+        const qreal end = std::max(1, size - 1);
         for (int i = 0; i < size; ++i) {
             /* Direct uncached version */
-            _T2_ val = value(i * end) * max;
+            _T2_ val = value(i / end) * max;
             val = qBound(min, val, max);
             (*transfer)[i] = val;
         }
@@ -350,6 +364,16 @@ qreal KisCubicCurve::value(qreal x) const
     return d->data->value(x);
 }
 
+QVector<qreal> KisCubicCurve::floatTransfer(int size) const
+{
+    if (size <= 0) {
+        return {};
+    }
+    Data &data = *d->data;
+    data.updateTransfer(&data.fTransfer, data.validFTransfer, qreal(0), qreal(1), size);
+    return data.fTransfer;
+}
+
 QList<QPointF> KisCubicCurve::points() const
 {
     return d->data->points;
@@ -401,17 +425,24 @@ const QString KisCubicCurve::toString() const
 
 void KisCubicCurve::fromString(const QString &string)
 {
-    const QStringList data = string.split(QLatin1Char(';'));
+    // Saved MLT projects use spaces, the curve editor uses semicolons.
+    const QStringList data = QString(string).replace(QLatin1Char(' '), QLatin1Char(';')).split(QLatin1Char(';'), Qt::SkipEmptyParts);
 
     QList<QPointF> points;
     for (const QString &pair : data) {
         if (pair.indexOf('/') > -1) {
-            QPointF p;
-            p.rx() = pair.section(QLatin1Char('/'), 0, 0).toDouble();
-            p.ry() = pair.section(QLatin1Char('/'), 1, 1).toDouble();
-            points.append(p);
+            bool okX, okY;
+            const qreal x = pair.section(QLatin1Char('/'), 0, 0).toDouble(&okX);
+            const qreal y = pair.section(QLatin1Char('/'), 1, 1).toDouble(&okY);
+            if (okX && okY && std::isfinite(x) && std::isfinite(y)) {
+                points.append(QPointF(x, y));
+            }
         }
     }
+    if (points.isEmpty()) {
+        points = {{0, 0}, {1, 1}};
+    }
+    std::stable_sort(points.begin(), points.end(), pointLessThan);
     setPoints(points);
 }
 

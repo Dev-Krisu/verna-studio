@@ -204,7 +204,7 @@ void RenderJob::updateProgress()
 #else
     } else if (!m_connectTimer.isActive()) {
         // Linux, try to reconnect if we have a Kdenlive instance
-        qCWarning(KDENLIVE_RENDERER_LOG) << "Connection to Kdenlive instance lost, trying to reconnect";
+        qCWarning(KDENLIVE_RENDERER_LOG) << "Connection to Verna Studio instance lost, trying to reconnect";
         QStringList files = QDir::temp().entryList({QStringLiteral("org.verna.VernaStudio*")}, QDir::System);
         qCDebug(KDENLIVE_RENDERER_LOG) << "Searching for possible instances, results:" << files;
         if (!files.isEmpty()) {

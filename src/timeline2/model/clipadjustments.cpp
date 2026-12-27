@@ -623,12 +623,14 @@ ClipAdjustments::Rgb ClipAdjustments::tone(Tone tone) const
 bool ClipAdjustments::setTone(Tone tone, const Rgb &values, Fun &undo, Fun &redo)
 {
     const auto effect = requireColorEffect(WheelsEffect, undo, redo);
-    for (int channel = 0; channel < 3; channel++) {
-        if (!setParameter(effect, toneParameter(tone, channel), values[channel], undo, redo)) {
-            return false;
-        }
+    if (!effect) {
+        return false;
     }
-    return true;
+    QMap<QString, QVariant> parameters;
+    for (int channel = 0; channel < 3; channel++) {
+        parameters.insert(toneParameter(tone, channel), values[channel]);
+    }
+    return keyframes(effect)->setValuesWithUndo(changedTime(effect), parameters, undo, redo);
 }
 
 QString ClipAdjustments::curve(Channel channel) const
@@ -736,6 +738,9 @@ ClipAdjustments::Bands ClipAdjustments::bands() const
 
 bool ClipAdjustments::setBand(int index, const Band &band, Fun &undo, Fun &redo, bool finished)
 {
+    if (index < 0 || index >= BandCount) {
+        return false;
+    }
     return setConstants(requireSoundEffect(bandEffect(index), undo, redo),
                         {{FrequencyParameter, QString::number(band.frequency)}, {GainParameter, QString::number(band.gain)}}, undo, redo, finished);
 }

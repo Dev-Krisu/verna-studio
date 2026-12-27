@@ -228,7 +228,10 @@ QWidget *ColorPanel::createSliders()
         }
         connect(slider, &DragValue::customValueChanged, this, [this, changed = setting, slider](double value, bool, bool createUndoEntry) {
             m_draggedSlider = createUndoEntry ? nullptr : slider;
-            prepareChange();
+            if (!prepareChange(createUndoEntry)) {
+                return;
+            }
+            const QScopedValueRollback<bool> preview(m_preparing, !createUndoEntry);
             m_selection->setValue(changed, value, 0, createUndoEntry);
             if (createUndoEntry) {
                 // Show the value that is really used
@@ -260,7 +263,10 @@ QWidget *ColorPanel::createWheels()
         wheel->setColor(neutral);
         wheel->setToolTip(i18n("Drag the point to add a color, and the slider to change the brightness. Right-click to reset them."));
         connect(wheel, &ColorWheel::colorChange, this, [this, changed = tone](const NegQColor &, const NegQColor &color, bool createUndo) {
-            prepareChange();
+            if (!prepareChange(createUndo)) {
+                return;
+            }
+            const QScopedValueRollback<bool> preview(m_preparing, !createUndo);
             m_selection->setTone(changed, toneValues(changed, color), createUndo);
         });
         m_wheels[tone] = wheel;
@@ -289,7 +295,10 @@ void ColorPanel::createCurve()
     connect(m_curve, &KisCurveWidget::modified, this, [this]() {
         // The same signal while the user is dragging a point and in the end
         const bool finished = !(QApplication::mouseButtons() & Qt::LeftButton);
-        prepareChange();
+        if (!prepareChange(finished)) {
+            return;
+        }
+        const QScopedValueRollback<bool> preview(m_preparing, !finished);
         m_selection->setCurve(channel(), normalizedCurve(m_curve->toString()), finished);
     });
 }
@@ -316,12 +325,23 @@ ColorPanel::Channel ColorPanel::channel() const
     return Channel(m_channels->currentIndex());
 }
 
-void ColorPanel::prepareChange()
+bool ColorPanel::prepareChange(bool finished)
 {
+    // Keep the control responsive at pointer speed, but limit expensive
+    // filter rebuilds during a drag. Always commit the exact release value.
+    if (m_preparing || (!finished && m_selection->isChanging() && m_previewClock.isValid() && m_previewClock.elapsed() < 33)) {
+        return false;
+    }
     if (!m_selection->isChanging()) {
         const QScopedValueRollback<bool> preparing(m_preparing, true);
         Q_EMIT aboutToChange();
     }
+    if (finished) {
+        m_previewClock.invalidate();
+    } else {
+        m_previewClock.start();
+    }
+    return true;
 }
 
 void ColorPanel::refresh()
@@ -375,9 +395,14 @@ void ColorPanel::refresh()
     }
     QList<QPair<KisCubicCurve, QColor>> others;
     for (Channel other : {Channel::All, Channel::Red, Channel::Green, Channel::Blue}) {
-        const QString points = settings ? normalizedCurve(settings->curve(other)) : QString();
-        if (other != channel() && !points.isEmpty()) {
-            others << qMakePair(curveOf(points), channelColor(other));
+        if (other != channel() && settings) {
+            const QString points = settings->curve(other);
+            if (!points.isEmpty()) {
+                const auto curve = curveOf(points);
+                if (!(curve == KisCubicCurve())) {
+                    others << qMakePair(curve, channelColor(other));
+                }
+            }
         }
     }
     m_curve->setGhostCurves(others);

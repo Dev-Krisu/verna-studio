@@ -301,7 +301,7 @@ void EffectStackModel::removeEffectWithUndo(const std::shared_ptr<EffectItemMode
         PUSH_LAMBDA(update2, move);
         PUSH_LAMBDA(move, local_undo);
         PUSH_LAMBDA(local_redo, redo);
-        PUSH_LAMBDA(local_undo, undo);
+        PUSH_FRONT_LAMBDA(local_undo, undo);
     } else {
         qCDebug(KDENLIVE_LOG) << "FAILED EFFECT DELETION";
     }
@@ -721,7 +721,7 @@ bool EffectStackModel::copyEffectWithUndo(const std::shared_ptr<AbstractEffectIt
         PUSH_LAMBDA(update, local_redo);
         PUSH_LAMBDA(update, local_undo);
         PUSH_LAMBDA(local_redo, redo);
-        PUSH_LAMBDA(local_undo, undo);
+        PUSH_FRONT_LAMBDA(local_undo, undo);
     }
     return res;
 }
@@ -865,7 +865,7 @@ std::pair<bool, bool> EffectStackModel::doAppendEffect(const QString &effectId, 
             PUSH_LAMBDA(update_undo, local_undo);
         }
         PUSH_LAMBDA(local_redo, redo);
-        PUSH_LAMBDA(local_undo, undo);
+        PUSH_FRONT_LAMBDA(local_undo, undo);
     } else if (makeCurrent) {
         setActiveEffect(currentActive);
     }
@@ -1594,7 +1594,7 @@ void EffectStackModel::importEffects(const std::weak_ptr<Mlt::Service> &service,
                 }
                 builtin++;
             }
-            const QString effectId = qstrdup(filter->get("kdenlive_id"));
+            const QString effectId = QString::fromUtf8(filter->get("kdenlive_id"));
             if (m_ownerId.type == KdenliveObjectType::TimelineClip && EffectsRepository::get()->isUnique(effectId) && hasFilter(effectId)) {
                 pCore->displayMessage(i18n("Effect %1 cannot be added twice.", EffectsRepository::get()->getName(effectId)), ErrorMessage);
                 continue;

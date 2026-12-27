@@ -34,6 +34,7 @@ set(KdenliveTest_SOURCES
     modeltest.cpp
     movetest.cpp
     nestingtest.cpp
+    projectbackuptest.cpp
     projectpathstest.cpp
     otiotest.cpp
     regressions.cpp
@@ -45,6 +46,7 @@ set(KdenliveTest_SOURCES
     shortcutsetstest.cpp
     snaptest.cpp
     spacertest.cpp
+    startupwindowtest.cpp
     subtitlestest.cpp
     timelinepreviewtest.cpp
     timelinepreviewtestb.cpp
@@ -78,3 +80,7 @@ endforeach()
 
 target_sources(timelinepreviewtest PRIVATE timelinepreviewmonitor.cpp)
 target_sources(timelinepreviewtestb PRIVATE timelinepreviewmonitor.cpp)
+
+qt_add_resources(startup_icons ../src/icons.qrc)
+target_sources(startupwindowtest PRIVATE ${startup_icons})
+set_tests_properties(startupwindowtest PROPERTIES ENVIRONMENT "QT_QUICK_BACKEND=software")

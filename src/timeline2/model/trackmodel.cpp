@@ -126,7 +126,12 @@ TrackModel::~TrackModel()
         QScopedPointer<Mlt::Field> field(m_track->field());
         field->block();
         while (service != nullptr && service->is_valid()) {
-            if (service->type() == mlt_service_transition_type) {
+            const auto type = service->type();
+            if (type == mlt_service_multitrack_type) {
+                // A child tractor owns its own transitions.
+                break;
+            }
+            if (type == mlt_service_transition_type) {
                 Mlt::Transition t(mlt_transition(service->get_service()));
                 service.reset(service->producer());
                 // remove all compositing
@@ -1226,7 +1231,12 @@ bool TrackModel::checkConsistency()
     QScopedPointer<Mlt::Service> service(m_track->field());
     int mixCount = 0;
     while (service != nullptr && service->is_valid()) {
-        if (service->type() == mlt_service_transition_type) {
+        const auto type = service->type();
+        if (type == mlt_service_multitrack_type) {
+            // A child tractor owns its own transitions.
+            break;
+        }
+        if (type == mlt_service_transition_type) {
             Mlt::Transition t(mlt_transition(service->get_service()));
             service.reset(service->producer());
             // Check that the mix has correct in/out

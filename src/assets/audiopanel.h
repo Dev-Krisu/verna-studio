@@ -41,6 +41,7 @@ public:
 public Q_SLOTS:
     /** @brief Update the values, for example after an undo. */
     void refresh();
+    void refreshVolume();
     /** @brief The sound that is being played, for the background of the equalizer. */
     void showSound(const SharedFrame &frame);
     void clearSound();

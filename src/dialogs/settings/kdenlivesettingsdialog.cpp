@@ -574,7 +574,7 @@ void KdenliveSettingsDialog::initPlaybackPage(bool gpuAllowed)
                           i18n("With a second screen, the picture is then visible in both places."));
 
     SettingsCard *sound = page->addAdvancedCard(i18n("Sound output"));
-    auto *warning = new KMessageWidget(i18n("Warning: changes to the drivers and devices can make Kdenlive unstable. Change only if you know what you do."));
+    auto *warning = new KMessageWidget(i18n("Warning: changes to the drivers and devices can make Verna Studio unstable. Change only if you know what you do."));
     warning->setWordWrap(true);
     warning->setCloseButtonVisible(false);
     warning->setMessageType(KMessageWidget::Warning);
@@ -585,7 +585,7 @@ void KdenliveSettingsDialog::initPlaybackPage(bool gpuAllowed)
 
     SettingsCard *graphics = page->addAdvancedCard(i18n("Graphics card"));
     m_gpuProcessing = graphics->addSwitch(QStringLiteral("gpu_accel"), i18n("GPU processing (Movit library)"),
-                                          i18n("Kdenlive has to be restarted. GPU processing needs MLT compiled with Movit and Rtaudio modules"));
+                                          i18n("Verna Studio has to be restarted. GPU processing needs MLT compiled with Movit and Rtaudio modules"));
     // enable GPU accel only if Movit is found
     SettingsCard::rowOf(m_gpuProcessing)->setEnabled(gpuAllowed);
 
@@ -696,7 +696,7 @@ void KdenliveSettingsDialog::initFilesPage()
 
     SettingsCard *cache = page->addCard(i18n("Cached Data"));
     QSpinBox *cacheSize = cache->addNumber(QStringLiteral("maxcachesize"), i18n("Warn if cached data exceeds"),
-                                           i18n("Kdenlive will check this limit every 2 weeks. Set to zero to disable checking."), 0, 10000000,
+                                           i18n("Verna Studio will check this limit every 2 weeks. Set to zero to disable checking."), 0, 10000000,
                                            i18nc("@item suffix, mebibytes", " MiB"));
     cacheSize->setSpecialValueText(i18n("Disabled"));
 
@@ -721,7 +721,7 @@ void KdenliveSettingsDialog::initFilesPage()
     connect(memory, &QSpinBox::valueChanged, memoryWarningRow, [memoryWarningRow](int value) { memoryWarningRow->setVisible(value > 0); });
     QSpinBox *descriptors =
         resources->addNumber(QStringLiteral("checkdescriptors"), i18n("Warn when only this many files can still be opened"),
-                             i18n("The computer limits the number of open files. If it is reached, Kdenlive might crash. Zero turns the warning off."), -1, 1000);
+                             i18n("The computer limits the number of open files. If it is reached, Verna Studio might crash. Zero turns the warning off."), -1, 1000);
     descriptors->setSpecialValueText(i18n("Automatic"));
 
     SettingsCard *tools = page->addAdvancedCard(i18n("Technical paths"));
@@ -1435,7 +1435,7 @@ void KdenliveSettingsDialog::updateSettings()
     bool restart = false;
     if (m_gpuProcessing->isChecked() != KdenliveSettings::gpu_accel()) {
         // GPU setting was changed, we need to restart Kdenlive or everything will be corrupted
-        if (KMessageBox::warningContinueCancel(this, i18n("Kdenlive must be restarted to change this setting")) == KMessageBox::Continue) {
+        if (KMessageBox::warningContinueCancel(this, i18n("Verna Studio must be restarted to change this setting")) == KMessageBox::Continue) {
             restart = true;
         } else {
             m_gpuProcessing->setChecked(KdenliveSettings::gpu_accel());

@@ -8,6 +8,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
 #include "ui_backupdialog_ui.h"
 
+#include <QPixmap>
 #include <QUrl>
 
 /** @class BackupWidget
@@ -25,6 +26,9 @@ public:
     /** @brief Return the path for selected backup file. */
     QString selectedFile() const;
 
+protected:
+    void resizeEvent(QResizeEvent *event) override;
+
 private Q_SLOTS:
     /** @brief Parse the backup files in project folder. */
     void slotParseBackupFiles();
@@ -32,6 +36,8 @@ private Q_SLOTS:
     void slotDisplayBackupPreview();
 
 private:
+    void fitPreview();
+    QPixmap m_preview;
     QString m_projectWildcard;
     QUrl m_projectFolder;
     const QString getDateFromName(const QLocale locale, const QString &fileName);

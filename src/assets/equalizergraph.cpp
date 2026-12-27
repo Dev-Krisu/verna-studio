@@ -123,6 +123,7 @@ void EqualizerGraph::setBands(const Bands &bands)
 {
     if (m_dragged == -1 && m_bands != bands) {
         m_bands = bands;
+        m_response.clear();
         update();
     }
 }
@@ -189,6 +190,7 @@ void EqualizerGraph::setHovered(int index)
 void EqualizerGraph::moveBand(int index, const Band &band, bool finished)
 {
     m_bands[index] = band;
+    m_response.clear();
     update();
     Q_EMIT bandChanged(index, band.frequency, band.gain, finished);
 }
@@ -294,23 +296,29 @@ void EqualizerGraph::showSound(const SharedFrame &frame)
     if (!samples || format != mlt_audio_s16 || channels <= 0 || count <= 0 || frequency <= 0) {
         return;
     }
-    m_sampleRate = frequency;
-    m_samples.reserve(SpectrumWindow + count);
-    for (int i = 0; i < count; i++) {
-        int sum = 0;
+    if (m_sampleRate != frequency) {
+        clearSound();
+        m_sampleRate = frequency;
+    }
+    // Downmix only the samples that will actually enter the FFT.
+    const int added = std::min(count, SpectrumWindow);
+    const int keep = SpectrumWindow - added;
+    if (m_samples.size() > keep) {
+        m_samples.remove(0, m_samples.size() - keep);
+    }
+    m_samples.reserve(SpectrumWindow);
+    for (qsizetype i = count - added; i < count; i++) {
+        qint64 sum = 0;
         for (int channel = 0; channel < channels; channel++) {
             sum += samples[i * channels + channel];
         }
         m_samples << qint16(sum / channels);
     }
-    if (m_samples.size() > SpectrumWindow) {
-        m_samples.remove(0, m_samples.size() - SpectrumWindow);
-    }
-    QVector<float> levels(SpectrumWindow / 2);
-    m_fft.fftNormalized(m_samples, 0, 1, levels.data(), FFTTools::Window_Hamming, SpectrumWindow);
-    m_spectrum.resize(levels.size(), SilentLevel);
-    for (qsizetype i = 0; i < levels.size(); i++) {
-        const float level = std::isfinite(levels.at(i)) ? levels.at(i) : SilentLevel;
+    m_levels.resize(SpectrumWindow / 2);
+    m_fft.fftNormalized(m_samples, 0, 1, m_levels.data(), FFTTools::Window_Hamming, SpectrumWindow);
+    m_spectrum.resize(m_levels.size(), SilentLevel);
+    for (qsizetype i = 0; i < m_levels.size(); i++) {
+        const float level = std::isfinite(m_levels.at(i)) ? m_levels.at(i) : SilentLevel;
         m_spectrum[i] = qMax(level, m_spectrum.at(i) - Release);
     }
     update();
@@ -330,6 +338,9 @@ void EqualizerGraph::paintEvent(QPaintEvent *)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     const QRectF area = plot();
+    if (area.isEmpty()) {
+        return;
+    }
     const QColor accent = palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::Highlight);
     const QColor dimmed = VernaStyle::dimmedTextColor(palette());
     const QColor line = VernaStyle::lineColor(palette());
@@ -377,20 +388,23 @@ void EqualizerGraph::paintEvent(QPaintEvent *)
         painter.drawLine(QPointF(area.left(), yOf(gain)), QPointF(area.right(), yOf(gain)));
     }
 
-    QPolygonF curve;
-    for (double x = area.left(); x < area.right() + 2; x += 2) {
-        curve << QPointF(x, yOf(response(m_bands, frequencyAt(x))));
+    if (m_response.isEmpty() || m_responseArea != area) {
+        m_responseArea = area;
+        m_response.clear();
+        for (double x = area.left(); x < area.right() + 2; x += 2) {
+            m_response << QPointF(x, yOf(response(m_bands, frequencyAt(x))));
+        }
+        m_fill = m_response;
+        m_fill << QPointF(m_response.last().x(), yOf(0)) << QPointF(area.left(), yOf(0));
     }
-    QPolygonF fill = curve;
-    fill << QPointF(curve.last().x(), yOf(0)) << QPointF(area.left(), yOf(0));
     QColor light = accent;
     light.setAlphaF(0.18f);
     painter.setPen(Qt::NoPen);
     painter.setBrush(light);
-    painter.drawPolygon(fill);
+    painter.drawPolygon(m_fill);
     painter.setPen(QPen(accent, 2));
     painter.setBrush(Qt::NoBrush);
-    painter.drawPolyline(curve);
+    painter.drawPolyline(m_response);
     painter.restore();
 
     // The names stay where the points are in the beginning, only moved to the left when the next name needs the room

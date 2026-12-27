@@ -66,7 +66,6 @@ private:
     QColor grabColor(const QPoint &p, bool destroyImage = true);
 
     bool m_filterActive{false};
-    bool m_useDBus{true};
     QRect m_grabRect;
     QPoint m_clickPoint;
     MyFrame *m_grabRectFrame;
@@ -77,8 +76,6 @@ private:
 
 #ifdef Q_WS_X11
     XImage *m_image;
-#else
-    QImage m_image;
 #endif
 
 private Q_SLOTS:

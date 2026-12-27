@@ -6,6 +6,9 @@
 #include "test_utils.hpp"
 // test specific headers
 #include "doc/kdenlivedoc.h"
+#include "filefilter.h"
+#include "jobs/cliploadtask.h"
+#include "project/projectmanager.h"
 #include "timeline2/model/builders/meltBuilder.hpp"
 #include "transitions/transitionsrepository.hpp"
 
@@ -19,6 +22,19 @@
 #include <QUndoGroup>
 
 using namespace fakeit;
+
+TEST_CASE("Native and legacy project and title formats", "[File]")
+{
+    const auto extensions = FileFilter::getExtensions();
+    for (const QString &suffix : {QStringLiteral(".verna"), QStringLiteral(".kdenlive"), QStringLiteral(".verna-title"), QStringLiteral(".kdenlivetitle")}) {
+        CAPTURE(suffix);
+        REQUIRE(extensions.contains(QStringLiteral("*") + suffix));
+        const bool title = suffix.endsWith(QLatin1String("title"));
+        const QString path = QStringLiteral("test.v2") + suffix.toUpper();
+        REQUIRE(ProjectManager::isKdenliveProjectFile(QUrl::fromLocalFile(path)) == !title);
+        REQUIRE(ClipLoadTask::getTypeForService(QString(), path) == (title ? ClipType::Text : ClipType::Playlist));
+    }
+}
 
 namespace {
 

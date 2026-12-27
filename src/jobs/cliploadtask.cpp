@@ -77,8 +77,11 @@ void ClipLoadTask::start(const ObjectId &owner, const QDomElement &xml, bool thu
 ClipType::ProducerType ClipLoadTask::getTypeForService(const QString &id, const QString &path)
 {
     if (id.isEmpty()) {
-        QString ext = path.section(QLatin1Char('.'), -1);
-        if (ext == QLatin1String("mlt") || ext == QLatin1String("kdenlive")) {
+        const QString ext = QFileInfo(path).suffix().toLower();
+        if (ext == QLatin1String("verna-title") || ext == QLatin1String("kdenlivetitle")) {
+            return ClipType::Text;
+        }
+        if (ext == QLatin1String("mlt") || ext == QLatin1String("verna") || ext == QLatin1String("kdenlive")) {
             return ClipType::Playlist;
         }
         return ClipType::Unknown;
@@ -119,7 +122,8 @@ std::shared_ptr<Mlt::Producer> ClipLoadTask::loadResource(QString resource, cons
 std::shared_ptr<Mlt::Producer> ClipLoadTask::loadPlaylist(QString &resource)
 {
     // since MLT 7.14.0, playlists with different fps can be used in a project without corrupting the profile
-    return std::make_shared<Mlt::Producer>(pCore->getProjectProfile(), nullptr, resource.toUtf8().constData());
+    const bool project = resource.endsWith(QLatin1String(".verna"), Qt::CaseInsensitive) || resource.endsWith(QLatin1String(".kdenlive"), Qt::CaseInsensitive);
+    return std::make_shared<Mlt::Producer>(pCore->getProjectProfile(), project ? "xml" : nullptr, resource.toUtf8().constData());
 }
 
 // Read the properties of the xml and pass them to the producer. Note that some properties like resource are ignored
@@ -411,6 +415,10 @@ void ClipLoadTask::run()
     case ClipType::Playlist: {
         if (!QFile::exists(resource)) {
             auto binClip = pCore->projectItemModel()->getClipByBinID(QString::number(m_owner.itemId));
+            if (!binClip) {
+                abort();
+                return;
+            }
             resource = binClip->url();
         }
         producer = loadPlaylist(resource);
@@ -420,7 +428,7 @@ void ClipLoadTask::run()
             if (f.open(QIODevice::ReadOnly)) {
                 doc.setContent(&f);
                 f.close();
-                if (resource.endsWith(QLatin1String(".verna")) || resource.endsWith(QLatin1String(".kdenlive"))) {
+                if (resource.endsWith(QLatin1String(".verna"), Qt::CaseInsensitive) || resource.endsWith(QLatin1String(".kdenlive"), Qt::CaseInsensitive)) {
                     QDomElement pl = doc.documentElement().firstChildElement(QStringLiteral("playlist"));
                     if (!pl.isNull()) {
                         QString offsetData = Xml::getXmlProperty(pl, QStringLiteral("kdenlive:docproperties.seekOffset"));
@@ -666,12 +674,15 @@ void ClipLoadTask::run()
         if (tmpPath.startsWith(QLatin1String("consumer:"))) {
             tmpPath = "xml:" + tmpPath.section(QLatin1Char(':'), 1);
         }
+        if (tmpPath.endsWith(QLatin1String(".verna"), Qt::CaseInsensitive) && !tmpPath.startsWith(QLatin1String("xml:"))) {
+            tmpPath.prepend(QStringLiteral("xml:"));
+        }
         Mlt::Profile original_profile;
         std::unique_ptr<Mlt::Producer> tmpProd(new Mlt::Producer(original_profile, nullptr, tmpPath.toUtf8().constData()));
         original_profile.set_explicit(1);
         double originalFps = original_profile.fps();
         fps = originalFps;
-        if (originalFps > 0 && !qFuzzyCompare(originalFps, pCore->getCurrentFps())) {
+        if (tmpProd->is_valid() && originalFps > 0 && !qFuzzyCompare(originalFps, pCore->getCurrentFps())) {
             int originalLength = tmpProd->get_length();
             int fixedLength = int(originalLength * pCore->getCurrentFps() / originalFps);
             producer->set("length", fixedLength);
@@ -679,17 +690,13 @@ void ClipLoadTask::run()
         }
 
         // Ensure audio / video status is passed from original producer
-        std::unique_ptr<Mlt::Frame> frame(tmpProd->get_frame());
-        bool hasAudio = frame->get_int("test_audio") == 0;
-        bool hasVideo = frame->get_int("test_video") == 0;
-        if (hasAudio) {
-            if (hasVideo) {
-                producer->set("kdenlive:clip_type", 0);
-            } else {
-                producer->set("kdenlive:clip_type", 1);
+        std::unique_ptr<Mlt::Frame> frame(tmpProd->is_valid() ? tmpProd->get_frame() : nullptr);
+        if (frame && frame->is_valid()) {
+            const bool hasAudio = frame->get_int("test_audio") == 0;
+            const bool hasVideo = frame->get_int("test_video") == 0;
+            if (hasAudio || hasVideo) {
+                producer->set("kdenlive:clip_type", hasAudio ? (hasVideo ? 0 : 1) : 2);
             }
-        } else if (hasVideo) {
-            producer->set("kdenlive:clip_type", 2);
         }
     } else if (mltService.startsWith(QLatin1String("avformat"))) {
         // Start probe to init properties

@@ -878,7 +878,7 @@ QStringList TitleWidget::extractFontList(const QString &xml)
 // static
 void TitleWidget::refreshTitleTemplates(const QString &projectPath)
 {
-    QStringList filters = QStringList() << QStringLiteral("*.kdenlivetitle");
+    const QStringList filters{QStringLiteral("*.verna-title"), QStringLiteral("*.kdenlivetitle")};
     titleTemplates.clear();
 
     // project templates
@@ -2585,7 +2585,7 @@ void TitleWidget::loadTitle(QUrl url)
     if (!url.isValid()) {
         QString startFolder = KRecentDirs::dir(QStringLiteral(":KdenliveProjectsTitles"));
         url = QFileDialog::getOpenFileUrl(this, i18n("Load Title"), QUrl::fromLocalFile(startFolder.isEmpty() ? m_projectTitlePath : startFolder),
-                                          i18n("Kdenlive title") + QStringLiteral(" (*.kdenlivetitle)"));
+                                          i18n("Verna Studio title") + QStringLiteral(" (*.verna-title *.kdenlivetitle)"));
     }
     if (url.isValid()) {
         if (anim_start->isChecked()) {
@@ -2638,10 +2638,10 @@ QUrl TitleWidget::saveTitle(QUrl url)
     }
     if (!url.isValid()) {
         QPointer<QFileDialog> fs = new QFileDialog(this, i18n("Save Title"), m_projectTitlePath);
-        fs->setMimeTypeFilters(QStringList() << QStringLiteral("application/x-kdenlivetitle"));
+        fs->setNameFilter(i18n("Verna Studio title") + QStringLiteral(" (*.verna-title *.kdenlivetitle)"));
         fs->setFileMode(QFileDialog::AnyFile);
         fs->setAcceptMode(QFileDialog::AcceptSave);
-        fs->setDefaultSuffix(QStringLiteral("kdenlivetitle"));
+        fs->setDefaultSuffix(QStringLiteral("verna-title"));
 
         if ((fs->exec() != 0) && !fs->selectedUrls().isEmpty()) {
             url = fs->selectedUrls().constFirst();

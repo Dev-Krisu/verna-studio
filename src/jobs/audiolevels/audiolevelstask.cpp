@@ -149,7 +149,7 @@ void AudioLevelsTask::run()
         return;
     }
 
-    QString service = qstrdup(producer->get("mlt_service"));
+    QString service = QString::fromUtf8(producer->get("mlt_service"));
     if (service == QLatin1String("avformat-novalidate")) {
         service = QStringLiteral("avformat");
     } else if (service.startsWith(QLatin1String("xml"))) {
@@ -180,7 +180,7 @@ void AudioLevelsTask::run()
         if (!m_isCanceled && levels.empty() && service == QStringLiteral("avformat")) {
             // if the resource is a media file, we can use libav for speed
             const auto fps = producer->get_fps();
-            const QString res = qstrdup(producer->get("resource"));
+            const QString res = QString::fromUtf8(producer->get("resource"));
             levels = generateLibav(streamIdx.key(), res, lengthInFrames, fps, clbk, m_isCanceled);
         }
 
@@ -199,7 +199,7 @@ void AudioLevelsTask::run()
                     delete tmpFile;
                 }
             } else {
-                const QString res = qstrdup(producer->get("resource"));
+                const QString res = QString::fromUtf8(producer->get("resource"));
                 levels = generateMLT(streamIdx.key(), service, res, channels, clbk, m_isCanceled);
             }
         }

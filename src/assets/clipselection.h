@@ -104,6 +104,7 @@ Q_SIGNALS:
 
 private:
     enum class Tools { None, Colors, Sound };
+    enum class Scope { Playhead, WholeClip };
     struct Pending
     {
         QString text;
@@ -128,5 +129,5 @@ private:
     QList<int> speedClips() const;
     void setHidden(Tools tools);
     void applyHidden(bool hidden);
-    bool change(const QList<int> &clips, const QString &text, const Change &change, bool finished = true);
+    bool change(const QList<int> &clips, const QString &text, const Change &change, bool finished = true, Scope scope = Scope::Playhead);
 };

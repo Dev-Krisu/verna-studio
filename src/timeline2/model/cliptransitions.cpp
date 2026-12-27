@@ -202,12 +202,26 @@ bool ClipTransitions::create(int clipId, const QString &assetId, Fun &undo, Fun 
         }
     }
 
-    // Each clip can have a transition at both ends
+    // Reserve room for the other end when trimming is required. Frames
+    // outside the cut can be used without shortening the visible clip.
+    const auto limit = [](int visible, int available) {
+        return visible - (std::max(0, visible - available) + 1) / 2;
+    };
     int length = pCore->getDurationFromString(KdenliveSettings::mix_duration());
     std::pair<int, int> spare{Endless, Endless};
     for (const Join &join : joins) {
-        length = std::min({length, m_timeline.getItemLogicalPlaytime(join.first) / 2, m_timeline.getItemLogicalPlaytime(join.second) / 2});
         const auto frames = spareFrames(join);
+        const auto track = trackOf(join.first);
+        const int cut = m_timeline.getItemPosition(join.second);
+        int before = m_timeline.getItemLogicalPlaytime(join.first);
+        int after = m_timeline.getItemLogicalPlaytime(join.second);
+        if (track->hasStartMix(join.first)) {
+            before = cut - track->getMixInfo(join.first).first.firstClipInOut.second;
+        }
+        if (track->hasEndMix(join.second)) {
+            after = track->getMixInfo(join.second).second.secondClipInOut.first - cut;
+        }
+        length = std::min({length, limit(before, frames.first), limit(after, frames.second)});
         spare = {std::min(spare.first, frames.first), std::min(spare.second, frames.second)};
     }
     if (length < 2) {

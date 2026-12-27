@@ -8,7 +8,9 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "fftTools.h"
 #include "kdenlive_debug.h"
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include <QString>
 
@@ -111,11 +113,11 @@ void FFTTools::fftNormalized(const audioShortVector &audioFrame, const uint chan
     QTime start = QTime::currentTime();
 #endif
 
-    const uint numSamples = uint(audioFrame.size()) / numChannels;
-
-    if (((windowSize & 1) != 0u) || windowSize < 2) {
+    if (!freqSpectrum || channel >= numChannels || (windowSize & 1u) || windowSize < 2 || windowSize >= std::numeric_limits<int>::max() ||
+        (windowType != Window_Rect && windowType != Window_Triangle && windowType != Window_Hamming)) {
         return;
     }
+    const auto numSamples = audioFrame.size() / qsizetype(numChannels);
 
     const QString cfgSig = cfgSignature(int(windowSize));
     const QString winSig = windowSignature(windowType, int(windowSize), param);
@@ -133,6 +135,9 @@ void FFTTools::fftNormalized(const audioShortVector &audioFrame, const uint chan
         qCDebug(KDENLIVE_LOG) << "Creating FFT configuration with size " << windowSize;
 #endif
         myCfg = kiss_fftr_alloc(int(windowSize), 0, nullptr, nullptr);
+        if (!myCfg) {
+            return;
+        }
         m_fftCfgs.insert(cfgSig, myCfg);
     }
 
@@ -151,16 +156,18 @@ void FFTTools::fftNormalized(const audioShortVector &audioFrame, const uint chan
 #ifdef DEBUG_FFTTOOLS
             qCDebug(KDENLIVE_LOG) << "Building new window function with signature " << winSig;
 #endif
-            window = FFTTools::window(windowType, int(windowSize), 0);
+            window = FFTTools::window(windowType, int(windowSize), param);
             m_windowFunctions.insert(winSig, window);
         }
-        windowScaleFactor = 1.0f / window[int(windowSize)];
+        windowScaleFactor = 1.0f / window.at(windowSize);
     }
 
     // Prepare frequency space vector. The resulting FFT vector is only half as long,
     // kiss_fftr() writes windowSize / 2 + 1 values including the Nyquist frequency.
-    auto *freqData = new kiss_fft_cpx[size_t(windowSize) / 2 + 1];
-    auto *data = new float[size_t(windowSize)];
+    m_output.resize(windowSize / 2 + 1);
+    m_input.resize(windowSize);
+    auto *freqData = m_output.data();
+    auto *data = m_input.data();
 
     // Copy the first channel's audio into a vector for the FFT display;
     // Fill the data vector indices that cannot be covered with sample data with 0
@@ -168,12 +175,12 @@ void FFTTools::fftNormalized(const audioShortVector &audioFrame, const uint chan
         std::fill(data + numSamples, data + windowSize, 0.f);
     }
     // Normalize signals to [0,1] to get correct dB values later on
-    for (uint i = 0; i < numSamples && i < windowSize; ++i) {
+    for (qsizetype i = 0; i < numSamples && i < windowSize; ++i) {
         // Performance note: Benchmarking has shown that using the if/else inside the loop
         // does not do noticeable worse than keeping it outside (perhaps the branch predictor
         // is good enough), so it remains in there for better readability.
         if (windowType != FFTTools::Window_Rect) {
-            data[i] = float(audioFrame.data()[i * numChannels + channel]) / 32767.0f * window[int(i)];
+            data[i] = float(audioFrame.data()[i * numChannels + channel]) / 32767.0f * window.at(i);
         } else {
             data[i] = float(audioFrame.data()[i * numChannels + channel]) / 32767.0f;
         }
@@ -182,16 +189,13 @@ void FFTTools::fftNormalized(const audioShortVector &audioFrame, const uint chan
     // Calculate the Fast Fourier Transform for the input data
     kiss_fftr(myCfg, data, freqData);
 
-    // Logarithmic scale: 20 * log ( 2 * magnitude / N ) with magnitude = sqrt(r² + i²)
-    // with N = FFT size (after FFT, 1/2 window size)
+    // 20 log10(magnitude) = 10 log10(power). A silent bin is -infinity.
+    const float scale = 2.0f * windowScaleFactor / float(windowSize);
     for (uint i = 0; i < windowSize / 2; ++i) {
-        // Logarithmic scale: 20 * log ( 2 * magnitude / N ) with magnitude = sqrt(r² + i²)
-        // with N = FFT size (after FFT, 1/2 window size)
-        freqSpectrum[i] =
-            20 *
-            logf(powf(powf(fabs(freqData[i].r * windowScaleFactor), 2) + powf(fabs(freqData[i].i * windowScaleFactor), 2), .5) / (float(windowSize) / 2.0f)) /
-            logf(10);
-        ;
+        const float real = freqData[i].r * scale;
+        const float imag = freqData[i].i * scale;
+        const float power = real * real + imag * imag;
+        freqSpectrum[i] = power > 0 ? 10.0f * std::log10(power) : -std::numeric_limits<float>::infinity();
     }
 
 #ifdef DEBUG_FFTTOOLS
@@ -202,13 +206,13 @@ void FFTTools::fftNormalized(const audioShortVector &audioFrame, const uint chan
     } else {
         mFile << "val = [ ";
 
-        for (int sample = 0; sample < 256; ++sample) {
+        for (uint sample = 0; sample < std::min(256u, windowSize / 2); ++sample) {
             mFile << data[sample] << ' ';
         }
         mFile << " ];\n";
 
         mFile << "freq = [ ";
-        for (int sample = 0; sample < 256; ++sample) {
+        for (uint sample = 0; sample < std::min(256u, windowSize / 2); ++sample) {
             mFile << freqData[sample].r << '+' << freqData[sample].i << "*i ";
         }
         mFile << " ];\n";
@@ -221,8 +225,6 @@ void FFTTools::fftNormalized(const audioShortVector &audioFrame, const uint chan
 #ifdef DEBUG_FFTTOOLS
     qCDebug(KDENLIVE_LOG) << "Calculated FFT in " << start.elapsed() << " ms.";
 #endif
-    delete[] freqData;
-    delete[] data;
 }
 
 const QVector<float> FFTTools::interpolatePeakPreserving(const QVector<float> &in, const uint targetSize, uint left, uint right, float fill)
@@ -231,12 +233,25 @@ const QVector<float> FFTTools::interpolatePeakPreserving(const QVector<float> &i
     QTime start = QTime::currentTime();
 #endif
 
+    if (targetSize == 0 || targetSize > std::numeric_limits<int>::max()) {
+        return {};
+    }
+    if (in.isEmpty() || left >= in.size()) {
+        return QVector<float>(targetSize, fill);
+    }
     if (right == 0) {
-        Q_ASSERT(in.size() > 0);
         right = uint(in.size()) - 1;
     }
-    Q_ASSERT(targetSize > 0);
-    Q_ASSERT(left < right);
+    if (left > right) {
+        return QVector<float>(targetSize, fill);
+    }
+    if (right == left) {
+        return QVector<float>(targetSize, in.at(left));
+    }
+    if (targetSize == 1) {
+        const auto end = std::min<qsizetype>(in.size(), qsizetype(right) + 1);
+        return {*std::max_element(in.cbegin() + left, in.cbegin() + end)};
+    }
 
     QVector<float> out(static_cast<int>(targetSize));
 

@@ -901,12 +901,14 @@ void ProjectManager::openFile(const QUrl &url)
 
 bool ProjectManager::isKdenliveProjectFile(const QUrl url)
 {
-    QMimeDatabase db;
-    QMimeType type = db.mimeTypeForUrl(url);
-    if (type.name().contains(QLatin1String("kdenlive"))) {
+    const QString file = url.fileName();
+    if (file.endsWith(QLatin1String(".verna"), Qt::CaseInsensitive) || file.endsWith(QLatin1String(".kdenlive"), Qt::CaseInsensitive)) {
         return true;
     }
-    return false;
+    // A title template is a clip, even when its legacy MIME name contains the project name.
+    const QString mime = QMimeDatabase().mimeTypeForUrl(url).name();
+    return mime == QLatin1String("application/x-verna") || mime == QLatin1String("application/x-kdenlive") ||
+           mime == QLatin1String("application/vnd.verna+xml") || mime == QLatin1String("application/vnd.kde.kdenlive");
 }
 
 void ProjectManager::abortLoading()
@@ -1341,15 +1343,23 @@ bool ProjectManager::slotOpenBackup(const QUrl &url)
         projectFile = url;
     } else {
         projectFolder = QUrl::fromLocalFile(m_project ? m_project->projectTempFolder().first : QString());
-        projectFile = m_project->url();
-        projectId = m_project->getDocumentProperty(QStringLiteral("documentid"));
+        if (m_project) {
+            projectFile = m_project->url();
+            projectId = m_project->getDocumentProperty(QStringLiteral("documentid"));
+        }
     }
     bool result = false;
     QPointer<BackupWidget> dia = new BackupWidget(projectFile, projectFolder, projectId, pCore->window());
-    if (dia->exec() == QDialog::Accepted) {
-        QString requestedBackup = dia->selectedFile();
+    if (dia->exec() == QDialog::Accepted && dia && !dia->selectedFile().isEmpty()) {
+        const QString requestedBackup = dia->selectedFile();
+        const QFileInfo backup(requestedBackup);
+        if (!backup.isFile() || !backup.isReadable()) {
+            KMessageBox::error(dia, i18n("Cannot read file %1.", requestedBackup));
+            delete dia;
+            return false;
+        }
         if (m_project) {
-            m_project->backupLastSavedVersion(projectFile.toLocalFile());
+            m_project->backupLastSavedVersion(projectFile.toLocalFile(), requestedBackup);
             // Keep the project lock while reloading, so there is no unlocked window
             auto keptLock = std::move(m_projectLock);
             const QString keptPath = m_lockedProjectPath;
@@ -2241,7 +2251,7 @@ bool ProjectManager::openTimeline(const QString &id, int ix, const QUuid &uuid, 
         Mlt::Properties sequenceProperties;
         sequenceProperties.pass_values(playlistProps, "kdenlive:sequenceproperties.");
         for (int i = 0; i < sequenceProperties.count(); i++) {
-            m_project->setSequenceProperty(uuid, qstrdup(sequenceProperties.get_name(i)), qstrdup(sequenceProperties.get(i)));
+            m_project->setSequenceProperty(uuid, QString::fromUtf8(sequenceProperties.get_name(i)), QString::fromUtf8(sequenceProperties.get(i)));
         }
         std::pair<int, int> durations = timelineModel->durations();
         int duration = durations.second > 0 ? durations.second : durations.first + 1;
@@ -2285,7 +2295,7 @@ bool ProjectManager::openTimeline(const QString &id, int ix, const QUuid &uuid, 
         Mlt::Properties sequenceProperties;
         sequenceProperties.pass_values(playlistProps, "kdenlive:sequenceproperties.");
         for (int i = 0; i < sequenceProperties.count(); i++) {
-            m_project->setSequenceProperty(uuid, qstrdup(sequenceProperties.get_name(i)), qstrdup(sequenceProperties.get(i)));
+            m_project->setSequenceProperty(uuid, QString::fromUtf8(sequenceProperties.get_name(i)), QString::fromUtf8(sequenceProperties.get(i)));
         }
 
         const QUuid sourceDocUuid(m_project->getSequenceProperty(uuid, QStringLiteral("documentuuid")));
@@ -2379,7 +2389,7 @@ bool ProjectManager::buildTimeline(const QString &binId, const QUuid &uuid)
     Mlt::Properties sequenceProperties;
     sequenceProperties.pass_values(playlistProps, "kdenlive:sequenceproperties.");
     for (int i = 0; i < sequenceProperties.count(); i++) {
-        m_project->setSequenceProperty(uuid, qstrdup(sequenceProperties.get_name(i)), qstrdup(sequenceProperties.get(i)));
+        m_project->setSequenceProperty(uuid, QString::fromUtf8(sequenceProperties.get_name(i)), QString::fromUtf8(sequenceProperties.get(i)));
     }
 
     const QUuid sourceDocUuid(m_project->getSequenceProperty(uuid, QStringLiteral("documentuuid")));
@@ -2704,7 +2714,7 @@ bool ProjectManager::checkProjectLock(const QUrl &url, std::unique_ptr<QLockFile
         details = i18n("<br>Lock owner: process %1 on %2.", pid, hostname);
     }
     Q_EMIT pCore->GUISetupDone();
-    const QString message = i18n("The project <b>\"%1\"</b> seems to be already opened in another Kdenlive session.%2<br><br>"
+    const QString message = i18n("The project <b>\"%1\"</b> seems to be already opened in another Verna Studio session.%2<br><br>"
                                  "Opening it in two sessions can cause data loss.",
                                  url.fileName(), details);
     const int answer =
