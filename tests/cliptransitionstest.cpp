@@ -8,6 +8,8 @@
 #include "timeline2/model/cliptransitions.hpp"
 #include "transitions/transitionsrepository.hpp"
 
+#include <QScopeGuard>
+
 using namespace fakeit;
 
 TEST_CASE("Transitions between clips", "[ClipTransitions]")
@@ -17,6 +19,12 @@ TEST_CASE("Transitions between clips", "[ClipTransitions]")
     std::shared_ptr<DocUndoStack> undoStack = std::make_shared<DocUndoStack>(nullptr);
     KdenliveDoc document(undoStack);
     pCore->projectManager()->testSetDocument(&document);
+    // Release registered clips before the next section cleans the bin. The
+    // project manager otherwise retains a pointer to the previous document.
+    auto cleanup = qScopeGuard([&]() {
+        pCore->projectManager()->closeCurrentDocument(false, false);
+        binModel->clean();
+    });
     QDateTime documentDate = QDateTime::currentDateTime();
     KdenliveTests::updateTimeline(false, QString(), QString(), documentDate, 0);
     auto timeline = document.getTimeline(document.uuid());

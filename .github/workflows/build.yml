@@ -154,32 +154,32 @@ jobs:
             mingw-w64-ucrt-x86_64-qt6-imageformats
             mingw-w64-ucrt-x86_64-qt6-tools
             mingw-w64-ucrt-x86_64-extra-cmake-modules
-            mingw-w64-ucrt-x86_64-kf6-karchive
-            mingw-w64-ucrt-x86_64-kf6-kbookmarks
-            mingw-w64-ucrt-x86_64-kf6-kcodecs
-            mingw-w64-ucrt-x86_64-kf6-kcolorscheme
-            mingw-w64-ucrt-x86_64-kf6-kcompletion
-            mingw-w64-ucrt-x86_64-kf6-kconfig
-            mingw-w64-ucrt-x86_64-kf6-kconfigwidgets
-            mingw-w64-ucrt-x86_64-kf6-kcoreaddons
-            mingw-w64-ucrt-x86_64-kf6-kcrash
-            mingw-w64-ucrt-x86_64-kf6-kdbusaddons
-            mingw-w64-ucrt-x86_64-kf6-kddockwidgets
-            mingw-w64-ucrt-x86_64-kf6-kguiaddons
-            mingw-w64-ucrt-x86_64-kf6-ki18n
-            mingw-w64-ucrt-x86_64-kf6-kiconthemes
-            mingw-w64-ucrt-x86_64-kf6-kio
-            mingw-w64-ucrt-x86_64-kf6-kitemviews
-            mingw-w64-ucrt-x86_64-kf6-knewstuff
-            mingw-w64-ucrt-x86_64-kf6-knotifications
-            mingw-w64-ucrt-x86_64-kf6-knotifyconfig
-            mingw-w64-ucrt-x86_64-kf6-ktextwidgets
-            mingw-w64-ucrt-x86_64-kf6-kwidgetsaddons
-            mingw-w64-ucrt-x86_64-kf6-kxmlgui
-            mingw-w64-ucrt-x86_64-kf6-solid
-            mingw-w64-ucrt-x86_64-kf6-purpose
-            mingw-w64-ucrt-x86_64-kf6-kfilemetadata
-            mingw-w64-ucrt-x86_64-kf6-kdoctools
+            mingw-w64-ucrt-x86_64-karchive
+            mingw-w64-ucrt-x86_64-kbookmarks
+            mingw-w64-ucrt-x86_64-kcodecs
+            mingw-w64-ucrt-x86_64-kcolorscheme
+            mingw-w64-ucrt-x86_64-kcompletion
+            mingw-w64-ucrt-x86_64-kconfig
+            mingw-w64-ucrt-x86_64-kconfigwidgets
+            mingw-w64-ucrt-x86_64-kcoreaddons
+            mingw-w64-ucrt-x86_64-kcrash
+            mingw-w64-ucrt-x86_64-kdbusaddons
+            mingw-w64-ucrt-x86_64-kddockwidgets
+            mingw-w64-ucrt-x86_64-kguiaddons
+            mingw-w64-ucrt-x86_64-ki18n
+            mingw-w64-ucrt-x86_64-kiconthemes
+            mingw-w64-ucrt-x86_64-kio
+            mingw-w64-ucrt-x86_64-kitemviews
+            mingw-w64-ucrt-x86_64-knewstuff
+            mingw-w64-ucrt-x86_64-knotifications
+            mingw-w64-ucrt-x86_64-knotifyconfig
+            mingw-w64-ucrt-x86_64-ktextwidgets
+            mingw-w64-ucrt-x86_64-kwidgetsaddons
+            mingw-w64-ucrt-x86_64-kxmlgui
+            mingw-w64-ucrt-x86_64-solid
+            mingw-w64-ucrt-x86_64-purpose
+            mingw-w64-ucrt-x86_64-kfilemetadata
+            mingw-w64-ucrt-x86_64-kdoctools
             mingw-w64-ucrt-x86_64-mlt
             mingw-w64-ucrt-x86_64-opentimelineio
             mingw-w64-ucrt-x86_64-qqc2-desktop-style
