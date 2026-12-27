@@ -916,17 +916,14 @@ int VideoWidget::reconfigure()
         // m_consumer->set("progressive", 1);
         m_consumer->set("rescale", KdenliveSettings::mltinterpolation().toUtf8().constData());
         m_consumer->set("deinterlacer", KdenliveSettings::mltdeinterlacer().toUtf8().constData());
-        /*
-#ifdef Q_OS_WIN
-        m_consumer->set("audio_buffer", 2048);
-#else
-        m_consumer->set("audio_buffer", 512);
-#endif
-        */
-        int fps = qRound(pCore->getCurrentFps());
-        int buffer = qMax(25, fps);
+        const int fps = qRound(pCore->getCurrentFps());
+        // MLT renders both sound and picture ahead of the playhead. During a live
+        // edit these frames still contain the old filter values. Bound the queue
+        // instead of repeatedly purging it and seeking through the audio.
+        const bool livePreview = m_id == Kdenlive::ProjectMonitor && !serviceName.startsWith(QLatin1String("decklink"));
+        const int buffer = livePreview ? 2 : qMax(25, fps);
         m_consumer->set("buffer", buffer);
-        m_consumer->set("prefill", 6);
+        m_consumer->set("prefill", qMin(6, buffer));
         m_consumer->set("paused_prefill", buffer);
         m_consumer->set("drop_max", fps / 4);
         m_consumer->set("scrub_audio", KdenliveSettings::audio_scrub());
@@ -1257,11 +1254,9 @@ bool VideoWidget::switchPlay(bool play, double speed)
         m_consumer->set("volume", KdenliveSettings::volume() / 100.);
         setProducerSpeed(speed);
         if (qFuzzyIsNull(current_speed)) {
-            if (m_maxProducerPosition - m_consumer->position() < 6) {
-                m_consumer->set("prefill", 1);
-            } else {
-                m_consumer->set("prefill", 6);
-            }
+            const int prefill = qBound(1, m_consumer->get_int("buffer"), 6);
+            const int remaining = m_maxProducerPosition - m_consumer->position();
+            m_consumer->set("prefill", remaining < prefill ? 1 : prefill);
             if (!restartConsumer()) {
                 setProducerSpeed(0);
                 return false;
