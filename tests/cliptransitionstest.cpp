@@ -120,6 +120,16 @@ TEST_CASE("Transitions between clips", "[ClipTransitions]")
         REQUIRE(timeline->getItemLogicalPosition(second) == duration - cut);
         REQUIRE(timeline->getItemLogicalPosition(third) == 2 * (duration - cut));
         REQUIRE(timeline->getMixDuration(second) == length);
+        const int audio = timeline->getClipSplitPartner(second);
+        REQUIRE(timeline->getMixDuration(audio) == length);
+        undoStack->undo();
+        REQUIRE(timeline->checkConsistency());
+        REQUIRE_FALSE(track->hasStartMix(second));
+        REQUIRE(timeline->getClipPosition(second) == duration - cut);
+        undoStack->redo();
+        REQUIRE(timeline->checkConsistency());
+        REQUIRE(timeline->getMixDuration(second) == length);
+        REQUIRE(timeline->getMixDuration(audio) == length);
     }
 
     SECTION("Several transitions in one step")

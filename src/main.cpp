@@ -273,6 +273,17 @@ int main(int argc, char *argv[])
 #ifdef Q_OS_WIN
     // Set the portable import paths before any QML engines are created.
     const QDir prefix(QCoreApplication::applicationDirPath() + QStringLiteral("/.."));
+    // The splash screen can initialize MLT before MltConnection is built.
+    // The renderer and melt subprocesses inherit the same relocated paths.
+    const auto useBundledDirectory = [&prefix](const char *name, const QString &relative) {
+        const QString path = QDir::cleanPath(prefix.absoluteFilePath(relative));
+        if (qEnvironmentVariableIsEmpty(name) && QDir(path).exists()) {
+            qputenv(name, path.toUtf8());
+        }
+    };
+    useBundledDirectory("MLT_REPOSITORY", QStringLiteral("lib/mlt"));
+    useBundledDirectory("MLT_DATA", QStringLiteral("share/mlt"));
+    useBundledDirectory("FREI0R_PATH", QStringLiteral("lib/frei0r-1"));
     QStringList imports = {prefix.absoluteFilePath(QStringLiteral("lib/qml")), prefix.absoluteFilePath(QStringLiteral("share/qt6/qml"))};
     const QString existingImports = qEnvironmentVariable("QML_IMPORT_PATH");
     if (!existingImports.isEmpty()) {

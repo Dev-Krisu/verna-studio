@@ -152,6 +152,7 @@ jobs:
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-ccache
             mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-pefile
             mingw-w64-ucrt-x86_64-toolchain
             mingw-w64-ucrt-x86_64-qt6-base
             mingw-w64-ucrt-x86_64-qt6-declarative
@@ -228,31 +229,20 @@ jobs:
         shell: msys2 {0}
         run: |
           cmake --install build --prefix "$PWD/staging${MINGW_PREFIX}"
-      - name: "Smoke test: start the program"
+      - name: Bundle dependencies and verify portable effects and transitions
         shell: msys2 {0}
-        continue-on-error: true
-        run: |
-          export QT_QPA_PLATFORM=offscreen
-          # Launch and let it run briefly; a GUI app does not exit on its own,
-          # so timeout kills it. Exit 124 (killed by timeout) means it started.
-          timeout 15s "$PWD/staging${MINGW_PREFIX}/bin/verna.exe" > start.log 2>&1 || true
-          cat start.log
+        run: python packaging/stage-windows.py "$MINGW_PREFIX" "$PWD/staging${MINGW_PREFIX}"
       - name: Package portable ZIP
         id: package
         shell: msys2 {0}
         run: |
           set -euo pipefail
           ROOT="$PWD/staging${MINGW_PREFIX}"
-          # MLT on Windows looks for its modules at <appdir>/lib/mlt, but the
-          # MSYS2 MLT package installs them to lib/mlt one level above bin/.
-          # Copy them alongside the executable so a relocated package works.
-          mkdir -p "$ROOT/bin/lib/mlt"
-          cp -f "$ROOT"/lib/mlt/*.dll "$ROOT/bin/lib/mlt/" 2>/dev/null || true
           VERSION=$(grep -m1 'RELEASE_SERVICE_VERSION_MAJOR' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+')
           VERSION="$VERSION.$(grep -m1 'RELEASE_SERVICE_VERSION_MINOR' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+').$(grep -m1 'RELEASE_SERVICE_VERSION_MICRO' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+')"
           ARCHIVE="Verna Studio ${VERSION} Windows x64.zip"
           cd "$ROOT"
-          zip -r "$GITHUB_WORKSPACE/$ARCHIVE" bin lib share
+          zip -qr "$GITHUB_WORKSPACE/$ARCHIVE" bin lib share
           echo "zip-path=$ARCHIVE" >> "$GITHUB_OUTPUT"
           echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
       - name: Upload Windows ZIP artifact
@@ -260,7 +250,7 @@ jobs:
         with:
           name: verna-windows-zip
           path: 'Verna Studio *.zip'
-          if-no-files-found: ignore
+          if-no-files-found: error
       - name: Save compiler cache
         if: always()
         uses: actions/cache/save@v4

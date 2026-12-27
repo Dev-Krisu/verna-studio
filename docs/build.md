@@ -246,26 +246,31 @@ Verna Studio is built on Windows with [MSYS2](https://www.msys2.org/) (ucrt64 su
 1. Install MSYS2, then open the **UCRT64** shell and install the dependencies:
 
 ```bash
-pacman -S --needed git cmake ninja ccache python zip \
-  mingw-w64-ucrt-x86_64-toolchain \
+pacman -S --needed git zip \
+  mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja \
+  mingw-w64-ucrt-x86_64-ccache mingw-w64-ucrt-x86_64-python \
+  mingw-w64-ucrt-x86_64-python-pefile mingw-w64-ucrt-x86_64-toolchain \
   mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-declarative \
   mingw-w64-ucrt-x86_64-qt6-multimedia mingw-w64-ucrt-x86_64-qt6-networkauth \
   mingw-w64-ucrt-x86_64-qt6-svg mingw-w64-ucrt-x86_64-qt6-imageformats \
   mingw-w64-ucrt-x86_64-qt6-tools mingw-w64-ucrt-x86_64-extra-cmake-modules \
-  mingw-w64-ucrt-x86_64-kf6-kconfig mingw-w64-ucrt-x86_64-kf6-kconfigwidgets \
-  mingw-w64-ucrt-x86_64-kf6-kcoreaddons mingw-w64-ucrt-x86_64-kf6-kcrash \
-  mingw-w64-ucrt-x86_64-kf6-kdbusaddons mingw-w64-ucrt-x86_64-kf6-kddockwidgets \
-  mingw-w64-ucrt-x86_64-kf6-kguiaddons mingw-w64-ucrt-x86_64-kf6-ki18n \
-  mingw-w64-ucrt-x86_64-kf6-kiconthemes mingw-w64-ucrt-x86_64-kf6-kio \
-  mingw-w64-ucrt-x86_64-kf6-kitemviews mingw-w64-ucrt-x86_64-kf6-knewstuff \
-  mingw-w64-ucrt-x86_64-kf6-knotifications mingw-w64-ucrt-x86_64-kf6-knotifyconfig \
-  mingw-w64-ucrt-x86_64-kf6-ktextwidgets mingw-w64-ucrt-x86_64-kf6-kwidgetsaddons \
-  mingw-w64-ucrt-x86_64-kf6-kxmlgui mingw-w64-ucrt-x86_64-kf6-solid \
-  mingw-w64-ucrt-x86_64-kf6-purpose mingw-w64-ucrt-x86_64-kf6-kfilemetadata \
-  mingw-w64-ucrt-x86_64-kf6-kdoctools mingw-w64-ucrt-x86_64-mlt \
-  mingw-w64-ucrt-x86_64-opentimelineio mingw-w64-ucrt-x86_64-qqc2-desktop-style \
-  mingw-w64-ucrt-x86_64-breeze-icons mingw-w64-ucrt-x86_64-frei0r-plugins \
-  mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-shared-mime-info
+  mingw-w64-ucrt-x86_64-karchive mingw-w64-ucrt-x86_64-kbookmarks \
+  mingw-w64-ucrt-x86_64-kcodecs mingw-w64-ucrt-x86_64-kcolorscheme \
+  mingw-w64-ucrt-x86_64-kcompletion mingw-w64-ucrt-x86_64-kconfig \
+  mingw-w64-ucrt-x86_64-kconfigwidgets mingw-w64-ucrt-x86_64-kcoreaddons \
+  mingw-w64-ucrt-x86_64-kcrash mingw-w64-ucrt-x86_64-kdbusaddons \
+  mingw-w64-ucrt-x86_64-kddockwidgets mingw-w64-ucrt-x86_64-kguiaddons \
+  mingw-w64-ucrt-x86_64-ki18n mingw-w64-ucrt-x86_64-kiconthemes \
+  mingw-w64-ucrt-x86_64-kio mingw-w64-ucrt-x86_64-kitemviews \
+  mingw-w64-ucrt-x86_64-knewstuff mingw-w64-ucrt-x86_64-knotifications \
+  mingw-w64-ucrt-x86_64-knotifyconfig mingw-w64-ucrt-x86_64-ktextwidgets \
+  mingw-w64-ucrt-x86_64-kwidgetsaddons mingw-w64-ucrt-x86_64-kxmlgui \
+  mingw-w64-ucrt-x86_64-solid mingw-w64-ucrt-x86_64-purpose \
+  mingw-w64-ucrt-x86_64-kfilemetadata mingw-w64-ucrt-x86_64-kdoctools \
+  mingw-w64-ucrt-x86_64-mlt mingw-w64-ucrt-x86_64-opentimelineio \
+  mingw-w64-ucrt-x86_64-qqc2-desktop-style mingw-w64-ucrt-x86_64-breeze-icons \
+  mingw-w64-ucrt-x86_64-frei0r-plugins mingw-w64-ucrt-x86_64-ffmpeg \
+  mingw-w64-ucrt-x86_64-shared-mime-info
 ```
 
 2. Configure and build (Release, no tests/QML lint, no DBus, no Qt system paths — matching the MSYS2 package layout):
@@ -279,13 +284,16 @@ cmake -B build -G Ninja \
 cmake --build build
 ```
 
-3. Install into a staging directory to inspect the relocatable layout:
+3. Install into a fresh staging directory, bundle the runtime and verify it:
 
 ```bash
-DESTDIR=staging cmake --install build
+ROOT="$PWD/staging${MINGW_PREFIX}"
+cmake --install build --prefix "$ROOT"
+python packaging/stage-windows.py "$MINGW_PREFIX" "$ROOT"
+(cd "$ROOT" && zip -qr ../../verna-windows.zip bin lib share)
 ```
 
-The install tree follows the MSYS2 convention: `bin/verna.exe`, `bin/data/...`, `lib/qml/org/verna/verna/...`, `lib/mlt/...`, `share/mlt/...`. For a fully portable ZIP, copy the MLT module DLLs from `lib/mlt/` into `bin/lib/mlt/` (MLT on Windows looks for its modules next to the executable under `lib/mlt`), then zip the `bin/`, `lib/` and `share/` directories.
+The staging script includes the DLLs, Qt plugins, QML modules, MLT profiles, frei0r effects and FFmpeg tools. It runs `bin/verna.exe --setup-report` with the build tools removed from PATH and checks representative effects and transitions.
 
 ## <a name="build-craft">Build with KDE Craft (Linux, Windows, macOS)</a>
 
