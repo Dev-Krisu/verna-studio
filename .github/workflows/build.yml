@@ -20,6 +20,39 @@ permissions:
   contents: read
 
 jobs:
+  history-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release metadata and support templates
+        run: |
+          bash -n packaging/prepare-release.sh
+          ruby -ryaml -e 'ARGV.each { |file| YAML.load_file(file) }' .github/ISSUE_TEMPLATE/*.yml
+          python3 - <<'PY'
+          from pathlib import Path
+          import tomllib
+          import xml.etree.ElementTree as ET
+          tomllib.loads(Path("REUSE.toml").read_text())
+          metadata = ET.parse("data/org.verna.VernaStudio.appdata.xml")
+          for image in metadata.iter("image"):
+              path = Path("docs/images") / Path(image.text).name
+              if not path.is_file():
+                  raise SystemExit(f"Missing AppStream screenshot {path}")
+          PY
+      - name: Scan tracked history for accidentally committed secrets
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o scanner.tgz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  scanner.tgz" | sha256sum -c
+          tar -xzf scanner.tgz gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --log-opts=--all .
+
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -41,24 +74,18 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: Install dependencies
-        run: |
-          pacman -Syu --noconfirm --needed git cmake ninja ccache python dbus ttf-dejavu \
-            extra-cmake-modules imath kdoctools ffmpeg frei0r-plugins mlt opentimelineio kddockwidgets \
-            karchive kbookmarks kcodecs kcolorscheme kcompletion kconfig kconfigwidgets kcoreaddons kcrash \
-            kdbusaddons kfilemetadata kguiaddons ki18n kiconthemes kio kitemviews knewstuff knotifications \
-            knotifyconfig ktextwidgets kwidgetsaddons kxmlgui purpose solid qqc2-desktop-style breeze-icons \
-            qt6-base qt6-declarative qt6-multimedia qt6-networkauth qt6-svg qt6-imageformats qt6-shadertools \
-            xorg-server-xvfb openbox imagemagick gdb procps-ng xdotool \
-            fftw libebur128 libsamplerate libxml2 libexif rubberband sox vid.stab ladspa rnnoise
+      - name: Install Git for checkout
+        run: pacman -Syu --noconfirm --needed git
       - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: bash .github/install-arch.sh xorg-server-xvfb openbox imagemagick gdb procps-ng xdotool
       # A branch can only read its own caches and those of the default branch. New branches start with
       # the cache of the default branch, so it has to be built there too.
       - name: Restore compiler cache
         uses: actions/cache/restore@v4
         with:
           path: /ccache
-          key: ccache-linux-${{ github.run_id }}
+          key: ccache-linux-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-linux-
       - name: Configure
         run: |
@@ -95,14 +122,14 @@ jobs:
         run: |
           set -o pipefail
           export QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
-          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          install -d -m 700 "$XDG_RUNTIME_DIR"
           dbus-run-session -- ctest --test-dir build --output-on-failure --timeout 600 2>&1 | tee test.log
       - name: "Smoke test: start the program"
         # Always run: verifies the application starts and the splash/start window appears
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           export XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8
-          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          install -d -m 700 "$XDG_RUNTIME_DIR"
           dbus-run-session -- python3 .github/try-program.py
       - name: Summarize errors
         if: failure()
@@ -112,7 +139,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: /ccache
-          key: ccache-linux-${{ github.run_id }}
+          key: ccache-linux-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -129,12 +156,46 @@ jobs:
           path: screenshots
           if-no-files-found: ignore
 
+  appimage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ccache-appimage
+          key: ccache-appimage-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-appimage-
+      - name: Build Linux Release and package AppImage in Arch
+        run: |
+          mkdir -p .ccache-appimage
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src \
+            -e CCACHE_DIR=/src/.ccache-appimage -e CCACHE_MAXSIZE=1500M \
+            -e CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime \
+            -e CCACHE_COMPILERCHECK=content archlinux:base-devel bash .github/build-appimage.sh
+      # Keep the compiler results even if packaging or startup fails.
+      - name: Save AppImage compiler cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache-appimage
+          key: ccache-appimage-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Run packaged Verna on Ubuntu outside the build container
+        run: bash packaging/appimage/verify.sh Verna-*.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verna-linux-appimage
+          compression-level: 0
+          path: |
+            Verna-*.AppImage
+            Verna-*.AppImage.sha256
+          if-no-files-found: error
+
   windows:
     runs-on: windows-latest
     env:
       CCACHE_DIR: ${{ github.workspace }}\.ccache
       CCACHE_MAXSIZE: 1500M
-      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
       CCACHE_COMPILERCHECK: content
     timeout-minutes: 180
     outputs:
@@ -149,7 +210,7 @@ jobs:
         with:
           msystem: ucrt64
           install: >-
-            git zip
+            git zip unzip
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-ccache
@@ -192,6 +253,18 @@ jobs:
             mingw-w64-ucrt-x86_64-kfilemetadata
             mingw-w64-ucrt-x86_64-kdoctools
             mingw-w64-ucrt-x86_64-mlt
+            mingw-w64-ucrt-x86_64-sdl2-compat
+            mingw-w64-ucrt-x86_64-sdl3
+            mingw-w64-ucrt-x86_64-fftw
+            mingw-w64-ucrt-x86_64-ladspa-sdk
+            mingw-w64-ucrt-x86_64-libebur128
+            mingw-w64-ucrt-x86_64-libsamplerate
+            mingw-w64-ucrt-x86_64-lilv
+            mingw-w64-ucrt-x86_64-rnnoise
+            mingw-w64-ucrt-x86_64-rtaudio
+            mingw-w64-ucrt-x86_64-rubberband
+            mingw-w64-ucrt-x86_64-sox
+            mingw-w64-ucrt-x86_64-libexif
             mingw-w64-ucrt-x86_64-opentimelineio
             mingw-w64-ucrt-x86_64-qqc2-desktop-style
             mingw-w64-ucrt-x86_64-breeze-icons
@@ -203,17 +276,20 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ccache
-          key: ccache-windows-${{ github.run_id }}
+          key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-windows-
       - name: Configure
         shell: msys2 {0}
         run: |
+          set -euo pipefail
           # The native CMake generator passes drive-letter paths to the compiler launcher.
           # The MSYS build of ccache cannot resolve those paths.
+          # A regenerated MinGW .gch changes the key of every vernaLib object.
+          # Let ccache track the actual headers across fresh Windows runners.
           command -v ccache
           cmake -B build -G Ninja \
             -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
-            -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-fpch-preprocess \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DBUILD_TESTING=OFF \
@@ -228,13 +304,14 @@ jobs:
         shell: msys2 {0}
         run: |
           set -o pipefail
+          ccache --zero-stats
           cmake --build build -- -k 0 2>&1 | tee build.log
           ccache --show-stats
       - name: Install to staging directory
         shell: msys2 {0}
         run: |
-          cmake --install build --prefix "$PWD/staging${MINGW_PREFIX}"
-      - name: Bundle dependencies and verify portable effects and transitions
+          cmake --install build --strip --prefix "$PWD/staging${MINGW_PREFIX}"
+      - name: Bundle Windows runtime and plugins
         shell: msys2 {0}
         run: python packaging/stage-windows.py "$MINGW_PREFIX" "$PWD/staging${MINGW_PREFIX}"
       - name: Package portable ZIP
@@ -243,25 +320,65 @@ jobs:
         run: |
           set -euo pipefail
           ROOT="$PWD/staging${MINGW_PREFIX}"
-          VERSION=$(grep -m1 'RELEASE_SERVICE_VERSION_MAJOR' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+')
-          VERSION="$VERSION.$(grep -m1 'RELEASE_SERVICE_VERSION_MINOR' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+').$(grep -m1 'RELEASE_SERVICE_VERSION_MICRO' "$GITHUB_WORKSPACE/CMakeLists.txt" | grep -oE '[0-9]+')"
-          ARCHIVE="Verna Studio ${VERSION} Windows x64.zip"
-          cd "$ROOT"
-          zip -qr "$GITHUB_WORKSPACE/$ARCHIVE" bin lib share
+          VERSION=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/CMakeCache.txt)
+          ARCHIVE="Verna Studio ${VERSION:?} Windows x64.zip"
+          archive_path="$PWD/$ARCHIVE"
+          pacman -Q > "$ROOT/share/windows-build-packages.txt"
+          (cd "$ROOT" && zip -qr "$archive_path" bin lib share)
+          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
           echo "zip-path=$ARCHIVE" >> "$GITHUB_OUTPUT"
-          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+      - name: Verify extracted Windows ZIP outside MSYS2
+        shell: msys2 {0}
+        env:
+          ARCHIVE: ${{ steps.package.outputs.zip-path }}
+        run: |
+          set -euo pipefail
+          target="$(mktemp -d)/Verna Studio"
+          unzip -q "$ARCHIVE" -d "$target"
+          python packaging/stage-windows.py --verify "$target"
       - name: Upload Windows ZIP artifact
         uses: actions/upload-artifact@v4
         with:
           name: verna-windows-zip
-          path: 'Verna Studio *.zip'
+          compression-level: 0
+          path: |
+            Verna Studio *.zip
+            Verna Studio *.zip.sha256
           if-no-files-found: error
       - name: Save compiler cache
         if: always()
         uses: actions/cache/save@v4
         with:
           path: .ccache
-          key: ccache-windows-${{ github.run_id }}
+          key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # Prepare reviewable assets only. Publishing and signing remain separate.
+  release-files:
+    needs: [history-check, linux, windows, appimage]
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || contains(github.event.head_commit.message, '[release-check]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verna-windows-zip
+          path: packages
+      - uses: actions/download-artifact@v4
+        with:
+          name: verna-linux-appimage
+          path: packages
+      - name: Verify both packages and prepare release assets from this commit
+        run: bash packaging/prepare-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verna-release-files
+          path: release/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
 
   # The files of a run can only be downloaded in the browser. This also keeps the screenshots as loose git objects,
   # without any commit or branch, so that they can be read with the GitHub API.

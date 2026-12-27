@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: none
+# SPDX-License-Identifier: CC0-1.0
+name: Bug report
+description: Report a crash, incorrect output or performance problem
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security issues, follow [SECURITY.md](https://github.com/Dev-Krisu/verna/blob/main/SECURITY.md).
+        Remove private paths, credentials and personal media before posting.
+  - type: input
+    id: version
+    attributes:
+      label: Verna Studio version or commit
+      description: Include the Actions run link if you used a development build.
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - Windows portable ZIP
+        - Linux AppImage
+        - Source build
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and hardware
+      description: Include OS version, CPU, GPU and driver where relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Start with a new project if possible. Include clip codec, resolution, frame rate and playback state.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted log excerpt
+      description: See CONTRIBUTING.md for instructions. Do not upload a full crash dump.
+      render: text

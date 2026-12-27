@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: none
+# SPDX-License-Identifier: CC0-1.0
+name: Feature request
+description: Suggest an improvement to an editing workflow
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the workspace, current steps and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How should Verna Studio behave?
+      description: Include an example and any workarounds you have tried.
+    validations:
+      required: true

@@ -2,9 +2,9 @@
 # SPDX-FileCopyrightText: None
 
 version = 1
-SPDX-PackageName = "Kdenlive"
-SPDX-PackageSupplier = "kdenlive@kde.org"
-SPDX-PackageDownloadLocation = "https://invent.kde.org/multimedia/kdenlive"
+SPDX-PackageName = "Verna Studio"
+SPDX-PackageSupplier = "Organization: Verna Studio contributors"
+SPDX-PackageDownloadLocation = "https://github.com/Dev-Krisu/verna"
 
 [[annotations]]
 path = ["data/fonts/Poppins-*.ttf", "data/fonts/licenses/poppins.txt"]
@@ -347,3 +347,9 @@ path = ".well-known/funding-manifest-urls"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Farid Abdelnour"
 SPDX-License-Identifier = "GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL"
+
+[[annotations]]
+path = "docs/images/*.png"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Verna Studio contributors"
+SPDX-License-Identifier = "GPL-3.0-only"

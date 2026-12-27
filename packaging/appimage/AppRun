@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Verna Studio contributors
+# SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+set -eu
+
+prefix=$(CDPATH='' cd -- "$(dirname -- "$0")/usr" && pwd -P)
+export PACKAGE_TYPE=appimage
+export XDG_DATA_DIRS="$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export QML_IMPORT_PATH="$prefix/lib/qt6/qml"
+export MLT_PREFIX="$prefix"
+export MLT_REPOSITORY="$prefix/lib/mlt-7"
+export MLT_DATA="$prefix/share/mlt"
+export MLT_PROFILES_PATH="$MLT_DATA/profiles"
+export FREI0R_PATH="$prefix/lib/frei0r-1"
+export LADSPA_PATH="$prefix/lib/ladspa:${LADSPA_PATH:-/usr/local/lib/ladspa:/usr/lib/ladspa}"
+exec "$prefix/bin/verna" "$@"

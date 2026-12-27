@@ -2,13 +2,10 @@
 
 > **Note:** Verna Studio is based on [Kdenlive](https://kdenlive.org). This document describes the shared codebase; Verna-specific design and changes are described in [plan.md](plan.md).
 
-*This document describes Verna Studio's (based on Kdenlive) architecture top-down.*
-
-* Top-down architecture
-  * Dependencies MLT etc.
-  * MVC
-  * GUI elements and their counterpart
-
+The `verna` executable runs the editor. The `verna_render` helper runs
+render jobs with MLT. Windows and AppImage builds bundle these tools,
+FFmpeg, Qt plugins and effect definitions. For the package layout and
+startup checks, see [packaging](packaging.md).
 
 ## Architectural Overview
 
