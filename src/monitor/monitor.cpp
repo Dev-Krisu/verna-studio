@@ -951,7 +951,7 @@ void Monitor::updateMarkers()
 
 void Monitor::updateDocumentUuid()
 {
-    m_glMonitor->rootObject()->setProperty("documentId", pCore->currentDoc()->uuid());
+    m_qmlManager->setProperty(QStringLiteral("documentId"), pCore->currentDoc()->uuid());
 }
 
 void Monitor::slotSeekToPreviousSnap()
@@ -2482,7 +2482,7 @@ void Monitor::slotPreviewResource(const QString &path, const QString &title)
 void Monitor::resetProfile()
 {
     m_glMonitor->reloadProfile();
-    m_glMonitor->rootObject()->setProperty("framesize", QRect(0, 0, m_glMonitor->profileSize().width(), m_glMonitor->profileSize().height()));
+    m_qmlManager->setProperty(QStringLiteral("framesize"), QRect(0, 0, m_glMonitor->profileSize().width(), m_glMonitor->profileSize().height()));
     Q_EMIT profileUpdated();
     // Update drop frame info
     m_qmlManager->setProperty(QStringLiteral("dropped"), false);
@@ -2528,7 +2528,7 @@ void Monitor::switchMonitorInfo(int code)
 
 void Monitor::updateTimecodeFormat()
 {
-    m_glMonitor->rootObject()->setProperty("timecode", m_timePos->displayText());
+    m_qmlManager->setProperty(QStringLiteral("timecode"), m_timePos->displayText());
 }
 
 QPoint Monitor::getZoneInfo() const
@@ -2946,6 +2946,9 @@ void Monitor::loadQmlScene(SceneType::MonitorSceneType type, const QVariant &sce
         m_glMonitor->setZoom(m_glMonitor->zoom(), true);
     }
     QQuickItem *root = m_glMonitor->rootObject();
+    if (!root) {
+        return;
+    }
     switch (type) {
     case SceneType::MonitorSceneSplit:
         QObject::connect(root, SIGNAL(qmlMoveSplit()), this, SLOT(slotAdjustEffectCompare()), Qt::UniqueConnection);
@@ -2986,6 +2989,9 @@ void Monitor::slotAdjustEffectCompare()
     if (m_qmlManager->sceneType() == SceneType::MonitorSceneSplit) {
         // Adjust splitter pos
         QQuickItem *root = m_glMonitor->rootObject();
+        if (!root) {
+            return;
+        }
         percent = root->property("percentage").toDouble();
         // Store real frame percentage for resize events
         root->setProperty("realpercent", percent);

@@ -61,6 +61,7 @@ def verify(root):
     env["QT_QPA_PLATFORM"] = "windows"
     env["QT_FORCE_STDERR_LOGGING"] = "1"
     for item in ("share/qt6/plugins/platforms/qwindows.dll", "share/mlt/profiles/atsc_1080p_25",
+                 "share/qt6/qml/org/kde/sonnet/qmldir", "share/qt6/qml/org/kde/sonnet/sonnetquickplugin.dll",
                  "bin/melt.exe", "bin/ffmpeg.exe", "bin/SDL2.dll", "bin/SDL3.dll"):
         if not (root / item).is_file():
             raise RuntimeError(f"Missing portable runtime file {item}")
@@ -95,6 +96,8 @@ def verify(root):
                 if code:
                     raise RuntimeError(f"Portable startup failed with Windows status 0x{code:08x}")
             check_setup(report, "")
+            subprocess.run([root / "bin/verna.exe", "--check-ui"], cwd=work, timeout=120, check=True,
+                           env=dict(env, QT_QUICK_BACKEND="software", SDL_AUDIODRIVER="dummy"))
     finally:
         kernel.SetErrorMode(previous)
 

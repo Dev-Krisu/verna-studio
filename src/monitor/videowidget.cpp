@@ -1394,7 +1394,9 @@ int VideoWidget::getCurrentPos() const
 void VideoWidget::setRulerInfo(int duration)
 {
     m_maxProducerPosition = duration;
-    rootObject()->setProperty("duration", duration);
+    if (auto *root = rootObject()) {
+        root->setProperty("duration", duration);
+    }
 }
 
 void VideoWidget::switchRecordState(bool on)

@@ -12,6 +12,7 @@
 
 #include <QFontDatabase>
 #include <QQmlContext>
+#include <QQmlError>
 #include <QQuickItem>
 #include <QQuickWidget>
 
@@ -30,7 +31,9 @@ SceneType::MonitorSceneType QmlManager::sceneType() const
 
 void QmlManager::setProperty(const QString &name, const QVariant &value)
 {
-    m_view->rootObject()->setProperty(name.toUtf8().constData(), value);
+    if (auto *root = m_view->rootObject()) {
+        root->setProperty(name.toUtf8().constData(), value);
+    }
 }
 
 void QmlManager::blockSceneChange(bool block)
@@ -49,20 +52,50 @@ bool QmlManager::setScene(Kdenlive::MonitorId id, SceneType::MonitorSceneType ty
         // Scene type already active
         return false;
     }
-    m_sceneType = type;
-    QQuickItem *root = nullptr;
-    m_view->setInitialProperties({{QStringLiteral("controller"), QVariant::fromValue(m_view->getControllerProxy())}});
+    QString file;
     switch (type) {
     case SceneType::MonitorSceneGeometry:
-        m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/MonitorGeometryScene.qml")));
-        root = m_view->rootObject();
+    case SceneType::MonitorSceneRotatedGeometry:
+        file = QStringLiteral("MonitorGeometryScene.qml");
+        break;
+    case SceneType::MonitorSceneCorners:
+        file = QStringLiteral("MonitorCornerScene.qml");
+        break;
+    case SceneType::MonitorSceneRoto:
+        file = QStringLiteral("MonitorRotoScene.qml");
+        break;
+    case SceneType::MonitorSplitTrack:
+        file = QStringLiteral("MonitorSplitTracks.qml");
+        break;
+    case SceneType::MonitorSceneSplit:
+        file = QStringLiteral("MonitorSplit.qml");
+        break;
+    case SceneType::MonitorSceneTrimming:
+        file = QStringLiteral("MonitorTrimming.qml");
+        break;
+    case SceneType::MonitorSceneAutoMask:
+        file = QStringLiteral("MonitorAutomask.qml");
+        break;
+    default:
+        file = id == Kdenlive::ClipMonitor ? QStringLiteral("ClipMonitor.qml") : QStringLiteral("ProjectMonitor.qml");
+        break;
+    }
+    m_view->setInitialProperties({{QStringLiteral("controller"), QVariant::fromValue(m_view->getControllerProxy())}});
+    m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/") + file));
+    QQuickItem *root = m_view->rootObject();
+    if (!root) {
+        clearSceneType();
+        qWarning() << "Cannot load monitor scene" << file << m_view->errors();
+        return false;
+    }
+    m_sceneType = type;
+    switch (type) {
+    case SceneType::MonitorSceneGeometry:
         QObject::connect(root, SIGNAL(effectChanged(QRectF)), m_monitor, SIGNAL(effectChanged(QRectF)), Qt::UniqueConnection);
         QObject::connect(root, SIGNAL(centersChanged()), this, SLOT(effectPolygonChanged()), Qt::UniqueConnection);
         root->setProperty("framesize", QRect(0, 0, profile.width(), profile.height()));
         break;
     case SceneType::MonitorSceneRotatedGeometry:
-        m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/MonitorGeometryScene.qml")));
-        root = m_view->rootObject();
         QObject::connect(root, SIGNAL(effectChanged(QRectF)), m_monitor, SIGNAL(effectChanged(QRectF)), Qt::UniqueConnection);
         QObject::connect(root, SIGNAL(centersChanged()), this, SLOT(effectPolygonChanged()), Qt::UniqueConnection);
         QObject::connect(root, SIGNAL(effectRotationChanged(double)), m_monitor, SIGNAL(effectRotationChanged(double)), Qt::UniqueConnection);
@@ -74,37 +107,21 @@ bool QmlManager::setScene(Kdenlive::MonitorId id, SceneType::MonitorSceneType ty
         root->setProperty("rotatable", true);
         break;
     case SceneType::MonitorSceneCorners:
-        m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/MonitorCornerScene.qml")));
-        root = m_view->rootObject();
         QObject::connect(root, SIGNAL(effectPolygonChanged()), this, SLOT(effectPolygonChanged()), Qt::UniqueConnection);
         root->setProperty("framesize", QRect(0, 0, profile.width(), profile.height()));
         root->setProperty("stretch", profileStretch);
         break;
     case SceneType::MonitorSceneRoto:
-        m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/MonitorRotoScene.qml")));
-        root = m_view->rootObject();
         QObject::connect(root, SIGNAL(effectPolygonChanged(QVariant, QVariant)), this, SLOT(effectRotoChanged(QVariant, QVariant)), Qt::UniqueConnection);
         root->setProperty("framesize", QRect(0, 0, profile.width(), profile.height()));
         root->setProperty("stretch", profileStretch);
         break;
     case SceneType::MonitorSplitTrack:
-        m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/MonitorSplitTracks.qml")));
-        root = m_view->rootObject();
         QObject::connect(root, SIGNAL(activateTrack(int)), this, SIGNAL(activateTrack(int)), Qt::UniqueConnection);
         root->setProperty("framesize", QRect(0, 0, profile.width(), profile.height()));
         root->setProperty("stretch", profileStretch);
         break;
-    case SceneType::MonitorSceneSplit:
-        m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/MonitorSplit.qml")));
-        root = m_view->rootObject();
-        break;
-    case SceneType::MonitorSceneTrimming:
-        m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/MonitorTrimming.qml")));
-        root = m_view->rootObject();
-        break;
     case SceneType::MonitorSceneAutoMask:
-        m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/MonitorAutomask.qml")));
-        root = m_view->rootObject();
         QObject::connect(root, SIGNAL(moveControlPoint(int, double, double)), m_monitor, SLOT(moveControlPoint(int, double, double)), Qt::UniqueConnection);
         QObject::connect(root, SIGNAL(addControlPoint(double, double, bool, bool)), m_monitor, SLOT(addControlPoint(double, double, bool, bool)),
                          Qt::UniqueConnection);
@@ -116,15 +133,9 @@ bool QmlManager::setScene(Kdenlive::MonitorId id, SceneType::MonitorSceneType ty
         root->setProperty("maskEnd", m_monitor->getZoneEnd());
         break;
     default:
-        if (id == Kdenlive::ClipMonitor) {
-            m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/ClipMonitor.qml")));
-        } else {
-            m_view->setSource(QUrl(QStringLiteral("qrc:/qt/qml/org/verna/verna/ProjectMonitor.qml")));
-        }
-        root = m_view->rootObject();
         break;
     }
-    if (root && duration > 0) {
+    if (duration > 0) {
         root->setProperty("duration", duration);
     }
     return true;
