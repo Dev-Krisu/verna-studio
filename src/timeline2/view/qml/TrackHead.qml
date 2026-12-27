@@ -603,7 +603,7 @@ Item {
                 // drop from effects list
                 trackHeadRoot.controller.addTrackEffect(trackHeadRoot.trackId, dropData);
             } else {
-                trackHeadRoot.controller.copyTrackEffect(trackHeadRoot.trackId, dropSource);
+                trackHeadRoot.controller.copyTrackEffect(trackHeadRoot.trackId, dropSource, dropData);
             }
             drag.acceptProposedAction()
         }

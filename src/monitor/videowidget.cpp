@@ -358,25 +358,32 @@ bool VideoWidget::isReady() const
 
 void VideoWidget::requestSeek(int position, bool noAudioScrub)
 {
+    if (!m_producer) {
+        return;
+    }
     m_producer->seek(position);
     if (!m_consumer) {
         return;
     }
-    if (!qFuzzyIsNull(m_producer->get_speed())) {
+    const double speed = m_producer->get_speed();
+    if (!qFuzzyIsNull(speed)) {
         m_consumer->purge();
     }
-    restartConsumer();
-    m_consumer->set("refresh", 1);
-    if (KdenliveSettings::audio_scrub() && !noAudioScrub) {
+    if (KdenliveSettings::audio_scrub() && !noAudioScrub && !qFuzzyCompare(speed, 1.) && speed >= -6. && speed <= 6.) {
         m_consumer->set("volume", KdenliveSettings::volume() / 100.0);
         m_consumer->set("scrub_audio", 1);
     } else {
         m_consumer->set("scrub_audio", 0);
     }
+    restartConsumer();
+    m_consumer->set("refresh", 1);
 }
 
 void VideoWidget::requestRefresh(bool slowRefresh)
 {
+    if (!m_consumer || !m_producer) {
+        return;
+    }
     const int delay = slowRefresh ? 100 : 10;
     if (m_refreshTimer.isActive()) {
         // Never postpone a refresh. While the user drags a slider, the picture would not change until the end.
@@ -410,7 +417,7 @@ void VideoWidget::refresh()
 
 bool VideoWidget::checkFrameNumber(int pos, bool isPlaying)
 {
-    if (!m_producer) {
+    if (!m_producer || !m_consumer) {
         return false;
     }
     const double speed = m_producer->get_speed();
@@ -1052,10 +1059,11 @@ void VideoWidget::purgeCache()
     if (pCore->isAudioInvalidationPaused()) {
         return;
     }
-    if (m_consumer) {
-        // m_consumer->set("buffer", 1);
+    if (m_consumer && m_producer) {
+        const double speed = m_producer->get_speed();
+        const int next = m_proxy->getPosition() + (qFuzzyIsNull(speed) ? 0 : (speed > 0 ? 1 : -1));
         m_consumer->purge();
-        m_producer->seek(m_proxy->getPosition() + 1);
+        m_producer->seek(qBound(0, next, qMax(0, m_maxProducerPosition)));
     }
 }
 
@@ -1243,22 +1251,22 @@ bool VideoWidget::switchPlay(bool play, double speed)
                 return false;
             }
         }
-        double current_speed = m_producer->get_speed();
+        const double current_speed = m_producer->get_speed();
+        const bool scrub = KdenliveSettings::audio_scrub() && !qFuzzyCompare(speed, 1.0) && speed >= -6. && speed <= 6.;
+        m_consumer->set("scrub_audio", int(scrub));
+        m_consumer->set("volume", KdenliveSettings::volume() / 100.);
         setProducerSpeed(speed);
-        if (qFuzzyCompare(speed, 1.0) || speed < -6. || speed > 6.) {
-            m_consumer->set("scrub_audio", 0);
-        } else if (KdenliveSettings::audio_scrub()) {
-            m_consumer->set("scrub_audio", 1);
-        }
         if (qFuzzyIsNull(current_speed)) {
             if (m_maxProducerPosition - m_consumer->position() < 6) {
                 m_consumer->set("prefill", 1);
             } else {
                 m_consumer->set("prefill", 6);
             }
-            m_consumer->start();
+            if (!restartConsumer()) {
+                setProducerSpeed(0);
+                return false;
+            }
             m_consumer->set("refresh", 1);
-            m_consumer->set("volume", KdenliveSettings::volume() / 100.);
         } else {
             // Speed change, purge to reduce latency
             m_consumer->purge();
@@ -1296,29 +1304,30 @@ void VideoWidget::setProducerSpeed(double speed)
 
 bool VideoWidget::playZone(int in, int out, bool startFromIn, bool loop, bool zoneMode)
 {
-    double current_speed = m_producer->get_speed();
+    if (!m_producer || !m_consumer || in < 0 || out <= in) {
+        return false;
+    }
+    // Switching from playback to a loop used to leave the producer at speed
+    // zero when the cursor was inside the range. Drain the old audio first.
+    const int position = getCurrentPos();
+    const int start = startFromIn || position < in || position >= out ? in : position;
+    m_consumer->set("refresh", 0);
     setProducerSpeed(0);
+    m_consumer->purge();
     m_loopOut = out;
     m_loopIn = in;
-    if (qFuzzyIsNull(current_speed)) {
-        if (startFromIn || getCurrentPos() > m_loopOut) {
-            m_producer->seek(m_loopIn);
-        }
-        m_consumer->start();
-        setProducerSpeed(1.0);
-        m_consumer->set("scrub_audio", 0);
-        m_consumer->set("refresh", 1);
-        m_consumer->set("volume", KdenliveSettings::volume() / 100.);
-    } else if (getCurrentPos() > m_loopOut) {
-        // Speed change, purge to reduce latency
-        m_consumer->set("refresh", 0);
-        m_producer->seek(m_loopIn);
-        m_consumer->purge();
-        setProducerSpeed(1.0);
-        m_consumer->set("refresh", 1);
-    }
     m_isZoneMode = zoneMode;
     m_isLoopMode = loop;
+    m_producer->seek(start);
+    m_consumer->set("scrub_audio", 0);
+    m_consumer->set("volume", KdenliveSettings::volume() / 100.);
+    setProducerSpeed(1.);
+    if (!restartConsumer()) {
+        setProducerSpeed(0);
+        resetZoneMode();
+        return false;
+    }
+    m_consumer->set("refresh", 1);
     return true;
 }
 

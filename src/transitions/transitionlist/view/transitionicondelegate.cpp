@@ -76,37 +76,34 @@ void TransitionIconDelegate::paint(QPainter *painter, const QStyleOptionViewItem
     QRect textRect = option.rect;
     textRect.setTop(iconRect.bottom() + 5);
 
-    // Get movie
-    QMovie *movie = getMovie(transitionId);
-    if (movie) {
-        // Draw the current frame of the movie
-        int max = movie->frameCount() / 2;
-        if (max == 0) {
-            max = 20;
+    // Only the hovered item needs an animation. Repainting adjacent items
+    // should not decode the first half of each WebP again.
+    QPixmap preview;
+    if (m_currentTransitionId == transitionId && m_animatedMovie && m_animatedMovie->state() == QMovie::Running) {
+        preview = m_animatedMovie->currentPixmap();
+    } else if (auto *cached = m_previews.object(transitionId)) {
+        preview = *cached;
+    } else if (auto *movie = getMovie(transitionId)) {
+        // WebP readers may only support sequential access. Bound the work
+        // for long custom animations and keep only the resulting thumbnail.
+        const int middle = qMin(20, movie->frameCount() / 2);
+        for (int frame = 0; frame <= middle && movie->jumpToNextFrame(); ++frame) {
+            preview = movie->currentPixmap();
         }
-        if (movie->state() == QMovie::NotRunning) {
-            movie->start();
-            movie->setPaused(true);
-            int i = 0;
-            while (i < max) {
-                movie->jumpToNextFrame();
-                i++;
-            }
+        if (!preview.isNull()) {
+            preview = preview.scaled(m_iconSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            const int cost = qMax(1, (preview.width() * preview.height() * 4 + 1023) / 1024);
+            m_previews.insert(transitionId, new QPixmap(preview), cost);
         }
-        QPixmap currentFrame = movie->currentPixmap().scaled(iconRect.size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
-
-        // Center the frame in the icon rect
-        QRect frameRect = QRect(iconRect.left() + (iconRect.width() - currentFrame.width()) / 2,
-                                iconRect.top() + (iconRect.height() - currentFrame.height()) / 2, currentFrame.width(), currentFrame.height());
-
-        painter->drawPixmap(frameRect, currentFrame);
-    } else {
-        // Draw default pixmap
-        QPixmap preview = m_defaultPixmap;
-        QRect previewRect = QRect(iconRect.left() + (iconRect.width() - preview.width()) / 2, iconRect.top() + (iconRect.height() - preview.height()) / 2,
-                                  preview.width(), preview.height());
-        painter->drawPixmap(previewRect, preview);
     }
+    if (preview.isNull()) {
+        preview = m_defaultPixmap;
+    }
+    const QSize size = preview.size().scaled(iconRect.size(), Qt::KeepAspectRatio);
+    QRect frameRect(QPoint(), size);
+    frameRect.moveCenter(iconRect.center());
+    painter->setRenderHint(QPainter::SmoothPixmapTransform);
+    painter->drawPixmap(frameRect, preview);
 
     // Draw transition name
     const QString name = index.data(Qt::DisplayRole).toString();
@@ -134,10 +131,17 @@ QSize TransitionIconDelegate::sizeHint(const QStyleOptionViewItem &option, const
     return QSize(m_iconSize.width(), m_iconSize.height() + option.fontMetrics.lineSpacing() + 4);
 }
 
-QMovie *TransitionIconDelegate::getMovie(QString transitionId, bool animate) const
+void TransitionIconDelegate::clearPreviews()
+{
+    m_previews.clear();
+    m_animatedMovie.reset();
+    m_currentTransitionId.clear();
+}
+
+QMovie *TransitionIconDelegate::getMovie(const QString &transitionId, bool animate) const
 {
     // Check if we already have this movie
-    if (m_currentTransitionId == transitionId && m_animatedMovie) {
+    if (animate && m_currentTransitionId == transitionId && m_animatedMovie) {
         return m_animatedMovie.get();
     }
 

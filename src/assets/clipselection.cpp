@@ -402,9 +402,8 @@ void ClipSelection::reset(const QList<Section> &sections, const QString &text)
 
 bool ClipSelection::change(const QList<int> &clips, const QString &text, const Change &change, bool finished)
 {
-    // Pause audio invalidation while any edit is applied, so changing colors, tone, curve,
-    // volume, equalizer or any other setting does not force the audio pipeline to re-decode
-    // on every tick. The guard resets on every return path (including early returns).
+    // Preserve the playback buffer while applying an edit. Mark each affected
+    // sequence's audio thumbnail dirty once when the outermost guard exits.
     pCore->setAudioInvalidationPaused(true);
     struct ScopeGuard {
         ~ScopeGuard() { pCore->setAudioInvalidationPaused(false); }

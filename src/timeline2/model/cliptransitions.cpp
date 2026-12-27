@@ -13,6 +13,7 @@
 #include "magnetictrack.hpp"
 #include "timelinemodel.hpp"
 #include "trackmodel.hpp"
+#include "transitions/transitionsrepository.hpp"
 
 #include <KLocalizedString>
 #include <algorithm>
@@ -42,7 +43,7 @@ int ClipTransitions::closestJoin(int trackId, int frame) const
         return -1;
     }
     const auto track = m_timeline.getTrackById_const(trackId);
-    if (track->isAudioTrack()) {
+    if (track->isAudioTrack() || track->isLocked()) {
         return -1;
     }
     int closest = -1;
@@ -108,13 +109,22 @@ std::vector<int> ClipTransitions::wantedJoins(const std::unordered_set<int> &sel
 
 bool ClipTransitions::add(const std::vector<int> &joins, const QString &assetId)
 {
+    if (!TransitionsRepository::get()->exists(assetId) || TransitionsRepository::get()->isAudio(assetId)) {
+        return false;
+    }
     Fun undo = []() { return true; };
     Fun redo = []() { return true; };
     QString error = i18n("A transition needs two clips next to each other");
     int last = -1;
     for (int clipId : joins) {
-        const bool done = m_timeline.getTrackById_const(m_timeline.getClipTrackId(clipId))->hasStartMix(clipId) ? replace(clipId, assetId, undo, redo)
-                                                                                                               : create(clipId, assetId, undo, redo, error);
+        if (!m_timeline.isClip(clipId) || !m_timeline.isTrack(m_timeline.getClipTrackId(clipId))) {
+            continue;
+        }
+        const auto track = m_timeline.getTrackById_const(m_timeline.getClipTrackId(clipId));
+        if (track->isAudioTrack()) {
+            continue;
+        }
+        const bool done = track->hasStartMix(clipId) ? replace(clipId, assetId, undo, redo) : create(clipId, assetId, undo, redo, error);
         if (done) {
             last = clipId;
         }
@@ -256,7 +266,7 @@ bool ClipTransitions::create(int clipId, const QString &assetId, Fun &undo, Fun 
         const bool done =
             clipBefore(join.second) == join.first && m_timeline.requestClipMix(isSound ? QString() : assetId, {join.first, join.second}, durations, track,
                                                                               m_timeline.getItemPosition(join.second), true, true, true, local_undo, local_redo, false);
-        if (!done && !isSound) {
+        if (!done) {
             return fail();
         }
     }

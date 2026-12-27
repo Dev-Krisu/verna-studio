@@ -5,7 +5,8 @@
 
 #pragma once
 
-#include <QHash>
+#include <QCache>
+#include <memory>
 #include <QMovie>
 #include <QPixmap>
 #include <QStyledItemDelegate>
@@ -30,9 +31,12 @@ public:
      * @param transitionId The ID of the transition
      * @return A pointer to the QMovie, or nullptr if not found
      */
-    QMovie *getMovie(QString transitionId, bool animate = false) const;
+    QMovie *getMovie(const QString &transitionId, bool animate = false) const;
+    void clearPreviews();
 
 private:
+    // Cache one frame per preview, with a bounded memory budget in KiB.
+    mutable QCache<QString, QPixmap> m_previews{8192};
     mutable std::unique_ptr<QMovie> m_movie;
     mutable std::unique_ptr<QMovie> m_animatedMovie;
     mutable QString m_currentTransitionId;

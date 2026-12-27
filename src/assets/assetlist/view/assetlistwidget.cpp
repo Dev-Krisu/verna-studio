@@ -70,8 +70,12 @@ AssetListView::AssetListView(QWidget *parent)
 
 void AssetListView::startDrag(Qt::DropActions supportedActions)
 {
+    QMimeData *data = model()->mimeData(selectedIndexes());
+    if (!data) {
+        return;
+    }
     auto drag = new QDrag(this);
-    drag->setMimeData(model()->mimeData(selectedIndexes()));
+    drag->setMimeData(data);
     auto index = currentIndex();
     QIcon icon = index.data(Qt::DecorationRole).value<QIcon>();
     if (!icon.isNull()) {
@@ -552,7 +556,7 @@ void AssetListWidget::activate(const QModelIndex &ix)
         return;
     }
     const QString assetId = m_model->data(m_proxyModel->mapToSource(ix), AssetTreeModel::IdRole).toString();
-    if (assetId != QLatin1String("root")) {
+    if (!assetId.isEmpty() && assetId != QLatin1String("root")) {
         Q_EMIT activateAsset(getMimeData(assetId));
     } else {
         m_effectsTree->setExpanded(ix, !m_effectsTree->isExpanded(ix));

@@ -343,7 +343,7 @@ Rectangle {
                 clipRoot.controller.addClipEffect(clipRoot.clipId, dropData)
                 focusTarget = true
             } else {
-                clipRoot.controller.copyClipEffect(clipRoot.clipId, dropSource)
+                clipRoot.controller.copyClipEffect(clipRoot.clipId, dropSource, dropData)
                 dropSource = dropSource.trim();
                 if (dropSource) {
                     let lastChar = dropSource.slice(-1)

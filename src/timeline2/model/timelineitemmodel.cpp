@@ -824,45 +824,41 @@ void TimelineItemModel::rebuildMixer()
     }
 }
 
-bool TimelineItemModel::copyClipEffect(int clipId, const QString sourceId)
+bool TimelineItemModel::copyClipEffect(int clipId, const QString &sourceId, const QString &effectId)
 {
-    QStringList source = sourceId.split(QLatin1Char(','));
-    Q_ASSERT(m_allClips.count(clipId) && source.count() == 5);
-    int itemType = source.at(0).toInt();
-    int itemId = source.at(1).toInt();
-    int itemRow = source.at(2).toInt();
-    const QUuid uuid(source.at(3));
-    bool singleTarget = source.at(4).toInt() & 1;
-    std::shared_ptr<EffectStackModel> effectStack = pCore->getItemEffectStack(uuid, itemType, itemId);
+    if (!isClip(clipId)) {
+        return false;
+    }
+    const QStringList source = sourceId.split(QLatin1Char(','));
+    int itemRow = -1;
+    const auto effectStack = EffectStackModel::resolveDragSource(source, effectId, itemRow);
     if (effectStack == nullptr) {
         pCore->displayMessage(i18n("Cannot add effect to clip"), MessageType::ErrorMessage);
         return false;
     }
+    const bool singleTarget = source.at(4).toInt() & 1;
+    std::unordered_set<int> targets;
     if (!singleTarget && m_singleSelectionMode && m_currentSelection.count(clipId)) {
-        // only operate on the selected item
+        targets = m_currentSelection;
+    } else if (!singleTarget && m_groups->isInGroup(clipId)) {
+        const int group = m_groups->getRootId(clipId);
+        if (group > -1) {
+            targets = m_groups->getLeaves(group);
+        }
+    }
+    if (!targets.empty()) {
         Fun undo = []() { return true; };
         Fun redo = []() { return true; };
-        for (auto &s : m_currentSelection) {
-            if (isClip(s)) {
-                m_allClips.at(s)->copyEffectWithUndo(effectStack, itemRow, undo, redo);
+        bool copied = false;
+        for (int target : targets) {
+            if (isClip(target) && m_allClips.at(target)->copyEffectWithUndo(effectStack, itemRow, undo, redo)) {
+                copied = true;
             }
         }
-        pCore->pushUndo(undo, redo, i18n("Copy effect"));
-        return true;
-    } else if (!singleTarget && m_groups->isInGroup(clipId)) {
-        int parentGroup = m_groups->getRootId(clipId);
-        if (parentGroup > -1) {
-            Fun undo = []() { return true; };
-            Fun redo = []() { return true; };
-            std::unordered_set<int> sub = m_groups->getLeaves(parentGroup);
-            for (auto &s : sub) {
-                if (isClip(s)) {
-                    m_allClips.at(s)->copyEffectWithUndo(effectStack, itemRow, undo, redo);
-                }
-            }
+        if (copied) {
             pCore->pushUndo(undo, redo, i18n("Copy effect"));
-            return true;
         }
+        return copied;
     }
     return m_allClips.at(clipId)->copyEffect(effectStack, itemRow);
 }

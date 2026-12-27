@@ -797,16 +797,14 @@ bool ClipModel::copyEffect(const std::shared_ptr<EffectStackModel> &stackModel, 
 {
     QWriteLocker locker(&m_lock);
     QDomDocument doc;
-    m_effectStack->copyXmlEffect(stackModel->rowToXml(rowId, doc));
-    return true;
+    return m_effectStack->copyXmlEffect(stackModel->rowToXml(rowId, doc));
 }
 
 bool ClipModel::copyEffectWithUndo(const std::shared_ptr<EffectStackModel> &stackModel, int rowId, Fun &undo, Fun &redo)
 {
     QWriteLocker locker(&m_lock);
     QDomDocument doc;
-    m_effectStack->copyXmlEffectWithUndo(stackModel->rowToXml(rowId, doc), undo, redo);
-    return true;
+    return m_effectStack->copyXmlEffectWithUndo(stackModel->rowToXml(rowId, doc), undo, redo);
 }
 
 bool ClipModel::importEffects(std::shared_ptr<EffectStackModel> stackModel)

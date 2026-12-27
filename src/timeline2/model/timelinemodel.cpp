@@ -6231,6 +6231,9 @@ const std::shared_ptr<TrackModel> TimelineModel::getTrackById_const(int trackId)
 
 bool TimelineModel::addTrackEffect(int trackId, const QString &effectId)
 {
+    if ((trackId != -1 && !isTrack(trackId)) || !EffectsRepository::get()->exists(effectId)) {
+        return false;
+    }
     if (trackId == -1) {
         if (m_masterStack == nullptr || m_masterStack->appendEffect(effectId) == false) {
             QString effectName = EffectsRepository::get()->getName(effectId);
@@ -6248,16 +6251,13 @@ bool TimelineModel::addTrackEffect(int trackId, const QString &effectId)
     return true;
 }
 
-bool TimelineModel::copyTrackEffect(int trackId, const QString &sourceId)
+bool TimelineModel::copyTrackEffect(int trackId, const QString &sourceId, const QString &effectId)
 {
-    QStringList source = sourceId.split(QLatin1Char(','));
-    Q_ASSERT(source.count() >= 4);
-    int itemType = source.at(0).toInt();
-    int itemId = source.at(1).toInt();
-    int itemRow = source.at(2).toInt();
-    const QUuid uuid(source.at(3));
-    std::shared_ptr<EffectStackModel> effectStack = pCore->getItemEffectStack(uuid, itemType, itemId);
-
+    int itemRow = -1;
+    const auto effectStack = EffectStackModel::resolveDragSource(sourceId.split(QLatin1Char(',')), effectId, itemRow);
+    if (!effectStack || (trackId != -1 && !isTrack(trackId))) {
+        return false;
+    }
     if (trackId == -1) {
         QWriteLocker locker(&m_lock);
         if (m_masterStack == nullptr || m_masterStack->copyEffect(effectStack->getEffectStackRow(itemRow), PlaylistState::Disabled) ==
@@ -6283,7 +6283,9 @@ std::shared_ptr<ClipModel> TimelineModel::getClipPtr(int clipId) const
 
 QVariantList TimelineModel::addClipEffect(int clipId, const QString &effectId, bool notify)
 {
-    Q_ASSERT(m_allClips.count(clipId) > 0);
+    if (!isClip(clipId) || !EffectsRepository::get()->exists(effectId)) {
+        return {};
+    }
     bool result = false;
     QVariantList affectedClips;
     std::unordered_set<int> items;

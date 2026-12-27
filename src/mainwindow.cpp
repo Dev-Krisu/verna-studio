@@ -457,6 +457,9 @@ void MainWindow::init()
     m_compositionList = new TransitionListWidget(includeList, tenBit, this);
     connect(m_compositionList, &TransitionListWidget::activateAsset, this, [this](const QVariantMap &data) {
         const QString id = data.value(QStringLiteral("kdenlive/composition")).toString();
+        if (!TransitionsRepository::get()->exists(id) || !getCurrentTimeline() || getCurrentTimeline()->loading) {
+            return;
+        }
         const AssetListType::AssetType type = TransitionsRepository::get()->getType(id);
         if (type == AssetListType::AssetType::VideoTransition || type == AssetListType::AssetType::LumaTransition) {
             addTransition(id);
@@ -2533,6 +2536,9 @@ void MainWindow::slotAddEffect(QAction *result)
 
 void MainWindow::addEffect(const QString &effectId)
 {
+    if (!EffectsRepository::get()->exists(effectId)) {
+        return;
+    }
     if (m_assetPanel->effectStackOwner().type == KdenliveObjectType::BinClip || m_clipMonitor->isActive()) {
         // Pass the command to bin
         pCore->activeBin()->slotAddEffect({}, {effectId});
@@ -2542,30 +2548,49 @@ void MainWindow::addEffect(const QString &effectId)
             pCore->displayMessage(i18n("Cannot add effect to active item"), ErrorMessage);
         }
     } else {
-        addEffectToSelection(effectId);
+        addEffectAtPlayhead(effectId);
     }
 }
 
 void MainWindow::addEffectAtPlayhead(const QString &effectId)
 {
-    const std::shared_ptr<TimelineItemModel> model = getCurrentTimeline()->model();
+    auto *timeline = getCurrentTimeline();
+    if (!timeline || timeline->loading || !timeline->model() || !EffectsRepository::get()->exists(effectId)) {
+        return;
+    }
+    const auto model = timeline->model();
     const auto hasSelectedClip = [&model]() {
         const std::unordered_set<int> selection = model->getCurrentSelection();
         return std::any_of(selection.cbegin(), selection.cend(), [&model](int id) { return model->isClip(id); });
     };
     if (!hasSelectedClip()) {
         const KdenliveObjectType owner = m_assetPanel->effectStackOwner().type;
-        if ((owner == KdenliveObjectType::TimelineTrack || owner == KdenliveObjectType::Master) && m_assetPanel->addEffect(effectId)) {
+        if (owner == KdenliveObjectType::TimelineTrack || owner == KdenliveObjectType::Master) {
+            if (!m_assetPanel->addEffect(effectId)) {
+                pCore->displayMessage(i18n("Cannot add effect to active item"), ErrorMessage);
+            }
             return;
         }
-        selectClipAtPlayhead();
+        if (EffectsRepository::get()->isAudioEffect(effectId)) {
+            const int clip = timeline->controller()->effectTargetAtPlayhead(true);
+            if (clip < 0) {
+                return;
+            }
+            model->requestAddToSelection(clip, true);
+            timeline->controller()->showAsset(clip);
+        } else {
+            selectClipAtPlayhead();
+        }
     }
     addEffectToSelection(effectId);
 }
 
 void MainWindow::addTransition(const QString &transitionId)
 {
-    getCurrentTimeline()->controller()->addTransition(transitionId);
+    auto *timeline = getCurrentTimeline();
+    if (timeline && !timeline->loading && timeline->model()) {
+        timeline->controller()->addTransition(transitionId);
+    }
 }
 
 void MainWindow::addTitle(const QString &styleId)

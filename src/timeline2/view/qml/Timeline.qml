@@ -1431,7 +1431,7 @@ function getTrackColor(audio, header) {
                                 // drop from effects list
                                 root.controller.addTrackEffect(-1, trackEffectDrop.dropData);
                             } else {
-                                root.controller.copyTrackEffect(-1, trackEffectDrop.dropSource);
+                                root.controller.copyTrackEffect(-1, trackEffectDrop.dropSource, trackEffectDrop.dropData);
                             }
                             dropSource = ''
                             drag.acceptProposedAction()

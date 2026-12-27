@@ -2081,16 +2081,18 @@ void TimelineController::switchGuide(int frame, bool deleteOnly, bool showGui)
 void TimelineController::addAsset(const QVariantMap &data)
 {
     const auto selection = m_model->getCurrentSelection();
-    if (!selection.empty()) {
+    // A group can contain subtitles and compositions as well as clips.
+    const auto clip = std::find_if(selection.cbegin(), selection.cend(), [this](int id) { return m_model->isClip(id); });
+    if (clip != selection.cend()) {
         const QString effect = data.value(QStringLiteral("kdenlive/effect")).toString();
-        QVariantList effectSelection = m_model->addClipEffect(*selection.begin(), effect, false);
+        const QVariantList effectSelection = m_model->addClipEffect(*clip, effect);
         if (KdenliveSettings::seekonaddeffect() && effectSelection.count() == 1) {
             // Move timeline cursor inside clip if it is not
             int cid = effectSelection.first().toInt();
             int in = m_model->getClipPosition(cid);
             int out = in + m_model->getClipPlaytime(cid);
             int position = pCore->getMonitorPosition();
-            if (position < in || position > out) {
+            if (position < in || position >= out) {
                 Q_EMIT seeked(in);
             }
         }
@@ -2647,25 +2649,41 @@ QPair<int, int> TimelineController::getAvTracksCount() const
     return m_model->getAVtracksCount();
 }
 
-void TimelineController::addEffectToCurrentClip(const QStringList &effectData)
+int TimelineController::effectTargetAtPlayhead(bool audio) const
 {
-    QList<int> activeClips;
-    for (int track = m_model->getTracksCount() - 1; track >= 0; track--) {
-        int trackIx = m_model->getTrackIndexFromPosition(track);
-        int cid = m_model->getClipByPosition(trackIx, pCore->getMonitorPosition());
-        if (cid > -1) {
-            activeClips << cid;
+    const int position = pCore->getMonitorPosition();
+    auto tracks = m_model->getTracksIds(audio);
+    if (audio && tracks.removeOne(m_activeTrack)) {
+        tracks.prepend(m_activeTrack);
+    }
+    for (int track : std::as_const(tracks)) {
+        if (m_model->trackIsLocked(track)) {
+            continue;
+        }
+        const int clip = m_model->getClipByPosition(track, position);
+        if (clip >= 0 && m_model->getClipState(clip).first != PlaylistState::Disabled) {
+            return clip;
         }
     }
-    if (!activeClips.isEmpty()) {
-        if (effectData.count() >= 4) {
-            QString effectString = effectData.at(1) + QStringLiteral("-") + effectData.at(2) + QStringLiteral("-") + effectData.at(3);
-            m_model->copyClipEffect(activeClips.first(), effectString);
-        } else if (!m_model->addClipEffect(activeClips.first(), effectData.constFirst()).isEmpty()) {
-            // Effect dropped from the effects list: select the clip and open its effect stack, like a drop on the timeline clip
-            m_model->requestAddToSelection(activeClips.first(), true);
-            showAsset(activeClips.first());
-        }
+    return -1;
+}
+
+void TimelineController::addEffectToCurrentClip(const QStringList &effectData)
+{
+    if (!m_model || effectData.isEmpty() || !EffectsRepository::get()->exists(effectData.constFirst())) {
+        return;
+    }
+    const QString &effect = effectData.constFirst();
+    const int clip = effectTargetAtPlayhead(EffectsRepository::get()->isAudioEffect(effect));
+    if (clip < 0) {
+        return;
+    }
+    if (effectData.size() > 2 || (effectData.size() == 2 && !effectData.at(1).isEmpty())) {
+        // Preserve the UUID and modifiers from EffectStackView::startDrag.
+        m_model->copyClipEffect(clip, effectData.mid(1).join(QLatin1Char(',')), effect);
+    } else if (!m_model->addClipEffect(clip, effect).isEmpty()) {
+        m_model->requestAddToSelection(clip, true);
+        showAsset(clip);
     }
 }
 

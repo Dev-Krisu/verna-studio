@@ -911,7 +911,7 @@ int TrackModel::getClipByPosition(int position, int playlist)
     int cid = prod->get_int("_kdenlive_cid");
     if (playlist == -1) {
         if (hasStartMix(cid)) {
-            if (position < m_allClips[cid]->getPosition() + m_allClips[cid]->getMixCutPosition()) {
+            if (position < m_allClips[cid]->getPosition() + m_allClips[cid]->getMixDuration() - m_allClips[cid]->getMixCutPosition()) {
                 return m_mixList.key(cid, -1);
             }
         }

@@ -89,7 +89,7 @@ public:
        @param text is the new track name.
     */
     Q_INVOKABLE void setTrackName(int trackId, const QString &text);
-    Q_INVOKABLE bool copyClipEffect(int clipId, const QString sourceId);
+    Q_INVOKABLE bool copyClipEffect(int clipId, const QString &sourceId, const QString &effectId);
     /** @brief returns the lower video track index in timeline.
      **/
     QList<int> getActiveAudioTrackIndexes() const;

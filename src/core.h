@@ -19,6 +19,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QObject>
 #include <QPoint>
 #include <QQmlEngine>
+#include <QSet>
 #include <QTextEdit>
 #include <QThreadPool>
 #include <QTimer>
@@ -243,8 +244,7 @@ public:
     void invalidateAudio(ObjectId itemId);
     /** @brief Mark an audio range as invalid for timeline preview */
     void invalidateAudioRange(const QUuid &uuid, int in, int out);
-    /** @brief Pause/resume invalidateAudio() during slider drags. While paused, invalidateAudio() is a no-op,
-        so dragging a sound slider does not force the audio pipeline to re-decode on every tick. */
+    /** @brief Batch audio thumbnail invalidations until the outermost edit completes. */
     void setAudioInvalidationPaused(bool paused);
     bool isAudioInvalidationPaused() const;
     void prepareShutdown();
@@ -446,9 +446,9 @@ private:
     QTimer m_hideTimer;
     /** @brief Used to detect when file watchers are paused in case of low available file descriptors. */
     bool m_fileWatcherStopped{false};
-    /** @brief When true, invalidateAudio() is a no-op. Set while dragging sound sliders
-        so the audio pipeline is not re-decoded on every tick. */
-    bool m_audioInvalidationPaused{false};
+    int m_audioInvalidationDepth{0};
+    QSet<QString> m_pendingAudioInvalidations;
+    void invalidateBinAudio(const QString &binId);
     void resetThumbProfile();
     /** @brief Build the Splash Screen.
      *  @param firstRun if true, we display the First start Quick Config dialog

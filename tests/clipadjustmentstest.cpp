@@ -476,6 +476,7 @@ TEST_CASE("Basic settings of clips", "[ClipAdjustments]")
 
         const auto effect = timeline->getTrackEffectStackModel(audioTrack)->getBuiltInEffect("verna.equalizer3");
         REQUIRE(isEnabled(effect));
+        CHECK(QString::fromUtf8(effect->getAsset()->get("av.t")) == QLatin1String("o"));
         track.setSoundToolsHidden(true);
         CHECK_FALSE(isEnabled(effect));
         {

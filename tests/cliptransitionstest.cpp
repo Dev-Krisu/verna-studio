@@ -119,6 +119,9 @@ TEST_CASE("Transitions between clips", "[ClipTransitions]")
         REQUIRE(transitions.add({second, third}, dissolve));
         REQUIRE(undoStack->count() == steps + 1);
         REQUIRE(track->mixCount() == 2);
+        const int cut = timeline->getItemLogicalPosition(third);
+        REQUIRE(timeline->getClipByPosition(main, cut - 1) == second);
+        REQUIRE(timeline->getClipByPosition(main, cut) == third);
         REQUIRE(timeline->checkConsistency());
         undoStack->undo();
         REQUIRE(track->mixCount() == 0);
@@ -145,8 +148,30 @@ TEST_CASE("Transitions between clips", "[ClipTransitions]")
             const QString id = QStringLiteral("verna.") + QLatin1String(name);
             REQUIRE(TransitionsRepository::get()->exists(id));
         }
+        const auto parameter = [&](const QString &name) {
+            const auto params = track->getMixParams(second).second;
+            for (const auto &param : params) {
+                if (param.first == name) {
+                    return param.second.toString();
+                }
+            }
+            return QString();
+        };
+        REQUIRE_FALSE(transitions.add({second}, QStringLiteral("missing.transition")));
+        REQUIRE(undoStack->count() == steps);
         REQUIRE(transitions.add({second}, QStringLiteral("verna.circle")));
         REQUIRE(track->getMixParams(second).first == QLatin1String("verna.circle"));
+        REQUIRE(parameter(QStringLiteral("resource")) == QLatin1String("%luma16.pgm"));
+        const int audio = timeline->getClipSplitPartner(second);
+        REQUIRE(audio >= 0);
+        REQUIRE(soundTrack->getMixInfo(audio).first.secondClipId == audio);
+        REQUIRE_FALSE(transitions.add({audio}, QStringLiteral("verna.spin")));
+        REQUIRE(transitions.add({second}, QStringLiteral("verna.spin")));
+        REQUIRE(track->getMixParams(second).first == QLatin1String("verna.spin"));
+        REQUIRE(parameter(QStringLiteral("fix_rotate_x")) == QLatin1String("0=-360;-1=0"));
+        REQUIRE(soundTrack->getMixParams(audio).first == QLatin1String("mix"));
+        undoStack->undo();
+        REQUIRE(parameter(QStringLiteral("resource")) == QLatin1String("%luma16.pgm"));
         REQUIRE(timeline->checkConsistency());
     }
 }

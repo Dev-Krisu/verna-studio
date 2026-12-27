@@ -318,7 +318,7 @@ public:
     Q_INVOKABLE QVariantList addClipEffect(int clipId, const QString &effectId, bool notify = true);
     Q_INVOKABLE bool addTrackEffect(int trackId, const QString &effectId);
     bool removeFade(int clipId, bool fromStart);
-    Q_INVOKABLE bool copyTrackEffect(int trackId, const QString &sourceId);
+    Q_INVOKABLE bool copyTrackEffect(int trackId, const QString &sourceId, const QString &effectId);
     bool adjustEffectLength(int clipId, const QString &effectId, int duration, int initialDuration);
 
     /** @brief Returns the closest snap point within snapDistance

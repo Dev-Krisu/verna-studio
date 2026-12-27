@@ -338,6 +338,9 @@ void EffectTreeModel::editCustomAsset(const QString &newName, const QString &new
 
 QMimeData *EffectTreeModel::mimeData(const QModelIndexList &indexes) const
 {
+    if (indexes.isEmpty() || !indexes.constFirst().isValid()) {
+        return nullptr;
+    }
     QMimeData *mimeData = new QMimeData;
     std::shared_ptr<TreeItem> item = getItemById(int(indexes.first().internalId()));
     if (item) {

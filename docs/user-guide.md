@@ -50,9 +50,11 @@ thumbnail of the first frame. Click one to open it.
   available via the **Title editor…** button.
 - **Effects**: tiles with example pictures in groups. Click to apply to the
   selected clip (or to the clip under the playhead), drag to drop on a clip.
-  **All** opens the full searchable list.
-- **Transitions**: tiles with animated previews; drag one onto the join
-  between two clips.
+  With no clip or track selected, sound effects use the clip under the
+  playhead on the active audio track first. **All** opens the full searchable list.
+- **Transitions** show animated previews. Drag a video transition from the
+  gallery or **All** onto a cut between two clips. Dropping another transition
+  on the same cut replaces the picture transition and keeps the audio crossfade.
 - Dragging clips on the timeline is magnetic by default: neighbors move
   along, gaps close, and the whole move is one undo step.
 
