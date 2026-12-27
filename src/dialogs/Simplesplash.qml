@@ -279,16 +279,8 @@ Window {
                 anchors.left: parent.left
                 anchors.leftMargin: 10
                 anchors.right: notesButton.left
-                textFormat: Text.RichText
-                text: KI18n.i18n("Kdenlive was upgraded. If you like it, consider <a href=\"%1\">getting involved</a> or help <a href=\"%2\">funding</a>.",
-                           "https://kdenlive.org/get-involved/?utm_campaign=kdenlive_inapp&utm_term=splash_upgraded_contribute&utm_content=" + splash.version,
-                           "https://kdenlive.org/fund/?utm_campaign=kdenlive_inapp&utm_term=splash_upgraded_donate&utm_content=" + splash.version)
+                text: KI18n.i18n("Verna Studio has been updated.")
                 wrapMode: Text.Wrap
-                HoverHandler {
-                    enabled: upgradedLabel.hoveredLink
-                    cursorShape: Qt.PointingHandCursor
-                }
-                onLinkActivated: (link) => splash.openLink(link)
             }
             Button {
                 id: notesButton
@@ -298,7 +290,7 @@ Window {
                 property bool buttonPressed: false
                 text: KI18n.i18n("What's New")
                 icon.name: "help-contents"
-                onClicked: splash.openLink("https://kdenlive.org/news/releases/" + splash.version + "?utm_campaign=kdenlive_inapp&utm_term=splash_upgraded_notes&utm_content=" + splash.version)
+                onClicked: splash.openLink("https://github.com/Dev-Krisu/verna/releases")
                 Keys.onPressed: (event)=> {
                     if (event.key === Qt.Key_Return) {
                         buttonPressed = true

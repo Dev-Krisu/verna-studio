@@ -164,7 +164,7 @@ public:
     /** @brief A sequence timecode offset changed, update display in the UI
      */
     void updateSequenceOffset(const QUuid &uuid);
-    /** @brief Check if a file has a kdenlive mime type, returns true if it does.
+    /** @brief Recognize current and legacy project files, including on systems without registered MIME types.
      */
     static bool isKdenliveProjectFile(const QUrl url);
 

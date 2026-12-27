@@ -439,7 +439,7 @@ bool PlaylistClip::hasAlpha() const
         QTextStream in(&inputFile);
         while (!in.atEnd()) {
             const QString line = in.readLine();
-            if (line.contains(png) || line.contains(title) || line.contains(kdenliveAlpha)) {
+            if (line.contains(png) || line.contains(title) || line.contains(QLatin1String(".verna-title")) || line.contains(kdenliveAlpha)) {
                 hasAlpha = true;
                 break;
             }

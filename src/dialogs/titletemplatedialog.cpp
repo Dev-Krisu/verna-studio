@@ -19,7 +19,7 @@ TitleTemplateDialog::TitleTemplateDialog(const QString &folder, QWidget *parent)
 {
     m_view.setupUi(this);
     // Get the list of existing templates
-    const QStringList filter = {QStringLiteral("*.kdenlivetitle")};
+    const QStringList filter = {QStringLiteral("*.verna-title"), QStringLiteral("*.kdenlivetitle")};
     const QString path = folder + QStringLiteral("/titles/");
 
     // Project templates
@@ -47,8 +47,7 @@ TitleTemplateDialog::TitleTemplateDialog(const QString &folder, QWidget *parent)
     if (current > -1) {
         m_view.template_list->comboBox()->setCurrentIndex(current);
     }
-    const QStringList mimeTypeFilters = {QStringLiteral("application/x-kdenlivetitle")};
-    m_view.template_list->setMimeTypeFilters(mimeTypeFilters);
+    m_view.template_list->setNameFilter(filter.join(QLatin1Char(' ')));
     connect(m_view.template_list->comboBox(), static_cast<void (KComboBox::*)(int)>(&KComboBox::currentIndexChanged), this,
             &TitleTemplateDialog::updatePreview);
     connect(m_view.description, &QTextEdit::textChanged, this, &TitleTemplateDialog::updatePreview);

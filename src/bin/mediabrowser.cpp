@@ -238,7 +238,7 @@ void MediaBrowser::initializeView()
     b->setToolTip(i18n("Do not create subfolders in Project Bin"));
     b->setWhatsThis(
         xi18nc("@info:whatsthis",
-               "When enabled, Kdenlive will import all clips contained in the folder and its subfolders without creating the subfolders in Project Bin."));
+               "When enabled, Verna Studio will import all clips contained in the folder and its subfolders without creating the subfolders in Project Bin."));
     connect(b, &QCheckBox::toggled, this, [](bool enabled) { KdenliveSettings::setIgnoresubdirstructure(enabled); });
 
     QCheckBox *b2 = new QCheckBox(i18n("Import image sequence"));
@@ -246,7 +246,7 @@ void MediaBrowser::initializeView()
     connect(b2, &QCheckBox::toggled, this, [](bool enabled) { KdenliveSettings::setAutoimagesequence(enabled); });
     b2->setToolTip(i18n("Try to import an image sequence"));
     b2->setWhatsThis(
-        xi18nc("@info:whatsthis", "When enabled, Kdenlive will look for other images with the same name pattern and import them as an image sequence."));
+        xi18nc("@info:whatsthis", "When enabled, Verna Studio will look for other images with the same name pattern and import them as an image sequence."));
     hlay3->addWidget(b2);
     hlay3->addWidget(b);
     lay->addWidget(tb);

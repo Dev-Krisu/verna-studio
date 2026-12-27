@@ -338,7 +338,7 @@ int main(int argc, char *argv[])
     KLocalizedString::setApplicationDomain("verna");
 
     // Create KAboutData
-    QString otherText = i18n("Based on <a href=\"%1\">Kdenlive</a>, developed independently.", QStringLiteral("https://kdenlive.org"));
+    QString otherText = i18n("Verna Studio is an independent fork of <a href=\"%1\">the original editor</a>.", QStringLiteral("https://kdenlive.org"));
 
     KAboutData aboutData(QByteArray("verna"), QStringLiteral("Verna Studio"), KDENLIVE_VERSION, i18n("An open source video editor."), KAboutLicense::GPL_V3,
                          i18n("Copyright © 2007–2026 Verna Studio contributors"), otherText, QStringLiteral("https://github.com/Dev-Krisu/verna"));

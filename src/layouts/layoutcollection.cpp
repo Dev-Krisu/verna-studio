@@ -150,7 +150,7 @@ void LayoutCollection::loadLayouts()
             QJsonDocument loadDoc(QJsonDocument::fromJson(saveData));
             QVariantList results = loadDoc["kdenliveInfo"].toArray().toVariantList();
             if (results.isEmpty()) {
-                qCDebug(KDENLIVE_LOG) << "// No Kdenlive data found in layout: " << fInfo.absoluteFilePath();
+                qCDebug(KDENLIVE_LOG) << "// No Verna Studio data found in layout: " << fInfo.absoluteFilePath();
                 continue;
             }
             if (layoutId.endsWith(QLatin1String("_vertical"))) {

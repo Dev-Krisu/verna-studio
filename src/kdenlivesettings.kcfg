@@ -677,7 +677,7 @@
     </entry>
 
     <entry name="kdenliverendererpath" type="Path">
-      <label>Kdenlive renderer install path.</label>
+      <label>Verna Studio renderer install path.</label>
       <default></default>
     </entry>
 
@@ -718,7 +718,7 @@
     </entry>
 
     <entry name="maxcachesize" type="Int">
-      <label>Kdenlive will periodically check if the cached data exceeds this limit. Data is in Mb</label>
+      <label>Verna Studio will periodically check if the cached data exceeds this limit. Data is in Mb</label>
       <default>1024</default>
     </entry>
 
@@ -744,7 +744,7 @@
     </entry>
 
     <entry name="lastCacheCheck" type="DateTime">
-      <label>Kdenlive will check every 2 weeks on startup if the cached data exceeds the defined maxcachesize. This is the last checked date</label>
+      <label>Verna Studio will check every 2 weeks on startup if the cached data exceeds the defined maxcachesize. This is the last checked date</label>
       <default></default>
     </entry>
 
@@ -1474,15 +1474,15 @@
       <default>true</default>
     </entry>
     <entry name="lastSeenVersionMajor" type="Int">
-      <label>Last used version of Kdenlive - major.</label>
+      <label>Last used version of Verna Studio - major.</label>
       <default>0</default>
     </entry>
     <entry name="lastSeenVersionMinor" type="Int">
-      <label>Last used version of Kdenlive - minor.</label>
+      <label>Last used version of Verna Studio - minor.</label>
       <default>0</default>
     </entry>
     <entry name="lastSeenVersionMicro" type="Int">
-      <label>Last used version of Kdenlive - micro.</label>
+      <label>Last used version of Verna Studio - micro.</label>
       <default>0</default>
     </entry>
 
@@ -1504,7 +1504,7 @@
         <default>false</default>
         </entry>
         <entry name="titlerVersion" type="Int">
-        <label>Version of the Kdenlivetitler MLT module.</label>
+        <label>Version of the MLT title module.</label>
         <default>0</default>
         </entry>
         <entry name="titlerHGuides" type="Int">

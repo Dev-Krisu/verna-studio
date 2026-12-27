@@ -165,7 +165,7 @@ void GlaxnimateLauncher::onReadyRead()
         int frameNum = pCore->window()->getCurrentTimeline()->model()->getClipPosition(m_parent->m_clipId) + time -
                        pCore->window()->getCurrentTimeline()->model()->getClipIn(m_parent->m_clipId);
         if (frameNum != m_parent->m_frameNum) {
-            qCDebug(KDENLIVE_LOG) << "glaxnimate time =" << time << "=> Kdenlive frameNum =" << frameNum;
+            qCDebug(KDENLIVE_LOG) << "glaxnimate time =" << time << "=> Verna Studio frameNum =" << frameNum;
 
             // Get the image from MLT
             pCore->window()->getCurrentTimeline()->model()->producer().get()->seek(frameNum);

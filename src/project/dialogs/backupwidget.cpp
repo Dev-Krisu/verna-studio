@@ -38,7 +38,7 @@ BackupWidget::BackupWidget(const QUrl &projectUrl, QUrl projectFolder, const QSt
     m_projectWildcard.append(QStringLiteral("-??"));
     m_projectWildcard.append(QStringLiteral("-??"));
     m_projectWildcard.append(QStringLiteral("-??"));
-    m_projectWildcard.append(QStringLiteral("-??.verna"));
+    m_projectWildcard.append(QStringLiteral("-??"));
     QAction *openContainingFolder = new QAction(QIcon::fromTheme(QStringLiteral("edit-find-symbolic"), QIcon::fromTheme(QStringLiteral("edit-find"))), i18n("Open Containing Folder"), this);
     connect(openContainingFolder, &QAction::triggered, [&]() {
         if (backup_list->currentItem()) {
@@ -60,7 +60,7 @@ BackupWidget::~BackupWidget() = default;
 void BackupWidget::slotParseBackupFiles()
 {
     QLocale locale;
-    QStringList filter = {m_projectWildcard};
+    const QStringList filter{m_projectWildcard + QStringLiteral(".verna"), m_projectWildcard + QStringLiteral(".kdenlive")};
     backup_list->clear();
 
     // Parse new XDG backup folder $HOME/.local/share/kdenlive/.backup
@@ -68,7 +68,7 @@ void BackupWidget::slotParseBackupFiles()
     backupFolder.setNameFilters(filter);
     QFileInfoList resultList = backupFolder.entryInfoList(QDir::Files, QDir::Time);
     for (int i = 0; i < resultList.count(); ++i) {
-        const QString fileName = resultList.at(i).baseName();
+        const QString fileName = resultList.at(i).completeBaseName();
         QString label = getDateFromName(locale, fileName);
         if (label.isEmpty()) {
             // Use file timestamp
@@ -76,7 +76,7 @@ void BackupWidget::slotParseBackupFiles()
         }
         if (m_projectWildcard.startsWith(QLatin1Char('*'))) {
             // Displaying all backup files, so add project name in the entries
-            label.prepend(resultList.at(i).fileName().section(QLatin1Char('-'), 0, -7) + QStringLiteral(".kdenlive - "));
+            label.prepend(resultList.at(i).fileName().section(QLatin1Char('-'), 0, -7) + QLatin1Char('.') + resultList.at(i).suffix() + QStringLiteral(" - "));
         }
         auto *item = new QListWidgetItem(label, backup_list);
         item->setData(Qt::UserRole, resultList.at(i).absoluteFilePath());
@@ -90,7 +90,7 @@ void BackupWidget::slotParseBackupFiles()
         QFileInfoList resultList2 = dir.entryInfoList(QDir::Files, QDir::Time);
         for (int i = 0; i < resultList2.count(); ++i) {
             // Get modified time from filename
-            const QString fileName = resultList2.at(i).baseName();
+            const QString fileName = resultList2.at(i).completeBaseName();
             QString label = getDateFromName(locale, fileName);
             if (label.isEmpty()) {
                 // Use file timestamp
@@ -98,7 +98,7 @@ void BackupWidget::slotParseBackupFiles()
             }
             if (m_projectWildcard.startsWith(QLatin1Char('*'))) {
                 // Displaying all backup files, so add project name in the entries
-                label.prepend(resultList2.at(i).fileName().section(QLatin1Char('-'), 0, -7) + QStringLiteral(".kdenlive - "));
+                label.prepend(resultList2.at(i).fileName().section(QLatin1Char('-'), 0, -7) + QLatin1Char('.') + resultList2.at(i).suffix() + QStringLiteral(" - "));
             }
             auto *item = new QListWidgetItem(label, backup_list);
             item->setData(Qt::UserRole, resultList2.at(i).absoluteFilePath());

@@ -483,7 +483,7 @@ void Core::initGUI(const QString &MltPath, const QUrl &Url, const QStringList &c
         if (!ok) {
             KMessageBox::error(
                 m_mainWindow,
-                i18n("The given profile is invalid. We default to the profile \"dv_pal\", but you can change this from Kdenlive's settings panel"));
+                i18n("The given profile is invalid. We default to the profile \"dv_pal\", but you can change this from Verna Studio's settings panel"));
             m_profile = QStringLiteral("dv_pal");
         }
         KdenliveSettings::setDefault_profile(m_profile);
@@ -542,7 +542,7 @@ void Core::initGUI(const QString &MltPath, const QUrl &Url, const QStringList &c
                             QApplication::activeWindow(),
                             i18n("Your system is running out of file descriptors (%1 available). This can lead to crashes. All file monitoring has been "
                                  "stopped to spare some resources. Check if you can increase the limit on your system, or close other applications. You can "
-                                 "disable the file descriptors check from Kdenlive's settings, in the environment page.",
+                                 "disable the file descriptors check from Verna Studio's settings, in the environment page.",
                                  available));
                     });
                     QList<QAction *> list = {ac};
@@ -557,7 +557,7 @@ void Core::initGUI(const QString &MltPath, const QUrl &Url, const QStringList &c
                             QApplication::activeWindow(),
                             i18n("Your system is running out of file descriptors (%1 available). This can lead to crashes. All file monitoring has been "
                                  "stopped to spare some resources. Check if you can increase the limit on your system, or close other applications. You can "
-                                 "disable the file descriptors check from Kdenlive's settings, in the environment page.",
+                                 "disable the file descriptors check from Verna Studio's settings, in the environment page.",
                                  available));
                     });
                     QList<QAction *> list = {ac};
@@ -2504,7 +2504,7 @@ void Core::openDocumentationLink(const QUrl &link)
     }
     if (KMessageBox::questionTwoActions(
             QApplication::activeWindow(),
-            i18n("This will open a browser to display Kdenlive's online documentation at the following url:\n %1", link.toDisplayString()), {},
+            i18n("This will open a browser to display Verna Studio's online documentation at the following url:\n %1", link.toDisplayString()), {},
             KGuiItem(i18n("Open Browser")), KStandardGuiItem::cancel(), QStringLiteral("allow_browser_help")) == KMessageBox::SecondaryAction) {
         // Stop
         return;

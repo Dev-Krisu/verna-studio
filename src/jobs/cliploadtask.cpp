@@ -77,8 +77,11 @@ void ClipLoadTask::start(const ObjectId &owner, const QDomElement &xml, bool thu
 ClipType::ProducerType ClipLoadTask::getTypeForService(const QString &id, const QString &path)
 {
     if (id.isEmpty()) {
-        QString ext = path.section(QLatin1Char('.'), -1);
-        if (ext == QLatin1String("mlt") || ext == QLatin1String("kdenlive")) {
+        const QString ext = QFileInfo(path).suffix().toLower();
+        if (ext == QLatin1String("verna-title") || ext == QLatin1String("kdenlivetitle")) {
+            return ClipType::Text;
+        }
+        if (ext == QLatin1String("mlt") || ext == QLatin1String("verna") || ext == QLatin1String("kdenlive")) {
             return ClipType::Playlist;
         }
         return ClipType::Unknown;

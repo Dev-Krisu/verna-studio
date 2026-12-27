@@ -134,6 +134,8 @@ jobs:
     env:
       CCACHE_DIR: ${{ github.workspace }}\.ccache
       CCACHE_MAXSIZE: 1500M
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+      CCACHE_COMPILERCHECK: content
     timeout-minutes: 180
     outputs:
       zip-path: ${{ steps.package.outputs.zip-path }}
@@ -210,7 +212,7 @@ jobs:
           command -v ccache
           cmake -B build -G Ninja \
             -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
-            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-fpch-preprocess \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DBUILD_TESTING=OFF \
@@ -224,7 +226,9 @@ jobs:
         id: build
         shell: msys2 {0}
         run: |
+          set -o pipefail
           cmake --build build -- -k 0 2>&1 | tee build.log
+          ccache --show-stats
       - name: Install to staging directory
         shell: msys2 {0}
         run: |

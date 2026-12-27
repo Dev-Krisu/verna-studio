@@ -22564,10 +22564,10 @@ msgstr "Nu se poate scrie în fișierul %1"
 #| "Your project file was modified by Kdenlive.\n"
 #| "To make sure you don't lose data, a backup copy called %1 was created."
 msgid ""
-"Your project file was modified by Kdenlive.\n"
+"Your project file was modified by Verna Studio.\n"
 "To make sure you do not lose data, a backup copy called %1 was created."
 msgstr ""
-"Fișierul cu proiect a fost modificat de către Kdenlive.\n"
+"Fișierul cu proiect a fost modificat de către Verna Studio.\n"
 "Pentru a vă asigura că nu pierdeți date, a fost creată o copie de rezervă "
 "numită %1."
 
@@ -23618,7 +23618,7 @@ msgstr "Inserează zona în arborele proiectului"
 #, kde-kuit-format
 msgctxt "@info:whatsthis"
 msgid ""
-"When enabled, Kdenlive will import all clips contained in the folder and its "
+"When enabled, Verna Studio will import all clips contained in the folder and its "
 "subfolders without creating the subfolders in Project Bin."
 msgstr ""
 
@@ -23636,7 +23636,7 @@ msgstr ""
 #, kde-kuit-format
 msgctxt "@info:whatsthis"
 msgid ""
-"When enabled, Kdenlive will look for other images with the same name pattern "
+"When enabled, Verna Studio will look for other images with the same name pattern "
 "and import them as an image sequence."
 msgstr ""
 
@@ -24206,7 +24206,7 @@ msgstr "Profilul există deja"
 #: src/core.cpp:176
 #, kde-format
 msgid ""
-"Kdenlive crashed on last startup.\n"
+"Verna Studio crashed on last startup.\n"
 "Do you want to disable experimental GPU processing (Movit) ?"
 msgstr ""
 
@@ -24226,7 +24226,7 @@ msgstr "Se încarcă proiectul"
 #: src/core.cpp:456
 #, kde-format
 msgid ""
-"The default profile of Kdenlive is not set or invalid, press OK to set it to "
+"The default profile of Verna Studio is not set or invalid, press OK to set it to "
 "a correct value."
 msgstr ""
 
@@ -24248,7 +24248,7 @@ msgstr "Profil"
 #, kde-format
 msgid ""
 "The given profile is invalid. We default to the profile \"dv_pal\", but you "
-"can change this from Kdenlive's settings panel"
+"can change this from Verna Studio's settings panel"
 msgstr ""
 
 #: src/core.cpp:534 src/core.cpp:549 src/titler/unicodedialog.cpp:42
@@ -24262,7 +24262,7 @@ msgid ""
 "Your system is running out of file descriptors (%1 available). This can lead "
 "to crashes. All file monitoring has been stopped to spare some resources. "
 "Check if you can increase the limit on your system, or close other "
-"applications. You can disable the file descriptors check from Kdenlive's "
+"applications. You can disable the file descriptors check from Verna Studio's "
 "settings, in the environment page."
 msgstr ""
 
@@ -24547,7 +24547,7 @@ msgstr "Marcator 2"
 #: src/core.cpp:2479
 #, kde-format
 msgid ""
-"This will open a browser to display Kdenlive's online documentation at the "
+"This will open a browser to display Verna Studio's online documentation at the "
 "following url:\n"
 " %1"
 msgstr ""
@@ -25649,8 +25649,8 @@ msgstr "Netezime: "
 #: src/dialogs/renderwidget.cpp:550
 #, fuzzy, kde-format
 #| msgid "Kdenlive"
-msgid "Close Kdenlive"
-msgstr "Kdenlive"
+msgid "Close Verna Studio"
+msgstr "Verna Studio"
 
 #: src/dialogs/renderwidget.cpp:555
 #, fuzzy, kde-format
@@ -26340,7 +26340,7 @@ msgstr "Alegeți profilul video implicit"
 
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:1566
 #, kde-format
-msgid "Kdenlive must be restarted to change this setting"
+msgid "Verna Studio must be restarted to change this setting"
 msgstr ""
 
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:1694
@@ -26581,12 +26581,12 @@ msgstr ""
 
 #: src/dialogs/Simplesplash.qml:151 src/dialogs/Splash.qml:656 src/main.cpp:309
 #, kde-format
-msgid "Kdenlive"
-msgstr "Kdenlive"
+msgid "Verna Studio"
+msgstr "Verna Studio"
 
 #: src/dialogs/Simplesplash.qml:201
 #, kde-format
-msgid "Kdenlive crashed on last start."
+msgid "Verna Studio crashed on last start."
 msgstr ""
 
 #: src/dialogs/Simplesplash.qml:210
@@ -26600,13 +26600,6 @@ msgstr "Configurare dispozitiv"
 #| msgid "Color"
 msgid "Start Normally"
 msgstr "Culoare"
-
-#: src/dialogs/Simplesplash.qml:283 src/dialogs/Splash.qml:715
-#, kde-format
-msgid ""
-"Kdenlive was upgraded. If you like it, consider <a href=\"%1\">getting "
-"involved</a> or help <a href=\"%2\">funding</a>."
-msgstr ""
 
 #: src/dialogs/Simplesplash.qml:299 src/dialogs/Splash.qml:732
 #, kde-format
@@ -27439,12 +27432,12 @@ msgstr "Stabilește începutul zonei"
 
 #: src/dialogs/Splash.qml:679 src/dialogs/Splash.qml:1068
 #, kde-format
-msgid "Kdenlive crashed on last start. Reset config and restart?"
+msgid "Verna Studio crashed on last start. Reset config and restart?"
 msgstr ""
 
 #: src/dialogs/Splash.qml:760
 #, kde-format
-msgid "Help us make Kdenlive even better"
+msgid "Help us make Verna Studio even better"
 msgstr ""
 
 #: src/dialogs/Splash.qml:765
@@ -27460,8 +27453,8 @@ msgstr ""
 #: src/dialogs/Splash.qml:824
 #, fuzzy, kde-format
 #| msgid "Required for Kdenlive"
-msgid "<h3>Welcome to Kdenlive Quick Setup</h3>"
-msgstr "Necesar pentru Kdenlive"
+msgid "<h3>Welcome to Verna Studio Quick Setup</h3>"
+msgstr "Necesar pentru Verna Studio"
 
 #: src/dialogs/Splash.qml:830
 #, kde-format
@@ -27571,7 +27564,7 @@ msgstr ""
 msgctxt "@info:whatsthis"
 msgid ""
 "Creates a new subtitle with the default length (set in <interface>Settings-"
-">Configure Kdenlive…->Misc</interface>) at the current playhead position/"
+">Configure Verna Studio…->Misc</interface>) at the current playhead position/"
 "frame."
 msgstr ""
 
@@ -28127,14 +28120,14 @@ msgstr "Fișierul temporar nu poate fi creat"
 #, fuzzy, kde-format
 #| msgid "Required for Kdenlive"
 msgctxt "@title:window"
-msgid "Welcome to Kdenlive"
-msgstr "Necesar pentru Kdenlive"
+msgid "Welcome to Verna Studio"
+msgstr "Necesar pentru Verna Studio"
 
 #: src/dialogs/wizard.cpp:69
 #, fuzzy, kde-format
 #| msgid "Required for Kdenlive"
-msgid "Welcome to Kdenlive %1"
-msgstr "Necesar pentru Kdenlive"
+msgid "Welcome to Verna Studio %1"
+msgstr "Necesar pentru Verna Studio"
 
 #: src/dialogs/wizard.cpp:70
 #, kde-format
@@ -28255,7 +28248,7 @@ msgstr ""
 #, kde-format
 msgid ""
 "<li>Missing package: <b>Breeze</b> icons (breeze-icon-theme)<br/>provides "
-"many icons used in Kdenlive. Install recommended</li>"
+"many icons used in Verna Studio. Install recommended</li>"
 msgstr ""
 
 #: src/dialogs/wizard.cpp:382
@@ -28325,7 +28318,7 @@ msgstr ""
 #: src/dialogs/wizard.cpp:682
 #, kde-format
 msgid ""
-"Your MLT installation cannot be found. Install MLT and restart Kdenlive.\n"
+"Your MLT installation cannot be found. Install MLT and restart Verna Studio.\n"
 msgstr ""
 
 #: src/dialogs/wizard.cpp:686
@@ -28634,7 +28627,7 @@ msgstr "Se încarcă proiectul"
 #, kde-format
 msgid ""
 "The document was created in \"%1\" locale, which is not installed on your "
-"system. Please install that language pack. Until then, Kdenlive might not be "
+"system. Please install that language pack. Until then, Verna Studio might not be "
 "able to correctly open the document."
 msgstr ""
 
@@ -28661,8 +28654,8 @@ msgstr "Se încarcă proiectul"
 #, kde-format
 msgid ""
 "This project is unsupported because its document version (%1) is new than "
-"what this Kdenlive release supports (version %2 and older).\n"
-"Please consider upgrading your Kdenlive version."
+"what this Verna Studio release supports (version %2 and older).\n"
+"Please consider upgrading your Verna Studio version."
 msgstr ""
 
 #: src/doc/documentvalidator.cpp:225 src/doc/documentvalidator.cpp:234
@@ -28765,19 +28758,19 @@ msgstr "Nu se poate deschide fișierul %1"
 
 #: src/doc/kdenlivedoc.cpp:244
 #, kde-format
-msgid "File %1 is not a Kdenlive project file"
-msgstr "Fișierul %1 nu este un fișier proiect Kdenlive"
+msgid "File %1 is not a Verna Studio project file"
+msgstr "Fișierul %1 nu este un fișier proiect Verna Studio"
 
 #: src/doc/kdenlivedoc.cpp:251
 #, fuzzy, kde-format
 #| msgid "File %1 is not a Kdenlive project file."
-msgid "File %1 is not a valid Kdenlive project file."
-msgstr "Fișierul %1 nu este un fișier proiect Kdenlive."
+msgid "File %1 is not a valid Verna Studio project file."
+msgstr "Fișierul %1 nu este un fișier proiect Verna Studio."
 
 #: src/doc/kdenlivedoc.cpp:264
 #, kde-format
 msgid ""
-"GPU acceleration is turned off in Kdenlive settings, but is required for "
+"GPU acceleration is turned off in Verna Studio settings, but is required for "
 "this project's Movit filters."
 msgstr ""
 
@@ -28814,21 +28807,21 @@ msgstr ""
 #| "Your project file was upgraded to the latest Kdenlive document version.\n"
 #| "To make sure you don't lose data, a backup copy called %1 was created."
 msgid ""
-"Your project file was upgraded to the latest Kdenlive document version.\n"
+"Your project file was upgraded to the latest Verna Studio document version.\n"
 "To make sure you do not lose data, a backup copy called %1 was created."
 msgstr ""
 "Fișierul cu proiect a fost actualizat la ultima versiune de document "
-"Kdenlive.\n"
+"Verna Studio.\n"
 "Pentru a vă asigura că nu pierdeți date, a fost creată o copie de rezervă "
 "numită %1."
 
 #: src/doc/kdenlivedoc.cpp:799
 #, kde-format
 msgid ""
-"Your project file was upgraded to the latest Kdenlive document version, but "
+"Your project file was upgraded to the latest Verna Studio document version, but "
 "it was not possible to create the backup copy %1."
 msgstr ""
-"Fișierul proiect a fost actualizat la ultima versiune de document Kdenlive, "
+"Fișierul proiect a fost actualizat la ultima versiune de document Verna Studio, "
 "dar nu a fost posibil să se creeze copia de rezervă %1."
 
 #: src/doc/kdenlivedoc.cpp:1015 src/project/projectmanager.cpp:1659
@@ -29107,7 +29100,7 @@ msgstr "Toate fișierele"
 
 #: src/effects/effectlist/view/effectlistwidget.cpp:174
 #, kde-format
-msgid "Kdenlive Effect definitions"
+msgid "Verna Studio Effect definitions"
 msgstr ""
 
 #: src/effects/effectlist/view/effectlistwidget.cpp:179
@@ -29612,8 +29605,8 @@ msgstr "Dimensiune &originală"
 #: src/filefilter.cpp:135
 #, fuzzy, kde-format
 #| msgid "Kdenlive"
-msgid "Kdenlive Files"
-msgstr "Kdenlive"
+msgid "Verna Studio Files"
+msgstr "Verna Studio"
 
 #: src/filefilter.cpp:137
 #, fuzzy, kde-format
@@ -29865,7 +29858,7 @@ msgstr ""
 #: src/jobs/proxytask.cpp:248 src/jobs/transcodetask.cpp:181
 #: src/project/cliptranscode.cpp:122
 #, kde-format
-msgid "FFmpeg not found, please set path in Kdenlive's settings Environment"
+msgid "FFmpeg not found, please set path in Verna Studio's settings Environment"
 msgstr ""
 
 #: src/jobs/proxytask.cpp:439 src/jobs/proxytask.cpp:453
@@ -29892,7 +29885,7 @@ msgstr "Nu se poate procesa acest tip de clip."
 
 #: src/jobs/scenesplittask.cpp:125
 #, kde-format
-msgid "FFmpeg not found, please set path in Kdenlive's settings Environment."
+msgid "FFmpeg not found, please set path in Verna Studio's settings Environment."
 msgstr ""
 
 #: src/jobs/scenesplittask.cpp:184 src/jobs/scenesplittask.cpp:198
@@ -30349,7 +30342,7 @@ msgstr "Exportă sunet"
 #: src/layouts/layoutmanagerdialog.cpp:285
 #, fuzzy, kde-format
 #| msgid "Document to open"
-msgid "Kdenlive Layout (*.json)"
+msgid "Verna Studio Layout (*.json)"
 msgstr "Document de deschis"
 
 #: src/layouts/layoutmanagerdialog.cpp:231
@@ -30849,7 +30842,7 @@ msgstr "Dosar implicit pentru fișiere de proiect"
 
 #: src/main.cpp:371
 #, kde-format
-msgid "Kdenlive render preset name (MP4-H264/AAC will be used if none given)."
+msgid "Verna Studio render preset name (MP4-H264/AAC will be used if none given)."
 msgstr ""
 
 #: src/main.cpp:376
@@ -30879,13 +30872,13 @@ msgstr ""
 #: src/main.cpp:388
 #, kde-format
 msgid ""
-"Verify whether a Kdenlive project file is valid, print details, and exit."
+"Verify whether a Verna Studio project file is valid, print details, and exit."
 msgstr ""
 
 #: src/main.cpp:391
 #, fuzzy, kde-format
 #| msgid "Document to open"
-msgid "Kdenlive document to open."
+msgid "Verna Studio document to open."
 msgstr "Document de deschis"
 
 #: src/main.cpp:392
@@ -31181,7 +31174,7 @@ msgstr "General"
 #: src/mainwindow.cpp:1656
 #, kde-format
 msgid ""
-"This will delete Kdenlive's configuration file and restart the application. "
+"This will delete Verna Studio's configuration file and restart the application. "
 "Do you want to proceed?"
 msgstr ""
 
@@ -31495,14 +31488,14 @@ msgstr "Configurare dispozitiv"
 #: src/mainwindow.cpp:4055
 #, kde-format
 msgid ""
-"Your Kdenlive version is older than 1 year, we strongly encourage you to "
+"Your Verna Studio version is older than 1 year, we strongly encourage you to "
 "upgrade"
 msgstr ""
 
 #: src/mainwindow.cpp:4059
 #, kde-format
 msgid ""
-"Your Kdenlive version is older than 6 months, we encourage you to upgrade"
+"Your Verna Studio version is older than 6 months, we encourage you to upgrade"
 msgstr ""
 
 #: src/mainwindow.cpp:4101
@@ -33737,7 +33730,7 @@ msgstr ""
 #, kde-format
 msgid ""
 "The alphagrad filter is required for that feature, please install frei0r and "
-"restart Kdenlive"
+"restart Verna Studio"
 msgstr ""
 
 #: src/monitor/monitor.cpp:2747
@@ -33756,7 +33749,7 @@ msgstr "Selectați un clip dacă doriți să aplicați un efect"
 #, kde-format
 msgid ""
 "The cairoblend transition is required for that feature, please install "
-"frei0r and restart Kdenlive"
+"frei0r and restart Verna Studio"
 msgstr ""
 
 #: src/monitor/monitor.cpp:2871
@@ -34043,7 +34036,7 @@ msgstr "Unealtă de selecție"
 #, kde-format
 msgid ""
 "Could not create the video preview window.\n"
-"There is something wrong with your Kdenlive install or your driver settings, "
+"There is something wrong with your Verna Studio install or your driver settings, "
 "please fix it."
 msgstr ""
 
@@ -34960,7 +34953,7 @@ msgstr ""
 #, kde-format
 msgid ""
 "File %1\n"
-" is not an archived Kdenlive project"
+" is not an archived Verna Studio project"
 msgstr ""
 
 #: src/project/dialogs/archivewidget.cpp:458
@@ -35962,7 +35955,7 @@ msgstr "Tranziția nu poate fi actualizată"
 #: src/project/projectmanager.cpp:73
 #, fuzzy, kde-format
 #| msgid "Render Project"
-msgid "Kdenlive Project"
+msgid "Verna Studio Project"
 msgstr "Randează proiectul"
 
 #: src/project/projectmanager.cpp:75
@@ -36241,7 +36234,7 @@ msgstr ""
 #: src/project/projectmanager.cpp:2690
 #, kde-format
 msgid ""
-"The project <b>\"%1\"</b> seems to be already opened in another Kdenlive "
+"The project <b>\"%1\"</b> seems to be already opened in another Verna Studio "
 "session.%2<br><br>Opening it in two sessions can cause data loss."
 msgstr ""
 
@@ -36360,14 +36353,14 @@ msgstr ""
 #: src/pythoninterfaces/abstractpythoninterface.cpp:361
 #, kde-format
 msgid ""
-"Cannot find python3 in the kdenlive venv.\n"
+"Cannot find python3 in the Verna Studio venv.\n"
 "Try to uninstall and then reinstall the plugin."
 msgstr ""
 
 #: src/pythoninterfaces/abstractpythoninterface.cpp:369
 #, kde-format
 msgid ""
-"Cannot find pip3 in the kdenlive venv.\n"
+"Cannot find pip3 in the Verna Studio venv.\n"
 "Try to uninstall and then reinstall the plugin."
 msgstr ""
 
@@ -39709,8 +39702,8 @@ msgstr "Încarcă titlul"
 #: src/titler/titlewidget.cpp:2587
 #, fuzzy, kde-format
 #| msgid "Kdenlive"
-msgid "Kdenlive title"
-msgstr "Kdenlive"
+msgid "Verna Studio title"
+msgstr "Verna Studio"
 
 #: src/titler/titlewidget.cpp:2633
 #, kde-format
@@ -41022,7 +41015,7 @@ msgstr ""
 #: src/ui/configenv_ui.ui:76
 #, kde-format
 msgid ""
-"Kdenlive will check this limit every 2 weeks. Set to zero to disable "
+"Verna Studio will check this limit every 2 weeks. Set to zero to disable "
 "checking."
 msgstr ""
 
@@ -41323,7 +41316,7 @@ msgstr ""
 msgid ""
 "File descriptors is a system settings that defines the maximum concurrent "
 "files that can be opened on your computer. If too many files are opened and "
-"no descriptor is available, Kdenlive might crash. Disable the check by "
+"no descriptor is available, Verna Studio might crash. Disable the check by "
 "setting the value to zero."
 msgstr ""
 
@@ -41814,7 +41807,7 @@ msgstr "Comută monitorul pe tot ecranul"
 #: src/ui/configsdl_ui.ui:52
 #, kde-format
 msgid ""
-"Warning: changes to the drivers and devices can make Kdenlive unstable. "
+"Warning: changes to the drivers and devices can make Verna Studio unstable. "
 "Change only if you know what you do."
 msgstr ""
 
@@ -41828,7 +41821,7 @@ msgstr "Clip lipsă"
 #. i18n: ectx: property (text), widget (QCheckBox, kcfg_gpu_accel)
 #: src/ui/configsdl_ui.ui:72
 #, kde-format
-msgid "Enable - restart Kdenlive to apply"
+msgid "Enable - restart Verna Studio to apply"
 msgstr ""
 
 #. i18n: ectx: property (text), widget (QLabel, label_audio_backend)
@@ -42009,7 +42002,7 @@ msgstr ""
 #: src/ui/configspeech_ui.ui:659
 #, kde-format
 msgid ""
-"When enabled, Kdenlive will use the speech to text packages installed on "
+"When enabled, Verna Studio will use the speech to text packages installed on "
 "your system. For advanced users only, as you will have to properly setup "
 "everything by yourself."
 msgstr ""
@@ -42066,7 +42059,7 @@ msgstr "Configurați calea pentru mediul MLT"
 #: src/ui/configspeech_ui.ui:1074
 #, kde-format
 msgid ""
-"When enabled, Kdenlive will use the SAM2 version installed on your system. "
+"When enabled, Verna Studio will use the SAM2 version installed on your system. "
 "For advanced users only, as you will have to properly setup everything by "
 "yourself."
 msgstr ""
@@ -42906,8 +42899,8 @@ msgstr "Marcator 1"
 #: src/ui/exportguidesdialog_ui.ui:189
 #, fuzzy, kde-format
 #| msgid "Kdenlive"
-msgid "Kdenlive JSON"
-msgstr "Kdenlive"
+msgid "Verna Studio JSON"
+msgstr "Verna Studio"
 
 #. i18n: ectx: property (text), widget (QLabel, label_5)
 #: src/ui/exportguidesdialog_ui.ui:209
@@ -43082,7 +43075,7 @@ msgstr "Copiază fișierul în dosarul proiectului"
 #. i18n: ectx: property (text), widget (QLabel, currentPath)
 #: src/ui/managecache_ui.ui:223
 #, kde-format
-msgid "<a href='#'>/home/user/.cache/kdenlive/1617522274308</a>"
+msgid "<a href='#'>/home/user/.cache/verna/1617522274308</a>"
 msgstr ""
 
 #. i18n: ectx: property (text), widget (QLabel, proxyLabel)
@@ -43187,7 +43180,7 @@ msgstr "Copiază fișierul în dosarul proiectului"
 #. i18n: ectx: property (text), widget (QLabel, gBackupPath)
 #: src/ui/managecache_ui.ui:526
 #, kde-format
-msgid "<a href='#'>/home/user/.local/share/kdenlive/.backup</a>"
+msgid "<a href='#'>/home/user/.local/share/verna/.backup</a>"
 msgstr ""
 
 #. i18n: ectx: property (toolTip), widget (QToolButton, gBackupClean)
@@ -43221,7 +43214,7 @@ msgstr "Copiază fișierul în dosarul proiectului"
 #. i18n: ectx: property (text), widget (QLabel, gProxyPath)
 #: src/ui/managecache_ui.ui:623
 #, kde-format
-msgid "<a href='#'>/home/user/.cache/kdenlive/proxy</a>"
+msgid "<a href='#'>/home/user/.cache/verna/proxy</a>"
 msgstr ""
 
 #. i18n: ectx: property (toolTip), widget (QToolButton, gProxyClean)

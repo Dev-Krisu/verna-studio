@@ -901,12 +901,14 @@ void ProjectManager::openFile(const QUrl &url)
 
 bool ProjectManager::isKdenliveProjectFile(const QUrl url)
 {
-    QMimeDatabase db;
-    QMimeType type = db.mimeTypeForUrl(url);
-    if (type.name().contains(QLatin1String("kdenlive"))) {
+    const QString file = url.fileName();
+    if (file.endsWith(QLatin1String(".verna"), Qt::CaseInsensitive) || file.endsWith(QLatin1String(".kdenlive"), Qt::CaseInsensitive)) {
         return true;
     }
-    return false;
+    // A title template is a clip, even when its legacy MIME name contains the project name.
+    const QString mime = QMimeDatabase().mimeTypeForUrl(url).name();
+    return mime == QLatin1String("application/x-verna") || mime == QLatin1String("application/x-kdenlive") ||
+           mime == QLatin1String("application/vnd.verna+xml") || mime == QLatin1String("application/vnd.kde.kdenlive");
 }
 
 void ProjectManager::abortLoading()
@@ -2704,7 +2706,7 @@ bool ProjectManager::checkProjectLock(const QUrl &url, std::unique_ptr<QLockFile
         details = i18n("<br>Lock owner: process %1 on %2.", pid, hostname);
     }
     Q_EMIT pCore->GUISetupDone();
-    const QString message = i18n("The project <b>\"%1\"</b> seems to be already opened in another Kdenlive session.%2<br><br>"
+    const QString message = i18n("The project <b>\"%1\"</b> seems to be already opened in another Verna Studio session.%2<br><br>"
                                  "Opening it in two sessions can cause data loss.",
                                  url.fileName(), details);
     const int answer =

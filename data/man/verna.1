@@ -1,0 +1,36 @@
+.TH VERNA 1 "2026" "Verna Studio" "Video editor"
+.SH NAME
+verna \- edit video with Verna Studio
+.SH SYNOPSIS
+.B verna
+[options] [project or media files]
+.SH DESCRIPTION
+Verna Studio is a non\-linear video editor built with Qt, KDE Frameworks, FFmpeg and MLT.
+It opens both .verna and legacy .kdenlive project files.
+.SH OPTIONS
+.TP
+.B \-\-help
+List command line options.
+.TP
+.B \-\-version
+Print the installed version.
+.TP
+.B \-\-setup\-report file
+Write a JSON report of the available effects, transitions and codecs to a new file.
+.TP
+.B \-\-verify\-file
+Validate the project given on the command line and exit.
+.TP
+.B \-\-no\-welcome
+Skip the welcome screen.
+.TP
+.B \-\-mlt\-path path
+Set the path to the MLT environment.
+.SH SEE ALSO
+.BR verna_render (1)
+.br
+https://github.com/Dev-Krisu/verna
+.SH AUTHORS
+.nf
+Jean\-Baptiste Mardelle <jb@kdenlive.org>
+.br

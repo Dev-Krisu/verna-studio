@@ -42,7 +42,12 @@ QPixmap KThumb::getImage(const QUrl &url, int frame, int width, int height, QMap
     if (!url.isValid()) {
         return pix;
     }
-    Mlt::Producer *producer = new Mlt::Producer(*(profile.data()), url.toLocalFile().toUtf8().constData());
+    QString path = url.toLocalFile();
+    if (path.endsWith(QLatin1String(".verna-title"), Qt::CaseInsensitive)) {
+        // MLT does not know the Verna title extension.
+        path.prepend(QStringLiteral("kdenlivetitle:"));
+    }
+    Mlt::Producer *producer = new Mlt::Producer(*(profile.data()), path.toUtf8().constData());
     if (producer->is_valid()) {
         for (auto i = params.cbegin(), end = params.cend(); i != end; ++i) {
             producer->set(i.key().toUtf8().constData(), i.value().toUtf8().constData());

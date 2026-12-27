@@ -22714,10 +22714,10 @@ msgstr "Não foi possível gravar no arquivo %1"
 #: src/bin/bin.cpp:2671 src/bin/bin.cpp:3479 src/doc/kdenlivedoc.cpp:789
 #, kde-format
 msgid ""
-"Your project file was modified by Kdenlive.\n"
+"Your project file was modified by Verna Studio.\n"
 "To make sure you do not lose data, a backup copy called %1 was created."
 msgstr ""
-"Seu arquivo de projeto foi modificado pelo Kdenlive.\n"
+"Seu arquivo de projeto foi modificado pelo Verna Studio.\n"
 "Para garantir que não haverá perdas de dados, uma cópia de segurança chamada "
 "%1 foi criada."
 
@@ -23691,10 +23691,10 @@ msgstr "Não criar subpastas na biblioteca multimídia do projeto"
 #, kde-kuit-format
 msgctxt "@info:whatsthis"
 msgid ""
-"When enabled, Kdenlive will import all clips contained in the folder and its "
+"When enabled, Verna Studio will import all clips contained in the folder and its "
 "subfolders without creating the subfolders in Project Bin."
 msgstr ""
-"Quando habilitado, o Kdenlive importará todos os clipes dentro da pasta e "
+"Quando habilitado, o Verna Studio importará todos os clipes dentro da pasta e "
 "suas subpastas sem criar as subpastas na biblioteca multimídia do projeto."
 
 #: src/bin/mediabrowser.cpp:243 src/dialogs/clipcreationdialog.cpp:456
@@ -23711,10 +23711,10 @@ msgstr "Tentar importar uma sequência de imagem"
 #, kde-kuit-format
 msgctxt "@info:whatsthis"
 msgid ""
-"When enabled, Kdenlive will look for other images with the same name pattern "
+"When enabled, Verna Studio will look for other images with the same name pattern "
 "and import them as an image sequence."
 msgstr ""
-"Quando habilitado, o Kdenlive procurará por outras imagens com o mesmo "
+"Quando habilitado, o Verna Studio procurará por outras imagens com o mesmo "
 "padrão de nome e irá importá-las como uma sequência de imagens."
 
 #: src/bin/model/markerlistmodel.cpp:82
@@ -24213,10 +24213,10 @@ msgstr "%1 já existe"
 #: src/core.cpp:176
 #, kde-format
 msgid ""
-"Kdenlive crashed on last startup.\n"
+"Verna Studio crashed on last startup.\n"
 "Do you want to disable experimental GPU processing (Movit) ?"
 msgstr ""
-"Kdenlive travou durante a última inicialização.\n"
+"Verna Studio travou durante a última inicialização.\n"
 "Gostaria de desabilitar o processamento experimental via GPU (Movit)?"
 
 #: src/core.cpp:177
@@ -24233,10 +24233,10 @@ msgstr "Carregando projeto…"
 #: src/core.cpp:456
 #, kde-format
 msgid ""
-"The default profile of Kdenlive is not set or invalid, press OK to set it to "
+"The default profile of Verna Studio is not set or invalid, press OK to set it to "
 "a correct value."
 msgstr ""
-"O perfil padrão do Kdenlive não está definido ou é inválido, pressione OK "
+"O perfil padrão do Verna Studio não está definido ou é inválido, pressione OK "
 "para defini-lo como um valor correto."
 
 #: src/core.cpp:468
@@ -24255,10 +24255,10 @@ msgstr "Perfil:"
 #, kde-format
 msgid ""
 "The given profile is invalid. We default to the profile \"dv_pal\", but you "
-"can change this from Kdenlive's settings panel"
+"can change this from Verna Studio's settings panel"
 msgstr ""
 "O perfil fornecido é inválido. O padrão é o perfil \"dv_pal\", mas vocêpode "
-"alterar isto no painel de configurações do Kdenlive"
+"alterar isto no painel de configurações do Verna Studio"
 
 #: src/core.cpp:534 src/core.cpp:549 src/titler/unicodedialog.cpp:42
 #, kde-format
@@ -24271,14 +24271,14 @@ msgid ""
 "Your system is running out of file descriptors (%1 available). This can lead "
 "to crashes. All file monitoring has been stopped to spare some resources. "
 "Check if you can increase the limit on your system, or close other "
-"applications. You can disable the file descriptors check from Kdenlive's "
+"applications. You can disable the file descriptors check from Verna Studio's "
 "settings, in the environment page."
 msgstr ""
 "Seu sistema está ficando sem descritores de arquivo (%1 disponíveis). Isso "
 "pode causar travamentos. Todo o monitoramento de arquivos foi interrompido "
 "para poupar recursos. Verifique se é possível aumentar esse limite no seu "
 "sistema ou feche outros aplicativos. Você pode desativar a verificação de "
-"descritores de arquivo nas configurações do Kdenlive, na página de ambiente."
+"descritores de arquivo nas configurações do Verna Studio, na página de ambiente."
 
 #: src/core.cpp:546 src/core.cpp:561
 #, kde-format
@@ -24550,11 +24550,11 @@ msgstr "Marcador %1"
 #: src/core.cpp:2479
 #, kde-format
 msgid ""
-"This will open a browser to display Kdenlive's online documentation at the "
+"This will open a browser to display Verna Studio's online documentation at the "
 "following url:\n"
 " %1"
 msgstr ""
-"Isto irá abrir o navegador para exibir a documentação online do Kdenlive na "
+"Isto irá abrir o navegador para exibir a documentação online do Verna Studio na "
 "seguinte URL:\n"
 " %1"
 
@@ -25632,8 +25632,8 @@ msgstr "Não fazer nada"
 
 #: src/dialogs/renderwidget.cpp:550
 #, kde-format
-msgid "Close Kdenlive"
-msgstr "Fechar o Kdenlive"
+msgid "Close Verna Studio"
+msgstr "Fechar o Verna Studio"
 
 #: src/dialogs/renderwidget.cpp:555
 #, kde-format
@@ -26294,8 +26294,8 @@ msgstr "Favor selecionar um perfil de vídeo"
 
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:1566
 #, kde-format
-msgid "Kdenlive must be restarted to change this setting"
-msgstr "O Kdenlive deve ser reiniciado para alterar esta definição"
+msgid "Verna Studio must be restarted to change this setting"
+msgstr "O Verna Studio deve ser reiniciado para alterar esta definição"
 
 #: src/dialogs/settings/kdenlivesettingsdialog.cpp:1694
 #: src/effects/effectstack/view/collapsibleeffectview.cpp:695
@@ -26545,13 +26545,13 @@ msgstr "Feito pela KDE"
 
 #: src/dialogs/Simplesplash.qml:151 src/dialogs/Splash.qml:656 src/main.cpp:309
 #, kde-format
-msgid "Kdenlive"
-msgstr "Kdenlive"
+msgid "Verna Studio"
+msgstr "Verna Studio"
 
 #: src/dialogs/Simplesplash.qml:201
 #, kde-format
-msgid "Kdenlive crashed on last start."
-msgstr "O Kdenlive travou na última inicialização."
+msgid "Verna Studio crashed on last start."
+msgstr "O Verna Studio travou na última inicialização."
 
 #: src/dialogs/Simplesplash.qml:210
 #, kde-format
@@ -26562,16 +26562,6 @@ msgstr "Redefinir configuração"
 #, kde-format
 msgid "Start Normally"
 msgstr "Iniciar normalmente"
-
-#: src/dialogs/Simplesplash.qml:283 src/dialogs/Splash.qml:715
-#, kde-format
-msgid ""
-"Kdenlive was upgraded. If you like it, consider <a href=\"%1\">getting "
-"involved</a> or help <a href=\"%2\">funding</a>."
-msgstr ""
-"O Kdenlive foi atualizado. Se você gostou, considere <a href="
-"\"%1\">participar do projeto</a> ou ajudar <a href=\"%2\">financeiramente</"
-"a>."
 
 #: src/dialogs/Simplesplash.qml:299 src/dialogs/Splash.qml:732
 #, kde-format
@@ -27369,15 +27359,15 @@ msgstr "Mostrar na inicialização"
 
 #: src/dialogs/Splash.qml:679 src/dialogs/Splash.qml:1068
 #, kde-format
-msgid "Kdenlive crashed on last start. Reset config and restart?"
+msgid "Verna Studio crashed on last start. Reset config and restart?"
 msgstr ""
-"Kdenlive travou durante a última inicialização. Redefinir configuração e "
+"Verna Studio travou durante a última inicialização. Redefinir configuração e "
 "reiniciar?"
 
 #: src/dialogs/Splash.qml:760
 #, kde-format
-msgid "Help us make Kdenlive even better"
-msgstr "Ajude-nos a tornar o Kdenlive ainda melhor"
+msgid "Help us make Verna Studio even better"
+msgstr "Ajude-nos a tornar o Verna Studio ainda melhor"
 
 #: src/dialogs/Splash.qml:765
 #, kde-format
@@ -27391,8 +27381,8 @@ msgstr "Doar..."
 
 #: src/dialogs/Splash.qml:824
 #, kde-format
-msgid "<h3>Welcome to Kdenlive Quick Setup</h3>"
-msgstr "<h3>Bem-vindo à configuração rápida do Kdenlive</h3>"
+msgid "<h3>Welcome to Verna Studio Quick Setup</h3>"
+msgstr "<h3>Bem-vindo à configuração rápida do Verna Studio</h3>"
 
 #: src/dialogs/Splash.qml:830
 #, kde-format
@@ -27496,11 +27486,11 @@ msgstr ""
 msgctxt "@info:whatsthis"
 msgid ""
 "Creates a new subtitle with the default length (set in <interface>Settings-"
-">Configure Kdenlive…->Misc</interface>) at the current playhead position/"
+">Configure Verna Studio…->Misc</interface>) at the current playhead position/"
 "frame."
 msgstr ""
 "Cria uma nova legenda com o comprimento padrão (definido em "
-"<interface>Configurações->Configurar o Kdenlive…->Diversos</interface>) na "
+"<interface>Configurações->Configurar o Verna Studio…->Diversos</interface>) na "
 "posição/quadro atual do indicador de reprodução."
 
 #: src/dialogs/subtitleedit.cpp:292
@@ -28022,13 +28012,13 @@ msgstr "Não foi possível ler o arquivo %1."
 #: src/dialogs/wizard.cpp:63
 #, kde-format
 msgctxt "@title:window"
-msgid "Welcome to Kdenlive"
-msgstr "Bem-vindo ao Kdenlive"
+msgid "Welcome to Verna Studio"
+msgstr "Bem-vindo ao Verna Studio"
 
 #: src/dialogs/wizard.cpp:69
 #, kde-format
-msgid "Welcome to Kdenlive %1"
-msgstr "Bem-vindo ao Kdenlive %1"
+msgid "Welcome to Verna Studio %1"
+msgstr "Bem-vindo ao Verna Studio %1"
 
 #: src/dialogs/wizard.cpp:70
 #, kde-format
@@ -28156,10 +28146,10 @@ msgstr ""
 #, kde-format
 msgid ""
 "<li>Missing package: <b>Breeze</b> icons (breeze-icon-theme)<br/>provides "
-"many icons used in Kdenlive. Install recommended</li>"
+"many icons used in Verna Studio. Install recommended</li>"
 msgstr ""
 "<li>Pacote faltante: Ícones <b>Breeze</b> (breeze-icon-theme)<br/>fornece "
-"muitos ícones usados no Kdenlive. Sua instalação é recomendada</li>"
+"muitos ícones usados no Verna Studio. Sua instalação é recomendada</li>"
 
 #: src/dialogs/wizard.cpp:382
 #, kde-format
@@ -28247,10 +28237,10 @@ msgstr ""
 #: src/dialogs/wizard.cpp:682
 #, kde-format
 msgid ""
-"Your MLT installation cannot be found. Install MLT and restart Kdenlive.\n"
+"Your MLT installation cannot be found. Install MLT and restart Verna Studio.\n"
 msgstr ""
 "A Instalação do MLT não pode ser encontrada. Instale o MLT e reinicie o "
-"Kdenlive.\n"
+"Verna Studio.\n"
 
 #: src/dialogs/wizard.cpp:686
 #, kde-format
@@ -28545,11 +28535,11 @@ msgstr "Validando o projeto…"
 #, kde-format
 msgid ""
 "The document was created in \"%1\" locale, which is not installed on your "
-"system. Please install that language pack. Until then, Kdenlive might not be "
+"system. Please install that language pack. Until then, Verna Studio might not be "
 "able to correctly open the document."
 msgstr ""
 "O documento foi criado no idioma \"%1\", que não está instalado no seu "
-"sistema. O Kdenlive pode não conseguir abrir corretamente o documento até "
+"sistema. O Verna Studio pode não conseguir abrir corretamente o documento até "
 "que o pacote do idioma esteja instalado."
 
 #: src/doc/documentvalidator.cpp:126
@@ -28575,12 +28565,12 @@ msgstr "Atualizando versão do projeto…"
 #, kde-format
 msgid ""
 "This project is unsupported because its document version (%1) is new than "
-"what this Kdenlive release supports (version %2 and older).\n"
-"Please consider upgrading your Kdenlive version."
+"what this Verna Studio release supports (version %2 and older).\n"
+"Please consider upgrading your Verna Studio version."
 msgstr ""
 "Este projeto não é suportado porque a versão do documento (%1) é mais "
-"recente do que a versão suportada por esta versão do Kdenlive (versão %2 e "
-"anteriores). Considere atualizar sua versão do Kdenlive."
+"recente do que a versão suportada por esta versão do Verna Studio (versão %2 e "
+"anteriores). Considere atualizar sua versão do Verna Studio."
 
 #: src/doc/documentvalidator.cpp:225 src/doc/documentvalidator.cpp:234
 #, kde-format
@@ -28685,21 +28675,21 @@ msgstr ""
 
 #: src/doc/kdenlivedoc.cpp:244
 #, kde-format
-msgid "File %1 is not a Kdenlive project file"
-msgstr "O arquivo %1 não é um arquivo de projeto do Kdenlive"
+msgid "File %1 is not a Verna Studio project file"
+msgstr "O arquivo %1 não é um arquivo de projeto do Verna Studio"
 
 #: src/doc/kdenlivedoc.cpp:251
 #, kde-format
-msgid "File %1 is not a valid Kdenlive project file."
-msgstr "O arquivo %1 não é um arquivo de projeto Kdenlive válido."
+msgid "File %1 is not a valid Verna Studio project file."
+msgstr "O arquivo %1 não é um arquivo de projeto Verna Studio válido."
 
 #: src/doc/kdenlivedoc.cpp:264
 #, kde-format
 msgid ""
-"GPU acceleration is turned off in Kdenlive settings, but is required for "
+"GPU acceleration is turned off in Verna Studio settings, but is required for "
 "this project's Movit filters."
 msgstr ""
-"A aceleração da GPU está desativada nas configurações do Kdenlive, mas é "
+"A aceleração da GPU está desativada nas configurações do Verna Studio, mas é "
 "necessária para os filtros Movit deste projeto."
 
 #: src/doc/kdenlivedoc.cpp:307
@@ -28736,22 +28726,22 @@ msgstr "Não foi possível gravar no arquivo %1, lista de cenas esta corrompido.
 #: src/doc/kdenlivedoc.cpp:785
 #, kde-format
 msgid ""
-"Your project file was upgraded to the latest Kdenlive document version.\n"
+"Your project file was upgraded to the latest Verna Studio document version.\n"
 "To make sure you do not lose data, a backup copy called %1 was created."
 msgstr ""
 "Seu arquivo de projeto foi atualizado para a última versão de arquivos do "
-"Kdenlive.\n"
+"Verna Studio.\n"
 "Para garantir que não haverá perdas de dados, uma cópia de segurança chamada "
 "%1 foi criada."
 
 #: src/doc/kdenlivedoc.cpp:799
 #, kde-format
 msgid ""
-"Your project file was upgraded to the latest Kdenlive document version, but "
+"Your project file was upgraded to the latest Verna Studio document version, but "
 "it was not possible to create the backup copy %1."
 msgstr ""
 "Seu arquivo de projeto foi atualizado para a última versão de arquivos do "
-"Kdenlive, não foi possível criar a cópia de segurança %1."
+"Verna Studio, não foi possível criar a cópia de segurança %1."
 
 #: src/doc/kdenlivedoc.cpp:1015 src/project/projectmanager.cpp:1659
 #: src/project/projectmanager.cpp:1703
@@ -29030,8 +29020,8 @@ msgstr "Todos os arquivos"
 
 #: src/effects/effectlist/view/effectlistwidget.cpp:174
 #, kde-format
-msgid "Kdenlive Effect definitions"
-msgstr "Definições de efeitos do Kdenlive"
+msgid "Verna Studio Effect definitions"
+msgstr "Definições de efeitos do Verna Studio"
 
 #: src/effects/effectlist/view/effectlistwidget.cpp:179
 #, kde-format
@@ -29503,8 +29493,8 @@ msgstr "Arquivos do usuário"
 
 #: src/filefilter.cpp:135
 #, kde-format
-msgid "Kdenlive Files"
-msgstr "Arquivos Kdenlive"
+msgid "Verna Studio Files"
+msgstr "Arquivos Verna Studio"
 
 #: src/filefilter.cpp:137
 #, kde-format
@@ -29727,10 +29717,10 @@ msgstr "A imagem é muito pequena para ser feita de proxy."
 #: src/jobs/proxytask.cpp:248 src/jobs/transcodetask.cpp:181
 #: src/project/cliptranscode.cpp:122
 #, kde-format
-msgid "FFmpeg not found, please set path in Kdenlive's settings Environment"
+msgid "FFmpeg not found, please set path in Verna Studio's settings Environment"
 msgstr ""
 "FFmpeg não encontrado, defina o caminho nas configurações de Ambiente do "
-"Kdenlive"
+"Verna Studio"
 
 #: src/jobs/proxytask.cpp:439 src/jobs/proxytask.cpp:453
 #, kde-format
@@ -29755,10 +29745,10 @@ msgstr "Não foi possível analisar este tipo de clipe."
 
 #: src/jobs/scenesplittask.cpp:125
 #, kde-format
-msgid "FFmpeg not found, please set path in Kdenlive's settings Environment."
+msgid "FFmpeg not found, please set path in Verna Studio's settings Environment."
 msgstr ""
 "FFmpeg não encontrado, defina o caminho nas configurações de Ambiente do "
-"Kdenlive."
+"Verna Studio."
 
 #: src/jobs/scenesplittask.cpp:184 src/jobs/scenesplittask.cpp:198
 #: src/jobs/scenesplittask.cpp:219 src/jobs/scenesplittask.cpp:228
@@ -30161,8 +30151,8 @@ msgstr "Importar layout"
 #: src/layouts/layoutmanagerdialog.cpp:207
 #: src/layouts/layoutmanagerdialog.cpp:285
 #, kde-format
-msgid "Kdenlive Layout (*.json)"
-msgstr "Layout do Kdenlive (*.json)"
+msgid "Verna Studio Layout (*.json)"
+msgstr "Layout do Verna Studio (*.json)"
 
 #: src/layouts/layoutmanagerdialog.cpp:231
 #, kde-format
@@ -30653,9 +30643,9 @@ msgstr "Renderizar projeto diretamente e sair."
 
 #: src/main.cpp:371
 #, kde-format
-msgid "Kdenlive render preset name (MP4-H264/AAC will be used if none given)."
+msgid "Verna Studio render preset name (MP4-H264/AAC will be used if none given)."
 msgstr ""
-"Nome da predefinição de renderização do Kdenlive (MP4-H264/AAC será usado se "
+"Nome da predefinição de renderização do Verna Studio (MP4-H264/AAC será usado se "
 "nenhum for inserido)."
 
 #: src/main.cpp:376
@@ -30689,15 +30679,15 @@ msgstr "Salvar um relatório JSON sobre os componentes no caminho especificado."
 #: src/main.cpp:388
 #, kde-format
 msgid ""
-"Verify whether a Kdenlive project file is valid, print details, and exit."
+"Verify whether a Verna Studio project file is valid, print details, and exit."
 msgstr ""
-"Verifica se um arquivo de projeto do Kdenlive é válido, exibe os detalhes e "
+"Verifica se um arquivo de projeto do Verna Studio é válido, exibe os detalhes e "
 "encerra."
 
 #: src/main.cpp:391
 #, kde-format
-msgid "Kdenlive document to open."
-msgstr "Documento do Kdenlive para abrir."
+msgid "Verna Studio document to open."
+msgstr "Documento do Verna Studio para abrir."
 
 #: src/main.cpp:392
 #, kde-format
@@ -30992,10 +30982,10 @@ msgstr "Geral"
 #: src/mainwindow.cpp:1656
 #, kde-format
 msgid ""
-"This will delete Kdenlive's configuration file and restart the application. "
+"This will delete Verna Studio's configuration file and restart the application. "
 "Do you want to proceed?"
 msgstr ""
-"Isso excluirá o arquivo de configuração do Kdenlive e reiniciará o "
+"Isso excluirá o arquivo de configuração do Verna Studio e reiniciará o "
 "aplicativo. Você quer prosseguir?"
 
 #: src/mainwindow.cpp:1657
@@ -31308,18 +31298,18 @@ msgstr "Nunca verificar de novo"
 #: src/mainwindow.cpp:4055
 #, kde-format
 msgid ""
-"Your Kdenlive version is older than 1 year, we strongly encourage you to "
+"Your Verna Studio version is older than 1 year, we strongly encourage you to "
 "upgrade"
 msgstr ""
-"Sua versão do Kdenlive é mais antiga que 1 ano. Procurar atualizações é "
+"Sua versão do Verna Studio é mais antiga que 1 ano. Procurar atualizações é "
 "fortemente recomendado"
 
 #: src/mainwindow.cpp:4059
 #, kde-format
 msgid ""
-"Your Kdenlive version is older than 6 months, we encourage you to upgrade"
+"Your Verna Studio version is older than 6 months, we encourage you to upgrade"
 msgstr ""
-"Sua versão do Kdenlive é mais antiga que 6 meses. Procurar atualizações é "
+"Sua versão do Verna Studio é mais antiga que 6 meses. Procurar atualizações é "
 "recomendado"
 
 #: src/mainwindow.cpp:4101
@@ -33377,10 +33367,10 @@ msgstr ""
 #, kde-format
 msgid ""
 "The alphagrad filter is required for that feature, please install frei0r and "
-"restart Kdenlive"
+"restart Verna Studio"
 msgstr ""
 "O filtro alphagrad é necessário para esse recurso, instale o frei0r e "
-"reinicie o Kdenlive"
+"reinicie o Verna Studio"
 
 #: src/monitor/monitor.cpp:2747
 #, kde-format
@@ -33397,10 +33387,10 @@ msgstr ""
 #, kde-format
 msgid ""
 "The cairoblend transition is required for that feature, please install "
-"frei0r and restart Kdenlive"
+"frei0r and restart Verna Studio"
 msgstr ""
 "A transição 'cairoblend' é necessária para este recurso; instale o 'frei0r' "
-"e reinicie o Kdenlive"
+"e reinicie o Verna Studio"
 
 #: src/monitor/monitor.cpp:2871
 #, kde-format
@@ -33673,11 +33663,11 @@ msgstr "Selecione um clipe para reproduzir"
 #, kde-format
 msgid ""
 "Could not create the video preview window.\n"
-"There is something wrong with your Kdenlive install or your driver settings, "
+"There is something wrong with your Verna Studio install or your driver settings, "
 "please fix it."
 msgstr ""
 "Não foi possível criar janela de prévia de vídeo.\n"
-"Alguma coisa está errada com a sua instalação do Kdenlive ou com a "
+"Alguma coisa está errada com a sua instalação do Verna Studio ou com a "
 "configuração do driver de vídeo. Tente corrigir isto."
 
 #: src/monitor/view/AudioView.qml:341
@@ -34567,10 +34557,10 @@ msgstr "O arquivo contém um caminho ou link simbólico inseguro"
 #, kde-format
 msgid ""
 "File %1\n"
-" is not an archived Kdenlive project"
+" is not an archived Verna Studio project"
 msgstr ""
 "O arquivo %1\n"
-" não é um projeto arquivado do Kdenlive"
+" não é um projeto arquivado do Verna Studio"
 
 #: src/project/dialogs/archivewidget.cpp:458
 #, kde-format
@@ -35565,8 +35555,8 @@ msgstr "Não é possível executar atribuição"
 
 #: src/project/projectmanager.cpp:73
 #, kde-format
-msgid "Kdenlive Project"
-msgstr "Projeto Kdenlive"
+msgid "Verna Studio Project"
+msgstr "Projeto Verna Studio"
 
 #: src/project/projectmanager.cpp:75
 #, kde-format
@@ -35837,10 +35827,10 @@ msgstr "<br>Proprietário bloqueado: processo %1 em %2."
 #: src/project/projectmanager.cpp:2690
 #, kde-format
 msgid ""
-"The project <b>\"%1\"</b> seems to be already opened in another Kdenlive "
+"The project <b>\"%1\"</b> seems to be already opened in another Verna Studio "
 "session.%2<br><br>Opening it in two sessions can cause data loss."
 msgstr ""
-"O projeto <b>\"%1\"</b> parece já estar aberto em outra sessão do Kdenlive."
+"O projeto <b>\"%1\"</b> parece já estar aberto em outra sessão do Verna Studio."
 "%2<br><br>Abri-lo em duas sessões pode causar perda de dados."
 
 #: src/project/projectmanager.cpp:2694
@@ -35955,19 +35945,19 @@ msgstr ""
 #: src/pythoninterfaces/abstractpythoninterface.cpp:361
 #, kde-format
 msgid ""
-"Cannot find python3 in the kdenlive venv.\n"
+"Cannot find python3 in the Verna Studio venv.\n"
 "Try to uninstall and then reinstall the plugin."
 msgstr ""
-"Não é possível encontrar o python3 no venv do Kdenlive.\n"
+"Não é possível encontrar o python3 no venv do Verna Studio.\n"
 "Tente desinstalar e reinstalar a extensão."
 
 #: src/pythoninterfaces/abstractpythoninterface.cpp:369
 #, kde-format
 msgid ""
-"Cannot find pip3 in the kdenlive venv.\n"
+"Cannot find pip3 in the Verna Studio venv.\n"
 "Try to uninstall and then reinstall the plugin."
 msgstr ""
-"Não é possível encontrar o pip3 no venv do Kdenlive.\n"
+"Não é possível encontrar o pip3 no venv do Verna Studio.\n"
 "Tente desinstalar e reinstalar a extensão."
 
 #: src/pythoninterfaces/abstractpythoninterface.cpp:460
@@ -39182,8 +39172,8 @@ msgstr "Carregar Título"
 
 #: src/titler/titlewidget.cpp:2587
 #, kde-format
-msgid "Kdenlive title"
-msgstr "Título do Kdenlive"
+msgid "Verna Studio title"
+msgstr "Título do Verna Studio"
 
 #: src/titler/titlewidget.cpp:2633
 #, kde-format
@@ -40478,10 +40468,10 @@ msgstr "Dados em Cache"
 #: src/ui/configenv_ui.ui:76
 #, kde-format
 msgid ""
-"Kdenlive will check this limit every 2 weeks. Set to zero to disable "
+"Verna Studio will check this limit every 2 weeks. Set to zero to disable "
 "checking."
 msgstr ""
-"O Kdenlive verificará esse limite a cada 2 semanas. Defina como zero para "
+"O Verna Studio verificará esse limite a cada 2 semanas. Defina como zero para "
 "desativar a verificação."
 
 #. i18n: ectx: property (text), item, widget (QComboBox, offsetTimeComboBox)
@@ -40759,13 +40749,13 @@ msgstr ""
 msgid ""
 "File descriptors is a system settings that defines the maximum concurrent "
 "files that can be opened on your computer. If too many files are opened and "
-"no descriptor is available, Kdenlive might crash. Disable the check by "
+"no descriptor is available, Verna Studio might crash. Disable the check by "
 "setting the value to zero."
 msgstr ""
 "Os descritores de arquivo são uma configuração do sistema que define o "
 "número máximo de arquivos que podem ser mantidos abertos simultaneamente no "
 "seu computador. Se houver muitos arquivos abertos e não houver um descritor "
-"disponível, o Kdenlive poderá travar. Desative essa verificação definindo o "
+"disponível, o Verna Studio poderá travar. Desative essa verificação definindo o "
 "valor como zero."
 
 #. i18n: ectx: property (text), widget (QCheckBox, kcfg_enableshuttle)
@@ -41224,10 +41214,10 @@ msgstr "Monitor para saída em tela cheia:"
 #: src/ui/configsdl_ui.ui:52
 #, kde-format
 msgid ""
-"Warning: changes to the drivers and devices can make Kdenlive unstable. "
+"Warning: changes to the drivers and devices can make Verna Studio unstable. "
 "Change only if you know what you do."
 msgstr ""
-"Aviso: mudanças nos drivers e dispositivos podem tornar o Kdenlive instável. "
+"Aviso: mudanças nos drivers e dispositivos podem tornar o Verna Studio instável. "
 "Mude apenas se você souber o que está fazendo."
 
 #. i18n: ectx: property (text), widget (QLabel, label_gpu)
@@ -41239,8 +41229,8 @@ msgstr "Processamento de GPU (biblioteca Movit):"
 #. i18n: ectx: property (text), widget (QCheckBox, kcfg_gpu_accel)
 #: src/ui/configsdl_ui.ui:72
 #, kde-format
-msgid "Enable - restart Kdenlive to apply"
-msgstr "Habilitar - reinicie o Kdenlive para aplicar"
+msgid "Enable - restart Verna Studio to apply"
+msgstr "Habilitar - reinicie o Verna Studio para aplicar"
 
 #. i18n: ectx: property (text), widget (QLabel, label_audio_backend)
 #: src/ui/configsdl_ui.ui:86
@@ -41412,11 +41402,11 @@ msgstr "Usar apenas pacotes do sistema"
 #: src/ui/configspeech_ui.ui:659
 #, kde-format
 msgid ""
-"When enabled, Kdenlive will use the speech to text packages installed on "
+"When enabled, Verna Studio will use the speech to text packages installed on "
 "your system. For advanced users only, as you will have to properly setup "
 "everything by yourself."
 msgstr ""
-"Quando ativado, o Kdenlive usará os pacotes de conversão de voz para texto "
+"Quando ativado, o Verna Studio usará os pacotes de conversão de voz para texto "
 "instalados no seu sistema. Somente para usuários avançados, pois você terá "
 "que configurar tudo corretamente por conta própria."
 
@@ -41474,11 +41464,11 @@ msgstr "Reconstruir ambiente virtual"
 #: src/ui/configspeech_ui.ui:1074
 #, kde-format
 msgid ""
-"When enabled, Kdenlive will use the SAM2 version installed on your system. "
+"When enabled, Verna Studio will use the SAM2 version installed on your system. "
 "For advanced users only, as you will have to properly setup everything by "
 "yourself."
 msgstr ""
-"Quando ativado, o Kdenlive usará a versão SAM2 instalada no seu sistema. "
+"Quando ativado, o Verna Studio usará a versão SAM2 instalada no seu sistema. "
 "Apenas para usuários avançados, pois você terá que configurar tudo "
 "corretamente por conta própria."
 
@@ -42264,8 +42254,8 @@ msgstr "Tipo de marcação"
 #. i18n: ectx: property (text), widget (QRadioButton, format_json)
 #: src/ui/exportguidesdialog_ui.ui:189
 #, kde-format
-msgid "Kdenlive JSON"
-msgstr "JSON do Kdenlive"
+msgid "Verna Studio JSON"
+msgstr "JSON do Verna Studio"
 
 #. i18n: ectx: property (text), widget (QLabel, label_5)
 #: src/ui/exportguidesdialog_ui.ui:209
@@ -42420,8 +42410,8 @@ msgstr "Clique para abrir a pasta de cache."
 #. i18n: ectx: property (text), widget (QLabel, currentPath)
 #: src/ui/managecache_ui.ui:223
 #, kde-format
-msgid "<a href='#'>/home/user/.cache/kdenlive/1617522274308</a>"
-msgstr "<a href='#'>/home/user/.cache/kdenlive/1617522274308</a>"
+msgid "<a href='#'>/home/user/.cache/verna/1617522274308</a>"
+msgstr "<a href='#'>/home/user/.cache/verna/1617522274308</a>"
 
 #. i18n: ectx: property (text), widget (QLabel, proxyLabel)
 #: src/ui/managecache_ui.ui:237
@@ -42515,8 +42505,8 @@ msgstr "Clique para abrir a pasta de cópias de segurança."
 #. i18n: ectx: property (text), widget (QLabel, gBackupPath)
 #: src/ui/managecache_ui.ui:526
 #, kde-format
-msgid "<a href='#'>/home/user/.local/share/kdenlive/.backup</a>"
-msgstr "<a href='#'>/home/user/.local/share/kdenlive/.backup</a>"
+msgid "<a href='#'>/home/user/.local/share/verna/.backup</a>"
+msgstr "<a href='#'>/home/user/.local/share/verna/.backup</a>"
 
 #. i18n: ectx: property (toolTip), widget (QToolButton, gBackupClean)
 #: src/ui/managecache_ui.ui:546
@@ -42545,8 +42535,8 @@ msgstr "Clique para abrir a pasta proxy."
 #. i18n: ectx: property (text), widget (QLabel, gProxyPath)
 #: src/ui/managecache_ui.ui:623
 #, kde-format
-msgid "<a href='#'>/home/user/.cache/kdenlive/proxy</a>"
-msgstr "<a href='#'>/home/user/.cache/kdenlive/proxy</a>"
+msgid "<a href='#'>/home/user/.cache/verna/proxy</a>"
+msgstr "<a href='#'>/home/user/.cache/verna/proxy</a>"
 
 #. i18n: ectx: property (toolTip), widget (QToolButton, gProxyClean)
 #: src/ui/managecache_ui.ui:643
