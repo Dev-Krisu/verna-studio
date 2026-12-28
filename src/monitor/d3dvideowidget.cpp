@@ -32,16 +32,18 @@ D3DVideoWidget::~D3DVideoWidget()
 
 void D3DVideoWidget::initialize()
 {
-    m_initialized = true;
+    m_initialized = false;
     QSGRendererInterface *rif = quickWindow()->rendererInterface();
-
-    // We are not prepared for anything other than running with the RHI and its D3D11 backend.
-    Q_ASSERT(rif->graphicsApi() == QSGRendererInterface::Direct3D11);
-
-    m_device = reinterpret_cast<ID3D11Device *>(rif->getResource(quickWindow(), QSGRendererInterface::DeviceResource));
-    Q_ASSERT(m_device);
-    m_context = reinterpret_cast<ID3D11DeviceContext *>(rif->getResource(quickWindow(), QSGRendererInterface::DeviceContextResource));
-    Q_ASSERT(m_context);
+    m_device = static_cast<ID3D11Device *>(rif->getResource(quickWindow(), QSGRendererInterface::DeviceResource));
+    m_context = static_cast<ID3D11DeviceContext *>(rif->getResource(quickWindow(), QSGRendererInterface::DeviceContextResource));
+    if (rif->graphicsApi() != QSGRendererInterface::Direct3D11 || !m_device || !m_context) {
+        qCritical() << "Monitor requires a Direct3D 11 device and context, got" << rif->graphicsApi();
+        // Keep frame delivery alive even if the scene graph cannot render video.
+        if (!m_isInitialized) {
+            VideoWidget::initialize();
+        }
+        return;
+    }
 
     if (m_vert.isEmpty()) prepareShader(VertexStage);
     if (m_frag.isEmpty()) prepareShader(FragmentStage);
@@ -89,11 +91,17 @@ void D3DVideoWidget::initialize()
     hr = m_device->CreateDepthStencilState(&dsDesc, &m_dsState);
     if (FAILED(hr)) qFatal("Failed to create depth/stencil state: 0x%x", uint(hr));
 
-    VideoWidget::initialize();
+    m_initialized = true;
+    if (!m_isInitialized) {
+        VideoWidget::initialize();
+    }
 }
 
 void D3DVideoWidget::beforeRendering()
 {
+    if (!m_initialized) {
+        return;
+    }
     quickWindow()->beginExternalCommands();
     m_context->ClearState();
 
@@ -142,6 +150,11 @@ void D3DVideoWidget::beforeRendering()
     int iwidth = m_sharedFrame.get_image_width();
     int iheight = m_sharedFrame.get_image_height();
     const uint8_t *image = m_sharedFrame.get_image(mlt_image_yuv420p);
+    if (!image || iwidth < 2 || iheight < 2 || iwidth > m_maxTextureSize || iheight > m_maxTextureSize) {
+        m_mutex.unlock();
+        quickWindow()->endExternalCommands();
+        return;
+    }
     for (int i = 0; i < 3; i++) {
         if (m_texture[i]) m_texture[i]->Release();
     }
@@ -170,7 +183,7 @@ void D3DVideoWidget::beforeRendering()
 
 void D3DVideoWidget::renderVideo()
 {
-    if (!m_texture[0]) {
+    if (!m_initialized || !m_texture[0] || !m_texture[1] || !m_texture[2]) {
         VideoWidget::renderVideo();
         return;
     }
@@ -296,7 +309,7 @@ QByteArray D3DVideoWidget::compileShader(Stage stage, const QByteArray &source, 
 
 ID3D11ShaderResourceView *D3DVideoWidget::initTexture(const void *p, int width, int height)
 {
-    ID3D11ShaderResourceView *result;
+    ID3D11ShaderResourceView *result = nullptr;
     D3D11_TEXTURE2D_DESC desc;
     desc.Width = width;
     desc.Height = height;
@@ -315,8 +328,10 @@ ID3D11ShaderResourceView *D3DVideoWidget::initTexture(const void *p, int width, 
     subresourceData.SysMemPitch = width;
     subresourceData.SysMemSlicePitch = 0;
 
-    ID3D11Texture2D *texture;
-    m_device->CreateTexture2D(&desc, &subresourceData, &texture);
+    ID3D11Texture2D *texture = nullptr;
+    if (FAILED(m_device->CreateTexture2D(&desc, &subresourceData, &texture))) {
+        return nullptr;
+    }
 
     D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
     srvDesc.Format = desc.Format;
@@ -324,8 +339,8 @@ ID3D11ShaderResourceView *D3DVideoWidget::initTexture(const void *p, int width, 
     srvDesc.Texture2D.MipLevels = 1;
     srvDesc.Texture2D.MostDetailedMip = 0;
 
-    m_device->CreateShaderResourceView(texture, &srvDesc, &result);
+    const HRESULT hr = m_device->CreateShaderResourceView(texture, &srvDesc, &result);
     texture->Release();
 
-    return result;
+    return SUCCEEDED(hr) ? result : nullptr;
 }

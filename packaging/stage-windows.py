@@ -96,8 +96,22 @@ def verify(root):
                 if code:
                     raise RuntimeError(f"Portable startup failed with Windows status 0x{code:08x}")
             check_setup(report, "")
-            subprocess.run([root / "bin/verna.exe", "--check-ui"], cwd=work, timeout=120, check=True,
-                           env=dict(env, QT_QUICK_BACKEND="software", SDL_AUDIODRIVER="dummy"))
+
+        # Keep Qt Quick on Direct3D 11. The "software" scene graph has no D3D
+        # device, while WARP supplies the normal D3D interface on a hosted VM.
+        ui_env = dict(env, QSG_RHI_PREFER_SOFTWARE_RENDERER="1", SDL_AUDIODRIVER="dummy")
+        command = [root / "bin/verna.exe", "--check-ui"]
+        # Child helpers can retain their working directory after Verna exits.
+        # Run outside the report's temporary directory and the build prefix.
+        try:
+            subprocess.run(command, cwd=root.parent, env=ui_env, timeout=120, check=True)
+        except subprocess.CalledProcessError as error:
+            print(f"UI check exited with Windows status 0x{error.returncode & 0xffffffff:08x}", flush=True)
+            if debugger := shutil.which("gdb"):
+                subprocess.run([debugger, "-batch", "-ex", "set pagination off", "-ex", "run",
+                                "-ex", "bt 40", "-ex", "info sharedlibrary", "--args", *command],
+                               cwd=root.parent, env=ui_env, timeout=150, check=False)
+            raise
     finally:
         kernel.SetErrorMode(previous)
 
