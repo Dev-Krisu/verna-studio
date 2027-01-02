@@ -1,3 +1,6 @@
+
+
+
 # Verna Studio
 
 [![Build and test](https://github.com/Dev-Krisu/verna-studio/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Dev-Krisu/verna-studio/actions/workflows/build.yml)
@@ -9,7 +12,7 @@ Cut clips, grade color, mix audio, and export your video across four focused wor
 
 **[Download the latest release](https://github.com/Dev-Krisu/verna-studio/releases/latest)** · [Install](#install) · [First project](#first-project) · [Build from source](#build-from-source) · [Report a bug](https://github.com/Dev-Krisu/verna-studio/issues/new/choose)
 
-![Verna Studio’s Edit workspace with a media bin, video preview, and multitrack timeline](docs/images/color.png)
+https://github.com/user-attachments/assets/36083d48-70c5-4020-a19b-735caf17fabb
 
 ## Install
 
